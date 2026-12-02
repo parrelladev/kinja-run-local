@@ -1,4 +1,13 @@
-# Baú de Armas na Loja — v153
+# Baú de Armas na Loja — v153, corrigido na v154
+
+## Resultado da v153 no celular do usuário (print) e correção v154
+
+- **Observado (tela):** o cartão unitário não apareceu. O "Baú de Armas x10" apareceu com título e preço certos, mas por cima da seção de Ouro, que não desceu.
+- **Causa provada pelo código:** a seção de Ouro só descia 1.218 se *os dois* cartões estivessem prontos; com o unitário falhando, ela desceu só os 420 do x10 de diamante, e o x10 de armas, fixo em y −1492, caiu sobre ela.
+- **Causa não identificada:** por que o clone do `DiamondBox` falhou. Os cfg 102 e 115 são iguais exceto `id`, chave e texto de probabilidade, então o problema está no clone (o `DiamondBox` tem contagem de grátis/anúncio, `RedPoint` e animação). Sem log do aparelho, não foi possível confirmar qual etapa falhou.
+- **Correção v154:** os dois cartões passam a clonar o `TenDiamondBox` (largura inteira), que comprovadamente funcionou: `WeaponWideBox` (102) e `TenWeaponBox` (116). Cada cartão que funciona ocupa a próxima linha de 420 abaixo do x10 de diamante (−1114 e −1534), e a seção de Ouro desce 420 × (1 + linhas mostradas). Um cartão que falhar não deixa mais buraco nem sobreposição. Diferença visual em relação ao layout aprovado: o unitário fica em largura inteira, não pequeno e centralizado.
+- **Validação v154:** só compilação. Não visto na tela.
+
 
 ## Pedido e decisões do usuário
 
@@ -27,7 +36,7 @@ As chances por qualidade são as das armas do pool do diamante (1021). Dentro de
 ## Integração no bridge
 
 - **Estado da Loja:** no login, `kinja::add_weapon_chest_states` acrescenta registros 102/116 ao `G2C_ShopChestState`, **só em memória**, para `ShopManager.GetShopChestState` nunca devolver nulo (o crash v31–v34). O `seed_shop_chests.json` salvo não muda. Se a inclusão falhar, o login segue com o estado salvo e os cartões ficam ocultos.
-- **Cartões:** `ensure_weapon_chest_cards`, chamada no ajuste de layout que já roda depois de `UpdateTreasurePage`/`UpdatePage`/`DoRefreshPage`. Clona `DiamondBox` → `WeaponBox` (0, −1093) e `TenDiamondBox` → `TenWeaponBox` (−2, −1492) com `Object.Instantiate(Object, Transform, false)`. Chama `UpdateItem` com 102/116, troca o título para "Baú de Armas" / "Baú de Armas x10" e oculta o botão de detalhes e as frases de garantia, que descrevem o pool do diamante. Os clones são achados pelo nome a cada atualização, nunca guardados. Qualquer falha oculta o clone e deixa a Loja como antes.
+- **Cartões (texto da v153; ver correção v154 acima):** `ensure_weapon_chest_cards`, chamada no ajuste de layout que já roda depois de `UpdateTreasurePage`/`UpdatePage`/`DoRefreshPage`. Clona `DiamondBox` → `WeaponBox` (0, −1093) e `TenDiamondBox` → `TenWeaponBox` (−2, −1492) com `Object.Instantiate(Object, Transform, false)`. Chama `UpdateItem` com 102/116, troca o título para "Baú de Armas" / "Baú de Armas x10" e oculta o botão de detalhes e as frases de garantia, que descrevem o pool do diamante. Os clones são achados pelo nome a cada atualização, nunca guardados. Qualquer falha oculta o clone e deixa a Loja como antes.
 - **Layout:** a seção de Ouro desce 1.218 (420 do x10 + 2 × 399) quando os dois cartões estão prontos; senão, só os 420 de antes. Depois, os limites da rolagem são recalculados.
 - **Compra:** `local_chest_purchase` aceita 102/116. Confere 1 sorteio a 250 gemas e 10 a 2.200, e sorteia pela tabela acima. O resto é o caminho já validado dos baús: débito, journal, seeds, `OnBuyTreasureChestSucceed`.
 - **Chave:** como nos cartões de diamante originais, se o jogador tiver a chave (1002 no unitário, 1004 no x10), o próprio cartão oferece a abertura por chave, e o bridge aceita. Para pagar só em gemas, é preciso bloquear essa rota (decisão do usuário).

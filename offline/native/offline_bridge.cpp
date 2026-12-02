@@ -5250,15 +5250,22 @@ void hide_offline_paid_shop_section(Obj self, Method original_method) {
 // TreasureBoxItem.Awake wires the clone's own buttons, and UITreasureBoxPage finds
 // its three cards by fixed paths, so the clones never replace them. Clones are found
 // by name on every refresh (never cached) and every failure leaves the Shop as is.
-// Returns true when both cards are present and updated.
-bool ensure_weapon_chest_cards(Obj chest_box, Method find_child, Method get_game_object, Method set_active,
-                               Method set_local_position, Roots& roots) {
-    struct CardSpec { const char* source; const char* name; int cfg_id; UnityVector3 position;
+// Both cards clone the full-width TenDiamondBox: the v153 DiamondBox clone (with
+// free/ad countdowns and red points) failed on the user's device while the
+// TenDiamondBox clone worked. Each working card takes the next 420-unit row below the
+// original ten-draw row (387 card height + 33 gap, as measured for TenDiamondBox).
+// Returns how many weapon rows were placed, so the caller moves the gold section by
+// exactly that many rows.
+constexpr float kShopWideRowPitch = 420.0f;
+constexpr float kShopTenDrawRowY = -694.0f;
+int ensure_weapon_chest_cards(Obj chest_box, Method find_child, Method get_game_object, Method set_active,
+                              Method set_local_position, Roots& roots) {
+    struct CardSpec { const char* source; const char* name; int cfg_id;
                       const char* title; std::vector<const char*> hide; };
     const CardSpec cards[] = {
-        {"DiamondBox", "WeaponBox", kinja::kWeaponChestSingle, {0.0f, -1093.0f, 0.0f},
-         "Baú de Armas", {"txtBoxName/btnOpenDetail", "txtMinGoodStuffTips"}},
-        {"TenDiamondBox", "TenWeaponBox", kinja::kWeaponChestTen, {-2.0f, -1492.0f, 0.0f},
+        {"TenDiamondBox", "WeaponWideBox", kinja::kWeaponChestSingle,
+         "Baú de Armas", {"txtBoxName/btnOpenDetail", "txtMinGoodStuff (1)", "txtTipsHint"}},
+        {"TenDiamondBox", "TenWeaponBox", kinja::kWeaponChestTen,
          "Baú de Armas x10", {"txtBoxName/btnOpenDetail", "txtMinGoodStuff (1)", "txtTipsHint"}},
     };
     Klass object_class = find_class("UnityEngine", "Object");
@@ -5276,7 +5283,7 @@ bool ensure_weapon_chest_cards(Obj chest_box, Method find_child, Method get_game
     Method get_box = box_class ? find_method(box_class, "GetCfg", {"System.Int32"}) : nullptr;
     if (!instantiate || !set_name || !go_get_component || !go_get_transform || !update_item || !set_text || !get_box) {
         LOGE("Weapon chest cards unavailable: missing original Unity/NGUI/Shop API");
-        return false;
+        return 0;
     }
     Obj item_type = roots.retain(api.type_get_object(api.class_get_type(item_class)));
     Obj label_type = roots.retain(api.type_get_object(api.class_get_type(label_class)));
@@ -5298,6 +5305,7 @@ bool ensure_weapon_chest_cards(Obj chest_box, Method find_child, Method get_game
         void* hidden_args[] = {&hidden};
         if (go) invoke(set_active, go, hidden_args, context);
     };
+    int rows = 0;
     bool all_ready = true;
     for (const auto& card : cards) {
         Obj clone_transform = find_under(chest_box, card.name);
@@ -5330,13 +5338,10 @@ bool ensure_weapon_chest_cards(Obj chest_box, Method find_child, Method get_game
             LOGI("Created weapon chest card %s from original %s", card.name, card.source);
         }
         if (!clone_go || !clone_transform) { all_ready = false; continue; }
-        UnityVector3 position = card.position;
-        void* position_args[] = {&position};
         uint8_t active = 1;
         void* active_args[] = {&active};
-        if (!invoke(set_local_position, clone_transform, position_args, "Place weapon chest card") ||
-            !invoke(set_active, clone_go, active_args, "Show weapon chest card")) {
-            hide(clone_go, "Hide misplaced weapon chest card");
+        if (!invoke(set_active, clone_go, active_args, "Show weapon chest card")) {
+            hide(clone_go, "Hide inactive weapon chest card");
             all_ready = false;
             continue;
         }
@@ -5371,8 +5376,17 @@ bool ensure_weapon_chest_cards(Obj chest_box, Method find_child, Method get_game
         // Detail and guarantee texts describe the diamond pool, not weapons.
         for (const char* path : card.hide)
             hide(game_object_of(find_under(clone_transform, path)), std::string("Hide weapon chest node ") + path);
+        UnityVector3 position{-2.0f, kShopTenDrawRowY - kShopWideRowPitch * static_cast<float>(rows + 1), 0.0f};
+        void* position_args[] = {&position};
+        if (!invoke(set_local_position, clone_transform, position_args, "Place weapon chest card")) {
+            hide(clone_go, "Hide misplaced weapon chest card");
+            all_ready = false;
+            continue;
+        }
+        ++rows;
     }
-    return all_ready;
+    if (!all_ready) LOGE("Weapon chest cards: only %d of 2 rows shown", rows);
+    return rows;
 }
 
 void configure_local_ten_draw_chest(Obj self) {
@@ -5430,17 +5444,18 @@ void configure_local_ten_draw_chest(Obj self) {
         Obj chest_box_path = roots.retain(api.string_new("obj/ContentPanel/Top/ChestBox"));
         void* chest_box_args[] = {chest_box_path};
         Obj chest_box = nullptr;
-        const bool weapon_cards = chest_box_path &&
-            invoke(find_child, transform, chest_box_args, "Find Shop ChestBox for weapon cards", &chest_box) && chest_box &&
-            ensure_weapon_chest_cards(roots.retain(chest_box), find_child, get_game_object, set_active,
-                                      set_local_position, roots);
+        const int weapon_rows = (chest_box_path &&
+            invoke(find_child, transform, chest_box_args, "Find Shop ChestBox for weapon cards", &chest_box) && chest_box)
+            ? ensure_weapon_chest_cards(roots.retain(chest_box), find_child, get_game_object, set_active,
+                                        set_local_position, roots)
+            : 0;
         struct LayoutNode { const char* path; size_t slot; Obj transform; UnityVector3 position; bool move; };
         LayoutNode nodes[] = {
             {"obj/ContentPanel/Top/BuyCoin", 0, nullptr, {}, false},
             {"obj/ContentPanel/Top/imgDownFill", 1, nullptr, {}, false},
         };
-        // 420 for the ten-draw row; the two weapon rows add 2 x 399 (prefab row pitch).
-        const float kShiftDown = weapon_cards ? 1218.0f : 420.0f;
+        // One wide row for the ten-draw chest plus one per weapon card actually shown.
+        const float kShiftDown = kShopWideRowPitch * static_cast<float>(1 + weapon_rows);
         constexpr float kTolerance = 2.0f;
         static Obj last_layout_page = nullptr;
         static float last_applied_y[] = {NAN, NAN};
