@@ -228,7 +228,19 @@ Configuração da máquina: [docs/development/SETUP.md](docs/development/SETUP.m
 
 Quando faltar informação, fazer uma pergunta curta e específica e continuar o que não depende dela.
 
-## Build normal v151 — compilada e assinada; instalada pelo usuário (relato), sem QA por sistema
+## Build normal atual
+
+### Build normal v152 — compilada e assinada, não instalada nem testada
+
+`v152-shop-daily-display-bronze-1000`: cartão do ouro diário com 30.000 e bronze a 1.000 ([SHOP_PRICES_V152](docs/testing/SHOP_PRICES_V152.md)), sobre tudo da v151. Gerada por `new-normal-build.ps1`, na primeira execução completa do script. Package `audit1`, sem QA, 13 seeds iguais a `offline/assets`, certificado de laboratório conferido.
+
+- APK `build/kinja-run-offline-lab-v152-shop-daily-display-bronze-1000.apk`, SHA-256 `B027287A8CAB6AC70CDA57209EF129D86D92F9C20E79FF55D5B9E45C304AFAFD`.
+- `libkinjaoffline.so` SHA-256 `184393B0F86B30ED1A200856AFCBDDA34E0BFF569075DE4FC4CF7848ED09A895`, igual à do APK.
+- Avisos: os habituais (`equipment_rewards` e 69 `META-INF`).
+- Testes: `BackupStoreTest` passou (2136/82/41); os 4 testes C++ só COMPILADOS.
+- Sem instalação nem jogo. `clean-builds` ainda não rodou.
+
+### Build normal v151 — compilada e assinada; instalada pelo usuário (relato), sem QA por sistema
 
 `v151-chapter-rewards-fragments-coins` reúne recompensas de capítulo, moedas do chão, fragmentos de herói e resgate diário de 30.000 ouro. Package `audit1`, sem defines QA, seeds idênticos a `offline/assets`, sem fixtures; certificado igual ao da v150.
 

@@ -238,5 +238,11 @@
     "package": "com.habby.kinjarun.offline.audit1",
     "apkSha256": "944BB5644FEE1D797E8327E60802214C6F1DD7668E694DF9DE13408B022F7958",
     "nativeSha256": "815d2268e9bd85f9029870bc4cca4bb5cf763e5fe04bc29d4844f0190c89461c"
+  },
+  {
+    "buildId": "v152-shop-daily-display-bronze-1000",
+    "package": "com.habby.kinjarun.offline.audit1",
+    "apkSha256": "B027287A8CAB6AC70CDA57209EF129D86D92F9C20E79FF55D5B9E45C304AFAFD",
+    "nativeSha256": "184393b0f86b30ed1a200856afcbdda34e0bff569075de4fc4cf7848ed09a895"
   }
 ]

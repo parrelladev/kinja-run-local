@@ -43,6 +43,8 @@ $expectedCertSha = '7508ca8dd3ad4914f42b7d6dbd537c564a78925fb8f41b76a905324220a7
 function Step([string]$Text) { Write-Host "`n== $Text" -ForegroundColor Cyan }
 function Ok([string]$Text) { Write-Host "   ok: $Text" -ForegroundColor Green }
 
+# Read git output (commit subjects with accents) as UTF-8 on Windows PowerShell 5.1.
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 Push-Location $project
 try {
     Step 'Git'
