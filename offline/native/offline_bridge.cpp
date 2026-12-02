@@ -5245,6 +5245,115 @@ void hide_offline_paid_shop_section(Obj self, Method original_method) {
 // game's update finishes, then move the following local-gold section and its
 // bottom marker down by one card row through Unity's Transform API. Recalculate
 // the NGUI scroll bounds so the existing offers remain reachable by scrolling.
+// Static chest picture for a Shop card (user request): the cards draw their chest with
+// a particle effect ("boxEffect"). The weapon cards get the golden Ui_BOX_5 texture and
+// the original diamond single card, whose effect does not render on the user's device,
+// gets box2. The texture is loaded by the game's own ResourceManager.GetPathByName +
+// FetchTextureSync into a UITexture created with NGUITools.AddChild + AddComponent.
+// The picture node is found by name on each refresh; the effect is hidden only after
+// the texture is applied, so any failure leaves the card exactly as before.
+bool apply_static_chest_picture(Obj card_transform, const char* const* texture_names, size_t name_count,
+                                UnityVector3 position, int32_t size, Method find_child, Method get_game_object,
+                                Method set_active, Method set_local_position, Roots& roots) {
+    static const char* kPictureName = "OfflineChestPicture";
+    auto find_under = [&](Obj parent, const char* path) -> Obj {
+        Obj text = roots.retain(api.string_new(path));
+        void* args[] = {text};
+        Obj found = nullptr;
+        if (!parent || !text || !invoke(find_child, parent, args, std::string("Find chest picture node ") + path, &found))
+            return nullptr;
+        return roots.retain(found);
+    };
+    auto game_object_of = [&](Obj transform) -> Obj {
+        Obj go = nullptr;
+        if (!transform || !invoke(get_game_object, transform, nullptr, "Chest picture GameObject", &go)) return nullptr;
+        return roots.retain(go);
+    };
+    auto set_go_active = [&](Obj go, bool value, const char* context) {
+        uint8_t flag = value ? 1 : 0;
+        void* args[] = {&flag};
+        return go && invoke(set_active, go, args, context);
+    };
+    Obj effect_go = game_object_of(find_under(card_transform, "boxEffect"));
+    if (Obj existing = find_under(card_transform, kPictureName)) {
+        (void)existing;
+        set_go_active(effect_go, false, "Keep chest effect hidden behind static picture");
+        return true;
+    }
+    Klass resource_class = find_class("", "ResourceManager");
+    Method get_instance = resource_class ? find_method(resource_class, "get_Instance", {}) : nullptr;
+    Method get_path = resource_class ? find_method(resource_class, "GetPathByName", {"System.String"}) : nullptr;
+    Method fetch_texture = resource_class ? find_method(resource_class, "FetchTextureSync", {"System.String", "UITexture"}) : nullptr;
+    Klass ngui_tools = find_class("", "NGUITools");
+    Method add_child = ngui_tools ? find_method(ngui_tools, "AddChild", {"UnityEngine.GameObject"}) : nullptr;
+    Klass go_class = find_class("UnityEngine", "GameObject");
+    Method add_component = go_class ? find_method(go_class, "AddComponent", {"System.Type"}) : nullptr;
+    Method go_get_transform = go_class ? find_method(go_class, "get_transform", {}) : nullptr;
+    Klass object_class = find_class("UnityEngine", "Object");
+    Method set_name = object_class ? find_method(object_class, "set_name", {"System.String"}) : nullptr;
+    Klass texture_class = find_class("", "UITexture");
+    Method set_depth = texture_class ? find_method(texture_class, "set_depth", {"System.Int32"}, true) : nullptr;
+    Method set_width = texture_class ? find_method(texture_class, "set_width", {"System.Int32"}, true) : nullptr;
+    Method set_height = texture_class ? find_method(texture_class, "set_height", {"System.Int32"}, true) : nullptr;
+    if (!get_instance || !get_path || !fetch_texture || !add_child || !add_component || !go_get_transform ||
+        !set_name || !set_depth || !set_width || !set_height) {
+        LOGE("Static chest picture unavailable: missing original ResourceManager/NGUI API");
+        return false;
+    }
+    Obj resources = nullptr;
+    if (!invoke(get_instance, nullptr, nullptr, "ResourceManager.get_Instance chest picture", &resources) || !resources)
+        return false;
+    roots.retain(resources);
+    // Accept the first spelling the game's own asset database resolves.
+    const char* resolved = nullptr;
+    for (size_t i = 0; i < name_count && !resolved; ++i) {
+        Obj key = roots.retain(api.string_new(texture_names[i]));
+        void* path_args[] = {key};
+        Obj path = nullptr;
+        if (key && invoke(get_path, resources, path_args, std::string("ResourceManager.GetPathByName ") + texture_names[i], &path) &&
+            path && api.string_length(path) > 0)
+            resolved = texture_names[i];
+    }
+    if (!resolved) { LOGE("Chest picture texture not found by the game's asset database (%s)", texture_names[0]); return false; }
+    Obj card_go = game_object_of(card_transform);
+    Obj picture_go = nullptr;
+    void* child_args[] = {card_go};
+    if (!card_go || !invoke(add_child, nullptr, child_args, "NGUITools.AddChild chest picture", &picture_go) || !picture_go)
+        return false;
+    roots.retain(picture_go);
+    Obj picture_name = roots.retain(api.string_new(kPictureName));
+    void* name_args[] = {picture_name};
+    Obj texture_type = roots.retain(api.type_get_object(api.class_get_type(texture_class)));
+    void* component_args[] = {texture_type};
+    Obj widget = nullptr;
+    Obj picture_transform = nullptr;
+    if (!picture_name || !invoke(set_name, picture_go, name_args, "Name chest picture") || !texture_type ||
+        !invoke(add_component, picture_go, component_args, "AddComponent UITexture chest picture", &widget) || !widget ||
+        !invoke(go_get_transform, picture_go, nullptr, "Chest picture transform", &picture_transform) || !picture_transform) {
+        set_go_active(picture_go, false, "Hide incomplete chest picture");
+        return false;
+    }
+    roots.retain(widget);
+    roots.retain(picture_transform);
+    int32_t depth = 10;
+    void* depth_args[] = {&depth};
+    void* size_args[] = {&size};
+    void* position_args[] = {&position};
+    Obj texture_key = roots.retain(api.string_new(resolved));
+    void* fetch_args[] = {texture_key, widget};
+    if (!invoke(set_depth, widget, depth_args, "UITexture.set_depth chest picture") ||
+        !invoke(set_width, widget, size_args, "UITexture.set_width chest picture") ||
+        !invoke(set_height, widget, size_args, "UITexture.set_height chest picture") ||
+        !invoke(set_local_position, picture_transform, position_args, "Place chest picture") ||
+        !texture_key || !invoke(fetch_texture, resources, fetch_args, std::string("ResourceManager.FetchTextureSync ") + resolved)) {
+        set_go_active(picture_go, false, "Hide chest picture without texture");
+        return false;
+    }
+    set_go_active(effect_go, false, "Hide chest effect behind static picture");
+    LOGI("Static chest picture %s applied (size %d)", resolved, size);
+    return true;
+}
+
 // Weapon chest cards (user-approved layout). Clones of the original DiamondBox and
 // TenDiamondBox under ChestBox, bound to TreasureBoxCfg 102/116. The original
 // TreasureBoxItem.Awake wires the clone's own buttons, and UITreasureBoxPage finds
@@ -5376,6 +5485,10 @@ int ensure_weapon_chest_cards(Obj chest_box, Method find_child, Method get_game_
         // Detail and guarantee texts describe the diamond pool, not weapons.
         for (const char* path : card.hide)
             hide(game_object_of(find_under(clone_transform, path)), std::string("Hide weapon chest node ") + path);
+        static const char* const kGoldenChest[] = {"Ui_BOX_5", "ui_box_5"};
+        if (!apply_static_chest_picture(clone_transform, kGoldenChest, 2, {-162.0f, -37.0f, 0.0f}, 250,
+                                        find_child, get_game_object, set_active, set_local_position, roots))
+            LOGE("Weapon chest card %s keeps the copied diamond effect", card.name);
         UnityVector3 position{-2.0f, kShopTenDrawRowY - kShopWideRowPitch * static_cast<float>(rows + 1), 0.0f};
         void* position_args[] = {&position};
         if (!invoke(set_local_position, clone_transform, position_args, "Place weapon chest card")) {
@@ -5449,6 +5562,17 @@ void configure_local_ten_draw_chest(Obj self) {
             ? ensure_weapon_chest_cards(roots.retain(chest_box), find_child, get_game_object, set_active,
                                         set_local_position, roots)
             : 0;
+        if (chest_box) {
+            Obj diamond_name = roots.retain(api.string_new("DiamondBox"));
+            void* diamond_args[] = {diamond_name};
+            Obj diamond_card = nullptr;
+            static const char* const kDiamondChest[] = {"box2", "Box2"};
+            if (diamond_name && invoke(find_child, chest_box, diamond_args, "Find original DiamondBox", &diamond_card) &&
+                diamond_card &&
+                !apply_static_chest_picture(roots.retain(diamond_card), kDiamondChest, 2, {0.0f, 50.0f, 0.0f}, 230,
+                                            find_child, get_game_object, set_active, set_local_position, roots))
+                LOGE("Diamond single card keeps its original chest effect");
+        }
         struct LayoutNode { const char* path; size_t slot; Obj transform; UnityVector3 position; bool move; };
         LayoutNode nodes[] = {
             {"obj/ContentPanel/Top/BuyCoin", 0, nullptr, {}, false},

@@ -1,4 +1,13 @@
-# Baú de Armas na Loja — v153, corrigido na v154
+# Baú de Armas na Loja — v153, corrigido na v154, imagens na v155
+
+## Imagens dos baús — v155
+
+- **Observado (relato do usuário sobre a v154):** os cartões funcionaram; o baú de diamante x1 aparece sem imagem.
+- **Análise estática:** os cartões da Loja não usam ícone fixo; cada um desenha o baú com um efeito de partículas filho `boxEffect` (bronze `ui_blue_baoxiang`, diamante x1 `baoxiang_yanqiu`, x10 `baoxiang_shilian_rainbowglow`). As imagens de baú guardadas no jogo foram exportadas para o usuário escolher. O motivo de o efeito do diamante x1 não aparecer não foi identificado.
+- **Escolha do usuário:** a imagem dourada `Ui_BOX_5` (`assets/res/effects/a_rxc/common/ui/tex/ui_box_5.png`, 128×128) para o Baú de Armas. Para o diamante x1, a textura `box2` (baú roxo fechado), proposta por este agente.
+- **Implementação:** `apply_static_chest_picture` cria um filho `OfflineChestPicture` com `NGUITools.AddChild` + `AddComponent(UITexture)` (profundidade 10). Carrega a textura pelo carregador original `ResourceManager.GetPathByName` + `FetchTextureSync`, testando `Ui_BOX_5`/`ui_box_5` e `box2`/`Box2`. Só depois de aplicar a textura esconde o `boxEffect`. Posições e tamanhos estimados: cartões de armas em (−162, −37), 250; diamante x1 em (0, 50), 230. Qualquer falha deixa o cartão como antes.
+- **Validação:** só compilação. Não se sabe se `GetPathByName` resolve esses nomes, nem como a imagem de 128 px fica ampliada.
+
 
 ## Resultado da v153 no celular do usuário (print) e correção v154
 
