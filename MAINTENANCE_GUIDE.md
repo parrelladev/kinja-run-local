@@ -90,7 +90,7 @@ Fonte: `install_hook()` em `offline_bridge.cpp`. Todos conferem o prólogo de 16
 | `UITreasureBoxPage.UpdatePage` | `0x13deca0` | `update_page_local_ten_draw_chest` | segue | sim | Reposiciona `BuyCoin`/`imgDownFill` abaixo do x10. | log v94/v97 |
 | `UITreasureBoxPage.DoRefreshPage` | `0x13e0ed0` | `refresh_local_ten_draw_chest` | segue | sim | Reaplica o layout do x10 no refresh. | log v97 |
 | `UITreasureBoxPage.UpdateBuyDiamond` | `0x13dfb00` | `hide_offline_paid_shop_section` | segue | sim | Oculta ofertas pagas. | log v39 |
-| `UITreasureBoxPage.UpdateBuyCoin` | `0x13dfdf0` | `update_shop_daily_claim_ui` | segue | sim | Recupera journal e sincroniza contador do resgate diário. | log v67 |
+| `UITreasureBoxPage.UpdateBuyCoin` | `0x13dfdf0` | `update_shop_daily_claim_ui` | segue | sim | Recupera journal, sincroniza contador e alinha a config para o cartão mostrar 30.000. | log v67; [SHOP_PRICES_V152](docs/testing/SHOP_PRICES_V152.md) |
 | `PurchaseManager.Purchase(int)` | `0x2aa0120` | `block_offline_purchase` | segue | não | Recusa compra com dinheiro real. | log |
 | `TreasureBoxItem.OnOpenByItem` | `0x1341a9c` | `treasure_box_on_open_by_item_hook` | segue | sim | Guarda se o pagamento é Item (chave) ou Currency. | log v97 |
 | `ShopManager.BuyTreasureChest` | `0x26d8ad0` | `local_buy_treasure_chest_hook` | segue | sim | Compra local de baús 101/115/108. | [CHESTS_V148](docs/testing/CHESTS_V148.md) |
@@ -158,8 +158,8 @@ Níveis de evidência: **estática** (tabelas/código), **log** (bridge chamado)
 | Talentos | Comuns gastam 101; azuis gastam 40001 | gameplay | Efeito em combate, saldo insuficiente | log v56/v74/v75 |
 | Equipamento | Vestir, melhoria unitária, OneKey, reciclagem individual | gameplay (exceto OneKey) | Semântica exata do OneKey original | [EQUIPMENT_RECYCLE_V120](docs/testing/EQUIPMENT_RECYCLE_V120.md), log v72 |
 | Fusão | Individual com receitas `EquipQualityCfg.cost`; "Unir tudo" com política local autorizada | gameplay (individual); log (coletiva) | Coletiva consumindo itens; materiais equipados | [FUSION_1_9_1_V102](analysis/native/FUSION_1_9_1_V102.md), [ONEKEY_OFFLINE_V107](analysis/native/ONEKEY_OFFLINE_V107.md) |
-| Loja — baús | 101 bronze: 10.000 ouro; 115 diamante e 108 (x10): gemas; Divino 2%; rota por chave (Item) implementada |  gameplay (QA, saldo exato) | Saldo abaixo/acima, x10, rota por chave, recorte visual do x10 | [CHESTS_V148](docs/testing/CHESTS_V148.md) |
-| Loja — resgate diário | **30.000 ouro** por dia (`kShopDailyGold`; era 4.000 até v150) | gameplay com 4.000; **sem jogo com 30.000** | Conferir 30.000 no aparelho; mudança de relógio | log v67 |
+| Loja — baús | 101 bronze: **1.000 ouro** (`kBronzeChestGold`; era 10.000 até v151); 115 diamante e 108 (x10): gemas; Divino 2%; rota por chave (Item) implementada | gameplay (QA, saldo exato) com 10.000; **sem jogo com 1.000** | Compra a 1.000; saldo abaixo/acima, x10, rota por chave, recorte visual do x10 | [CHESTS_V148](docs/testing/CHESTS_V148.md), [SHOP_PRICES_V152](docs/testing/SHOP_PRICES_V152.md) |
+| Loja — resgate diário | **30.000 ouro** por dia (`kShopDailyGold`; era 4.000 até v150); desde v152 o cartão também mostra 30.000 (antes a fórmula original mostrava ~5.000) | gameplay com 4.000; **sem jogo com 30.000** | Conferir texto e crédito de 30.000 no aparelho; mudança de relógio | log v67; [SHOP_PRICES_V152](docs/testing/SHOP_PRICES_V152.md) |
 | Loja — troca de gemas | 100 → 20.000 e 500 → 118.888 ouro | gameplay | Saldo insuficiente, toque duplo | log v77 |
 | Inatividade (HangUp) | `TimeGainCfg` por capítulo, até 6 h; Volta Rápida grátis 3/dia | gameplay (coleta) | Feedback dos tipos pagos | log v51 |
 | Revive | Callback local de anúncio + `OnResurgenceSucceed` | gameplay | Painel de pausa reaparece após o revive | log v51 |

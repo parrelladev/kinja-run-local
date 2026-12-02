@@ -1947,6 +1947,10 @@ void finish_chest_purchase_journal() {
     unlink((root + "chest_equipment.before").c_str());
 }
 
+// Offline bronze chest (TreasureBoxCfg 101) price in gold for the Currency
+// payment. Was 10000 until v151; lowered to 1000 at the user's request.
+constexpr int32_t kBronzeChestGold = 1000;
+
 // Offline daily free Shop gold (OnClickAdCoin). Raised from 4000 to 30000 at
 // the user's request to ease early progression. Journals/ledgers written by
 // older builds keep their recorded 4000 amount.
@@ -1981,6 +1985,72 @@ bool reconcile_shop_daily_claim(Roots& roots) {
         LOGI("Recovered local Shop daily claim date=%lld gold=%lld->%lld",
              static_cast<long long>(date), static_cast<long long>(before), static_cast<long long>(after));
     }
+    return true;
+}
+
+// The original UITreasureBoxPage.UpdateBuyCoin (1.9.1, RVA 0x13DFDF0) shows
+// floor((ad_buy_coin[0] + param_b*n + param_a*n^2) / param_d) * param_d, where n
+// grows with progress (4000 base, +100 steps, multiples of 500). The offline claim
+// grants a fixed kShopDailyGold, so the card would show ~5000 while 30000 is paid.
+// Align the in-memory config once: base = kShopDailyGold and both progress terms 0.
+// Only the exact 1.9.1 values (or the already aligned ones) are accepted.
+bool align_shop_daily_claim_display(Roots& roots) {
+    static std::atomic<bool> aligned{false};
+    if (aligned.load()) return true;
+    Klass variable_class = find_class("", "Variable");
+    Method get_cfg = variable_class ? find_method(variable_class, "GetCfg", {"System.String"}) : nullptr;
+    Klass array_class = find_class("System", "Array");
+    Method get_value = array_class ? find_method(array_class, "GetValue", {"System.Int32"}, true) : nullptr;
+    Method set_value = array_class ? find_method(array_class, "SetValue", {"System.Object", "System.Int32"}, true) : nullptr;
+    Klass int_class = find_class("System", "Int32");
+    Method parse_int = int_class ? find_method(int_class, "Parse", {"System.String"}) : nullptr;
+    if (!get_cfg || !get_value || !set_value || !parse_int)
+        return fail("Cannot resolve Variable/Array/Int32 APIs for Shop daily claim display");
+    struct Target { const char* key; int32_t original; int32_t local; };
+    const Target targets[] = {
+        {"ad_buy_coin", kLegacyShopDailyGold, kShopDailyGold},
+        {"ad_buy_coin_param_a", 0, 0},
+        {"ad_buy_coin_param_b", 100, 0},
+        {"ad_buy_coin_param_d", 500, 500},
+    };
+    Obj arrays[4] = {};
+    for (int i = 0; i < 4; ++i) {
+        Obj key = roots.retain(api.string_new(targets[i].key));
+        Obj cfg = nullptr;
+        void* cfg_args[] = {key};
+        if (!key || !invoke(get_cfg, nullptr, cfg_args, "Variable.GetCfg Shop daily claim display", &cfg) || !cfg)
+            return fail(std::string("Shop daily claim config unavailable: ") + targets[i].key);
+        roots.retain(cfg);
+        Field values_field = api.class_get_field_from_name(api.object_get_class(cfg), "int_array_value");
+        if (!values_field) return fail("Variable config has no int_array_value field");
+        api.field_get_value(cfg, values_field, &arrays[i]);
+        if (!arrays[i]) return fail(std::string("Shop daily claim config has no values: ") + targets[i].key);
+        roots.retain(arrays[i]);
+        int32_t index = 0;
+        Obj boxed = nullptr;
+        void* get_args[] = {&index};
+        if (!invoke(get_value, arrays[i], get_args, "Read Shop daily claim config", &boxed) || !boxed ||
+            type_name(api.class_get_type(api.object_get_class(boxed))) != "System.Int32")
+            return fail(std::string("Shop daily claim config is not an Int32 array: ") + targets[i].key);
+        const int32_t current = *static_cast<int32_t*>(api.object_unbox(boxed));
+        if (current != targets[i].original && current != targets[i].local)
+            return fail(std::string("Shop daily claim config differs from validated 1.9.1 value: ") + targets[i].key);
+    }
+    for (int i = 0; i < 4; ++i) {
+        if (targets[i].original == targets[i].local) continue;
+        Obj text = roots.retain(api.string_new(std::to_string(targets[i].local).c_str()));
+        Obj boxed = nullptr;
+        void* parse_args[] = {text};
+        if (!text || !invoke(parse_int, nullptr, parse_args, "Box Shop daily claim value", &boxed) || !boxed)
+            return fail("Cannot box Shop daily claim display value");
+        roots.retain(boxed);
+        int32_t index = 0;
+        void* set_args[] = {boxed, &index};
+        if (!invoke(set_value, arrays[i], set_args, "Align Shop daily claim display config"))
+            return fail(std::string("Cannot align Shop daily claim config: ") + targets[i].key);
+    }
+    aligned.store(true);
+    LOGI("Shop daily claim display aligned to local grant gold=%d", kShopDailyGold);
     return true;
 }
 
@@ -2838,7 +2908,7 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
     const int payment_item_cost = draw_count;
     if (draw_count <= 0 || draw_count > 10 || (pay_with_item && open_item_id <= 0))
         return fail("Local chest has invalid configured item payment");
-    if (chest_id == 101 && !pay_with_item) cost = 10000;
+    if (chest_id == 101 && !pay_with_item) cost = kBronzeChestGold;
     if (!pay_with_item && cost <= 0) return fail("Local chest has invalid configured price");
     Klass item_class = find_class("", "ItemManager");
     Obj items_manager = item_class ? singleton(item_class, roots) : nullptr;
@@ -5371,7 +5441,7 @@ void show_local_ten_draw_chest(Obj self, Method original_method) {
         if (id == 101) {
             Field coin = api.class_get_field_from_name(box_class, "cost_coin");
             Field diamond = api.class_get_field_from_name(box_class, "cost_diamond");
-            int32_t price = 10000, zero = 0;
+            int32_t price = kBronzeChestGold, zero = 0;
             if (coin && diamond) {
                 api.field_set_value(cfg, coin, &price);
                 api.field_set_value(cfg, diamond, &zero);
@@ -5712,6 +5782,8 @@ void update_shop_daily_claim_ui(Obj page, Method method) {
     if (today && read_local_text(daily_shop_claim_path(), state)) json_read_int(state, "Date", last_date);
     if (!set_shop_daily_claim_count(last_date == today && today ? 1 : 0, roots))
         LOGE("Could not synchronize local Shop daily claim counter: %s", last_error.c_str());
+    if (!align_shop_daily_claim_display(roots))
+        LOGE("Shop daily claim card keeps the original amount text: %s", last_error.c_str());
     if (original_treasure_page_update_coin)
         original_treasure_page_update_coin(page, method);
 }

@@ -6,6 +6,7 @@ Um relatório por sistema ou correção. O estado resumido de cada sistema fica 
 
 | Relatório | Sistema | Evidência mais alta |
 |---|---|---|
+| [SHOP_PRICES_V152](SHOP_PRICES_V152.md) | Loja: texto do ouro diário (30.000) e bronze a 1.000 | compilação; sem jogo |
 | [CHAPTER_REWARDS_V151](CHAPTER_REWARDS_V151.md) | Recompensas de capítulo (cristais 40001) | teste de host; build v151 sem QA |
 | [GROUND_COINS_V151](GROUND_COINS_V151.md) | Moedas coletadas do chão | build v151 sem QA |
 | [HERO_FRAGMENTS_V151](HERO_FRAGMENTS_V151.md) | Fragmentos de herói por vitória | teste de host; build v151 sem QA |
