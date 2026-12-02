@@ -232,6 +232,14 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
+### Build normal v155 — compilada e assinada, não instalada nem testada
+
+`v155-chest-pictures`: imagem dourada (`Ui_BOX_5`) nos cartões do baú de armas e imagem fixa `box2` no diamante x1 ([WEAPON_CHEST_V153](docs/testing/WEAPON_CHEST_V153.md)). `new-normal-build.ps1`: `audit1`, sem QA, seeds iguais, certificado conferido.
+
+- APK `build/kinja-run-offline-lab-v155-chest-pictures.apk`, SHA-256 `134BD75BAA0DFA22D181D039091D508B55E590943938B6979C72377894091D03`.
+- `libkinjaoffline.so` SHA-256 `5ECA1FF02426B4A2A7A609CCD095F2665C89723925DAA5728AA3E3D9DB753026`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou; testes C++ só COMPILADOS.
+
 ### Build normal v154 — compilada e assinada, não instalada nem testada
 
 `v154-weapon-chest-wide-layout`: corrige o layout do baú de armas visto na v153 (cartões largos, Ouro desce por linha mostrada; [WEAPON_CHEST_V153](docs/testing/WEAPON_CHEST_V153.md)). Gerada por `new-normal-build.ps1`: `audit1`, sem QA, seeds iguais, certificado conferido.

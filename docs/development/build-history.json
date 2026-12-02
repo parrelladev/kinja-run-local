@@ -256,5 +256,11 @@
     "package": "com.habby.kinjarun.offline.audit1",
     "apkSha256": "460CAF2DAE1A9855323F5AE6D593F0D1EE5587BB5CAA8BD9430835B980486169",
     "nativeSha256": "fc96e83c286f5da28d1180926abad8f412be96051fd3bfec38f64ebe36d5a5a4"
+  },
+  {
+    "buildId": "v155-chest-pictures",
+    "package": "com.habby.kinjarun.offline.audit1",
+    "apkSha256": "134BD75BAA0DFA22D181D039091D508B55E590943938B6979C72377894091D03",
+    "nativeSha256": "5eca1ff02426b4a2a7a609ccd095f2665c89723925daa5728aa3e3d9db753026"
   }
 ]
