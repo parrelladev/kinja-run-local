@@ -232,6 +232,14 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
+### Build normal v154 — compilada e assinada, não instalada nem testada
+
+`v154-weapon-chest-wide-layout`: corrige o layout do baú de armas visto na v153 (cartões largos, Ouro desce por linha mostrada; [WEAPON_CHEST_V153](docs/testing/WEAPON_CHEST_V153.md)). Gerada por `new-normal-build.ps1`: `audit1`, sem QA, seeds iguais, certificado conferido.
+
+- APK `build/kinja-run-offline-lab-v154-weapon-chest-wide-layout.apk`, SHA-256 `460CAF2DAE1A9855323F5AE6D593F0D1EE5587BB5CAA8BD9430835B980486169`.
+- `libkinjaoffline.so` SHA-256 `FC96E83C286F5DA28D1180926ABAD8F412BE96051FD3BFEC38F64EBE36D5A5A4`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou; testes C++ só COMPILADOS.
+
 ### Build normal v153 — compilada e assinada, não instalada nem testada
 
 `v153-weapon-chest-cards`: baú de armas na Loja (unitário e x10, [WEAPON_CHEST_V153](docs/testing/WEAPON_CHEST_V153.md)), sobre tudo da v152. Gerada por `new-normal-build.ps1`: package `audit1`, sem QA, 13 seeds iguais a `offline/assets`, certificado de laboratório conferido.
