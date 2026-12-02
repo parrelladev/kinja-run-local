@@ -33,7 +33,8 @@ Muitos relatórios antigos citam arquivos em `build/` (logs, capturas) que já f
 Erros que já custaram crash ou conclusão errada. Detalhes em [MAINTENANCE_LOG.md](docs/history/MAINTENANCE_LOG.md), na build indicada.
 
 - Não chamar `OpenBoxResp` na compra local de baú: os caches de pool são nulos offline (crashes v58–v62).
-- Não fazer hook em `TreasureBoxItem.UpdateItem` para trocar a configuração do cartão (SIGBUS na v86).
+- Não fazer hook em `TreasureBoxItem.UpdateItem` para trocar a configuração do cartão (SIGBUS na v86). Para cartões novos, clonar o cartão e **chamar** `UpdateItem` com outro cfg (v153).
+- Todo ID de baú mostrado na Loja precisa de registro em `G2C_ShopChestState`; sem ele, `GetShopChestState` devolve nulo e a Loja quebra (v31–v34).
 - Ouro 101, gemas 102 e EXP 104 são campos de `PlayerDataManager`, não `PlayerItem`. `AddCoin`/`AddLocalItem` não mudam `GetOwnItemNum`; usar os setters e `SyncValueToShow` (v50/v51).
 - `KillEnemy` pode chegar depois de `EndGame`. Creditar só a diferença e manter o `G2C_EndGame` por GC handle para atualizar o resultado (v53/v54).
 - O seletor de fusão não desempata por UID: nunca identificar peça pela posição na tela. O `ProtocolManager.HandleEquipOneKeyCompound` legado não é o contrato ET (v102).
@@ -53,7 +54,7 @@ Erros que já custaram crash ou conclusão errada. Detalhes em [MAINTENANCE_LOG.
 | `AGENTS.md` | Regras de trabalho para agentes. |
 | `MAINTENANCE_GUIDE.md` | Este guia: estado atual. |
 | `offline/native/offline_bridge.cpp` | Bridge principal (~6.200 linhas): API IL2CPP, JSON dos saves, todos os sistemas e `install_hook`. |
-| `offline/native/*.h` | Lógica separada. Puros e testáveis no host: `chapter_rewards.h`, `hero_fragments.h`, `combat_exp.h`, `account_progression.h`, `fusion_batch_plan.h`. Ligados ao runtime: `hero_offline.h` (heróis), `backup_ui.h`, `backup_items.h`, `backup_regions.h`, `backup_preferences_v2.h`. |
+| `offline/native/*.h` | Lógica separada. Puros e testáveis no host: `chapter_rewards.h`, `hero_fragments.h`, `weapon_chest.h`, `combat_exp.h`, `account_progression.h`, `fusion_batch_plan.h`. Ligados ao runtime: `hero_offline.h` (heróis), `backup_ui.h`, `backup_items.h`, `backup_regions.h`, `backup_preferences_v2.h`. |
 | `offline/java/local/kinja/` | `OfflineActivity` (configura o bridge antes da Unity e cuida do backup/SAF), `BackupStore` e `BackupCatalog`. |
 | `offline/assets/seed_*.json` | Estado inicial de um perfil novo e modelos de resposta ET. |
 | `offline/build.ps1`, `offline/native/build-native.ps1` | Empacotamento/assinatura e compilação ARM64. Ver [offline/BUILDING.md](offline/BUILDING.md) para o contrato do wrapper. |
@@ -130,7 +131,7 @@ Tudo fica no `filesDir` do package, que não é debuggable: `run-as` não lê. D
 | `seed_items.json`, `seed_equipment.json` | Inventário e equipamentos | sim |
 | `seed_talents.json`, `seed_heroes.json`, `seed_guide.json` | Talentos, heróis, tutorial | sim |
 | `seed_regions.json` | Capítulos/regiões vencidos, `MaxRegion` | sim |
-| `seed_shop_chests.json` | Estado dos baús da Loja | sim |
+| `seed_shop_chests.json` | Estado dos baús da Loja. Os registros 102/116 dos baús de armas são acrescentados só em memória no login, nunca gravados | sim |
 | `chapter_rewards.json` | Ledger das recompensas de capítulo já pagas | sim, se existir |
 | `hangup_local_state.json` | Último resgate de inatividade e Volta Rápida | sim, se existir |
 | `shop_daily_claim.json` | Data do último resgate diário | sim, se existir |
@@ -159,6 +160,7 @@ Níveis de evidência: **estática** (tabelas/código), **log** (bridge chamado)
 | Equipamento | Vestir, melhoria unitária, OneKey, reciclagem individual | gameplay (exceto OneKey) | Semântica exata do OneKey original | [EQUIPMENT_RECYCLE_V120](docs/testing/EQUIPMENT_RECYCLE_V120.md), log v72 |
 | Fusão | Individual com receitas `EquipQualityCfg.cost`; "Unir tudo" com política local autorizada | gameplay (individual); log (coletiva) | Coletiva consumindo itens; materiais equipados | [FUSION_1_9_1_V102](analysis/native/FUSION_1_9_1_V102.md), [ONEKEY_OFFLINE_V107](analysis/native/ONEKEY_OFFLINE_V107.md) |
 | Loja — baús | 101 bronze: **1.000 ouro** (`kBronzeChestGold`; era 10.000 até v151); 115 diamante e 108 (x10): gemas; Divino 2%; rota por chave (Item) implementada | gameplay (QA, saldo exato) com 10.000; **sem jogo com 1.000** | Compra a 1.000; saldo abaixo/acima, x10, rota por chave, recorte visual do x10 | [CHESTS_V148](docs/testing/CHESTS_V148.md), [SHOP_PRICES_V152](docs/testing/SHOP_PRICES_V152.md) |
+| Loja — baú de armas | Cartões novos (clones do diamante) com cfg 102/116: 250 💎 por 1 e 2.200 💎 por 10; só armas; divinas 2% (4 das 5, a 1008 não tem linha de sorteio); chave do diamante também abre | compilação; **sem jogo** | Tudo em jogo: cartões, toque, layout, compra, reinício | [WEAPON_CHEST_V153](docs/testing/WEAPON_CHEST_V153.md) |
 | Loja — resgate diário | **30.000 ouro** por dia (`kShopDailyGold`; era 4.000 até v150); desde v152 o cartão também mostra 30.000 (antes a fórmula original mostrava ~5.000) | gameplay com 4.000; **sem jogo com 30.000** | Conferir texto e crédito de 30.000 no aparelho; mudança de relógio | log v67; [SHOP_PRICES_V152](docs/testing/SHOP_PRICES_V152.md) |
 | Loja — troca de gemas | 100 → 20.000 e 500 → 118.888 ouro | gameplay | Saldo insuficiente, toque duplo | log v77 |
 | Inatividade (HangUp) | `TimeGainCfg` por capítulo, até 6 h; Volta Rápida grátis 3/dia | gameplay (coleta) | Feedback dos tipos pagos | log v51 |

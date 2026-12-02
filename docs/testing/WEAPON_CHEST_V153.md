@@ -1,0 +1,49 @@
+# Baú de Armas na Loja — v153
+
+## Pedido e decisões do usuário
+
+Um baú da Loja focado só em armas, com cartão novo (layout aprovado pelo usuário: abaixo do x10 de diamante, unitário centralizado e x10 em largura inteira). Preço 250 gemas por sorteio e 2.200 no x10. Todas as armas podem sair, e as divinas com 2% por sorteio.
+
+## O que existe no 1.9.1 (análise estática)
+
+- A Loja tem três cartões fixos em `UITreasureBoxPage/obj/ContentPanel/Top/ChestBox`: `GoldBox` (bronze, y −295), `DiamondBox` (y −295) e `TenDiamondBox` (x10, y −694). Os três usam o componente `TreasureBoxItem` (prefab em `clientgameobjectsui48.ht`).
+- `UITreasureBoxPage.UpdateTreasurePage` (RVA `0x13DF2CC`) busca cada cartão por caminho fixo e chama `TreasureBoxItem.UpdateItem(TreasureBoxCfg)` com 101, 115 e 108. Um cartão a mais não interfere nessa busca.
+- `TreasureBoxItem.Awake` (`0x133FBBC`) liga os próprios botões por `UIEventListener.set_onClick`. Um clone feito por `Object.Instantiate` liga os seus.
+- `TreasureBoxCfg` 102 (250 gemas, 1 sorteio, chave 1002) e 116 (2.200 gemas, 10 sorteios, chave 1004) existem completos e não eram usados pela Loja.
+- Há 8 armas (`EquipCfg.part = 1`): 1001 Dardo de Ferro, 1002 Cajado de Gelo e 1003 Arco de Fogo, mais as divinas 1004 (Thor), 1005 (Hades), 1006 (Cajado dos Morcegos), 1007 (Inverno) e 1008 (Cinzas).
+- **A 1008 não tem nenhuma linha em `TBContentCfg`.** A tela de resultado do baú identifica cada prêmio por essa linha, então a 1008 ficou de fora em vez de ser fabricada.
+
+## Regra implementada (`offline/native/weapon_chest.h`)
+
+| Resultado | Chance por sorteio | Linhas `TBContentCfg` |
+|---|---|---|
+| Divina: Thor, Hades, Cajado dos Morcegos ou Inverno (uniforme) | 2% | 1229, 1235, 3803, 3804 (qualidade 4) |
+| Base, qualidade 2 (cada uma das 3 armas igual) | 98% × 491/2022 ≈ 71,4% | 1175, 1176, 1177 |
+| Base, qualidade 3 | 98% × 149/2022 ≈ 21,7% | 1193, 1194, 1195 |
+| Base, qualidade 4 | 98% × 34/2022 ≈ 4,9% | 1211, 1212, 1213 |
+
+As chances por qualidade são as das armas do pool do diamante (1021). Dentro de cada qualidade, as três armas base têm a mesma chance, inclusive o Cajado de Gelo, que no diamante original tem peso 0. Antes de cada compra, o bridge confere cada linha da tabela: `item_id`, `quality` e `type = 1` em `TBContentCfg`, e `part = 1` e `special` em `EquipCfg`.
+
+## Integração no bridge
+
+- **Estado da Loja:** no login, `kinja::add_weapon_chest_states` acrescenta registros 102/116 ao `G2C_ShopChestState`, **só em memória**, para `ShopManager.GetShopChestState` nunca devolver nulo (o crash v31–v34). O `seed_shop_chests.json` salvo não muda. Se a inclusão falhar, o login segue com o estado salvo e os cartões ficam ocultos.
+- **Cartões:** `ensure_weapon_chest_cards`, chamada no ajuste de layout que já roda depois de `UpdateTreasurePage`/`UpdatePage`/`DoRefreshPage`. Clona `DiamondBox` → `WeaponBox` (0, −1093) e `TenDiamondBox` → `TenWeaponBox` (−2, −1492) com `Object.Instantiate(Object, Transform, false)`. Chama `UpdateItem` com 102/116, troca o título para "Baú de Armas" / "Baú de Armas x10" e oculta o botão de detalhes e as frases de garantia, que descrevem o pool do diamante. Os clones são achados pelo nome a cada atualização, nunca guardados. Qualquer falha oculta o clone e deixa a Loja como antes.
+- **Layout:** a seção de Ouro desce 1.218 (420 do x10 + 2 × 399) quando os dois cartões estão prontos; senão, só os 420 de antes. Depois, os limites da rolagem são recalculados.
+- **Compra:** `local_chest_purchase` aceita 102/116. Confere 1 sorteio a 250 gemas e 10 a 2.200, e sorteia pela tabela acima. O resto é o caminho já validado dos baús: débito, journal, seeds, `OnBuyTreasureChestSucceed`.
+- **Chave:** como nos cartões de diamante originais, se o jogador tiver a chave (1002 no unitário, 1004 no x10), o próprio cartão oferece a abertura por chave, e o bridge aceita. Para pagar só em gemas, é preciso bloquear essa rota (decisão do usuário).
+
+Sem hooks novos, sem escrita por offset; tudo na thread Unity.
+
+## Validação
+
+- `tests/weapon_chest_test.cpp`: tabela, chances iguais por qualidade, limites do sorteio, distribuição exaustiva e inclusão idempotente do estado. **Só compilado** (sem compilador de host).
+- Compilação ARM64 sem erro novo. `BackupStoreTest` passou.
+- **Não validado:** se o clone aparece e responde ao toque, o posicionamento real, a rolagem, a compra (débito, animação de abertura com as linhas 3803/3804 da tabela 31703, inventário) e o reinício. Mexer nos cartões da Loja já causou crash (v86).
+
+## Teste sugerido (QA)
+
+1. Abrir a Loja: os cartões "Baú de Armas" e "Baú de Armas x10" aparecem abaixo do x10 de diamante, sem sobrepor a seção de Ouro, e a rolagem chega ao fim.
+2. Comprar o unitário com ≥ 250 gemas: debita 250 e chega uma arma. Com < 250: aviso de gemas insuficientes, sem débito.
+3. Comprar o x10 com ≥ 2.200: 10 armas.
+4. Reiniciar: gemas e armas persistem; os cartões reaparecem uma vez só (sem duplicar).
+5. No log: `Created weapon chest card`, `TreasureBoxItem.UpdateItem weapon chest`, e nenhum `Weapon chest ... unavailable`.

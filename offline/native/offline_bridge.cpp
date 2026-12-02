@@ -35,6 +35,7 @@
 #include "combat_exp.h"
 #include "chapter_rewards.h"
 #include "hero_fragments.h"
+#include "weapon_chest.h"
 #include "backup_regions.h"
 #include "backup_items.h"
 
@@ -2882,7 +2883,8 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
     // Verified 1.9.1 local gem offers: bronze single (101), diamond ten-draw (108),
     // and the alternate diamond single (115). The ten-draw count and 2200-gem
     // price are read from TreasureBoxCfg below; rewards still use its original pool.
-    if (free || (chest_id != 101 && chest_id != 108 && chest_id != 115)) {
+    const bool weapon_chest = kinja::is_weapon_chest(chest_id);
+    if (free || (chest_id != 101 && chest_id != 108 && chest_id != 115 && !weapon_chest)) {
         LOGI("Refused unsupported or ad chest request id=%d free=%d", chest_id, free ? 1 : 0);
         return false;
     }
@@ -2910,6 +2912,9 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
         return fail("Local chest has invalid configured item payment");
     if (chest_id == 101 && !pay_with_item) cost = kBronzeChestGold;
     if (!pay_with_item && cost <= 0) return fail("Local chest has invalid configured price");
+    if (weapon_chest && (draw_count != (chest_id == kinja::kWeaponChestTen ? 10 : 1) ||
+                         (!pay_with_item && cost != (chest_id == kinja::kWeaponChestTen ? 2200 : 250))))
+        return fail("Weapon chest config differs from the verified 1.9.1 rows 102/116");
     Klass item_class = find_class("", "ItemManager");
     Obj items_manager = item_class ? singleton(item_class, roots) : nullptr;
     int diamonds = -1, gold = -1, payment_item_balance = -1;
@@ -2968,6 +2973,36 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
     if (!box_id_field || !weight_field) return false;
     std::vector<std::pair<int32_t, int32_t>> weighted_content, divine_content;
     int64_t total_weight = 0, divine_weight = 0;
+    if (weapon_chest) {
+        // Validate every row of the approved weapon table against the original configs.
+        Field item_field = api.class_get_field_from_name(content_class, "item_id");
+        Field quality_field = api.class_get_field_from_name(content_class, "quality");
+        Field type_field = api.class_get_field_from_name(content_class, "type");
+        if (!item_field || !quality_field || !type_field) return fail("Missing TBContentCfg fields for weapon chest");
+        for (const auto& entry : kinja::weapon_chest_table()) {
+            int32_t cfg_id = entry.content_id;
+            void* row_args[] = {&cfg_id};
+            Obj row = nullptr;
+            if (!invoke(get_content, nullptr, row_args, "TBContentCfg.GetCfg weapon chest", &row) || !row) return false;
+            roots.retain(row);
+            int32_t item_id = 0, quality = 0, type = 0, part = 0, special = 0;
+            api.field_get_value(row, item_field, &item_id);
+            api.field_get_value(row, quality_field, &quality);
+            api.field_get_value(row, type_field, &type);
+            void* equip_args[] = {&item_id};
+            Obj equip = nullptr;
+            if (!invoke(get_equip, nullptr, equip_args, "EquipCfg.GetCfg weapon chest", &equip) || !equip) return false;
+            roots.retain(equip);
+            Field part_field = api.class_get_field_from_name(api.object_get_class(equip), "part");
+            Field special_field = api.class_get_field_from_name(api.object_get_class(equip), "special");
+            if (!part_field || !special_field) return false;
+            api.field_get_value(equip, part_field, &part);
+            api.field_get_value(equip, special_field, &special);
+            if (type != 1 || item_id != entry.item_id || quality != entry.quality || part != 1 ||
+                (special == 1) != entry.divine)
+                return fail("Weapon chest table differs from the verified 1.9.1 TBContentCfg/EquipCfg rows");
+        }
+    } else
     for (int32_t cfg_id = first_cfg; cfg_id <= last_cfg; ++cfg_id) {
         void* cfg_args[] = {&cfg_id};
         Obj cfg = nullptr;
@@ -2997,12 +3032,20 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
             else { weighted_content.emplace_back(cfg_id, weight); total_weight += weight; }
         }
     }
-    if (weighted_content.empty() || total_weight <= 0 || (chest_id != 101 && divine_weight != 32))
+    if (!weapon_chest && (weighted_content.empty() || total_weight <= 0 || (chest_id != 101 && divine_weight != 32)))
         return fail("Configured local chest reward pool differs from verified 1.9.1 weights");
     static std::atomic<uint64_t> roll_counter{0};
     std::mt19937_64 rng(static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count()) ^ roll_counter.fetch_add(1));
     std::vector<int32_t> content_ids;
-    for (int32_t draw = 0; draw < draw_count; ++draw) {
+    for (int32_t draw = 0; draw < draw_count && weapon_chest; ++draw) {
+        const int percent = std::uniform_int_distribution<int>(0, 99)(rng);
+        const bool divine = percent < kinja::kWeaponDivinePercent;
+        const int64_t roll = std::uniform_int_distribution<int64_t>(0, kinja::weapon_chest_total_weight(divine) - 1)(rng);
+        const int content_id = kinja::pick_weapon_content(percent, roll);
+        if (content_id <= 0) return fail("Weapon chest selection failed");
+        content_ids.push_back(content_id);
+    }
+    for (int32_t draw = 0; draw < draw_count && !weapon_chest; ++draw) {
         const bool divine_draw = chest_id != 101 && std::uniform_int_distribution<int>(0, 99)(rng) < 2;
         const auto& candidates = divine_draw ? divine_content : weighted_content;
         int64_t roll = std::uniform_int_distribution<int64_t>(0, divine_draw ? divine_weight - 1 : total_weight - 1)(rng);
@@ -5034,7 +5077,21 @@ bool initialize_original_player(Obj pdm) {
         if (!delivery.model_class || !delivery.manager_class) return false;
         delivery.callback_method = find_method(delivery.manager_class, delivery.callback, {std::string("ET.") + delivery.model});
         if (!delivery.callback_method) return false;
-        delivery.message = deserialize(json_method, delivery.model_class, delivery.filename, roots);
+        if (std::strcmp(delivery.filename, "seed_shop_chests.json") == 0) {
+            // Weapon chest cards (102/116) need chest-state records; add them in memory only.
+            const std::string saved = load_seed(delivery.filename);
+            std::string with_weapons;
+            if (!saved.empty() && kinja::add_weapon_chest_states(saved, with_weapons))
+                delivery.message = deserialize_local_payload(json_method, delivery.model_class, with_weapons, roots);
+            if (!delivery.message) {
+                // Never block login for the optional weapon cards: load the saved state
+                // unchanged; the cards then fail UpdateItem and are hidden.
+                LOGE("Weapon chest states not added; loading seed_shop_chests.json unchanged");
+                delivery.message = deserialize(json_method, delivery.model_class, delivery.filename, roots);
+            }
+        } else {
+            delivery.message = deserialize(json_method, delivery.model_class, delivery.filename, roots);
+        }
         if (!delivery.message) return false;
         delivery.receiver = std::strcmp(delivery.manager, "PlayerDataManager") == 0 ? pdm : singleton(delivery.manager_class, roots);
         if (!delivery.receiver) return false;
@@ -5188,6 +5245,136 @@ void hide_offline_paid_shop_section(Obj self, Method original_method) {
 // game's update finishes, then move the following local-gold section and its
 // bottom marker down by one card row through Unity's Transform API. Recalculate
 // the NGUI scroll bounds so the existing offers remain reachable by scrolling.
+// Weapon chest cards (user-approved layout). Clones of the original DiamondBox and
+// TenDiamondBox under ChestBox, bound to TreasureBoxCfg 102/116. The original
+// TreasureBoxItem.Awake wires the clone's own buttons, and UITreasureBoxPage finds
+// its three cards by fixed paths, so the clones never replace them. Clones are found
+// by name on every refresh (never cached) and every failure leaves the Shop as is.
+// Returns true when both cards are present and updated.
+bool ensure_weapon_chest_cards(Obj chest_box, Method find_child, Method get_game_object, Method set_active,
+                               Method set_local_position, Roots& roots) {
+    struct CardSpec { const char* source; const char* name; int cfg_id; UnityVector3 position;
+                      const char* title; std::vector<const char*> hide; };
+    const CardSpec cards[] = {
+        {"DiamondBox", "WeaponBox", kinja::kWeaponChestSingle, {0.0f, -1093.0f, 0.0f},
+         "Baú de Armas", {"txtBoxName/btnOpenDetail", "txtMinGoodStuffTips"}},
+        {"TenDiamondBox", "TenWeaponBox", kinja::kWeaponChestTen, {-2.0f, -1492.0f, 0.0f},
+         "Baú de Armas x10", {"txtBoxName/btnOpenDetail", "txtMinGoodStuff (1)", "txtTipsHint"}},
+    };
+    Klass object_class = find_class("UnityEngine", "Object");
+    Method instantiate = object_class ? find_method(object_class, "Instantiate",
+        {"UnityEngine.Object", "UnityEngine.Transform", "System.Boolean"}) : nullptr;
+    Method set_name = object_class ? find_method(object_class, "set_name", {"System.String"}) : nullptr;
+    Klass go_class = find_class("UnityEngine", "GameObject");
+    Method go_get_component = go_class ? find_method(go_class, "GetComponent", {"System.Type"}) : nullptr;
+    Method go_get_transform = go_class ? find_method(go_class, "get_transform", {}) : nullptr;
+    Klass item_class = find_class("", "TreasureBoxItem");
+    Method update_item = item_class ? find_method(item_class, "UpdateItem", {"TreasureBoxCfg"}) : nullptr;
+    Klass label_class = find_class("", "UILabel");
+    Method set_text = label_class ? find_method(label_class, "set_text", {"System.String"}, true) : nullptr;
+    Klass box_class = find_class("", "TreasureBoxCfg");
+    Method get_box = box_class ? find_method(box_class, "GetCfg", {"System.Int32"}) : nullptr;
+    if (!instantiate || !set_name || !go_get_component || !go_get_transform || !update_item || !set_text || !get_box) {
+        LOGE("Weapon chest cards unavailable: missing original Unity/NGUI/Shop API");
+        return false;
+    }
+    Obj item_type = roots.retain(api.type_get_object(api.class_get_type(item_class)));
+    Obj label_type = roots.retain(api.type_get_object(api.class_get_type(label_class)));
+    auto find_under = [&](Obj parent, const char* path) -> Obj {
+        if (!parent) return nullptr;
+        Obj text = roots.retain(api.string_new(path));
+        void* args[] = {text};
+        Obj found = nullptr;
+        if (!text || !invoke(find_child, parent, args, std::string("Find weapon chest node ") + path, &found)) return nullptr;
+        return roots.retain(found);
+    };
+    auto game_object_of = [&](Obj transform) -> Obj {
+        Obj go = nullptr;
+        if (!transform || !invoke(get_game_object, transform, nullptr, "Weapon chest node GameObject", &go)) return nullptr;
+        return roots.retain(go);
+    };
+    auto hide = [&](Obj go, const std::string& context) {
+        uint8_t hidden = 0;
+        void* hidden_args[] = {&hidden};
+        if (go) invoke(set_active, go, hidden_args, context);
+    };
+    bool all_ready = true;
+    for (const auto& card : cards) {
+        Obj clone_transform = find_under(chest_box, card.name);
+        Obj clone_go = nullptr;
+        if (clone_transform) {
+            clone_go = game_object_of(clone_transform);
+        } else {
+            Obj source_go = game_object_of(find_under(chest_box, card.source));
+            if (!source_go) { LOGE("Weapon chest source card %s not found; Shop unchanged", card.source); all_ready = false; continue; }
+            uint8_t world_space = 0;
+            void* clone_args[] = {source_go, chest_box, &world_space};
+            if (!invoke(instantiate, nullptr, clone_args, std::string("Object.Instantiate ") + card.source, &clone_go) || !clone_go) {
+                all_ready = false;
+                continue;
+            }
+            roots.retain(clone_go);
+            Obj name = roots.retain(api.string_new(card.name));
+            void* name_args[] = {name};
+            if (!name || !invoke(set_name, clone_go, name_args, "Name weapon chest card")) {
+                hide(clone_go, "Hide unnamed weapon chest card");
+                all_ready = false;
+                continue;
+            }
+            if (!invoke(go_get_transform, clone_go, nullptr, "Weapon chest card transform", &clone_transform) || !clone_transform) {
+                hide(clone_go, "Hide weapon chest card without transform");
+                all_ready = false;
+                continue;
+            }
+            roots.retain(clone_transform);
+            LOGI("Created weapon chest card %s from original %s", card.name, card.source);
+        }
+        if (!clone_go || !clone_transform) { all_ready = false; continue; }
+        UnityVector3 position = card.position;
+        void* position_args[] = {&position};
+        uint8_t active = 1;
+        void* active_args[] = {&active};
+        if (!invoke(set_local_position, clone_transform, position_args, "Place weapon chest card") ||
+            !invoke(set_active, clone_go, active_args, "Show weapon chest card")) {
+            hide(clone_go, "Hide misplaced weapon chest card");
+            all_ready = false;
+            continue;
+        }
+        Obj item = nullptr;
+        void* item_args[] = {item_type};
+        int32_t cfg_id = card.cfg_id;
+        void* cfg_args[] = {&cfg_id};
+        Obj cfg = nullptr;
+        if (!item_type || !invoke(go_get_component, clone_go, item_args, "Weapon chest TreasureBoxItem", &item) || !item ||
+            !invoke(get_box, nullptr, cfg_args, "TreasureBoxCfg.GetCfg weapon chest card", &cfg) || !cfg) {
+            hide(clone_go, "Hide incomplete weapon chest card");
+            all_ready = false;
+            continue;
+        }
+        roots.retain(item);
+        roots.retain(cfg);
+        void* update_args[] = {cfg};
+        if (!invoke(update_item, item, update_args, std::string("TreasureBoxItem.UpdateItem weapon chest ") + card.name)) {
+            hide(clone_go, "Hide failed weapon chest card");
+            all_ready = false;
+            continue;
+        }
+        // UpdateItem writes the configured diamond-chest name; replace it after every update.
+        Obj title_go = game_object_of(find_under(clone_transform, "txtBoxName"));
+        Obj label = nullptr;
+        void* label_args[] = {label_type};
+        Obj title = roots.retain(api.string_new(card.title));
+        void* text_args[] = {title};
+        if (!title_go || !label_type || !invoke(go_get_component, title_go, label_args, "Weapon chest title UILabel", &label) ||
+            !label || !title || !invoke(set_text, roots.retain(label), text_args, "Set weapon chest title"))
+            LOGE("Weapon chest card %s keeps the original title text", card.name);
+        // Detail and guarantee texts describe the diamond pool, not weapons.
+        for (const char* path : card.hide)
+            hide(game_object_of(find_under(clone_transform, path)), std::string("Hide weapon chest node ") + path);
+    }
+    return all_ready;
+}
+
 void configure_local_ten_draw_chest(Obj self) {
     if (!self) { LOGE("Cannot reveal local ten-draw chest: null UITreasureBoxPage"); return; }
 
@@ -5240,12 +5427,20 @@ void configure_local_ten_draw_chest(Obj self) {
             LOGE("Cannot resolve Transform localPosition APIs; leaving Shop section geometry unchanged");
             return;
         }
+        Obj chest_box_path = roots.retain(api.string_new("obj/ContentPanel/Top/ChestBox"));
+        void* chest_box_args[] = {chest_box_path};
+        Obj chest_box = nullptr;
+        const bool weapon_cards = chest_box_path &&
+            invoke(find_child, transform, chest_box_args, "Find Shop ChestBox for weapon cards", &chest_box) && chest_box &&
+            ensure_weapon_chest_cards(roots.retain(chest_box), find_child, get_game_object, set_active,
+                                      set_local_position, roots);
         struct LayoutNode { const char* path; size_t slot; Obj transform; UnityVector3 position; bool move; };
         LayoutNode nodes[] = {
             {"obj/ContentPanel/Top/BuyCoin", 0, nullptr, {}, false},
             {"obj/ContentPanel/Top/imgDownFill", 1, nullptr, {}, false},
         };
-        constexpr float kShiftDown = 420.0f;
+        // 420 for the ten-draw row; the two weapon rows add 2 x 399 (prefab row pitch).
+        const float kShiftDown = weapon_cards ? 1218.0f : 420.0f;
         constexpr float kTolerance = 2.0f;
         static Obj last_layout_page = nullptr;
         static float last_applied_y[] = {NAN, NAN};

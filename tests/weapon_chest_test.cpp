@@ -1,0 +1,72 @@
+#include "../offline/native/weapon_chest.h"
+#include <cassert>
+#include <cstdio>
+#include <map>
+#include <set>
+
+using namespace kinja;
+
+int main() {
+    // Table shape: 9 base rows (3 weapons x qualities 2..4) and 4 divine rows.
+    const auto& table = weapon_chest_table();
+    std::set<int> content_ids, base_items, divine_items;
+    for (const auto& e : table) {
+        assert(content_ids.insert(e.content_id).second);  // unique content rows
+        assert(e.weight > 0 && e.quality >= 2 && e.quality <= 4);
+        (e.divine ? divine_items : base_items).insert(e.item_id);
+    }
+    assert((base_items == std::set<int>{1001, 1002, 1003}));
+    assert((divine_items == std::set<int>{1004, 1005, 1006, 1007}));
+    assert(weapon_chest_total_weight(false) == 3 * (491 + 149 + 34));
+    assert(weapon_chest_total_weight(true) == 4);
+
+    // Every weapon has the same chance inside its quality.
+    std::map<int, std::map<int, int>> per_quality;
+    for (const auto& e : table) if (!e.divine) per_quality[e.quality][e.item_id] = e.weight;
+    for (const auto& q : per_quality) {
+        assert(q.second.size() == 3);
+        const int w = q.second.begin()->second;
+        for (const auto& item : q.second) assert(item.second == w);
+    }
+
+    // Branch selection and boundaries.
+    assert(pick_weapon_content(0, 0) == 1229);
+    assert(pick_weapon_content(1, 3) == 3804);
+    assert(pick_weapon_content(1, 4) == 0);           // out of divine range
+    assert(pick_weapon_content(2, 0) == 1175);        // first non-divine percent
+    assert(pick_weapon_content(99, 490) == 1175);
+    assert(pick_weapon_content(99, 491) == 1176);     // ice staff can drop
+    assert(pick_weapon_content(99, weapon_chest_total_weight(false) - 1) == 1213);
+    assert(pick_weapon_content(99, weapon_chest_total_weight(false)) == 0);
+    assert(pick_weapon_content(100, 0) == 0 && pick_weapon_content(-1, 0) == 0);
+
+    // Exhaustive distribution over the base branch equals the weights.
+    std::map<int, int64_t> hits;
+    for (int64_t roll = 0; roll < weapon_chest_total_weight(false); ++roll) ++hits[pick_weapon_content(50, roll)];
+    for (const auto& e : table) if (!e.divine) assert(hits[e.content_id] == e.weight);
+
+    // Chest state injection: original seed gets both records appended once.
+    const std::string seed =
+        "{\n  \"LastRefreshTime\": 0,\n  \"List\": [\n"
+        "    {\"ChestId\": 101, \"DayRemainNum\": 0, \"NextTime\": 0, \"TotalOpenTimes\": 0, \"GroupIds\": [], \"GroupNums\": []},\n"
+        "    {\"ChestId\": 115, \"DayRemainNum\": 0, \"NextTime\": 0, \"TotalOpenTimes\": 0, \"GroupIds\": [1], \"GroupNums\": [2]}\n"
+        "  ]\n}\n";
+    std::string out;
+    assert(add_weapon_chest_states(seed, out));
+    assert(out.find("\"ChestId\":102") != std::string::npos && out.find("\"ChestId\":116") != std::string::npos);
+    assert(out.find("\"GroupIds\": [1]") != std::string::npos);  // nested arrays preserved
+    assert(out.rfind("]\n}") != std::string::npos);
+    std::string again;
+    assert(add_weapon_chest_states(out, again) && again == out);  // idempotent
+    std::string empty_out;
+    assert(add_weapon_chest_states("{\"List\":[]}", empty_out));
+    assert(empty_out == "{\"List\":[{\"ChestId\":102,\"DayRemainNum\":0,\"NextTime\":0,\"TotalOpenTimes\":0,\"GroupIds\":[],\"GroupNums\":[]},"
+                        "{\"ChestId\":116,\"DayRemainNum\":0,\"NextTime\":0,\"TotalOpenTimes\":0,\"GroupIds\":[],\"GroupNums\":[]}]}");
+    std::string bad;
+    assert(!add_weapon_chest_states("{\"Other\":[]}", bad));
+    assert(!add_weapon_chest_states("{\"List\":[{\"ChestId\":\"x\"}]}", bad));
+    assert(!add_weapon_chest_states("{\"List\":[", bad));
+
+    std::puts("weapon_chest_test: PASS");
+    return 0;
+}
