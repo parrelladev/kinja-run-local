@@ -244,5 +244,11 @@
     "package": "com.habby.kinjarun.offline.audit1",
     "apkSha256": "B027287A8CAB6AC70CDA57209EF129D86D92F9C20E79FF55D5B9E45C304AFAFD",
     "nativeSha256": "184393b0f86b30ed1a200856afcbdda34e0bff569075de4fc4cf7848ed09a895"
+  },
+  {
+    "buildId": "v153-weapon-chest-cards",
+    "package": "com.habby.kinjarun.offline.audit1",
+    "apkSha256": "5D3F4F841AC9F895293F6D64F6067115303D2433F141FB709F3511C412C1C564",
+    "nativeSha256": "9fc9e864c16b60d152c7201971804838fb8e7d7aa99d997b37a34fbb2f20f7f0"
   }
 ]

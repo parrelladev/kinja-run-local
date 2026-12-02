@@ -232,6 +232,16 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
+### Build normal v153 — compilada e assinada, não instalada nem testada
+
+`v153-weapon-chest-cards`: baú de armas na Loja (unitário e x10, [WEAPON_CHEST_V153](docs/testing/WEAPON_CHEST_V153.md)), sobre tudo da v152. Gerada por `new-normal-build.ps1`: package `audit1`, sem QA, 13 seeds iguais a `offline/assets`, certificado de laboratório conferido.
+
+- APK `build/kinja-run-offline-lab-v153-weapon-chest-cards.apk`, SHA-256 `5D3F4F841AC9F895293F6D64F6067115303D2433F141FB709F3511C412C1C564`.
+- `libkinjaoffline.so` SHA-256 `9FC9E864C16B60D152C7201971804838FB8E7D7AA99D997B37A34FBB2F20F7F0`, igual à do APK.
+- Avisos: os habituais (`equipment_rewards` e 69 `META-INF`).
+- Testes: `BackupStoreTest` passou; os 5 testes C++ (incluindo `weapon_chest_test`) só COMPILADOS.
+- O usuário optou por instalar direto no celular, sem QA no BlueStacks. Cartões, layout e compra nunca foram vistos rodando. `clean-builds` ainda não rodou.
+
 ### Build normal v152 — compilada e assinada, não instalada nem testada
 
 `v152-shop-daily-display-bronze-1000`: cartão do ouro diário com 30.000 e bronze a 1.000 ([SHOP_PRICES_V152](docs/testing/SHOP_PRICES_V152.md)), sobre tudo da v151. Gerada por `new-normal-build.ps1`, na primeira execução completa do script. Package `audit1`, sem QA, 13 seeds iguais a `offline/assets`, certificado de laboratório conferido.
