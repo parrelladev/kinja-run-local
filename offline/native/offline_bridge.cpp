@@ -4623,10 +4623,11 @@ bool deduct_enemy_hp_hook(Obj self, int32_t enemy_id, int64_t damage, UnityVecto
             LOGI("QA heroes combat hit enemy=%d damage=%lld->%lld",enemy_id,
                 static_cast<long long>(original_damage),static_cast<long long>(damage));
     }
-    if (active_region.load() == 3 && damage > 0) damage = damage < 9999 ? 9999 : damage;
+    // Build 1 (P8): the fixed Chapter 2 assist (minimum hit 9999) was removed.
+    // The first hits stay logged to show the original damage passes through.
     unsigned log_index = outgoing_damage_logs.fetch_add(1);
     if (active_region.load() == 3 && log_index < 8)
-        LOGI("Chapter 2 applied hero hit enemy=%d damage=%lld->%lld source=%d",
+        LOGI("Chapter 2 hero hit without assist enemy=%d damage=%lld->%lld source=%d",
              enemy_id, static_cast<long long>(original_damage), static_cast<long long>(damage), source_type);
     return original_deduct_enemy_hp(self, enemy_id, damage, point, is_element_crit, source_type,
                                     trigger, hit_resource, attenuation_type, euler_angles,
@@ -4646,10 +4647,10 @@ void deduct_player_hp_hook(Obj self, int32_t damage, bool force_kill, UnityVecto
         if (incoming_damage_logs.load() < 8)
             LOGI("QA heroes combat protection damage=%d->0 trap=%d",original_damage,is_trap);
     }
-    if (active_region.load() == 3 && damage > 0 && !force_kill) damage = (damage + 9) / 10;
+    // Build 1 (P8): the fixed Chapter 2 assist (incoming damage at 10%) was removed.
     unsigned log_index = incoming_damage_logs.fetch_add(1);
     if (active_region.load() == 3 && log_index < 8)
-        LOGI("Chapter 2 incoming hit entity=%d damage=%d->%d forceKill=%d trap=%d",
+        LOGI("Chapter 2 incoming hit without assist entity=%d damage=%d->%d forceKill=%d trap=%d",
              entity_id, original_damage, damage, force_kill ? 1 : 0, is_trap ? 1 : 0);
     original_deduct_player_hp(self, damage, force_kill, damage_pos, is_trap,
                               show_hp_popup, entity_id, method);
@@ -6695,8 +6696,10 @@ bool install_hook(void* library) {
     const std::array<uint8_t,16> resurgence = {0xff,0x43,0x01,0xd1,0xf4,0x4f,0x03,0xa9,0xfd,0x7b,0x04,0xa9,0xfd,0x03,0x01,0x91};
     if (!patch_entry(base, 0x29c54c0, resurgence, "FightHelper.Resurgence", reinterpret_cast<uintptr_t>(&resurgence_hook)))
         LOGE("Could not replace online resurgence transport with local response: %s", last_error.c_str());
-    // Apply the Chapter 2 assist at the actual damage application points. The
-    // previous ResetData/ResetProperty stat writes were not evidence of combat damage.
+    // Damage application points. They no longer change damage in normal builds
+    // (the Chapter 2 assist was removed in Build 1); they keep the QA heroes
+    // build override, the Chapter 2 diagnostic log and the combat telemetry.
+    // The previous ResetData/ResetProperty stat writes were not evidence of combat damage.
     const std::array<uint8_t,16> deduct_enemy = {
         0xef,0x3b,0xb6,0x6d, 0xed,0x33,0x01,0x6d,
         0xeb,0x2b,0x02,0x6d, 0xe9,0x23,0x03,0x6d

@@ -116,8 +116,8 @@ Fonte: `install_hook()` em `offline_bridge.cpp`. Todos conferem o prólogo de 16
 | `ET.FightHelper.KillEnemy` | `0x29c4abc` | `kill_enemy_hook` | segue | não | Ouro/gemas/EXP por kill e drops pendentes. | [COMBAT_EXP_V150](docs/testing/COMBAT_EXP_V150.md) |
 | `ET.FightHelper.EndGame` | `0x29c3f44` | `end_game_hook` | segue | não | Vitória/derrota, liquidação, progresso e recompensas. | [CHAPTER_REWARDS_V151](docs/testing/CHAPTER_REWARDS_V151.md) |
 | `ET.FightHelper.Resurgence` | `0x29c54c0` | `resurgence_hook` | segue | não | Revive local via `GameSceneManager.OnResurgenceSucceed`. | log v51 |
-| `FightDataManager.DeductEnemyHp` | `0x27C9D4C` | `deduct_enemy_hp_hook` | segue | sim | Região 3: dano mínimo 9999. Build QA heróis: mínimo 1.000.000. | código |
-| `FightDataManager.DeductPlayerHp` | `0x27E027C` | `deduct_player_hp_hook` | segue | sim | Região 3: dano recebido a 10%. Build QA heróis: 0. Kills forçados preservados. | código |
+| `FightDataManager.DeductEnemyHp` | `0x27C9D4C` | `deduct_enemy_hp_hook` | segue | sim | Sem alteração na build normal (assistência do Cap. 2 removida na v157); loga os 8 primeiros golpes no Cap. 2. Build QA heróis: mínimo 1.000.000. | [CHAPTER2_NO_ASSIST_V157](docs/testing/CHAPTER2_NO_ASSIST_V157.md) |
+| `FightDataManager.DeductPlayerHp` | `0x27E027C` | `deduct_player_hp_hook` | segue | sim | Sem alteração na build normal (assistência do Cap. 2 removida na v157); conta golpes para a telemetria. Build QA heróis: 0. Kills forçados preservados. | [CHAPTER2_NO_ASSIST_V157](docs/testing/CHAPTER2_NO_ASSIST_V157.md) |
 
 "log vNN" aponta para a seção da build correspondente em [MAINTENANCE_LOG.md](docs/history/MAINTENANCE_LOG.md) ou [FUNCTIONAL_AUDIT.md](docs/history/FUNCTIONAL_AUDIT.md). Ao adicionar ou remover um hook, atualizar esta tabela no mesmo commit.
 
