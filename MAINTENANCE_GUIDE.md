@@ -54,7 +54,7 @@ Erros que já custaram crash ou conclusão errada. Detalhes em [MAINTENANCE_LOG.
 | `AGENTS.md` | Regras de trabalho para agentes. |
 | `MAINTENANCE_GUIDE.md` | Este guia: estado atual. |
 | `offline/native/offline_bridge.cpp` | Bridge principal (~6.200 linhas): API IL2CPP, JSON dos saves, todos os sistemas e `install_hook`. |
-| `offline/native/*.h` | Lógica separada. Puros e testáveis no host: `chapter_rewards.h`, `hero_fragments.h`, `weapon_chest.h`, `combat_exp.h`, `account_progression.h`, `fusion_batch_plan.h`. Ligados ao runtime: `hero_offline.h` (heróis), `backup_ui.h`, `backup_items.h`, `backup_regions.h`, `backup_preferences_v2.h`. |
+| `offline/native/*.h` | Lógica separada. Puros e testáveis no host: `chapter_rewards.h`, `hero_fragments.h`, `weapon_chest.h`, `combat_exp.h`, `combat_telemetry.h`, `account_progression.h`, `fusion_batch_plan.h`. Ligados ao runtime: `hero_offline.h` (heróis), `backup_ui.h`, `backup_items.h`, `backup_regions.h`, `backup_preferences_v2.h`. |
 | `offline/java/local/kinja/` | `OfflineActivity` (configura o bridge antes da Unity e cuida do backup/SAF), `BackupStore` e `BackupCatalog`. |
 | `offline/assets/seed_*.json` | Estado inicial de um perfil novo e modelos de resposta ET. |
 | `offline/build.ps1`, `offline/native/build-native.ps1` | Empacotamento/assinatura e compilação ARM64. Ver [offline/BUILDING.md](offline/BUILDING.md) para o contrato do wrapper. |
@@ -163,7 +163,8 @@ Níveis de evidência: **estática** (tabelas/código), **log** (bridge chamado)
 | Loja — baú de armas | Dois cartões largos (clones do x10 de diamante) com cfg 102/116: 250 💎 por 1 e 2.200 💎 por 10; só armas; divinas 2% (4 das 5, a 1008 não tem linha de sorteio); chave do diamante também abre | tela: v154 funcionou (relato do usuário); imagens fixas da v155 **sem jogo** | Imagem dourada nos cartões de armas e `box2` no diamante x1 (v155); compra e reinício | [WEAPON_CHEST_V153](docs/testing/WEAPON_CHEST_V153.md) |
 | Loja — resgate diário | **30.000 ouro** por dia (`kShopDailyGold`; era 4.000 até v150); desde v152 o cartão também mostra 30.000 (antes a fórmula original mostrava ~5.000) | gameplay com 4.000; **sem jogo com 30.000** | Conferir texto e crédito de 30.000 no aparelho; mudança de relógio | log v67; [SHOP_PRICES_V152](docs/testing/SHOP_PRICES_V152.md) |
 | Loja — troca de gemas | 100 → 20.000 e 500 → 118.888 ouro | gameplay | Saldo insuficiente, toque duplo | log v77 |
-| Inatividade (HangUp) | `TimeGainCfg` por capítulo, até 6 h; Volta Rápida grátis 3/dia | gameplay (coleta) | Feedback dos tipos pagos | log v51 |
+| Inatividade (HangUp) | `TimeGainCfg` pela chave `CurSelectRegion − 1` (cai na própria região se não existir), até 6 h; Volta Rápida grátis 3/dia. A tabela é indexada por região: a chave usada paga a taxa do capítulo anterior (Cap. 11 = 420, linha do capítulo = 450) | gameplay (coleta) | Feedback dos tipos pagos; decidir a chave (estática em [COMBAT_TELEMETRY_V156](docs/testing/COMBAT_TELEMETRY_V156.md)) | log v51 |
+| Telemetria de combate | Só leitura: uma linha `KINJA_TELEMETRY` por partida (abates por tipo, ouro de abate × chão × marco, sinais de fim, chaves de inatividade); `kEnableCombatTelemetry` em `combat_telemetry.h` | compilação (APK QA `qa.telemetry` v156); teste de host só compilado | Logs em jogo: vitória, derrota, abandono | [COMBAT_TELEMETRY_V156](docs/testing/COMBAT_TELEMETRY_V156.md) |
 | Revive | Callback local de anúncio + `OnResurgenceSucceed` | gameplay | Painel de pausa reaparece após o revive | log v51 |
 | Backup manual | Formato 2, exportação/importação SAF, recuperação transacional | gameplay (QA) | Dois aparelhos físicos, run completa após restore | [MANUAL_BACKUP_V141](docs/testing/MANUAL_BACKUP_V141.md) |
 | Serviços online | Compras bloqueadas; Correio oculto; guilda ignorada; SDKs ainda tentam rede | tela/log | Sem substituto local de correio/guilda | log v69–v73 |
@@ -204,6 +205,7 @@ Configuração da máquina: [docs/development/SETUP.md](docs/development/SETUP.m
 | `tests/chapter_rewards_test.cpp` | Planejador de recompensas de capítulo |
 | `tests/hero_fragments_test.cpp` | Destino dos fragmentos |
 | `tests/combat_exp_test.cpp` | EXP de combate |
+| `tests/combat_telemetry_test.cpp` | Telemetria de combate (acumuladores e linhas) |
 | `tests/account_progression_test.cpp` | Conversão EXP → nível (fixture gerada da tabela do acervo) |
 
 **Limite conhecido:** esta máquina não tem compilador C++ de host e o usuário preferiu não instalar. Sem `-Serial`, os testes C++ ficam COMPILADOS (clang do NDK), não executados. Com `-Serial <BlueStacks>`, rodam no emulador sem instalar APK. Registrar o resultado real ao validar uma build. O bridge em si (hooks, JSON dos saves) não tem teste de host.

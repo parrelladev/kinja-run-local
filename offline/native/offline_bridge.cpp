@@ -33,6 +33,7 @@
 #include "fusion_batch_plan.h"
 #include "account_progression.h"
 #include "combat_exp.h"
+#include "combat_telemetry.h"
 #include "chapter_rewards.h"
 #include "hero_fragments.h"
 #include "weapon_chest.h"
@@ -117,6 +118,11 @@ std::atomic<bool> run_success_confirmed{false};
 // Coins picked up from the ground during the run (FightDataManager.CoinCount).
 std::atomic<int64_t> run_pickup_coin_baseline{-1};
 std::atomic<bool> run_pickup_coins_added{false};
+// Read-only combat telemetry (combat_telemetry.h). Only accumulates values the
+// hooks already computed; never feeds a payout or a save.
+std::mutex telemetry_mutex;
+kinja::RunTelemetry run_telemetry;
+std::atomic<int> telemetry_victory_fragments{0};
 std::mutex run_item_mutex;
 std::vector<std::pair<int, int>> pending_run_items;
 std::unordered_set<int> seen_run_drop_instances;
@@ -4336,8 +4342,121 @@ int64_t victory_pickup_coins(int32_t bud_count) {
     return coins;
 }
 
+// ---------------------------------------------------------------------------
+// Read-only combat telemetry (Build 0 / P9). Every read goes through original
+// getters or fields by name; last_error is restored so a telemetry miss never
+// changes the status of the real flow. Nothing here is credited or saved.
+int64_t telemetry_now_ms() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+void telemetry_log(const std::string& line) { LOGI("%s", line.c_str()); }
+
+bool telemetry_field_int(Obj object, const char* name, int32_t& value) {
+    Field field = object ? api.class_get_field_from_name(api.object_get_class(object), name) : nullptr;
+    if (!field) return false;
+    const std::string type = type_name(api.field_get_type(field));
+    if (type == "System.Int32") { int32_t v = 0; api.field_get_value(object, field, &v); value = v; return true; }
+    if (type == "System.Boolean") { bool v = false; api.field_get_value(object, field, &v); value = v ? 1 : 0; return true; }
+    return false;
+}
+
+bool telemetry_invoke_int(Obj object, const char* method_name, int32_t& value) {
+    Method method = object ? find_method(api.object_get_class(object), method_name, {}, true) : nullptr;
+    Obj boxed = nullptr;
+    if (!method || !invoke(method, object, nullptr, std::string("telemetry ") + method_name, &boxed) ||
+        !boxed || !api.object_unbox(boxed)) return false;
+    value = *static_cast<int32_t*>(api.object_unbox(boxed));
+    return true;
+}
+
+int32_t telemetry_timegain_exp(int32_t key) {
+    if (key <= 0) return -1;
+    Klass cfg_class = find_class("", "TimeGainCfg");
+    Method get_cfg = cfg_class ? find_method(cfg_class, "GetCfg", {"System.Int32"}) : nullptr;
+    Obj cfg = nullptr;
+    void* args[] = {&key};
+    if (!get_cfg || !invoke(get_cfg, nullptr, args, "TimeGainCfg.GetCfg telemetry", &cfg) || !cfg) return -1;
+    int32_t exp = -1;
+    return telemetry_field_int(cfg, "hour_exp", exp) ? exp : -1;
+}
+
+int32_t telemetry_saved_max_region() {
+    int64_t value = -1;
+    const std::string regions = load_seed("seed_regions.json");
+    return (!regions.empty() && json_read_int(regions, "MaxRegion", value)) ? static_cast<int32_t>(value) : -1;
+}
+
+std::string telemetry_items(const std::vector<std::pair<int, int>>& items) {
+    std::string text;
+    for (const auto& item : items)
+        text += (text.empty() ? "" : ",") + std::to_string(item.first) + ":" + std::to_string(item.second);
+    return text;
+}
+
+// Reads the original managers at EndGame, before the local settlement.
+void telemetry_capture_end(int32_t region, kinja::EndSignals& end) {
+    const std::string saved_error = last_error;
+    Roots roots;
+    Klass data_class = find_class("", "FightDataManager");
+    Obj data = data_class ? singleton(data_class, roots) : nullptr;
+    if (data) {
+        telemetry_invoke_int(data, "get_CurrentRegion", end.current_region);
+        telemetry_invoke_int(data, "get_RegionCount", end.region_count);
+        telemetry_field_int(data, "KillEnemyCount", end.fdm_kill_count);
+        telemetry_invoke_int(data, "GetCurPlayerHp", end.player_hp);
+    }
+    Klass scene_class = find_class("", "GameSceneManager");
+    Obj scene = scene_class ? singleton(scene_class, roots) : nullptr;
+    if (scene) {
+        telemetry_field_int(scene, "FightOver", end.fight_over);
+        telemetry_field_int(scene, "DropDie", end.drop_die);
+        telemetry_field_int(scene, "KillBoss", end.kill_boss);
+        telemetry_field_int(scene, "FightingBoss", end.fighting_boss);
+        telemetry_field_int(scene, "_resurgence", end.resurgence_flag);
+    }
+    int64_t coins = -1;
+    if (read_fight_coin_count(coins)) end.coin_end = coins;
+    end.coin_start = run_pickup_coin_baseline.load();
+    end.max_region_before = telemetry_saved_max_region();
+    Klass select_class = find_class("", "SceneDataManager");
+    Obj select = select_class ? singleton(select_class, roots) : nullptr;
+    if (select) telemetry_field_int(select, "CurSelectRegion", end.select_region);
+    // Same rate lookup the HangUp hooks use (read only), plus both candidate keys.
+    int chapter = 0, hour_gold = 0, hour_exp = 0, update_period = 0;
+    if (get_hangup_rates(chapter, hour_gold, hour_exp, update_period)) {
+        end.hangup_key = chapter;
+        end.hangup_exp = hour_exp;
+    }
+    end.timegain_exp_region = telemetry_timegain_exp(region);
+    end.timegain_exp_region_m1 = telemetry_timegain_exp(region - 1);
+    last_error = saved_error;
+}
+
+// Emits the run_end line on every return path of end_game_hook.
+struct TelemetryEndEmitter {
+    kinja::EndSignals end;
+    ~TelemetryEndEmitter() {
+        if (!kinja::kEnableCombatTelemetry) return;
+        std::lock_guard<std::mutex> lock(telemetry_mutex);
+        if (!run_telemetry.active) return;
+        run_telemetry.ended = true;
+        telemetry_log(kinja::format_run_end(run_telemetry, end, telemetry_now_ms()));
+    }
+};
+
 Obj enter_fight_hook(int32_t region_id, int32_t enemy_count, Method) {
     Roots roots;
+    if (kinja::kEnableCombatTelemetry) {
+        std::lock_guard<std::mutex> lock(telemetry_mutex);
+        const int64_t now = telemetry_now_ms();
+        if (kinja::telemetry_needs_unterminated(run_telemetry))
+            telemetry_log(kinja::format_unterminated(run_telemetry, now));
+        if (kinja::telemetry_needs_late_tail(run_telemetry))
+            telemetry_log(kinja::format_late_tail(run_telemetry));
+        kinja::telemetry_begin(run_telemetry, region_id, enemy_count, now);
+    }
     active_region.store(region_id);
     run_gold_payout.store(0);
     run_gold_credited.store(0);
@@ -4370,6 +4489,10 @@ Obj enter_fight_hook(int32_t region_id, int32_t enemy_count, Method) {
 Obj resurgence_hook(bool is_ad, Method) {
     Roots roots;
     LOGI("FightHelper.Resurgence replaced with local response isAd=%d", is_ad ? 1 : 0);
+    if (kinja::kEnableCombatTelemetry) {
+        std::lock_guard<std::mutex> lock(telemetry_mutex);
+        ++run_telemetry.revives;
+    }
     Obj response = deserialize(resurgence_task.json_method, resurgence_task.response_class,
                                "seed_resurgence.json", roots);
     if (!response) { status("fight_failed", last_error); return nullptr; }
@@ -4514,6 +4637,10 @@ bool deduct_enemy_hp_hook(Obj self, int32_t enemy_id, int64_t damage, UnityVecto
 void deduct_player_hp_hook(Obj self, int32_t damage, bool force_kill, UnityVector3 damage_pos,
                            bool is_trap, bool show_hp_popup, int32_t entity_id, Method method) {
     const int32_t original_damage = damage;
+    if (kinja::kEnableCombatTelemetry) {
+        std::lock_guard<std::mutex> lock(telemetry_mutex);
+        kinja::telemetry_player_hit(run_telemetry, original_damage, force_kill);
+    }
     if (qa_hero_combat_enabled() && damage > 0 && !force_kill) {
         damage = 0;
         if (incoming_damage_logs.load() < 8)
@@ -4552,6 +4679,10 @@ Obj kill_enemy_hook(int32_t enemy_id, int32_t enemy_instance_id, bool is_boss, b
     const int64_t accumulated = run_gold_payout.fetch_add(gold) + gold;
     const int64_t accumulated_diamonds = run_diamond_payout.fetch_add(diamonds) + diamonds;
     const int64_t accumulated_exp = run_exp_payout.fetch_add(exp) + exp;
+    if (kinja::kEnableCombatTelemetry) {
+        std::lock_guard<std::mutex> lock(telemetry_mutex);
+        kinja::telemetry_kill(run_telemetry, is_boss, is_elite, gold, exp, diamonds);
+    }
     LOGI("Local run payout accumulated gold=%lld diamonds=%lld exp=%lld eventDiamonds=%d",
          static_cast<long long>(accumulated), static_cast<long long>(accumulated_diamonds),
          static_cast<long long>(accumulated_exp), diamonds);
@@ -4596,8 +4727,14 @@ Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfe
     LOGI("Local EndGame stage=%d score=%lld buds=%d perfect=%d skills=%d", stage,
          static_cast<long long>(score), bud_count, perfect_count, skill_count);
     int32_t region = active_region.load();
+    // Declared after roots: its destructor logs the run_end line on every return path.
+    TelemetryEndEmitter telemetry;
+    telemetry.end.stage = stage;
+    telemetry_victory_fragments.store(0);
     bool passed = false, first_win = false, new_score = false, milestone = false, new_chapter = false;
+    if (kinja::kEnableCombatTelemetry) telemetry_capture_end(region, telemetry.end);
     if (!fight_won(stage, roots, passed)) { status("fight_failed", last_error); return nullptr; }
+    telemetry.end.passed = passed ? 1 : 0;
     run_success_confirmed.store(passed);
     std::vector<std::pair<int, int>> rewards;
     std::vector<EquipReward> equipment_rewards;
@@ -4605,15 +4742,27 @@ Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfe
         std::lock_guard<std::mutex> lock(run_item_mutex);
         rewards.insert(rewards.end(), pending_run_items.begin(), pending_run_items.end());
     }
+    telemetry.end.drops = telemetry_items(rewards);
+    const int64_t gold_before_clear = run_gold_payout.load();
+    const int64_t diamonds_before_clear = run_diamond_payout.load();
+    const int64_t exp_before_clear = run_exp_payout.load();
     if (!persist_local_clear(region, score, passed, first_win, new_score, milestone, new_chapter,
                              rewards, equipment_rewards)) {
         status("fight_failed", last_error); return nullptr;
     }
+    const int64_t gold_after_clear = run_gold_payout.load();
+    telemetry.end.chapter_gold = gold_after_clear - gold_before_clear;
+    telemetry.end.chapter_diamonds = run_diamond_payout.load() - diamonds_before_clear;
+    telemetry.end.chapter_exp = run_exp_payout.load() - exp_before_clear;
+    telemetry.end.fragments = telemetry_victory_fragments.load();
+    telemetry.end.items = telemetry_items(rewards);
+    if (kinja::kEnableCombatTelemetry) telemetry.end.max_region_after = telemetry_saved_max_region();
     // Ground coins join the run gold before the response and the settlement.
     if (passed) {
         const int64_t pickups = victory_pickup_coins(bud_count);
         if (pickups > 0) run_gold_payout.fetch_add(pickups);
     }
+    telemetry.end.floor_gold = run_gold_payout.load() - gold_after_clear;
     int gold_reward = 0, diamond_reward = 0, exp_reward = 0;
     if (passed) {
         const int64_t accumulated = run_gold_payout.load();
@@ -4623,6 +4772,9 @@ Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfe
         const int64_t accumulated_exp = run_exp_payout.load();
         exp_reward = static_cast<int>(std::min<int64_t>(accumulated_exp, INT32_MAX));
     }
+    telemetry.end.gold_awarded = gold_reward;
+    telemetry.end.diamonds_awarded = diamond_reward;
+    telemetry.end.exp_awarded = exp_reward;
     Obj response = make_end_response(region, passed, new_score, first_win, new_chapter,
                                      gold_reward, diamond_reward, exp_reward, rewards, equipment_rewards, roots);
     if (!response) { status("fight_failed", last_error); return nullptr; }
@@ -4634,6 +4786,7 @@ Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfe
         status("fight_failed", last_error.empty() ? "Could not persist local combat reward" : last_error);
         return nullptr;
     }
+    telemetry.end.settled = 1;
     LOGI("Local EndGame settlement passed=%d gold=%d diamonds=%d exp=%d",
          passed ? 1 : 0, gold_reward, diamond_reward, exp_reward);
     if (!apply_local_reward_items(rewards, roots)) { status("fight_failed", last_error); return nullptr; }
@@ -4856,6 +5009,7 @@ void plan_victory_hero_fragments(std::vector<std::pair<int, int>>& rewards) {
     LOGI("Victory hero fragments hero=%d item=%d count=%d owned=%d menuOpen=%d selected=%d",
          target.hero_id, target.fragment_id, kinja::kVictoryHeroFragments, target.owned ? 1 : 0,
          menu_open ? 1 : 0, selected);
+    telemetry_victory_fragments.store(kinja::kVictoryHeroFragments);
     last_error = saved_error;
 }
 

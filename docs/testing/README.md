@@ -6,6 +6,7 @@ Um relatório por sistema ou correção. O estado resumido de cada sistema fica 
 
 | Relatório | Sistema | Evidência mais alta |
 |---|---|---|
+| [COMBAT_TELEMETRY_V156](COMBAT_TELEMETRY_V156.md) | Build 0 (P9): telemetria de combate somente leitura e auditoria estática das tabelas | compilação + teste de host compilado; sem jogo |
 | [PROGRESSION_ECONOMY_V155](PROGRESSION_ECONOMY_V155.md) | Diagnóstico de progressão e economia (análise, sem mudança de código) | estática (tabelas + código) |
 | [WEAPON_CHEST_V153](WEAPON_CHEST_V153.md) | Loja: baú de armas (cartões novos, unitário e x10); correção de layout v154 | tela (v153, com defeito); v154 só compilada |
 | [SHOP_PRICES_V152](SHOP_PRICES_V152.md) | Loja: texto do ouro diário (30.000) e bronze a 1.000 | compilação; sem jogo |
