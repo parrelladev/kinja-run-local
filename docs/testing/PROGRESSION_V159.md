@@ -91,11 +91,11 @@ Anote os números antes e depois de cada passo. Prints ajudam.
 8. **Contador sobrevive ao reinício:** vença 2 vezes no capítulo máximo, feche e reabra, vença a 3ª. O cristal deve vir na 3ª.
 9. **Subida de nível em jogo:** quando a conta subir de nível, o saldo deve ganhar +100 gemas se o nível que você completou for 31 ou mais (ou o ouro da linha, se for 1–5), uma única vez.
 10. **Inatividade:** colete a inatividade com o capítulo máximo selecionado. A taxa por hora deve ser a da linha do próprio capítulo; no Cap. 11, 450/h em vez de 420/h.
-12. **Baús (v160):**
-   - Abra o baú de armas várias vezes (o x10 ajuda). A divina sai em 2% dos sorteios; quando sair, pode ser também a 1008 (Abate Cinzento). Confira se ela aparece certa na tela de resultado e no inventário.
-   - Abra os baús de diamante (x1 e x10). Cerca de 3 em cada 100 sorteios devem trazer uma peça Sanguis (armadura, colar, anel, botas ou calça Sanguinária). Confira tela de resultado, inventário e se dá para vestir.
-   - Se a tela de resultado travar ou mostrar um item errado, anote o baú e o item.
 11. **Backup da nova build:** exporte, importe o mesmo arquivo e reabra. Ouro, gemas e cristais devem ficar como estavam antes do export, sem nenhum pagamento repetido. **Esse backup não importa no APK atual do `audit1`**: guarde o backup exportado no passo 1 para voltar.
+12. **Baús (v160):**
+   - **Sanguis:** abra baús de diamante. Uma peça Sanguis (armadura, colar, anel, botas ou calça Sanguinária) sai em cerca de 3% dos sorteios, ou seja, mais ou menos uma a cada 3 ou 4 aberturas x10. Confira tela de resultado, inventário e se dá para vestir.
+   - **Arma 1008 (Abate Cinzento):** sai em só 0,4% dos sorteios do baú de armas (2% divina × 1/5), cerca de uma a cada 25 aberturas x10. Não dá para conferir por sorte num teste curto. Se o registro da linha em memória falhar, o único sinal é um log, e o baú segue normal sem a 1008. Sem adb, isso parece azar. Registro e tela de resultado da 1008 seguem **não validados**.
+   - Se a tela de resultado travar ou mostrar um item errado, anote o baú e o item.
 
 Se algum número fugir do esperado, anote o passo, o valor visto e o esperado.
 
