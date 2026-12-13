@@ -10,6 +10,12 @@ Cada número leva a sua origem:
 
 Regras marcadas "sem jogo" no guia (recompensas de capítulo, moedas do chão, diário de 30.000, bronze a 1.000, fragmentos) ainda não foram vistas pagando no aparelho.
 
+## 0. O jogo em resumo
+
+Kinja Run (Habby, Android 1.9.1, Unity IL2CPP) é um jogo de ação em que o herói corre e salta (há salto duplo) por fases com inimigos, armadilhas e chefe. A progressão do original combina: 150 capítulos principais (regiões 2–151), nível da conta (200 níveis), talentos comuns (210 nós, ouro) e azuis (26 nós, cristais 40001), equipamento em 6 partes com melhoria e fusão (15 qualidades), três heróis com nível e estrela, inatividade (`TimeGainCfg`) e Loja de baús. No original, o servidor calculava as recompensas e havia fontes que não existem offline (compras, anúncios, eventos, correio, guilda). Este projeto substitui o servidor por regras locais; onde a fórmula do servidor não foi recuperada, a regra é escolha local.
+
+O dossiê para o comitê, com este diagnóstico, um diagrama do ciclo, o gráfico inatividade × vitória e as decisões pedidas, foi publicado como documento Claude ("Dossiê: progressão do Kinja Run offline").
+
 ## 1. Fluxo atual de recursos
 
 ### Entradas
@@ -20,7 +26,7 @@ Regras marcadas "sem jogo" no guia (recompensas de capítulo, moedas do chão, d
 | Vitória observada | Cap. 1: 620 ouro, 257 gemas, 620 EXP. Cap. 2: 500 ouro, 211 gemas. | [jogo] QA v150, v69 |
 | Moedas do chão | `CoinCount` fim − início, em vitória. Pode estar duplicando o ouro de abate (hipótese em aberto). | [regra] v151, sem jogo |
 | Marcos de capítulo | Até o Cap. 11 (região 12): 32.000 ouro, 180 gemas, 13 cristais. Até o Cap. 20: 223.000, 430, 23. Até o Cap. 50: 1,13 M, 1.280, 53. Primeira vitória: chave ou baú. | [tabela] `GameRegion` + `Reward`; pagamento [regra] v151 |
-| Inatividade (HangUp) | `TimeGainCfg`: 150 ouro e 150 EXP/h no Cap. 1, 450 no 11, 690 no 20, 1.560 no 50. Teto de 6 h por coleta, mais 3 Voltas Rápidas grátis de 6 h por dia. No máximo cerca de 42 h de rendimento por dia. | [tabela] + [regra] |
+| Inatividade (HangUp) | `TimeGainCfg`: 150 ouro e 150 EXP/h no Cap. 1, 420 no 11, 660 no 20, 1.530 no 50 (o bridge usa a linha do capítulo atual: região selecionada − 1). Teto de 6 h por coleta, mais 3 Voltas Rápidas grátis de 6 h por dia. No máximo cerca de 42 h de rendimento por dia. | [tabela] + [regra] |
 | Loja | 30.000 ouro grátis por dia; troca de 100 gemas por 20.000 ouro e de 500 por 118.888. | [regra] v151/v77 |
 | Fragmentos de herói | 5 por vitória. | [regra] v151, sem jogo |
 | Drops | Pools originais (livros 20001–20006, manuais 6001, peças); a cada 10 rolagens vazias, 1 livro garantido. | [regra] + [jogo] |
@@ -57,8 +63,8 @@ Com o bronze a 1.000 ouro e 30.000 ouro grátis por dia, o jogador ganha 30 peç
 ### D3. Jogar rende cada vez menos; ficar parado rende cada vez mais
 
 - O abate paga sempre 5/25/50, enquanto os custos crescem quase exponencialmente.
-- O HangUp escala com o capítulo: 450 EXP/h no Cap. 11 dão até cerca de 19.000 EXP por dia, contra cerca de 600 EXP por vitória.
-- No Cap. 50 a diferença é ainda maior: cerca de 65.000 EXP por dia parado.
+- O HangUp escala com o capítulo: 420 EXP/h no Cap. 11 dão até cerca de 17.600 EXP por dia, contra cerca de 600 EXP por vitória.
+- No Cap. 50 a diferença é ainda maior: cerca de 64.000 EXP por dia parado, o equivalente a cerca de 104 vitórias.
 - Resultado: a EXP da conta, que libera os talentos, vem quase toda da inatividade. Uma partida pesa pouco no avanço.
 
 ### D4. Cristais 40001: a única parede que nada contorna
@@ -101,7 +107,7 @@ Cada proposta mexe em uma constante ou regra isolada e precisa de build e teste 
 | P1 | Pagar `AccountLevelCfg.reward` ao subir de nível | Fidelidade ao original; migração idempotente para os níveis já alcançados, com ledger como no capítulo | +25.000 ouro no começo; gemas a partir do nível 31 | Host: planejador. QA: subir de nível, conferir saldo e reinício sem pagar em dobro |
 | P2 | Sortear os pools de primeira vitória (regiões 11/12/21/22…) | Rolar uma vez com os pesos originais e registrar no ledger | Fecha os "devidos" eternos; livros ×45–100 em marcos | Host: sorteio determinístico. QA: save no Cap. 10+ |
 | P3 | Gemas por abate (D1) | Opção A: só elite e boss (0/5/10). Opção B: `ouro/10` (0/2/5) | Cerca de 25–60 gemas por vitória: um baú de diamante a cada 4–10 vitórias. Gemas voltam a ser escolha | QA: vitória e saldo; comparar com 257 |
-| P4 | Abate escala com o capítulo (D3) | Multiplicar ouro e EXP do abate por `TimeGainCfg.hour_gold / 150` do capítulo (1× no Cap. 1, 3× no 11, 10× no 50) | Jogar volta a valer tanto quanto ficar parado; usa a curva do próprio jogo | Host: fórmula. QA: vitória no Cap. 1 igual a hoje; Cap. 11 com cerca de 3× |
+| P4 | Abate escala com o capítulo (D3) | Multiplicar ouro e EXP do abate por `TimeGainCfg.hour_gold / 150` do capítulo (1× no Cap. 1, 2,8× no 11, 10,2× no 50) | Jogar volta a valer tanto quanto ficar parado; usa a curva do próprio jogo | Host: fórmula. QA: vitória no Cap. 1 igual a hoje; Cap. 11 com cerca de 3× |
 | P5 | Fonte repetível de cristais (D4) | Opção A: 1 cristal a cada N vitórias (por exemplo, 5). Opção B: troca de 300–500 gemas por 1 cristal na Loja | A árvore azul acompanha o nível da conta | QA: contador persistente, backup |
 | P6 | Derrota parcial (D6) | 50% do ouro e EXP de abate na derrota; sem gemas, drops ou fragmentos | Tentar de novo numa parede rende algo, sem virar farm | QA: perder de propósito e conferir saldo |
 | P7 | Equipamento (D2) | Depois de P3: bronze de volta a 5.000 ouro ou diário a 10.000. Decisão do usuário | Peça volta a ser recompensa; a fusão vira meta | QA: preço e débito |
