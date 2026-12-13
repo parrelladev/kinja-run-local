@@ -112,4 +112,41 @@ inline bool add_weapon_chest_states(const std::string& json, std::string& out) {
     return true;
 }
 
+// Card titles per ConfigTool.CurrentLanguageIndex (LanguageType 0..15, the same
+// column order as LanguageCfg). 1.9.1 has no "weapon chest" text: rows 102/116 are
+// named after the diamond chest. These titles join the game's own words for
+// "chest" (c_chest) and "weapon(s)" (goods_20001, box_3110x) in each language.
+// Translations other than Portuguese were written for this project and need a
+// native-speaker review. Unknown indices fall back to English.
+constexpr int kLanguageEnglish = 2;
+constexpr int kLanguageCount = 16;
+
+inline const char* weapon_chest_title(int language) {
+    static const char* const kTitles[kLanguageCount] = {
+        "武器宝箱",            // 0 SimplifiedChinese
+        "武器寶箱",            // 1 ChineseTraditional
+        "Weapon Chest",        // 2 English
+        "무기 보물상자",        // 3 Korean
+        "武器宝箱",            // 4 Japanese
+        "Waffentruhe",         // 5 German
+        "Coffre d'armes",      // 6 French
+        "Cofre de armas",      // 7 Spanish
+        "Baú de Armas",        // 8 Portuguese (approved title)
+        "Сундук с оружием",    // 9 Russian
+        "Cassa di armi",       // 10 Italian
+        "Peti Senjata",        // 11 Indonesia
+        "หีบอาวุธ",            // 12 Thai
+        "Rương Vũ Khí",        // 13 Vietnamese
+        "صندوق الأسلحة",       // 14 Arab
+        "Silah Sandığı",       // 15 Turkish
+    };
+    return kTitles[(language >= 0 && language < kLanguageCount) ? language : kLanguageEnglish];
+}
+
+// The ten-draw card keeps the approved "<name> x10" form.
+inline std::string weapon_chest_card_title(int chest_id, int language) {
+    const std::string name = weapon_chest_title(language);
+    return chest_id == kWeaponChestTen ? name + " x10" : name;
+}
+
 }  // namespace kinja

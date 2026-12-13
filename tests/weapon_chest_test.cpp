@@ -67,6 +67,17 @@ int main() {
     assert(!add_weapon_chest_states("{\"List\":[{\"ChestId\":\"x\"}]}", bad));
     assert(!add_weapon_chest_states("{\"List\":[", bad));
 
+    // Card titles follow the game language; unknown indices fall back to English.
+    assert(weapon_chest_card_title(kWeaponChestSingle, 8) == "Baú de Armas");
+    assert(weapon_chest_card_title(kWeaponChestTen, 8) == "Baú de Armas x10");
+    assert(weapon_chest_card_title(kWeaponChestSingle, 2) == "Weapon Chest");
+    assert(weapon_chest_card_title(kWeaponChestTen, 2) == "Weapon Chest x10");
+    assert(weapon_chest_card_title(kWeaponChestSingle, 7) == "Cofre de armas");
+    assert(weapon_chest_card_title(kWeaponChestSingle, -1) == "Weapon Chest");
+    assert(weapon_chest_card_title(kWeaponChestSingle, 16) == "Weapon Chest");
+    for (int language = 0; language < kLanguageCount; ++language)
+        assert(std::string(weapon_chest_title(language)).size() > 0);
+
     std::puts("weapon_chest_test: PASS");
     return 0;
 }

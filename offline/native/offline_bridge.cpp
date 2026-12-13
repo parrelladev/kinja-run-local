@@ -5525,13 +5525,25 @@ constexpr float kShopTenDrawRowY = -694.0f;
 int ensure_weapon_chest_cards(Obj chest_box, Method find_child, Method get_game_object, Method set_active,
                               Method set_local_position, Roots& roots) {
     struct CardSpec { const char* source; const char* name; int cfg_id;
-                      const char* title; std::vector<const char*> hide; };
+                      std::vector<const char*> hide; };
     const CardSpec cards[] = {
         {"TenDiamondBox", "WeaponWideBox", kinja::kWeaponChestSingle,
-         "Baú de Armas", {"txtBoxName/btnOpenDetail", "txtMinGoodStuff (1)", "txtTipsHint"}},
+         {"txtBoxName/btnOpenDetail", "txtMinGoodStuff (1)", "txtTipsHint"}},
         {"TenDiamondBox", "TenWeaponBox", kinja::kWeaponChestTen,
-         "Baú de Armas x10", {"txtBoxName/btnOpenDetail", "txtMinGoodStuff (1)", "txtTipsHint"}},
+         {"txtBoxName/btnOpenDetail", "txtMinGoodStuff (1)", "txtTipsHint"}},
     };
+    // Titles follow the current game language (original static ConfigTool.CurrentLanguageIndex),
+    // re-read on every Shop refresh so a language change is picked up.
+    int32_t language = kinja::kLanguageEnglish;
+    {
+        Klass config = find_class("", "ConfigTool");
+        Field language_field = config ? api.class_get_field_from_name(config, "CurrentLanguageIndex") : nullptr;
+        if (language_field && api.field_static_get_value &&
+            type_name(api.field_get_type(language_field)) == "System.Int32")
+            api.field_static_get_value(language_field, &language);
+        else
+            LOGE("Weapon chest titles: game language unavailable; using English");
+    }
     Klass object_class = find_class("UnityEngine", "Object");
     Method instantiate = object_class ? find_method(object_class, "Instantiate",
         {"UnityEngine.Object", "UnityEngine.Transform", "System.Boolean"}) : nullptr;
@@ -5632,7 +5644,8 @@ int ensure_weapon_chest_cards(Obj chest_box, Method find_child, Method get_game_
         Obj title_go = game_object_of(find_under(clone_transform, "txtBoxName"));
         Obj label = nullptr;
         void* label_args[] = {label_type};
-        Obj title = roots.retain(api.string_new(card.title));
+        const std::string title_text = kinja::weapon_chest_card_title(card.cfg_id, language);
+        Obj title = roots.retain(api.string_new(title_text.c_str()));
         void* text_args[] = {title};
         if (!title_go || !label_type || !invoke(go_get_component, title_go, label_args, "Weapon chest title UILabel", &label) ||
             !label || !title || !invoke(set_text, roots.retain(label), text_args, "Set weapon chest title"))

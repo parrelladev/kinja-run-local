@@ -1,4 +1,16 @@
-# Baú de Armas na Loja — v153, corrigido na v154, imagens na v155
+# Baú de Armas na Loja — v153, corrigido na v154, imagens na v155, idioma na v158
+
+## Nome dos cartões conforme o idioma — v158
+
+- **Relato do usuário:** ao trocar o idioma do jogo, os cartões continuavam com o nome em português.
+- **Causa (código):** `ensure_weapon_chest_cards` escrevia um texto fixo, "Baú de Armas" / "Baú de Armas x10". No 1.9.1 não existe texto traduzido para baú de armas: os cfg 102/116 se chamam "钻石宝箱" e não têm chave de idioma própria.
+- **Correção:** a cada refresh da Loja, o bridge lê o idioma atual no campo estático original `ConfigTool.CurrentLanguageIndex` (`LanguageType` 0–15, a mesma ordem das colunas da `LanguageCfg`). O título sai de `kinja::weapon_chest_card_title` em `weapon_chest.h`.
+  - São 16 nomes, montados com as palavras do próprio jogo para "baú" (`c_chest`) e "arma" (`goods_20001`, `box_3110x`).
+  - O x10 mantém a forma "<nome> x10".
+  - Índice inválido ou idioma ilegível: inglês.
+- **As traduções, exceto o português, foram escritas para o projeto** e precisam de revisão de quem fala cada idioma.
+- **Limite:** a Loja não tem rotina conhecida que redesenhe os cartões quando o idioma muda (só `OnGoldLanguageChange`). O nome novo aparece no próximo refresh da Loja, ou seja, ao abrir ou reabrir a página. Não foi adicionado hook de troca de idioma, porque hooks de UI já causaram crash.
+- **Validação:** compilação ARM64 só com o aviso habitual. `weapon_chest_test` (com os títulos) só compilado; `BackupStoreTest` passou. APK QA `v158-weapon-chest-language-qa` no package `qa.cap2`, que também traz a Build 1 ([CHAPTER2_NO_ASSIST_V157](CHAPTER2_NO_ASSIST_V157.md)). `libkinjaoffline.so` `69CC4E6D6B6F488212FB5890F155BEF2DDBBE4583BECFE6688375599FFC4FF49`, igual à do APK. **Sem jogo.**
 
 ## Imagens dos baús — v155
 
