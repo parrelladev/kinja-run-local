@@ -41,7 +41,7 @@ Um baú da Loja focado só em armas, com cartão novo (layout aprovado pelo usu�
 - `TreasureBoxItem.Awake` (`0x133FBBC`) liga os próprios botões por `UIEventListener.set_onClick`. Um clone feito por `Object.Instantiate` liga os seus.
 - `TreasureBoxCfg` 102 (250 gemas, 1 sorteio, chave 1002) e 116 (2.200 gemas, 10 sorteios, chave 1004) existem completos e não eram usados pela Loja.
 - Há 8 armas (`EquipCfg.part = 1`): 1001 Bumerangue de Ferro, 1002 Varinha Gelada e 1003 Arco de Chamas, mais as divinas 1004 Lança Eterna de Thor, 1005 Foice Estígia de Hades, 1006 Varinha Chamorcego, 1007 Inverno Rigoroso e 1008 Abate Cinzento (nomes pt da `LanguageCfg`, conferidos em [ITEM_AVAILABILITY_V159](ITEM_AVAILABILITY_V159.md)).
-- **A 1008 não tem nenhuma linha em `TBContentCfg`.** A tela de resultado do baú identifica cada prêmio por essa linha, então a 1008 ficou de fora em vez de ser fabricada.
+- **A 1008 não tem nenhuma linha em `TBContentCfg`.** A tela de resultado do baú identifica cada prêmio por essa linha, então a 1008 ficou de fora em vez de ser fabricada. **v160:** a pedido do usuário, a 1008 entra por uma linha 991008 registrada em memória (clone original da 3804, `item_id` 1008); ver [PROGRESSION_V159](PROGRESSION_V159.md). Tela de resultado com a 1008 ainda não vista em jogo.
 
 ## Regra implementada (`offline/native/weapon_chest.h`)
 

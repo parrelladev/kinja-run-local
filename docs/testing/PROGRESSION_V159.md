@@ -22,6 +22,8 @@ Entrega única pedida pelo usuário ("implementa tudo e eu testo só uma vez"). 
 | 2 (P2) | `01cd547` | `reward_ledger.h` + `offline_save/reward_ledger.json`, exportado no `.kinjabak` como arquivo opcional e validado com rigor em `BackupStore`. Primeira vitória cuja linha de Reward não existe, ou não tem `item_ids`, é fechada sem pagamento. Falha momentânea de leitura continua devida. |
 | 3 (P3a+P4) | `9ad6aac` | Gemas por abate fixas em 0/10/20 (comum/elite/chefe), sem escalar. Ouro e EXP por abate = base 5/25/50 × `hour_exp`/150 da linha do capítulo jogado, resolvida no `EnterFight` (qualquer falha = 1,0×). Inatividade usa a linha do próprio capítulo. |
 | 4 (P1) | `6e8d33b` | Recompensas de `AccountLevelCfg.reward` (Reward 20009993–20009999): 2.000/3.500/5.000/6.500/8.000 de ouro nos níveis 1–5 e 100 gemas por nível do 31 em diante. A energia +10 de cada linha não é paga. O retroativo é feito no bootstrap: ledger primeiro, depois Coin/Diamond no `seed_player.json`. Cada nova subida paga pelos setters originais. |
+| Gemas = ouro/2 (v160) | `9c0d86a` | Desfaz o P3a fixo: gemas por abate = piso(ouro do abate / 2), sobre o ouro já escalado pelo capítulo. |
+| Baús (v160) | commit deste relatório | Arma 1008 entra no baú de armas (divina 2%, agora uniforme entre 5) por uma linha `TBContentCfg` 991008 registrada em memória (clone original da 3804, `item_id` 1008). As 5 peças Sanguis entram nos baús de diamante 115/108 (e abertura por chave): depois do sorteio de divina, 3% dos sorteios dão uma Sanguis pelas linhas originais 5111–5130, qualidade 2/3/4 com pesos 72/23/5. Se a linha da 1008 ou as linhas Sanguis falharem, o baú segue com o sorteio anterior e loga o motivo. |
 | 5 (P5a) | `2437fb2` | 1 cristal azul (40001) a cada 3 vitórias com capítulo jogado ≥ max(1, capítulo máximo − 5). O cristal entra na lista de recompensas do EndGame (tela de resultado e inventário). O contador fica no ledger e é gravado antes do inventário. Sem teto diário e sem Loja. |
 | Backup | `d820787` | Painel nativo (`backup_text.h`) e diálogos Android (`BackupText.java`) nos 16 idiomas do jogo, por `ConfigTool.CurrentLanguageIndex`. O painel é retraduzido a cada abertura do menu principal e da janela. O Java recebe o índice (ação 5 de `backupAction`) e o guarda para a próxima inicialização. As mensagens de erro do `BackupStore` continuam em português no código e são traduzidas por tabela. Mensagens raras mostram uma frase genérica traduzida mais o detalhe original. |
 
@@ -38,7 +40,7 @@ Entrega única pedida pelo usuário ("implementa tudo e eu testo só uma vez"). 
 
 A composição de inimigos dos capítulos avançados não foi medida, porque a telemetria ainda não foi lida. Se um capítulo tiver o dobro de inimigos, a vitória paga o dobro.
 
-Gemas por abate: Cap. 1 = 40 por vitória (antes 257), Cap. 2 = 50 (antes 211).
+Gemas por abate (v160, decisão do usuário que substitui o P3a fixo): metade do ouro de cada abate, arredondada para baixo. Com a composição do Cap. 1: Cap. 1 = 257 por vitória, Cap. 2 = 372, Cap. 11 = 877, Cap. 20 = 1.373, Cap. 50 = 3.224, Cap. 150 = 9.300. O plano original alertava que isso infla gemas nos capítulos altos; foi escolha consciente do usuário.
 
 Retroativo P1 por nível atual: nv 3 → 5.500 de ouro; nv 15 → 25.000; nv 50 → 25.000 + 1.900 gemas; nv 200 → 25.000 + 16.900 gemas.
 
@@ -65,6 +67,12 @@ Retroativo P1 por nível atual: nv 3 → 5.500 de ouro; nv 15 → 25.000; nv 50 
 - `lib/arm64-v8a/libkinjaoffline.so` SHA-256 `9A16F9D608CDB6ECDD56FD6503F09D4814B731E4F968255C2F2B100C29ED125E`, igual à `.so` do diretório da build. O `build.ps1` compila a própria `.so` a partir do código de `d820787` (flags `-g`/`-static-libstdc++`); por isso o hash difere da `build-native.ps1`.
 - Os commits das Builds 2, 3 e 4 não foram compilados um a um; a compilação ARM64 e o APK correspondem à árvore final.
 
+### APK v160 (use este)
+
+- `build/kinja-run-offline-lab-v160-progression-chests-qa.apk`, mesmo package **`qa.progression`**: instala por cima da v159 mantendo os dados do app de teste. Inclui tudo da v159 + gemas = ouro/2 + 1008 e Sanguis nos baús.
+- APK SHA-256 `47B8D57994F047E17835EDEDF898F6FEEAA79D62202D48E5D79B788EBD984355`; `.so` embutida `39F6BBA41B098D4AF81C84BB4DB5E9006B2CF20C4133D2FD7F45CBBC1C6FBC18`, igual à do diretório da build.
+- Validação: compilação ARM64 com o aviso habitual; `BackupStoreTest` passou; `weapon_chest_test` e `combat_exp_test` só compilados. A linha 991008 e as Sanguis na tela de resultado **não foram vistas em jogo**.
+
 ## Roteiro único no telefone (sem adb)
 
 Anote os números antes e depois de cada passo. Prints ajudam.
@@ -74,15 +82,19 @@ Anote os números antes e depois de cada passo. Prints ajudam.
 3. **Retroativo de nível:** o ouro deve subir 25.000 (se você já passou do nível 5) e as gemas, 100 × (nível − 31) se o nível for maior que 31. Exemplo: nível 40 → +900 gemas. Nada mais muda.
 4. **Feche e reabra o jogo duas vezes:** ouro e gemas devem ficar iguais (não paga de novo).
 5. **Idioma do backup:** troque o idioma do jogo nas Configurações e abra o menu Backup. Título, textos e Exportar/Importar devem aparecer no idioma escolhido. O botão "Backup" do menu só é retraduzido quando a tela principal reabre: se ele continuar no idioma antigo, saia para outra tela e volte. Toque em Exportar e confira se o diálogo do Android também está traduzido. Volte para português.
-6. **Cap. 1 (fora da janela de cristal se seu máximo for ≥ 7):** vença uma vez. O ouro da vitória deve ficar em cerca de 620 (como antes), e as gemas da vitória devem cair para cerca de 40 (eram ~257). O contador de cristal não aparece na tela; se o Cap. 1 tivesse contado, o cristal do passo 7 viria já na 2ª vitória, não na 3ª.
+6. **Cap. 1 (fora da janela de cristal se seu máximo for ≥ 7):** vença uma vez. O ouro da vitória deve ficar em cerca de 620 e as gemas em cerca de 257 (metade do ouro de abate, como antes). O contador de cristal não aparece na tela; se o Cap. 1 tivesse contado, o cristal do passo 7 viria já na 2ª vitória, não na 3ª.
 7. **Um capítulo já vencido perto do topo (de preferência o máximo já concluído), 3 vitórias seguidas.** Evite a primeira vitória de um capítulo novo, que pode pagar cristais de marco e confundir a contagem.
    - Na 1ª e na 2ª, nenhum cristal extra.
    - Na 3ª, deve aparecer **+1 cristal azul** na tela de resultado e no saldo. A entrega pela lista de recompensas da vitória nunca foi vista em jogo: se o cristal não aparecer, feche e reabra o jogo e confira o saldo antes de marcar falha.
    - O ouro e o EXP de cada vitória devem ficar bem acima do Cap. 1. Exemplo: no Cap. 11, cerca de 3× o Cap. 1 para a mesma quantidade de inimigos.
-   - As gemas de abate continuam pequenas, 10 por elite e 20 por chefe.
+   - As gemas de abate crescem junto: cerca de metade do ouro de abate de cada vitória.
 8. **Contador sobrevive ao reinício:** vença 2 vezes no capítulo máximo, feche e reabra, vença a 3ª. O cristal deve vir na 3ª.
 9. **Subida de nível em jogo:** quando a conta subir de nível, o saldo deve ganhar +100 gemas se o nível que você completou for 31 ou mais (ou o ouro da linha, se for 1–5), uma única vez.
 10. **Inatividade:** colete a inatividade com o capítulo máximo selecionado. A taxa por hora deve ser a da linha do próprio capítulo; no Cap. 11, 450/h em vez de 420/h.
+12. **Baús (v160):**
+   - Abra o baú de armas várias vezes (o x10 ajuda). A divina sai em 2% dos sorteios; quando sair, pode ser também a 1008 (Abate Cinzento). Confira se ela aparece certa na tela de resultado e no inventário.
+   - Abra os baús de diamante (x1 e x10). Cerca de 3 em cada 100 sorteios devem trazer uma peça Sanguis (armadura, colar, anel, botas ou calça Sanguinária). Confira tela de resultado, inventário e se dá para vestir.
+   - Se a tela de resultado travar ou mostrar um item errado, anote o baú e o item.
 11. **Backup da nova build:** exporte, importe o mesmo arquivo e reabra. Ouro, gemas e cristais devem ficar como estavam antes do export, sem nenhum pagamento repetido. **Esse backup não importa no APK atual do `audit1`**: guarde o backup exportado no passo 1 para voltar.
 
 Se algum número fugir do esperado, anote o passo, o valor visto e o esperado.

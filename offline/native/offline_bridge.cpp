@@ -3121,6 +3121,54 @@ bool collect_local_combat_drop(int enemy_id, int enemy_instance_id) {
     return true;
 }
 
+// Weapon 1008 has no TBContentCfg row in 1.9.1. Register row 991008 in the original
+// table dictionary as an original Clone() of row 3804 (1007, divine, quality 4) with
+// item_id 1008, so the chest result UI can identify the prize. In memory only;
+// idempotent per process. Uses only IL2CPP field/method APIs.
+bool ensure_weapon_1008_content(Klass content_class, Method get_content, Roots& roots) {
+    const std::string saved_error = last_error;
+    int32_t id = kinja::kWeapon1008ContentId;
+    void* id_args[] = {&id};
+    Obj existing = nullptr;
+    if (invoke(get_content, nullptr, id_args, "TBContentCfg.GetCfg 1008 row", &existing) && existing) {
+        last_error = saved_error;
+        return true;
+    }
+    last_error = saved_error;
+    int32_t template_id = kinja::kWeapon1008TemplateId;
+    void* template_args[] = {&template_id};
+    Obj source = nullptr, copy = nullptr, table = nullptr;
+    Method clone = find_method(content_class, "Clone", {});
+    Method all = find_method(content_class, "GetAllCfg", {});
+    Field id_field = api.class_get_field_from_name(content_class, "id");
+    Field item_field = api.class_get_field_from_name(content_class, "item_id");
+    if (!clone || !all || !id_field || !item_field ||
+        !invoke(get_content, nullptr, template_args, "TBContentCfg.GetCfg 1007 template", &source) || !source ||
+        !invoke(clone, roots.retain(source), nullptr, "TBContentCfg.Clone 1008 row", &copy) || !copy ||
+        !invoke(all, nullptr, nullptr, "TBContentCfg.GetAllCfg 1008 row", &table) || !table)
+        return fail("Cannot prepare the in-memory TBContentCfg row for weapon 1008");
+    roots.retain(copy);
+    roots.retain(table);
+    int32_t item = 1008;
+    api.field_set_value(copy, id_field, &id);
+    api.field_set_value(copy, item_field, &item);
+    Method set_item = nullptr;
+    void* iterator = nullptr;
+    while (Method method = api.class_get_methods(api.object_get_class(table), &iterator))
+        if (std::strcmp(api.method_get_name(method), "set_Item") == 0 && api.method_get_param_count(method) == 2)
+            set_item = method;
+    void* set_args[] = {&id, copy};
+    Obj check = nullptr;
+    int32_t check_item = 0;
+    if (!set_item || !invoke(set_item, table, set_args, "TBContentCfg dictionary add 1008 row") ||
+        !invoke(get_content, nullptr, id_args, "TBContentCfg.GetCfg 1008 row check", &check) || !check)
+        return fail("Cannot register the in-memory TBContentCfg row for weapon 1008");
+    api.field_get_value(roots.retain(check), item_field, &check_item);
+    if (check_item != 1008) return fail("In-memory TBContentCfg row for weapon 1008 did not apply");
+    LOGI("Registered in-memory TBContentCfg %d (clone of %d) for weapon 1008", id, template_id);
+    return true;
+}
+
 bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, Method original_method,
                           int payment_state, Roots& roots) {
     // Verified 1.9.1 local gem offers: bronze single (101), diamond ten-draw (108),
@@ -3216,13 +3264,18 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
     if (!box_id_field || !weight_field) return false;
     std::vector<std::pair<int32_t, int32_t>> weighted_content, divine_content;
     int64_t total_weight = 0, divine_weight = 0;
+    bool have_1008 = false, have_sanguis = false;
     if (weapon_chest) {
+        // 1008 needs its in-memory row; without it the divine draw keeps the other four.
+        have_1008 = ensure_weapon_1008_content(content_class, get_content, roots);
+        if (!have_1008) LOGE("Weapon 1008 left out of this weapon chest draw: %s", last_error.c_str());
         // Validate every row of the approved weapon table against the original configs.
         Field item_field = api.class_get_field_from_name(content_class, "item_id");
         Field quality_field = api.class_get_field_from_name(content_class, "quality");
         Field type_field = api.class_get_field_from_name(content_class, "type");
         if (!item_field || !quality_field || !type_field) return fail("Missing TBContentCfg fields for weapon chest");
         for (const auto& entry : kinja::weapon_chest_table()) {
+            if (entry.content_id == kinja::kWeapon1008ContentId && !have_1008) continue;
             int32_t cfg_id = entry.content_id;
             void* row_args[] = {&cfg_id};
             Obj row = nullptr;
@@ -3277,6 +3330,33 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
     }
     if (!weapon_chest && (weighted_content.empty() || total_weight <= 0 || (chest_id != 101 && divine_weight != 32)))
         return fail("Configured local chest reward pool differs from verified 1.9.1 weights");
+    if (!weapon_chest && chest_id != 101) {
+        // Sanguis set (online-only boxes in 1.9.1): validate the original rows; if any
+        // differs, the diamond chest keeps its original pool and logs why.
+        Field item_field = api.class_get_field_from_name(content_class, "item_id");
+        Field quality_field = api.class_get_field_from_name(content_class, "quality");
+        Field type_field = api.class_get_field_from_name(content_class, "type");
+        have_sanguis = item_field && quality_field && type_field;
+        for (const auto& entry : kinja::sanguis_table()) {
+            if (!have_sanguis) break;
+            int32_t cfg_id = entry.content_id, item_id = 0, quality = 0, type = 0, special = 0;
+            void* row_args[] = {&cfg_id};
+            Obj row = nullptr, equip = nullptr;
+            const std::string saved_error = last_error;
+            if (!invoke(get_content, nullptr, row_args, "TBContentCfg.GetCfg Sanguis", &row) || !row) { have_sanguis = false; last_error = saved_error; break; }
+            roots.retain(row);
+            api.field_get_value(row, item_field, &item_id);
+            api.field_get_value(row, quality_field, &quality);
+            api.field_get_value(row, type_field, &type);
+            void* equip_args[] = {&item_id};
+            if (!invoke(get_equip, nullptr, equip_args, "EquipCfg.GetCfg Sanguis", &equip) || !equip) { have_sanguis = false; last_error = saved_error; break; }
+            roots.retain(equip);
+            Field special_field = api.class_get_field_from_name(api.object_get_class(equip), "special");
+            if (special_field) api.field_get_value(equip, special_field, &special);
+            if (type != 1 || item_id != entry.item_id || quality != entry.quality || special != 2) have_sanguis = false;
+        }
+        if (!have_sanguis) LOGE("Sanguis rows differ from the verified 1.9.1 table; left out of chest %d", chest_id);
+    }
     static std::atomic<uint64_t> roll_counter{0};
     std::mt19937_64 rng(static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count()) ^ roll_counter.fetch_add(1));
     std::vector<int32_t> content_ids;
@@ -3284,12 +3364,22 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
         const int percent = std::uniform_int_distribution<int>(0, 99)(rng);
         const bool divine = percent < kinja::kWeaponDivinePercent;
         const int64_t roll = std::uniform_int_distribution<int64_t>(0, kinja::weapon_chest_total_weight(divine) - 1)(rng);
-        const int content_id = kinja::pick_weapon_content(percent, roll);
+        int content_id = kinja::pick_weapon_content(percent, roll);
+        // Without its in-memory row, a 1008 pick becomes a uniform pick among the other four divines.
+        if (content_id == kinja::kWeapon1008ContentId && !have_1008)
+            content_id = kinja::pick_weapon_content(0, std::uniform_int_distribution<int64_t>(0, 3)(rng));
         if (content_id <= 0) return fail("Weapon chest selection failed");
         content_ids.push_back(content_id);
     }
     for (int32_t draw = 0; draw < draw_count && !weapon_chest; ++draw) {
         const bool divine_draw = chest_id != 101 && std::uniform_int_distribution<int>(0, 99)(rng) < 2;
+        if (!divine_draw && have_sanguis && std::uniform_int_distribution<int>(0, 99)(rng) < kinja::kSanguisPercent) {
+            const int sanguis = kinja::pick_sanguis_content(
+                std::uniform_int_distribution<int64_t>(0, kinja::sanguis_total_weight() - 1)(rng));
+            if (sanguis <= 0) return fail("Sanguis chest selection failed");
+            content_ids.push_back(sanguis);
+            continue;
+        }
         const auto& candidates = divine_draw ? divine_content : weighted_content;
         int64_t roll = std::uniform_int_distribution<int64_t>(0, divine_draw ? divine_weight - 1 : total_weight - 1)(rng);
         for (const auto& candidate : candidates) {

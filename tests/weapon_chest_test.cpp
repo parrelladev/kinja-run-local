@@ -7,7 +7,7 @@
 using namespace kinja;
 
 int main() {
-    // Table shape: 9 base rows (3 weapons x qualities 2..4) and 4 divine rows.
+    // Table shape: 9 base rows (3 weapons x qualities 2..4) and 5 divine rows (1008 in-memory row).
     const auto& table = weapon_chest_table();
     std::set<int> content_ids, base_items, divine_items;
     for (const auto& e : table) {
@@ -16,9 +16,9 @@ int main() {
         (e.divine ? divine_items : base_items).insert(e.item_id);
     }
     assert((base_items == std::set<int>{1001, 1002, 1003}));
-    assert((divine_items == std::set<int>{1004, 1005, 1006, 1007}));
+    assert((divine_items == std::set<int>{1004, 1005, 1006, 1007, 1008}));
     assert(weapon_chest_total_weight(false) == 3 * (491 + 149 + 34));
-    assert(weapon_chest_total_weight(true) == 4);
+    assert(weapon_chest_total_weight(true) == 5);
 
     // Every weapon has the same chance inside its quality.
     std::map<int, std::map<int, int>> per_quality;
@@ -32,7 +32,8 @@ int main() {
     // Branch selection and boundaries.
     assert(pick_weapon_content(0, 0) == 1229);
     assert(pick_weapon_content(1, 3) == 3804);
-    assert(pick_weapon_content(1, 4) == 0);           // out of divine range
+    assert(pick_weapon_content(1, 5) == 0);
+    assert(pick_weapon_content(1, 4) == kWeapon1008ContentId);           // out of divine range
     assert(pick_weapon_content(2, 0) == 1175);        // first non-divine percent
     assert(pick_weapon_content(99, 490) == 1175);
     assert(pick_weapon_content(99, 491) == 1176);     // ice staff can drop
@@ -78,6 +79,13 @@ int main() {
     for (int language = 0; language < kLanguageCount; ++language)
         assert(std::string(weapon_chest_title(language)).size() > 0);
 
+    // Sanguis: 15 original rows, all five parts, qualities 2..4 with 72/23/5 per part.
+    assert(sanguis_total_weight() == 5 * (72 + 23 + 5));
+    std::set<int> sanguis_items;
+    for (const auto& e : sanguis_table()) sanguis_items.insert(e.item_id);
+    assert((sanguis_items == std::set<int>{2008, 3008, 4008, 5008, 6008}));
+    assert(pick_sanguis_content(0) == 5111 && pick_sanguis_content(499) == 5130 && pick_sanguis_content(500) == 0 &&
+           pick_sanguis_content(-1) == 0);
     std::puts("weapon_chest_test: PASS");
     return 0;
 }
