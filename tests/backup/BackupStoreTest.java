@@ -110,6 +110,15 @@ public final class BackupStoreTest {
         }
         Map<String,byte[]> newDaily=copy(incoming);newDaily.put("shop_daily_claim.json","{\"Date\":20261126,\"Claimed\":true,\"Amount\":30000}".getBytes(StandardCharsets.UTF_8));BackupStore.validate(newDaily);
         for(String bad:new String[]{"5000","29999","30001"}){Map<String,byte[]> daily=copy(incoming);daily.put("shop_daily_claim.json",("{\"Date\":20261126,\"Claimed\":true,\"Amount\":"+bad+"}").getBytes(StandardCharsets.UTF_8));rejects(()->BackupStore.encode(daily),"daily amount "+bad);}
+        String ledger="{\"Version\":1,\"Paid\":[\"level_up:1\",\"level_up:2\"],\"VictoryCrystalCounter\":2,\"DefeatPaidCount\":0,\"DefeatPaidDay\":0}";
+        Map<String,byte[]> withRewardLedger=copy(incoming);withRewardLedger.put("reward_ledger.json",ledger.getBytes(StandardCharsets.UTF_8));
+        check(Arrays.equals(BackupStore.decode(BackupStore.encode(withRewardLedger)).get("reward_ledger.json"),withRewardLedger.get("reward_ledger.json")),"reward ledger round trip");
+        for(String bad:new String[]{ledger.replace("\"Version\":1","\"Version\":2"),ledger.replace("level_up:2","level_up:1"),ledger.replace("level_up:2","level_up:0"),
+                ledger.replace("level_up:2","bonus:2"),ledger.replace("level_up:2","level_up:99999999999"),ledger.replace("\"VictoryCrystalCounter\":2","\"VictoryCrystalCounter\":3"),
+                ledger.replace(",\"DefeatPaidDay\":0",""),ledger.replace("}",",\"X\":1}")}){
+            Map<String,byte[]> malformed=copy(incoming);malformed.put("reward_ledger.json",bad.getBytes(StandardCharsets.UTF_8));rejects(()->BackupStore.encode(malformed),"reward ledger schema "+bad);
+        }
+        check(!incoming.containsKey("reward_ledger.json") && BackupStore.decode(encoded).keySet().equals(incoming.keySet()),"v155 backup without reward ledger still decodes");
         Map<String,byte[]> noLedger=copy(incoming);noLedger.remove("chapter_rewards.json");BackupStore.validate(noLedger);
         check(BackupStore.decode(BackupStore.encode(noLedger)).keySet().equals(noLedger.keySet()),"chapter ledger stays optional");
         Map<String,byte[]> missing=copy(incoming);missing.remove("seed_heroes.json");rejects(()->BackupStore.encode(missing),"missing required model");

@@ -1050,14 +1050,24 @@ bool chapter_reward_item_known(int item_id) {
     return std::find(std::begin(backup_item_ids), std::end(backup_item_ids), item_id) != std::end(backup_item_ids);
 }
 
-void resolve_chapter_reward_id(int32_t reward_id, kinja::ChapterSlotRewards& slot, Roots& roots) {
+// `no_fixed_payload` (optional) reports a deterministic table fact: the Reward
+// row does not exist, or it has no item_ids (monster drop tables such as
+// 100010 "1章小怪掉落"). A failed invoke is transient and never reported.
+void resolve_chapter_reward_id(int32_t reward_id, kinja::ChapterSlotRewards& slot, Roots& roots,
+                               bool* no_fixed_payload = nullptr) {
     slot.resolved = false;
     slot.grants.clear();
+    if (no_fixed_payload) *no_fixed_payload = false;
     if (reward_id == 0) { slot.resolved = true; return; }
     Obj cfg = nullptr;
     void* args[] = {&reward_id};
-    if (reward_id < 0 || !invoke(chapter_cfg_api.reward_get, nullptr, args, "Reward.GetCfg chapter reward", &cfg) || !cfg) {
+    if (reward_id < 0 || !invoke(chapter_cfg_api.reward_get, nullptr, args, "Reward.GetCfg chapter reward", &cfg)) {
         LOGE("Chapter reward row %d unavailable; slot stays owed", reward_id);
+        return;
+    }
+    if (!cfg) {
+        if (no_fixed_payload) *no_fixed_payload = true;
+        LOGE("Chapter reward row %d does not exist in the 1.9.1 Reward table", reward_id);
         return;
     }
     roots.retain(cfg);
@@ -1086,6 +1096,7 @@ void resolve_chapter_reward_id(int32_t reward_id, kinja::ChapterSlotRewards& slo
     std::vector<Obj> tokens;
     bool present = false;
     if (!read_cfg_sequence(cfg, "item_ids", "System.String", tokens, roots, present) || !present) {
+        if (no_fixed_payload && !present) *no_fixed_payload = true;
         LOGE("Chapter reward %d has no readable item_ids; slot stays owed", reward_id);
         return;
     }
@@ -1133,10 +1144,19 @@ bool read_chapter_slots(int region, std::vector<kinja::ChapterSlotRewards>& slot
             first.resolved = true;
         } else if (first_reward > 0) {
             // Other types are reward-table IDs or unknown; only accept a fixed Reward row.
-            resolve_chapter_reward_id(first_reward, first, roots);
-            if (!first.resolved)
+            bool no_fixed_payload = false;
+            resolve_chapter_reward_id(first_reward, first, roots, &no_fixed_payload);
+            if (!first.resolved && no_fixed_payload) {
+                // P2 (Build 2, user decision): the id is a monster drop table that only
+                // collides with first_win_reward, or does not exist at all. Close the
+                // first-win slot without any payout instead of leaving it owed forever.
+                first.resolved = true;
+                LOGI("Region %d first-win reward type=%d id=%d has no fixed payload; closed without payout",
+                     region, first_type, first_reward);
+            } else if (!first.resolved) {
                 LOGE("Region %d first-win reward type=%d id=%d not supported offline; stays owed",
                      region, first_type, first_reward);
+            }
         }
     }
     slots.push_back(first);

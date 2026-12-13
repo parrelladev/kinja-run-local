@@ -12,7 +12,7 @@ final class BackupStore {
     static final String[] FILES = {"seed_player.json", "seed_regions.json", "seed_items.json",
         "seed_equipment.json", "seed_talents.json", "seed_heroes.json", "seed_guide.json",
         "seed_shop_chests.json", "hangup_local_state.json", "shop_daily_claim.json", "local_preferences.json",
-        "chapter_rewards.json"};
+        "chapter_rewards.json", "reward_ledger.json"};
     static final String[] JOURNALS = {"talent_purchase_pending.json", "equip_upgrade_pending",
         "chest_purchase_pending", "hero_pending", "shop_daily_claim_pending.json"};
     interface Disk {
@@ -296,6 +296,15 @@ final class BackupStore {
             Set<Long> claims=new HashSet<>();
             for(Object c:list(v,"Claims")){ if(!(c instanceof Long))throw invalid(); long claim=(Long)c;
                 if(claim<100 || claim%100>98 || !BackupCatalog.has(BackupCatalog.REGIONS,claim/100) || !claims.add(claim))throw invalid(); }
+        }
+        if (models.containsKey(FILES[12])) {
+            // Idempotent reward ledger (level-up rewards, crystal counter). Optional: older backups lack it.
+            Map<String,Object> v=models.get(FILES[12]);
+            if(v.size()!=5 || num(v,"Version",1,1)!=1)throw invalid();
+            num(v,"VictoryCrystalCounter",0,2); num(v,"DefeatPaidCount",0,1000); num(v,"DefeatPaidDay",0,Long.MAX_VALUE/10);
+            Set<Object> paid=new HashSet<>(); List<Object> keysPaid=list(v,"Paid"); if(keysPaid.size()>4096)throw invalid();
+            for(Object k:keysPaid)if(!(k instanceof String) || !((String)k).matches("(level_up|first_clear):[1-9][0-9]{0,9}") ||
+                    Long.parseLong(((String)k).substring(((String)k).indexOf(':')+1))>Integer.MAX_VALUE || !paid.add(k))throw invalid();
         }
         Set<String> keys=new HashSet<>();
         for(Object entry:list(models.get(FILES[10]),"Values")) {
