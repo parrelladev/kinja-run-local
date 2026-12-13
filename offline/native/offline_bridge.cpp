@@ -1385,6 +1385,9 @@ void plan_cleared_chapter_rewards(int region, const std::string& regions_before,
 // Offline hero-fragment source (defined after hero_offline.h). Never blocks a victory.
 void plan_victory_hero_fragments(std::vector<std::pair<int, int>>& rewards);
 
+bool load_reward_ledger(kinja::RewardLedger& ledger);
+bool save_reward_ledger(const kinja::RewardLedger& ledger);
+
 bool persist_local_clear(int region, int64_t score, bool passed, bool& first_win, bool& new_score,
                          bool& milestone, bool& new_chapter,
                          std::vector<std::pair<int, int>>& rewards,
@@ -1411,6 +1414,34 @@ bool persist_local_clear(int region, int64_t score, bool passed, bool& first_win
     ChapterClearRewards chapter;
     if (passed) plan_cleared_chapter_rewards(region, regions_before, first_win, rewards, chapter);
     if (passed) plan_victory_hero_fragments(rewards);
+    // P5a (Build 5): one blue crystal 40001 every 3 victories in the window
+    // played chapter >= max(1, max chapter - 5). Chapter = region - 1; the max is
+    // read from the save BEFORE this victory unlocks the next region.
+    kinja::RewardLedger crystal_ledger;
+    bool crystal_ledger_changed = false;
+    if (passed && region >= 2) {
+        const std::string saved_error = last_error;
+        int64_t max_region_before = 0;
+        if (!json_read_int(regions_before, "MaxRegion", max_region_before) || max_region_before < 2 ||
+            !load_reward_ledger(crystal_ledger)) {
+            LOGE("Crystal counter skipped for region %d: %s", region, last_error.c_str());
+        } else {
+            const int32_t before = crystal_ledger.victory_crystal_counter;
+            const bool earned = kinja::crystal_victory_step(region - 1, static_cast<int32_t>(max_region_before - 1),
+                                                            crystal_ledger.victory_crystal_counter);
+            crystal_ledger_changed = crystal_ledger.victory_crystal_counter != before || earned;
+            if (earned) {
+                auto existing = std::find_if(rewards.begin(), rewards.end(),
+                    [](const auto& row) { return row.first == kinja::kBlueCrystalItemId; });
+                if (existing == rewards.end()) rewards.emplace_back(kinja::kBlueCrystalItemId, 1);
+                else if (existing->second < INT32_MAX) existing->second += 1;
+            }
+            LOGI("Crystal counter region=%d chapter=%d maxChapter=%lld counter=%d->%d earned=%d",
+                 region, region - 1, static_cast<long long>(max_region_before - 1), before,
+                 crystal_ledger.victory_crystal_counter, earned ? 1 : 0);
+        }
+        last_error = saved_error;
+    }
     for (const auto& reward : rewards) {
         if (!json_add_item(items, "ItemsInfo", reward.first, reward.second, "ItemId", "Count"))
             return fail("Cannot update saved offline inventory");
@@ -1420,6 +1451,9 @@ bool persist_local_clear(int region, int64_t score, bool passed, bool& first_win
     if (chapter.ledger_changed &&
         !write_file(chapter_ledger_path(), kinja::serialize_chapter_ledger(chapter.ledger)))
         return fail("Cannot persist chapter reward ledger");
+    // Counter before the inventory: an interruption may lose a crystal, never duplicate it.
+    if (crystal_ledger_changed && !save_reward_ledger(crystal_ledger))
+        return fail("Cannot persist crystal counter");
     if (!write_file(files_dir + "/offline_save/seed_regions.json", regions) ||
         !write_file(files_dir + "/offline_save/seed_items.json", items))
         return fail("Cannot persist local region and inventory rewards");
