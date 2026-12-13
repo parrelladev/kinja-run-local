@@ -9,12 +9,10 @@ constexpr int combat_exp_for_kill(bool boss, bool elite) {
 }
 
 // ---- Build 3: P3a + P4 (always together) ---------------------------------------
-// P3a: gems per kill are fixed and never scaled by the chapter (0/10/20).
-constexpr int64_t kKillGemCommon = 0;
-constexpr int64_t kKillGemElite = 10;
-constexpr int64_t kKillGemBoss = 20;
-constexpr int64_t kill_gems(bool boss, bool elite) {
-    return boss ? kKillGemBoss : (elite ? kKillGemElite : kKillGemCommon);
+// Gems per kill: half of the gold this kill pays, after the chapter scale
+// (user decision 13/12/2026, replacing the fixed P3a 0/10/20). Floors per kill.
+constexpr int64_t kill_gems_from_gold(int64_t kill_gold) {
+    return kill_gold > 0 ? kill_gold / 2 : 0;
 }
 constexpr int kKillGoldCommon = 5, kKillGoldElite = 25, kKillGoldBoss = 50;
 constexpr int combat_gold_for_kill(bool boss, bool elite) {

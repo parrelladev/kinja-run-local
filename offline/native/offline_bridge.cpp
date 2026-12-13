@@ -4902,14 +4902,14 @@ Obj kill_enemy_hook(int32_t enemy_id, int32_t enemy_instance_id, bool is_boss, b
     if (!response) { status("fight_failed", last_error); return nullptr; }
     // The original G2C_KillEnemy carries the immediate gold payout. Offline
     // seed replies used zero, so the live battle coin counter could never grow.
-    // Build 3: P4 scales gold/EXP by the played chapter's TimeGainCfg row; P3a gems
-    // are fixed 0/10/20 and never scaled (they replace the former gold/2).
+    // Build 3: P4 scales gold/EXP by the played chapter's TimeGainCfg row. Gems are
+    // half of this kill's scaled gold (user decision; the fixed P3a 0/10/20 was reverted).
     const int64_t hour_exp = kill_scale_hour_exp.load();
     const int32_t gold = static_cast<int32_t>(std::min<int64_t>(INT32_MAX,
         kinja::scale_kill_reward(kinja::combat_gold_for_kill(is_boss, is_elite), hour_exp)));
     const int32_t exp = static_cast<int32_t>(std::min<int64_t>(INT32_MAX,
         kinja::scale_kill_reward(kinja::combat_exp_for_kill(is_boss, is_elite), hour_exp)));
-    const int32_t diamonds = static_cast<int32_t>(kinja::kill_gems(is_boss, is_elite));
+    const int32_t diamonds = static_cast<int32_t>(kinja::kill_gems_from_gold(gold));
     Method set_gold = find_method(api.object_get_class(response), "set_Gold", {"System.Int32"}, true);
     Method set_exp = find_method(api.object_get_class(response), "set_Exp", {"System.Int32"}, true);
     void* gold_args[] = {const_cast<int32_t*>(&gold)};

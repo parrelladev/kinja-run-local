@@ -17,14 +17,14 @@ int main() {
     assert(kinja::classify_kill(false, true) == kinja::KillKind::kElite);
     assert(kinja::classify_kill(false, false) == kinja::KillKind::kCommon);
 
-    // Cap. 1 composition observed in QA (104 common, 2 elite, 1 boss) = 620 gold/EXP, 40 gems (P3a 0/10/20, Build 3).
+    // Cap. 1 composition observed in QA (104 common, 2 elite, 1 boss) = 620 gold/EXP, 257 gems (gems = kill gold / 2).
     kinja::RunTelemetry run;
     kinja::telemetry_begin(run, 2, 107, 1000);
     int64_t payout_gold = 0, payout_gems = 0, payout_exp = 0;
     auto kill = [&](bool boss, bool elite) {
         const int gold = gold_for(boss, elite);
         const int exp = kinja::combat_exp_for_kill(boss, elite);
-        const int gems = static_cast<int>(kinja::kill_gems(boss, elite));
+        const int gems = static_cast<int>(kinja::kill_gems_from_gold(gold));
         payout_gold += gold; payout_gems += gems; payout_exp += exp;  // what the hook pays
         kinja::telemetry_kill(run, boss, elite, gold, exp, gems);     // telemetry only observes
     };
@@ -32,9 +32,9 @@ int main() {
     kill(false, true); kill(false, true); kill(true, false);
     assert(run.kills_common == 104 && run.kills_elite == 2 && run.kills_boss == 1);
     assert(kinja::telemetry_total_kills(run) == 107);
-    assert(run.kill_gold == 620 && run.kill_exp == 620 && run.kill_diamonds == 40);
+    assert(run.kill_gold == 620 && run.kill_exp == 620 && run.kill_diamonds == 257);
     // Observation never changes the amounts the hook computed.
-    assert(payout_gold == 620 && payout_exp == 620 && payout_gems == 40);
+    assert(payout_gold == 620 && payout_exp == 620 && payout_gems == 257);
 
     kinja::telemetry_player_hit(run, 30, false);
     kinja::telemetry_player_hit(run, 0, false);
