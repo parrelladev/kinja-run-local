@@ -16,6 +16,7 @@ A saída vai para `build/tests/host-<data>/`, que `clean-builds.ps1` remove depo
 | `hero_fragments_test.cpp` | `offline/native/hero_fragments.h` | |
 | `combat_exp_test.cpp` | `offline/native/combat_exp.h` | |
 | `combat_telemetry_test.cpp` | `offline/native/combat_telemetry.h` | Acumuladores, zeragem entre partidas e linhas `KINJA_TELEMETRY`. |
+| `reward_ledger_test.cpp` | `offline/native/reward_ledger.h` | Formato do ledger, retroativo de nível (nv 3/15/50/200), idempotência e janela de cristais. |
 | `weapon_chest_test.cpp` | `offline/native/weapon_chest.h` | Tabela e chances do baú de armas; estado em memória da Loja. |
 | `account_progression_test.cpp` | `offline/native/account_progression.h` | Gera a fixture a partir da tabela `AccountLevelCfg` do acervo. `run-account-progression.ps1 -Serial` é o script antigo, só deste teste. |
 

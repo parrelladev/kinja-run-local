@@ -40,7 +40,7 @@ Um baú da Loja focado só em armas, com cartão novo (layout aprovado pelo usu�
 - `UITreasureBoxPage.UpdateTreasurePage` (RVA `0x13DF2CC`) busca cada cartão por caminho fixo e chama `TreasureBoxItem.UpdateItem(TreasureBoxCfg)` com 101, 115 e 108. Um cartão a mais não interfere nessa busca.
 - `TreasureBoxItem.Awake` (`0x133FBBC`) liga os próprios botões por `UIEventListener.set_onClick`. Um clone feito por `Object.Instantiate` liga os seus.
 - `TreasureBoxCfg` 102 (250 gemas, 1 sorteio, chave 1002) e 116 (2.200 gemas, 10 sorteios, chave 1004) existem completos e não eram usados pela Loja.
-- Há 8 armas (`EquipCfg.part = 1`): 1001 Dardo de Ferro, 1002 Cajado de Gelo e 1003 Arco de Fogo, mais as divinas 1004 (Thor), 1005 (Hades), 1006 (Cajado dos Morcegos), 1007 (Inverno) e 1008 (Cinzas).
+- Há 8 armas (`EquipCfg.part = 1`): 1001 Bumerangue de Ferro, 1002 Varinha Gelada e 1003 Arco de Chamas, mais as divinas 1004 Lança Eterna de Thor, 1005 Foice Estígia de Hades, 1006 Varinha Chamorcego, 1007 Inverno Rigoroso e 1008 Abate Cinzento (nomes pt da `LanguageCfg`, conferidos em [ITEM_AVAILABILITY_V159](ITEM_AVAILABILITY_V159.md)).
 - **A 1008 não tem nenhuma linha em `TBContentCfg`.** A tela de resultado do baú identifica cada prêmio por essa linha, então a 1008 ficou de fora em vez de ser fabricada.
 
 ## Regra implementada (`offline/native/weapon_chest.h`)

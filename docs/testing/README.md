@@ -6,6 +6,8 @@ Um relatório por sistema ou correção. O estado resumido de cada sistema fica 
 
 | Relatório | Sistema | Evidência mais alta |
 |---|---|---|
+| [PROGRESSION_V159](PROGRESSION_V159.md) | Builds 2–5 (P2, P3a+P4, P1, P5a) e backup em 16 idiomas; roteiro único no telefone | compilação + BackupStoreTest; sem jogo |
+| [ITEM_AVAILABILITY_V159](ITEM_AVAILABILITY_V159.md) | Auditoria: armas, equipamentos e itens que existem e os que são obteníveis offline | estática (tabelas + código) |
 | [CHAPTER2_NO_ASSIST_V157](CHAPTER2_NO_ASSIST_V157.md) | Build 1 (P8): Cap. 2 sem assistência fixa de dano | compilação; sem jogo |
 | [COMBAT_TELEMETRY_V156](COMBAT_TELEMETRY_V156.md) | Build 0 (P9): telemetria de combate somente leitura e auditoria estática das tabelas | compilação + teste de host compilado; sem jogo |
 | [PROGRESSION_ECONOMY_V155](PROGRESSION_ECONOMY_V155.md) | Diagnóstico de progressão e economia (análise, sem mudança de código) | estática (tabelas + código) |

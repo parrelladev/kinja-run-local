@@ -54,8 +54,8 @@ Erros que já custaram crash ou conclusão errada. Detalhes em [MAINTENANCE_LOG.
 | `AGENTS.md` | Regras de trabalho para agentes. |
 | `MAINTENANCE_GUIDE.md` | Este guia: estado atual. |
 | `offline/native/offline_bridge.cpp` | Bridge principal (~6.200 linhas): API IL2CPP, JSON dos saves, todos os sistemas e `install_hook`. |
-| `offline/native/*.h` | Lógica separada. Puros e testáveis no host: `chapter_rewards.h`, `hero_fragments.h`, `weapon_chest.h`, `combat_exp.h`, `combat_telemetry.h`, `account_progression.h`, `fusion_batch_plan.h`. Ligados ao runtime: `hero_offline.h` (heróis), `backup_ui.h`, `backup_items.h`, `backup_regions.h`, `backup_preferences_v2.h`. |
-| `offline/java/local/kinja/` | `OfflineActivity` (configura o bridge antes da Unity e cuida do backup/SAF), `BackupStore` e `BackupCatalog`. |
+| `offline/native/*.h` | Lógica separada. Puros e testáveis no host: `chapter_rewards.h`, `hero_fragments.h`, `weapon_chest.h`, `combat_exp.h`, `combat_telemetry.h`, `reward_ledger.h`, `backup_text.h`, `account_progression.h`, `fusion_batch_plan.h`. Ligados ao runtime: `hero_offline.h` (heróis), `backup_ui.h`, `backup_items.h`, `backup_regions.h`, `backup_preferences_v2.h`. |
+| `offline/java/local/kinja/` | `OfflineActivity` (configura o bridge antes da Unity e cuida do backup/SAF), `BackupStore`, `BackupCatalog` e `BackupText` (textos dos diálogos de backup em 16 idiomas). |
 | `offline/assets/seed_*.json` | Estado inicial de um perfil novo e modelos de resposta ET. |
 | `offline/build.ps1`, `offline/native/build-native.ps1` | Empacotamento/assinatura e compilação ARM64. Ver [offline/BUILDING.md](offline/BUILDING.md) para o contrato do wrapper. |
 | `tests/` | Testes de host e o runner único `run-host-tests.ps1` ([tests/README.md](tests/README.md)). |
@@ -133,6 +133,7 @@ Tudo fica no `filesDir` do package, que não é debuggable: `run-as` não lê. D
 | `seed_regions.json` | Capítulos/regiões vencidos, `MaxRegion` | sim |
 | `seed_shop_chests.json` | Estado dos baús da Loja. Os registros 102/116 dos baús de armas são acrescentados só em memória no login, nunca gravados | sim |
 | `chapter_rewards.json` | Ledger das recompensas de capítulo já pagas | sim, se existir |
+| `reward_ledger.json` | Ledger de recompensas de nível (`level_up:<n>`) e contador de cristais (v159) | sim, se existir; APKs anteriores recusam backups que o tenham |
 | `hangup_local_state.json` | Último resgate de inatividade e Volta Rápida | sim, se existir |
 | `shop_daily_claim.json` | Data do último resgate diário | sim, se existir |
 | `local_preferences.json` | Som, música, sensibilidade, idioma | sim |
@@ -149,10 +150,12 @@ Níveis de evidência: **estática** (tabelas/código), **log** (bridge chamado)
 | Sistema | Regra atual | Maior evidência | Pendente | Relatório |
 |---|---|---|---|---|
 | Login e menus | Login local; menus 101 (Capítulo 1), 102/103 (nível 2), 116 (Capítulo 2); a lista é montada no login | gameplay | Refresh de menu sem reiniciar; capítulos posteriores | [OFFLINE_READINESS_AUDIT](analysis/native/OFFLINE_READINESS_AUDIT.md) |
-| Ouro/gemas de combate | Kill 5/25/50 ouro e `floor(ouro/2)` gemas; só vitória liquida; callback tardio credita só a diferença | gameplay | Atualização tardia da tela de resultado | log v52–v57 |
+| Ouro/gemas de combate | Ouro e EXP por kill 5/25/50 × `hour_exp`/150 da linha `TimeGainCfg` do capítulo jogado (P4, v159; Cap. 1 = 1,0×, Cap. 11 = 3,0×); gemas fixas 0/10/20 por comum/elite/chefe (P3a, v159; antes `floor(ouro/2)`); só vitória liquida; callback tardio credita só a diferença | gameplay até v158; **v159 sem jogo** | Roteiro v159; atualização tardia da tela de resultado | log v52–v57; [PROGRESSION_V159](docs/testing/PROGRESSION_V159.md) |
 | Moedas do chão | Diferença de `FightDataManager.CoinCount` entra no ouro da vitória | sem jogo | Confirmar se `CoinCount` exclui o ouro de kills | [GROUND_COINS_V151](docs/testing/GROUND_COINS_V151.md) |
 | EXP de combate e nível | 5/25/50 EXP por kill, só em vitória; `AccountLevelCfg` converte em níveis | gameplay (QA) | Derrota e callback tardio | [COMBAT_EXP_V150](docs/testing/COMBAT_EXP_V150.md), [ACCOUNT_LEVEL_QA_V116](docs/testing/ACCOUNT_LEVEL_QA_V116.md) |
-| Recompensas de capítulo | `GameRegion.first_win_reward`/`progress_reward` pagos uma vez via ledger; migra saves antigos | sem jogo | Leitura real das tabelas, valores pagos, reinício | [CHAPTER_REWARDS_V151](docs/testing/CHAPTER_REWARDS_V151.md) |
+| Recompensas de capítulo | `GameRegion.first_win_reward`/`progress_reward` pagos uma vez via ledger; migra saves antigos. Desde v159 (P2) a primeira vitória com linha de Reward inexistente ou sem `item_ids` é fechada sem pagamento | sem jogo | Leitura real das tabelas, valores pagos, reinício | [CHAPTER_REWARDS_V151](docs/testing/CHAPTER_REWARDS_V151.md), [PROGRESSION_V159](docs/testing/PROGRESSION_V159.md) |
+| Recompensas de nível | P1 (v159): ouro/gemas da linha `AccountLevelCfg.reward` ao completar o nível (2.000–8.000 de ouro nos níveis 1–5; 100 gemas do 31 em diante; energia não paga); retroativo único no bootstrap; ledger `reward_ledger.json` antes do crédito | sem jogo; teste de host só compilado | Roteiro v159 (retroativo, reinício, subida em jogo, backup) | [PROGRESSION_V159](docs/testing/PROGRESSION_V159.md) |
+| Cristais azuis por vitória | P5a (v159): +1 item 40001 a cada 3 vitórias com capítulo jogado ≥ max(1, máximo − 5); contador no ledger, entra na lista do EndGame | sem jogo; teste de host só compilado | Roteiro v159 | [PROGRESSION_V159](docs/testing/PROGRESSION_V159.md) |
 | Drops | `RandomRewardPack` original; 10 rolagens vazias garantem um livro 20001–20006; só vitória persiste | gameplay | — | log v68/v69 |
 | Fragmentos de herói | 5 por vitória; após Capítulo 5 vão para o próximo herói a liberar | sem jogo | Tudo em jogo | [HERO_FRAGMENTS_V151](docs/testing/HERO_FRAGMENTS_V151.md) |
 | Heróis | Seleção, obter, nível, estrela com tabelas originais e journal | gameplay (QA) | Máximos, talentos de herói, falha injetada | [HEROES_V126](docs/testing/HEROES_V126.md), [COMBAT_INVENTORY_V129](docs/testing/COMBAT_INVENTORY_V129.md) |
@@ -163,10 +166,10 @@ Níveis de evidência: **estática** (tabelas/código), **log** (bridge chamado)
 | Loja — baú de armas | Dois cartões largos (clones do x10 de diamante) com cfg 102/116: 250 💎 por 1 e 2.200 💎 por 10; só armas; divinas 2% (4 das 5, a 1008 não tem linha de sorteio); chave do diamante também abre; título no idioma do jogo (`ConfigTool.CurrentLanguageIndex`, 16 nomes, v158), atualizado ao abrir a Loja | tela: v154 funcionou (relato do usuário); imagens fixas da v155 **sem jogo** | Imagem dourada nos cartões de armas e `box2` no diamante x1 (v155); título por idioma (v158, sem jogo); compra e reinício | [WEAPON_CHEST_V153](docs/testing/WEAPON_CHEST_V153.md) |
 | Loja — resgate diário | **30.000 ouro** por dia (`kShopDailyGold`; era 4.000 até v150); desde v152 o cartão também mostra 30.000 (antes a fórmula original mostrava ~5.000) | gameplay com 4.000; **sem jogo com 30.000** | Conferir texto e crédito de 30.000 no aparelho; mudança de relógio | log v67; [SHOP_PRICES_V152](docs/testing/SHOP_PRICES_V152.md) |
 | Loja — troca de gemas | 100 → 20.000 e 500 → 118.888 ouro | gameplay | Saldo insuficiente, toque duplo | log v77 |
-| Inatividade (HangUp) | `TimeGainCfg` pela chave `CurSelectRegion − 1` (cai na própria região se não existir), até 6 h; Volta Rápida grátis 3/dia. A tabela é indexada por região: a chave usada paga a taxa do capítulo anterior (Cap. 11 = 420, linha do capítulo = 450) | gameplay (coleta) | Feedback dos tipos pagos; decidir a chave (estática em [COMBAT_TELEMETRY_V156](docs/testing/COMBAT_TELEMETRY_V156.md)) | log v51 |
+| Inatividade (HangUp) | `TimeGainCfg` pela chave `CurSelectRegion` (linha do próprio capítulo; a anterior só como fallback no fim da tabela), até 6 h; Volta Rápida grátis 3/dia. Até v158 usava `CurSelectRegion − 1` (Cap. 11 = 420); desde v159 Cap. 11 = 450 (decisão do usuário) | gameplay (coleta) até v158; v159 sem jogo | Feedback dos tipos pagos; taxa v159 na tela | log v51; [PROGRESSION_V159](docs/testing/PROGRESSION_V159.md) |
 | Telemetria de combate | Só leitura: uma linha `KINJA_TELEMETRY` por partida (abates por tipo, ouro de abate × chão × marco, sinais de fim, chaves de inatividade); `kEnableCombatTelemetry` em `combat_telemetry.h` (ligada; entra também nas próximas builds normais enquanto for `true`) | compilação (APK QA `qa.telemetry` v156); teste de host só compilado | Logs em jogo: vitória, derrota, abandono | [COMBAT_TELEMETRY_V156](docs/testing/COMBAT_TELEMETRY_V156.md) |
 | Revive | Callback local de anúncio + `OnResurgenceSucceed` | gameplay | Painel de pausa reaparece após o revive | log v51 |
-| Backup manual | Formato 2, exportação/importação SAF, recuperação transacional | gameplay (QA) | Dois aparelhos físicos, run completa após restore | [MANUAL_BACKUP_V141](docs/testing/MANUAL_BACKUP_V141.md) |
+| Backup manual | Formato 2, exportação/importação SAF, recuperação transacional; `reward_ledger.json` opcional (v159). Textos do painel e dos diálogos nos 16 idiomas do jogo (`ConfigTool.CurrentLanguageIndex`, v159; traduções escritas para o bridge, sem revisão nativa) | gameplay (QA); textos v159 sem jogo | Dois aparelhos físicos, run completa após restore; textos por idioma na tela | [MANUAL_BACKUP_V141](docs/testing/MANUAL_BACKUP_V141.md), [PROGRESSION_V159](docs/testing/PROGRESSION_V159.md) |
 | Serviços online | Compras bloqueadas; Correio oculto; guilda ignorada; SDKs ainda tentam rede | tela/log | Sem substituto local de correio/guilda | log v69–v73 |
 | Sem rota offline | `DifficultPass`, contagem de derrotas, dias de login, tutorial (`GuideIds`) | estática | Decisão do usuário | [CHAPTER_REWARDS_V151](docs/testing/CHAPTER_REWARDS_V151.md) |
 
@@ -204,8 +207,9 @@ Configuração da máquina: [docs/development/SETUP.md](docs/development/SETUP.m
 | `tests/backup` (`BackupStoreTest`) | Codec, validação e transação do backup |
 | `tests/chapter_rewards_test.cpp` | Planejador de recompensas de capítulo |
 | `tests/hero_fragments_test.cpp` | Destino dos fragmentos |
-| `tests/combat_exp_test.cpp` | EXP de combate |
+| `tests/combat_exp_test.cpp` | EXP de combate; gemas P3a e escala P4 por capítulo |
 | `tests/combat_telemetry_test.cpp` | Telemetria de combate (acumuladores e linhas) |
+| `tests/reward_ledger_test.cpp` | Ledger de recompensas, retroativo de nível (P1) e janela de cristais (P5a) |
 | `tests/account_progression_test.cpp` | Conversão EXP → nível (fixture gerada da tabela do acervo) |
 
 **Limite conhecido:** esta máquina não tem compilador C++ de host e o usuário preferiu não instalar. Sem `-Serial`, os testes C++ ficam COMPILADOS (clang do NDK), não executados. Com `-Serial <BlueStacks>`, rodam no emulador sem instalar APK. Registrar o resultado real ao validar uma build. O bridge em si (hooks, JSON dos saves) não tem teste de host.
