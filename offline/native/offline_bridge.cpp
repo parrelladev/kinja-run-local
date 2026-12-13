@@ -107,6 +107,8 @@ std::atomic<bool> configured{false};
 std::atomic<bool> hook_installed{false};
 std::atomic<bool> initializing{false};
 std::atomic<bool> combat_hooks_installed{false};
+// Build 3 (P4): TimeGainCfg.hour_exp of the played chapter, resolved at EnterFight.
+std::atomic<int> kill_scale_hour_exp{static_cast<int>(kinja::kKillScaleBaseHourExp)};
 std::atomic<int> active_region{1};
 std::atomic<int64_t> run_gold_payout{0};
 std::atomic<int64_t> run_gold_credited{0};
@@ -1605,8 +1607,11 @@ bool get_hangup_rates(int& chapter, int& hour_gold, int& hour_exp, int& update_p
     Klass cfg_class = find_class("", "TimeGainCfg");
     Method get_cfg = cfg_class ? find_method(cfg_class, "GetCfg", {"System.Int32"}) : nullptr;
     if (!get_cfg) return false;
-    const int candidates[] = {selected_region > 1 ? selected_region - 1 : selected_region,
-                              selected_region};
+    // TimeGainCfg is keyed by region: key 2 = Chapter 1 (reward_id desc "挂机第1章").
+    // Use the selected chapter's own row (user decision with Build 3); the previous
+    // row is only a fallback past the end of the table.
+    const int candidates[] = {selected_region,
+                              selected_region > 1 ? selected_region - 1 : selected_region};
     Obj cfg = nullptr;
     for (size_t i = 0; i < 2 && !cfg; ++i) {
         int32_t key = candidates[i];
@@ -1626,6 +1631,31 @@ bool get_hangup_rates(int& chapter, int& hour_gold, int& hour_exp, int& update_p
     if (hour_gold < 0 || hour_exp < 0 || update_period <= 0)
         return fail("Invalid TimeGainCfg HangUp rates or update interval");
     return true;
+}
+
+// Build 3 (P4): hour_exp of the PLAYED region's own TimeGainCfg row. Never reads
+// the selected or highest unlocked chapter, never fails the fight: any problem
+// returns the 1.0x base (150) and restores last_error.
+int kill_scale_hour_exp_for_region(int region) {
+    const int base = static_cast<int>(kinja::kKillScaleBaseHourExp);
+    if (region < 2) return base;
+    const std::string saved_error = last_error;
+    Klass cfg_class = find_class("", "TimeGainCfg");
+    Method get_cfg = cfg_class ? find_method(cfg_class, "GetCfg", {"System.Int32"}) : nullptr;
+    Obj cfg = nullptr;
+    int32_t key = region;
+    void* args[] = {&key};
+    int hour_exp = 0;
+    if (get_cfg && invoke(get_cfg, nullptr, args, "TimeGainCfg.GetCfg kill scale", &cfg) && cfg) {
+        Field field = api.class_get_field_from_name(api.object_get_class(cfg), "hour_exp");
+        if (field) api.field_get_value(cfg, field, &hour_exp);
+    }
+    last_error = saved_error;
+    if (hour_exp <= 0) {
+        LOGE("Kill scale: no TimeGainCfg hour_exp for region %d; using 1.0x", region);
+        return base;
+    }
+    return hour_exp;
 }
 
 bool account_progress(int level, int64_t exp, kinja::AccountProgress& result, Roots& roots) {
@@ -4478,6 +4508,8 @@ Obj enter_fight_hook(int32_t region_id, int32_t enemy_count, Method) {
         kinja::telemetry_begin(run_telemetry, region_id, enemy_count, now);
     }
     active_region.store(region_id);
+    kill_scale_hour_exp.store(kill_scale_hour_exp_for_region(region_id));
+    LOGI("Kill scale region=%d hourExp=%d (P4, base 150 = 1.0x)", region_id, kill_scale_hour_exp.load());
     run_gold_payout.store(0);
     run_gold_credited.store(0);
     run_diamond_payout.store(0);
@@ -4683,9 +4715,14 @@ Obj kill_enemy_hook(int32_t enemy_id, int32_t enemy_instance_id, bool is_boss, b
     if (!response) { status("fight_failed", last_error); return nullptr; }
     // The original G2C_KillEnemy carries the immediate gold payout. Offline
     // seed replies used zero, so the live battle coin counter could never grow.
-    const int32_t gold = is_boss ? 50 : (is_elite ? 25 : 5);
-    const int32_t exp = kinja::combat_exp_for_kill(is_boss, is_elite);
-    const int32_t diamonds = gold / 2; // Integer division floors each kill payout independently.
+    // Build 3: P4 scales gold/EXP by the played chapter's TimeGainCfg row; P3a gems
+    // are fixed 0/10/20 and never scaled (they replace the former gold/2).
+    const int64_t hour_exp = kill_scale_hour_exp.load();
+    const int32_t gold = static_cast<int32_t>(std::min<int64_t>(INT32_MAX,
+        kinja::scale_kill_reward(kinja::combat_gold_for_kill(is_boss, is_elite), hour_exp)));
+    const int32_t exp = static_cast<int32_t>(std::min<int64_t>(INT32_MAX,
+        kinja::scale_kill_reward(kinja::combat_exp_for_kill(is_boss, is_elite), hour_exp)));
+    const int32_t diamonds = static_cast<int32_t>(kinja::kill_gems(is_boss, is_elite));
     Method set_gold = find_method(api.object_get_class(response), "set_Gold", {"System.Int32"}, true);
     Method set_exp = find_method(api.object_get_class(response), "set_Exp", {"System.Int32"}, true);
     void* gold_args[] = {const_cast<int32_t*>(&gold)};
@@ -4696,7 +4733,8 @@ Obj kill_enemy_hook(int32_t enemy_id, int32_t enemy_instance_id, bool is_boss, b
         status("fight_failed", last_error.empty() ? "Cannot set local kill gold/EXP payout" : last_error);
         return nullptr;
     }
-    LOGI("Local kill payout enemy=%d gold=%d exp=%d", enemy_id, gold, exp);
+    LOGI("Local kill payout enemy=%d gold=%d exp=%d gems=%d hourExp=%lld", enemy_id, gold, exp, diamonds,
+         static_cast<long long>(hour_exp));
     const int64_t accumulated = run_gold_payout.fetch_add(gold) + gold;
     const int64_t accumulated_diamonds = run_diamond_payout.fetch_add(diamonds) + diamonds;
     const int64_t accumulated_exp = run_exp_payout.fetch_add(exp) + exp;
