@@ -3,7 +3,7 @@
 | Pasta | O que tem | Quando ler |
 |---|---|---|
 | [`../MAINTENANCE_GUIDE.md`](../MAINTENANCE_GUIDE.md) | Estado atual do projeto inteiro | Sempre, antes de qualquer mudança |
-| [`development/`](development/) | [SETUP.md](development/SETUP.md) (dependências locais e `config/local.json`), [RELEASE.md](development/RELEASE.md) (passo a passo de uma build normal) e `build-history.json` (todo BuildId já usado, com package e hashes) | Ao configurar a máquina ou gerar uma build |
+| [`development/`](development/) | [SETUP.md](development/SETUP.md) (dependências locais e `config/local.json`), [RELEASE.md](development/RELEASE.md) (passo a passo de uma build normal) e `build-history.json` (todo BuildId já usado, com package e hashes), e [PROGRESSION_DELIBERATION_PROMPT.md](development/PROGRESSION_DELIBERATION_PROMPT.md) (prompt de deliberação multiagente sobre a progressão) | Ao configurar a máquina ou gerar uma build |
 | [`testing/`](testing/) | Um relatório por sistema ou build: contrato, testes, evidência e limites. Índice em [testing/README.md](testing/README.md) | Ao mexer num sistema |
 | [`decisions/`](decisions/) | Decisões de arquitetura do workspace (ADR) | Ao questionar a organização |
 | [`history/`](history/) | Registros que não descrevem mais o estado atual: diário de builds, auditoria funcional, README antigo do bridge, investigação inicial e a migração para este checkout | Só para a causa, a evidência ou o RVA de uma mudança antiga |
