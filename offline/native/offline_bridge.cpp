@@ -22,6 +22,7 @@
 #include <ctime>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <mutex>
 #include <random>
 #include <sstream>
@@ -33,6 +34,7 @@
 #include "fusion_batch_plan.h"
 #include "account_progression.h"
 #include "combat_exp.h"
+#include "reward_ledger.h"
 #include "combat_telemetry.h"
 #include "chapter_rewards.h"
 #include "hero_fragments.h"
@@ -1710,7 +1712,155 @@ bool repair_saved_account_progress(Roots& roots) {
     return true;
 }
 
-bool grant_local_currency_reward(int gold, int exp, Roots& roots, int diamonds = 0) {
+// ---- Reward ledger (offline_save/reward_ledger.json, exported in the .kinjabak) ----
+std::string reward_ledger_path() { return files_dir + "/offline_save/reward_ledger.json"; }
+
+// A missing file is a save from before the ledger. A malformed file is refused:
+// never reset it, since that could pay level rewards a second time.
+bool load_reward_ledger(kinja::RewardLedger& ledger) {
+    ledger = kinja::RewardLedger{};
+    std::ifstream saved(reward_ledger_path(), std::ios::binary);
+    if (!saved) return true;
+    const std::string json((std::istreambuf_iterator<char>(saved)), std::istreambuf_iterator<char>());
+    if (!kinja::parse_reward_ledger(json, ledger)) return fail("Malformed reward_ledger.json; rewards paused");
+    return true;
+}
+
+bool save_reward_ledger(const kinja::RewardLedger& ledger) {
+    const std::string json = kinja::serialize_reward_ledger(ledger);
+    kinja::RewardLedger readback;
+    if (!write_file(reward_ledger_path(), json) || !load_reward_ledger(readback) ||
+        kinja::serialize_reward_ledger(readback) != json)
+        return fail("Cannot persist reward_ledger.json");
+    return true;
+}
+
+// Sums an int[]/List<int> Reward field ("gold", "jewel"). Absent or null = 0.
+bool reward_field_sum(Obj reward, const char* name, int& total, Roots& roots) {
+    total = 0;
+    std::vector<Obj> values;
+    bool present = false;
+    if (!read_cfg_sequence(reward, name, "System.Int32", values, roots, present)) return false;
+    for (Obj value : values) {
+        int32_t n = 0;
+        if (!managed_int(value, n) || n < 0 || total > INT32_MAX - n) return false;
+        total += n;
+    }
+    return true;
+}
+
+// P1: gold/gems of AccountLevelCfg rows 1..below_level-1 (their Reward rows,
+// e.g. 20009993 gold 2000; 20009999 jewel 100). Power (+10) is not paid offline.
+bool level_reward_rows(int below_level, std::vector<kinja::LevelReward>& rows, Roots& roots) {
+    static std::map<int, kinja::LevelReward> cache;
+    rows.clear();
+    if (!resolve_chapter_cfg_api()) return fail("Reward table unavailable for level rewards");
+    Klass cfg_class = find_class("", "AccountLevelCfg");
+    Method get = cfg_class ? find_method(cfg_class, "GetCfg", {"System.Int32"}) : nullptr;
+    if (!get) return fail("Cannot resolve AccountLevelCfg.GetCfg for level rewards");
+    for (int32_t level = 1; level < below_level; ++level) {
+        auto cached = cache.find(level);
+        if (cached != cache.end()) { rows.push_back(cached->second); continue; }
+        Obj cfg = nullptr;
+        void* args[] = {&level};
+        if (!invoke(get, nullptr, args, "AccountLevelCfg.GetCfg level reward", &cfg) || !cfg)
+            return fail("Account level row unavailable for level rewards");
+        roots.retain(cfg);
+        Field reward_field = api.class_get_field_from_name(api.object_get_class(cfg), "reward");
+        int32_t reward_id = 0;
+        if (!reward_field) return fail("Missing AccountLevelCfg.reward");
+        api.field_get_value(cfg, reward_field, &reward_id);
+        kinja::LevelReward row;
+        row.level = level;
+        if (reward_id > 0) {
+            Obj reward = nullptr;
+            void* reward_args[] = {&reward_id};
+            if (!invoke(chapter_cfg_api.reward_get, nullptr, reward_args, "Reward.GetCfg level reward", &reward))
+                return fail("Reward row unavailable for level rewards");
+            if (reward) {
+                roots.retain(reward);
+                if (!reward_field_sum(reward, "gold", row.gold, roots) ||
+                    !reward_field_sum(reward, "jewel", row.gems, roots))
+                    return fail("Unreadable gold/jewel in level reward row");
+            }
+        }
+        cache[level] = row;
+        rows.push_back(row);
+    }
+    return true;
+}
+
+bool grant_local_currency_reward(int gold, int exp, Roots& roots, int diamonds = 0);
+
+// P1 after a live level-up: ledger first, then the original PlayerDataManager
+// setters with exp=0 (no re-entry into leveling). Never fails the caller.
+void settle_live_level_rewards(Roots& roots, int level) {
+    const std::string saved_error = last_error;
+    kinja::RewardLedger ledger, previous;
+    std::vector<kinja::LevelReward> rows;
+    kinja::LevelRewardPlan plan;
+    if (!load_reward_ledger(ledger) || !level_reward_rows(level, rows, roots) ||
+        !kinja::plan_level_rewards(level, rows, ledger, plan)) {
+        LOGE("Level rewards not settled at level %d: %s", level, last_error.c_str());
+        last_error = saved_error;
+        return;
+    }
+    if (plan.keys.empty()) { last_error = saved_error; return; }
+    previous = ledger;
+    for (const auto& key : plan.keys) ledger.paid.insert(key);
+    if (!save_reward_ledger(ledger)) { LOGE("%s", last_error.c_str()); last_error = saved_error; return; }
+    if ((plan.gold > 0 || plan.gems > 0) && !grant_local_currency_reward(plan.gold, 0, roots, plan.gems)) {
+        // Nothing was credited (the grant rolls back): reopen the rows.
+        if (!save_reward_ledger(previous)) LOGE("Level reward ledger rollback failed: %s", last_error.c_str());
+        LOGE("Level rewards not credited at level %d; kept owed", level);
+        last_error = saved_error;
+        return;
+    }
+    LOGI("Level rewards paid live level=%d rows=%zu gold=%d gems=%d", level, plan.keys.size(), plan.gold, plan.gems);
+    last_error = saved_error;
+}
+
+// P1 backfill at bootstrap, before the player model exists: edits only Coin and
+// Diamond of seed_player.json, after writing the ledger. Never blocks login.
+void settle_saved_level_rewards(Roots& roots) {
+    const std::string saved_error = last_error;
+    std::string player = load_seed("seed_player.json");
+    int64_t level = 0, coin = -1, diamond = -1;
+    kinja::RewardLedger ledger, previous;
+    std::vector<kinja::LevelReward> rows;
+    kinja::LevelRewardPlan plan;
+    if (player.empty() || !json_read_int(player, "Level", level) || !json_read_int(player, "Coin", coin) ||
+        !json_read_int(player, "Diamond", diamond) || level < 1 || level > 1000 ||
+        !load_reward_ledger(ledger) || !level_reward_rows(static_cast<int>(level), rows, roots) ||
+        !kinja::plan_level_rewards(static_cast<int>(level), rows, ledger, plan)) {
+        LOGE("Level reward backfill skipped: %s", last_error.c_str());
+        last_error = saved_error;
+        return;
+    }
+    if (plan.keys.empty()) { last_error = saved_error; return; }
+    if (coin < 0 || diamond < 0 || coin > INT32_MAX - plan.gold || diamond > INT32_MAX - plan.gems) {
+        LOGE("Level reward backfill would overflow Coin/Diamond; skipped");
+        last_error = saved_error;
+        return;
+    }
+    previous = ledger;
+    for (const auto& key : plan.keys) ledger.paid.insert(key);
+    if (!save_reward_ledger(ledger)) { LOGE("%s", last_error.c_str()); last_error = saved_error; return; }
+    if (!json_set_int(player, "Coin", coin + plan.gold) || !json_set_int(player, "Diamond", diamond + plan.gems) ||
+        !write_file(files_dir + "/offline_save/seed_player.json", player)) {
+        if (!save_reward_ledger(previous)) LOGE("Level reward ledger rollback failed: %s", last_error.c_str());
+        LOGE("Level reward backfill not persisted; kept owed");
+        last_error = saved_error;
+        return;
+    }
+    LOGI("Level reward backfill level=%lld rows=%zu gold=%d gems=%d Coin=%lld->%lld Diamond=%lld->%lld",
+         static_cast<long long>(level), plan.keys.size(), plan.gold, plan.gems,
+         static_cast<long long>(coin), static_cast<long long>(coin + plan.gold),
+         static_cast<long long>(diamond), static_cast<long long>(diamond + plan.gems));
+    last_error = saved_error;
+}
+
+bool grant_local_currency_reward(int gold, int exp, Roots& roots, int diamonds) {
     Klass manager_class = find_class("", "ItemManager");
     Obj manager = manager_class ? singleton(manager_class, roots) : nullptr;
     if (!manager_class || !manager) return fail("Cannot resolve original ItemManager for local currency reward");
@@ -1843,6 +1993,8 @@ bool grant_local_currency_reward(int gold, int exp, Roots& roots, int diamonds =
         // this into a failed reward that can be claimed a second time.
         if (!json_method || !set_local_opening_functions(json_method, roots))
             LOGE("Account level saved; menu refresh requires restart: %s", last_error.c_str());
+        // P1 (Build 4): pay AccountLevelCfg rows of every level just completed.
+        if (level_after > level_before) settle_live_level_rewards(roots, level_after);
     }
     return true;
 }
@@ -5263,6 +5415,8 @@ bool initialize_original_player(Obj pdm) {
     // Normalize existing earned EXP before creating the original player model.
     // Idempotent: retain only the unspent balance and never demote legacy levels.
     if (!repair_saved_account_progress(roots)) return false;
+    // P1 (Build 4): one-time backfill of level rewards for levels already completed.
+    settle_saved_level_rewards(roots);
     if (!recover_hero_transaction() || !repair_legacy_hero_stars(roots)) return false;
     if (!enable_offline_perks()) return false;
 #ifdef KINJA_OFFLINE_QA_MAX_PROFILE
