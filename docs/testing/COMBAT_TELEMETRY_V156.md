@@ -127,6 +127,8 @@ Campos de `run_end`:
 - **Progresso e inatividade:** `max_region_before`/`max_region_after`, `cur_select_region`, `hangup_key`, `hangup_rate_resolved`, `timegain_exp_key_region`, `timegain_exp_key_region_minus_1`.
 - **Ouro e recompensas:** `coin_count_start`/`coin_count_end`, `floor_coin_delta`, `floor_gold_credited`, `chapter_milestone_gold`/`gems`/`exp`, `total_gold_awarded`, `gems_awarded`, `exp_awarded`, `fragments_awarded`, `drops=`, `items=`.
 - `-1` significa "não lido".
+- **Peças de equipamento:** `drops=`/`items=` só trazem itens. O bridge nunca concede equipamento em combate: `equipment_rewards` fica vazio, e é ele o aviso habitual de parâmetro não usado. Por isso não há campo de peças.
+- **A telemetria continua ligada** em qualquer build futura, inclusive a próxima normal do `audit1` (Build 1), enquanto `kEnableCombatTelemetry` for `true`. Ela não muda pagamentos; desligar é trocar a constante.
 
 As regras de Loja e de marco já tinham log de runtime e **não foram alteradas**:
 
@@ -160,7 +162,8 @@ As regras de Loja e de marco já tinham log de runtime e **não foram alteradas*
 ## 4. Roteiro em jogo (perfil de teste)
 
 1. No `audit1` atual, exportar um backup `.kinjabak` (menu Backup). Isto só lê o save.
-2. Instalar o APK `v156-telemetry-qa` (package `qa.telemetry`, separado) e importar esse backup nele.
+2. Instalar o APK `v156-telemetry-qa` (package `qa.telemetry`, separado) e importar esse backup nele. A importação entre packages diferentes foi validada na v141 (`qa.backup.source` → `qa.backup.destination`).
+   - O backup leva `shop_daily_claim.json`. Se o resgate diário já foi feito hoje no `audit1`, o clone o recusa até o dia seguinte; isso não é defeito.
 3. Com o aparelho ou emulador no ADB, capturar o log:
    ```powershell
    adb logcat -c; adb logcat -s KinjaOffline | Select-String 'KINJA_TELEMETRY|daily claim granted|chest purchase committed|Chapter clear rewards|Chapter rewards settled|Victory hero fragments|Ground coins counter'

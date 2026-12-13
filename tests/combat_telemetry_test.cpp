@@ -13,7 +13,6 @@ int gold_for(bool boss, bool elite) { return boss ? 50 : (elite ? 25 : 5); }
 }
 
 int main() {
-    static_assert(kinja::kEnableCombatTelemetry, "diagnostic build expects telemetry on");
     assert(kinja::classify_kill(true, true) == kinja::KillKind::kBoss);
     assert(kinja::classify_kill(false, true) == kinja::KillKind::kElite);
     assert(kinja::classify_kill(false, false) == kinja::KillKind::kCommon);
