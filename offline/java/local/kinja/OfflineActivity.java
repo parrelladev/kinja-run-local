@@ -34,6 +34,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         current = this;
+        BackupText.set(getSharedPreferences("kinja_backup", MODE_PRIVATE).getInt("language", -1));
         String notice = null;
         try {
         backups = new BackupStore(getFilesDir(), new BackupStore.Disk() {
@@ -53,29 +54,35 @@ public final class OfflineActivity extends UnityPlayerActivity {
         }
         catch (IOException e) {
             // Fail closed: do not start the bridge or Unity on an uncertain save.
-            android.widget.Toast.makeText(this,"Backup: "+e.getMessage()+" Reabra o jogo para recuperar o progresso anterior.",android.widget.Toast.LENGTH_LONG).show();
+            android.widget.Toast.makeText(this,BackupText.t(BackupText.BACKUP)+": "+BackupText.error(e.getMessage())+" "+BackupText.t(BackupText.BOOT_BLOCKED),android.widget.Toast.LENGTH_LONG).show();
             android.os.Process.killProcess(android.os.Process.myPid());
             throw new IllegalStateException("Backup recovery blocked Unity startup",e);
         }
         assetManager = getAssets();
         configure(getFilesDir().getAbsolutePath(), assetManager);
         super.onCreate(savedInstanceState);
-        if (notice != null) message("Backup do progresso", notice);
+        if (notice != null) message(BackupText.t(BackupText.NOTICE_TITLE), BackupText.error(notice));
     }
 
     /** Called by native NGUI actions on UnityMain; the snapshot cannot interleave game writes. */
     public static synchronized void backupAction(String payload) {
         OfflineActivity a=current;if(a==null || payload==null || payload.length()<2)return;
         int action=payload.charAt(0)-'0';
+        if(action==5){
+            // Current game language (ConfigTool.CurrentLanguageIndex) for these dialogs; kept for the next boot.
+            try{int language=Integer.parseInt(payload.substring(2).trim());BackupText.set(language);
+                a.getSharedPreferences("kinja_backup",MODE_PRIVATE).edit().putInt("language",language).apply();}catch(NumberFormatException ignored){}
+            return;
+        }
         if(action==0 || action==1){nativeBackupVisible=action==1;return;}
-        if(action==4){a.message("Backup indisponível",payload.substring(2));return;}
+        if(action==4){a.message(BackupText.t(BackupText.UNAVAILABLE),payload.substring(2));return;}
         if(a.busy || a.importQueued)return;
         a.busy=true;
         if(action==2){
             try{
                 a.snapshot=BackupStore.encode(BackupStore.snapshot(new File(a.getFilesDir(),"offline_save"),payload.substring(2)));
                 a.snapshotError=null;a.runOnUiThread(()->a.startExport());
-            }catch(IOException e){a.busy=false;a.message("Não foi possível exportar",e.getMessage());}
+            }catch(IOException e){a.busy=false;a.message(BackupText.t(BackupText.EXPORT_FAILED),BackupText.error(e.getMessage()));}
         }else if(action==3)a.runOnUiThread(()->a.startImport());
         else a.busy=false;
     }
@@ -84,8 +91,8 @@ public final class OfflineActivity extends UnityPlayerActivity {
             java.lang.reflect.Field field=UnityPlayerActivity.class.getDeclaredField("mUnityPlayer");field.setAccessible(true);
             Object player=field.get(this);
             java.lang.reflect.Method queue=player.getClass().getDeclaredMethod("queueGLThreadEvent",Runnable.class);queue.setAccessible(true);
-            queue.invoke(player,(Runnable)()->{try{closeBackupWindow();}catch(IOException e){message("Backup",e.getMessage());}});
-        }catch(Exception e){message("Backup","Use o X ou toque fora da janela para fechar.");}
+            queue.invoke(player,(Runnable)()->{try{closeBackupWindow();}catch(IOException e){message(BackupText.t(BackupText.BACKUP),BackupText.error(e.getMessage()));}});
+        }catch(Exception e){message(BackupText.t(BackupText.BACKUP),BackupText.t(BackupText.CLOSE_HINT));}
     }
     @Override public boolean onKeyDown(int key,android.view.KeyEvent event){
         if(key==android.view.KeyEvent.KEYCODE_BACK && nativeBackupVisible)return true;
@@ -103,30 +110,30 @@ public final class OfflineActivity extends UnityPlayerActivity {
     }
     public static void bootstrapComplete() throws IOException {
         OfflineActivity a=current;if(a==null)throw new IOException("Activity indisponível.");
-        if(a.backups.initialized())a.runOnUiThread(()->a.message("Backup importado","O progresso foi substituído e carregado corretamente."));
+        if(a.backups.initialized())a.runOnUiThread(()->a.message(BackupText.t(BackupText.IMPORTED),BackupText.t(BackupText.IMPORTED_TEXT)));
     }
     public static void bootstrapFailed() {
         OfflineActivity a=current;if(a==null)return;
         try {
-            if(a.backups.applying())a.runOnUiThread(()->new AlertDialog.Builder(a).setTitle("Importação não concluída")
-                .setMessage("O progresso do backup não pôde ser carregado. Feche e reabra o jogo para restaurar o progresso anterior.")
-                .setCancelable(false).setPositiveButton("Fechar e recuperar",(d,w)->a.closeProcess()).show());
-        } catch(IOException e){a.message("Falha na importação","Feche e reabra o jogo para verificar a recuperação.");}
+            if(a.backups.applying())a.runOnUiThread(()->new AlertDialog.Builder(a).setTitle(BackupText.t(BackupText.NOT_FINISHED))
+                .setMessage(BackupText.t(BackupText.NOT_FINISHED_TEXT))
+                .setCancelable(false).setPositiveButton(BackupText.t(BackupText.CLOSE_RECOVER),(d,w)->a.closeProcess()).show());
+        } catch(IOException e){a.message(BackupText.t(BackupText.IMPORT_ERROR),BackupText.t(BackupText.IMPORT_ERROR_TEXT));}
     }
-    private void message(String title,String text){runOnUiThread(()->new AlertDialog.Builder(this).setTitle(title).setMessage(text).setPositiveButton("OK",null).show());}
+    private void message(String title,String text){runOnUiThread(()->new AlertDialog.Builder(this).setTitle(title).setMessage(text).setPositiveButton(BackupText.t(BackupText.OK),null).show());}
     private void startExport(){
-        if(snapshot==null){message("Não foi possível exportar",snapshotError==null?"Reabra a janela de Backup para capturar o progresso.":snapshotError);return;}
+        if(snapshot==null){message(BackupText.t(BackupText.EXPORT_FAILED),snapshotError==null?BackupText.t(BackupText.REOPEN_CAPTURE):BackupText.error(snapshotError));return;}
         exporting=snapshot.clone();busy=true;
         try{
             Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/octet-stream").addCategory(Intent.CATEGORY_OPENABLE)
                 .putExtra(Intent.EXTRA_LOCAL_ONLY,true).putExtra(Intent.EXTRA_TITLE,"Kinja-Run-"+new java.text.SimpleDateFormat("yyyyMMdd-HHmmss",java.util.Locale.ROOT).format(new java.util.Date())+".kinjabak");
             startActivityForResult(i,EXPORT);
-        }catch(Exception e){busy=false;exporting=null;message("Não foi possível exportar","Nenhum seletor de arquivos está disponível.");}
+        }catch(Exception e){busy=false;exporting=null;message(BackupText.t(BackupText.EXPORT_FAILED),BackupText.t(BackupText.NO_PICKER));}
     }
     private void startImport(){
         busy=true;
         try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY,true),IMPORT);}
-        catch(Exception e){busy=false;message("Não foi possível importar","Nenhum seletor de arquivos está disponível.");}
+        catch(Exception e){busy=false;message(BackupText.t(BackupText.IMPORT_FAILED),BackupText.t(BackupText.NO_PICKER));}
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
@@ -147,19 +154,19 @@ public final class OfflineActivity extends UnityPlayerActivity {
                             try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException("Não foi possível conferir o destino.");return BackupStore.read(in,BackupStore.LIMIT*12);}
                         }
                     });
-                    message("Backup exportado","O arquivo foi gravado e conferido. Você pode guardá-lo ou transferi-lo para outro celular.");
+                    message(BackupText.t(BackupText.EXPORTED),BackupText.t(BackupText.EXPORTED_TEXT));
                 }else{
                     byte[] bytes;
                     try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw BackupStore.invalid();bytes=BackupStore.read(in,BackupStore.LIMIT*12);}
                     BackupStore.decode(bytes);
                     final byte[] validated=bytes;
-                    runOnUiThread(()->new AlertDialog.Builder(this).setTitle("Substituir todo o progresso?")
-                        .setMessage("Conta, capítulos, heróis, itens e moedas atuais serão substituídos pelo backup selecionado. O jogo será fechado e a importação será aplicada ao reabrir. Uma cópia privada de recuperação protegerá o estado anterior.")
-                        .setNegativeButton("Cancelar",null).setPositiveButton("Substituir e fechar",(d,w)->queueImport(validated)).show());
+                    runOnUiThread(()->new AlertDialog.Builder(this).setTitle(BackupText.t(BackupText.REPLACE_TITLE))
+                        .setMessage(BackupText.t(BackupText.REPLACE_TEXT))
+                        .setNegativeButton(BackupText.t(BackupText.CANCEL),null).setPositiveButton(BackupText.t(BackupText.REPLACE),(d,w)->queueImport(validated)).show());
                 }
             }catch(Exception e){
                 if(request==EXPORT)try{DocumentsContract.deleteDocument(getContentResolver(),uri);}catch(Exception ignored){}
-                message(request==EXPORT?"Backup não exportado":"Backup não importado",e instanceof IOException?e.getMessage():"Falha ao acessar o arquivo. Verifique o espaço e a permissão. O progresso atual foi preservado.");
+                message(BackupText.t(request==EXPORT?BackupText.NOT_EXPORTED:BackupText.NOT_IMPORTED),e instanceof IOException?BackupText.error(e.getMessage()):BackupText.t(BackupText.ACCESS_FAILED));
             }finally{runOnUiThread(()->busy=false);}
         },"KinjaManualBackup").start();
     }
@@ -167,7 +174,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
         if(importQueued)return;busy=true;
         new Thread(()->{
             try{backups.request(backup);importQueued=true;runOnUiThread(()->closeProcess());}
-            catch(IOException e){message("Importação não agendada",e.getMessage()+" O progresso atual foi preservado.");runOnUiThread(()->busy=false);}
+            catch(IOException e){message(BackupText.t(BackupText.NOT_QUEUED),BackupText.error(e.getMessage())+" "+BackupText.t(BackupText.PRESERVED));runOnUiThread(()->busy=false);}
         },"KinjaImportRequest").start();
     }
     private void closeProcess(){finishAndRemoveTask();android.os.Process.killProcess(android.os.Process.myPid());}

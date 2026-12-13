@@ -35,6 +35,7 @@
 #include "account_progression.h"
 #include "combat_exp.h"
 #include "reward_ledger.h"
+#include "backup_text.h"
 #include "combat_telemetry.h"
 #include "chapter_rewards.h"
 #include "hero_fragments.h"
@@ -5418,6 +5419,16 @@ bool prepare_manual_backup_preferences() {
     std::string before,checkpoint,readback;
     return logical_backup_preferences(before) && backup_java(backup_prepare,&before,&checkpoint) &&
         !checkpoint.empty() && logical_backup_preferences(readback,&checkpoint);
+}
+
+// Original static ConfigTool.CurrentLanguageIndex (LanguageType 0..15); English if unavailable.
+int current_game_language() {
+    int32_t language = 2;
+    Klass config = find_class("", "ConfigTool");
+    Field field = config ? api.class_get_field_from_name(config, "CurrentLanguageIndex") : nullptr;
+    if (field && api.field_static_get_value && type_name(api.field_get_type(field)) == "System.Int32")
+        api.field_static_get_value(field, &language);
+    return language >= 0 && language < 16 ? language : 2;
 }
 
 #include "backup_ui.h"

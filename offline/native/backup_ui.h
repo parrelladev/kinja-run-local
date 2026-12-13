@@ -119,16 +119,39 @@ bool bring_front(Ui& ui,Obj dialog){
         ui.run(find_method(panels,"set_sortingOrder",{"System.Int32"}),own,oa,"Backup modal front sorting order");
 }
 
+// Texts follow the current game language; refreshed on every MainPanel open and
+// window open, so a language change is picked up. Java gets the same index for
+// its dialogs (action 5).
+void send_language(int language){const std::string p="5\n"+std::to_string(language);backup_java(backup_action,&p);}
+bool set_label(Ui& ui,Obj parent_t,const char* path,kinja::BackupText key,int language,int size){
+    Obj t=parent_t?ui.find(parent_t,path):nullptr;Obj w=t?ui.comp(ui.go(t),ui.label):nullptr;
+    return w && ui.text(w,kinja::backup_text(key,language),size);
+}
+bool refresh_dialog_texts(Ui& ui,Obj dialog,int language){
+    Obj t=ui.trans(dialog);
+    return set_label(ui,t,"Title",kinja::BackupText::kTitle,language,48) &&
+        set_label(ui,t,"Description",kinja::BackupText::kDescription,language,28) &&
+        set_label(ui,t,"OfflineBackup.Export/txtSetting",kinja::BackupText::kExport,language,36) &&
+        set_label(ui,t,"OfflineBackup.Import/txtSetting",kinja::BackupText::kImport,language,36) &&
+        set_label(ui,t,"Footer",kinja::BackupText::kFooter,language,23);
+}
+
 bool initialize(Obj home){
     Ui ui;
     Obj root=ui.call(find_method(ui.component,"get_transform",{},true),home,nullptr,"Backup home transform");
     Obj source_t=root?ui.find(root,button_path):nullptr;if(!source_t)return false;
     Obj bg_t=ui.find(root,"Content/Page/Main/Top/StoragePanel/imgStorageBg");
-    if(ui.find(bg_t,"OfflineBackup.Open"))return true;
+    const int language=current_game_language();
+    send_language(language);
+    if(Obj existing=ui.find(bg_t,"OfflineBackup.Open")){
+        if(!set_label(ui,existing,"txtSetting",kinja::BackupText::kMenuButton,language,24))
+            LOGE("Backup menu label not refreshed for language %d",language);
+        return true;
+    }
     Obj source=ui.go(source_t),background=ui.go(bg_t);
     Obj clone=ui.clone(background,source,"OfflineBackup.Open");if(!clone)return false;
     Obj label_t=ui.find(ui.trans(clone),"txtSetting"),icon_t=ui.find(ui.trans(clone),"imgPower (1)");
-    if(!label_t || !ui.text(ui.comp(ui.go(label_t),ui.label),"Backup") || !ui.bind(clone,home) || !ui.position(clone,2.193817f,45.3f))return false;
+    if(!label_t || !ui.text(ui.comp(ui.go(label_t),ui.label),kinja::backup_text(kinja::BackupText::kMenuButton,language)) || !ui.bind(clone,home) || !ui.position(clone,2.193817f,45.3f))return false;
     if(icon_t && !ui.sprite_name(ui.go(icon_t),"img_load"))return false;
     if(!ui.dimensions(ui.comp(background,ui.widget),276,246) || !ui.active(clone,true))return false;
     // Expand around the original center; preserve original Config button and its event binding.
@@ -142,12 +165,12 @@ bool initialize(Obj home){
     Obj outer=ui.add_sprite(dialog,atlas,"Frame","common_bg1",592,850,10,0,0,{0.52f,0.52f,0.57f,1});
     Obj inner=ui.add_sprite(dialog,atlas,"Body","common_bg1",548,704,11,0,-43,{0.80f,0.91f,1,1});
     if(!outer || !inner || !ui.collider(outer))return false;
-    if(!ui.add_label(dialog,label_template,"Title","BACKUP",500,80,48,20,0,352))return false;
+    if(!ui.add_label(dialog,label_template,"Title",kinja::backup_text(kinja::BackupText::kTitle,language),500,80,48,20,0,352))return false;
     if(!ui.add_sprite(dialog,atlas,"RestoreIcon","img_load",120,90,20,0,225))return false;
-    if(!ui.add_label(dialog,label_template,"Description","Salve e restaure seus dados\nde progresso.",480,98,28,20,0,125,true))return false;
-    if(!ui.button(dialog,source,home,"OfflineBackup.Export","Exportar","bg_houpaihang2",0,-6))return false;
-    if(!ui.button(dialog,source,home,"OfflineBackup.Import","Importar","bg_houpaihang3",0,-145))return false;
-    if(!ui.add_label(dialog,label_template,"Footer","Exporte um backup para salvar seu\nprogresso e importe para restaurá-lo.",470,96,23,20,0,-294,true))return false;
+    if(!ui.add_label(dialog,label_template,"Description",kinja::backup_text(kinja::BackupText::kDescription,language),480,98,28,20,0,125,true))return false;
+    if(!ui.button(dialog,source,home,"OfflineBackup.Export",kinja::backup_text(kinja::BackupText::kExport,language),"bg_houpaihang2",0,-6))return false;
+    if(!ui.button(dialog,source,home,"OfflineBackup.Import",kinja::backup_text(kinja::BackupText::kImport,language),"bg_houpaihang3",0,-145))return false;
+    if(!ui.add_label(dialog,label_template,"Footer",kinja::backup_text(kinja::BackupText::kFooter,language),470,96,23,20,0,-294,true))return false;
     Obj close=ui.add_label(dialog,label_template,"OfflineBackup.Close","X",50,60,32,40,248,356);
     if(!close || !ui.collider(close) || !ui.bind(close,home) || !ui.active(dialog,false))return false;
     if(home_handle)api.gchandle_free(home_handle);if(dialog_handle)api.gchandle_free(dialog_handle);
@@ -164,11 +187,14 @@ void click(Obj home,Obj go,Method /*method*/){
         Obj root=ui.call(find_method(ui.component,"get_transform",{},true),home,nullptr,"Backup menu home");
         Obj storage=root?ui.find(root,storage_path):nullptr;if(storage)ui.active(ui.go(storage),false);
         Obj dialog=dialog_handle?ui.keep(api.gchandle_get_target(dialog_handle)):nullptr;
+        const int language=current_game_language();
+        send_language(language);
+        if(dialog && !refresh_dialog_texts(ui,dialog,language))LOGE("Backup window texts not refreshed for language %d",language);
         if(dialog && ui.active(dialog,true) && bring_front(ui,dialog)){const std::string p="1\n";backup_java(backup_action,&p);LOGI("Native backup window opened");}
     }else if(action=="OfflineBackup.Close")close();
     else if(action=="OfflineBackup.Export"){
         std::string prefs;if(logical_backup_preferences(prefs)){const std::string payload="2\n"+prefs;backup_java(backup_action,&payload);}
-        else {const std::string payload="4\nNão foi possível capturar o progresso do jogo.";backup_java(backup_action,&payload);}
+        else {const std::string payload=std::string("4\n")+kinja::backup_text(kinja::BackupText::kCaptureFailed,current_game_language());backup_java(backup_action,&payload);}
     }else if(action=="OfflineBackup.Import"){const std::string p="3\n";backup_java(backup_action,&p);}
     else {
         // Original 1.9.1 OnClickStorageBg: GetGameObject(StoragePanel).SetActive(false).
