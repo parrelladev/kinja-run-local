@@ -86,6 +86,19 @@ int main() {
     assert((sanguis_items == std::set<int>{2008, 3008, 4008, 5008, 6008}));
     assert(pick_sanguis_content(0) == 5111 && pick_sanguis_content(499) == 5130 && pick_sanguis_content(500) == 0 &&
            pick_sanguis_content(-1) == 0);
+    // Items: unique content/item ids, weights sum to 100, originals vs in-memory clones.
+    std::set<int> item_contents, item_ids;
+    int item_weight = 0;
+    for (const auto& e : chest_item_table()) {
+        item_contents.insert(e.content_id);
+        item_ids.insert(e.item_id);
+        item_weight += e.weight;
+        assert(e.count > 0 && e.weight > 0);
+        assert((e.template_id == 0) == (e.content_id < 900000));
+    }
+    assert(item_contents.size() == chest_item_table().size() && item_ids.size() == chest_item_table().size());
+    assert(item_weight == 100);
+    assert(!item_ids.count(103) && !item_ids.count(10001) && !item_ids.count(21001));
     std::puts("weapon_chest_test: PASS");
     return 0;
 }

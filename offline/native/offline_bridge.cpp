@@ -3121,37 +3121,41 @@ bool collect_local_combat_drop(int enemy_id, int enemy_instance_id) {
     return true;
 }
 
-// Weapon 1008 has no TBContentCfg row in 1.9.1. Register row 991008 in the original
-// table dictionary as an original Clone() of row 3804 (1007, divine, quality 4) with
-// item_id 1008, so the chest result UI can identify the prize. In memory only;
-// idempotent per process. Uses only IL2CPP field/method APIs.
-bool ensure_weapon_1008_content(Klass content_class, Method get_content, Roots& roots) {
+// Registers TBContentCfg row new_id in the original table dictionary as an original
+// Clone() of template_id with id/item_id (and count, when > 0) replaced, so the chest
+// result UI can identify a prize that has no 1.9.1 row (weapon 1008, v160 items).
+// In memory only; idempotent per process. Uses only IL2CPP field/method APIs.
+bool ensure_cloned_content(Klass content_class, Method get_content, Roots& roots,
+                           int32_t new_id, int32_t template_id, int32_t item, int32_t count) {
     const std::string saved_error = last_error;
-    int32_t id = kinja::kWeapon1008ContentId;
+    Field id_field = api.class_get_field_from_name(content_class, "id");
+    Field item_field = api.class_get_field_from_name(content_class, "item_id");
+    Field count_field = api.class_get_field_from_name(content_class, "count");
+    if (!id_field || !item_field || !count_field) return fail("Missing TBContentCfg fields for in-memory row");
+    int32_t id = new_id;
     void* id_args[] = {&id};
     Obj existing = nullptr;
-    if (invoke(get_content, nullptr, id_args, "TBContentCfg.GetCfg 1008 row", &existing) && existing) {
+    if (invoke(get_content, nullptr, id_args, "TBContentCfg.GetCfg in-memory row", &existing) && existing) {
         last_error = saved_error;
-        return true;
+        int32_t existing_item = 0;
+        api.field_get_value(roots.retain(existing), item_field, &existing_item);
+        return existing_item == item ? true : fail("TBContentCfg in-memory id already used by another item");
     }
     last_error = saved_error;
-    int32_t template_id = kinja::kWeapon1008TemplateId;
     void* template_args[] = {&template_id};
     Obj source = nullptr, copy = nullptr, table = nullptr;
     Method clone = find_method(content_class, "Clone", {});
     Method all = find_method(content_class, "GetAllCfg", {});
-    Field id_field = api.class_get_field_from_name(content_class, "id");
-    Field item_field = api.class_get_field_from_name(content_class, "item_id");
-    if (!clone || !all || !id_field || !item_field ||
-        !invoke(get_content, nullptr, template_args, "TBContentCfg.GetCfg 1007 template", &source) || !source ||
-        !invoke(clone, roots.retain(source), nullptr, "TBContentCfg.Clone 1008 row", &copy) || !copy ||
-        !invoke(all, nullptr, nullptr, "TBContentCfg.GetAllCfg 1008 row", &table) || !table)
-        return fail("Cannot prepare the in-memory TBContentCfg row for weapon 1008");
+    if (!clone || !all ||
+        !invoke(get_content, nullptr, template_args, "TBContentCfg.GetCfg template row", &source) || !source ||
+        !invoke(clone, roots.retain(source), nullptr, "TBContentCfg.Clone in-memory row", &copy) || !copy ||
+        !invoke(all, nullptr, nullptr, "TBContentCfg.GetAllCfg in-memory row", &table) || !table)
+        return fail("Cannot prepare in-memory TBContentCfg row " + std::to_string(new_id));
     roots.retain(copy);
     roots.retain(table);
-    int32_t item = 1008;
     api.field_set_value(copy, id_field, &id);
     api.field_set_value(copy, item_field, &item);
+    if (count > 0) api.field_set_value(copy, count_field, &count);
     Method set_item = nullptr;
     void* iterator = nullptr;
     while (Method method = api.class_get_methods(api.object_get_class(table), &iterator))
@@ -3159,13 +3163,16 @@ bool ensure_weapon_1008_content(Klass content_class, Method get_content, Roots& 
             set_item = method;
     void* set_args[] = {&id, copy};
     Obj check = nullptr;
-    int32_t check_item = 0;
-    if (!set_item || !invoke(set_item, table, set_args, "TBContentCfg dictionary add 1008 row") ||
-        !invoke(get_content, nullptr, id_args, "TBContentCfg.GetCfg 1008 row check", &check) || !check)
-        return fail("Cannot register the in-memory TBContentCfg row for weapon 1008");
-    api.field_get_value(roots.retain(check), item_field, &check_item);
-    if (check_item != 1008) return fail("In-memory TBContentCfg row for weapon 1008 did not apply");
-    LOGI("Registered in-memory TBContentCfg %d (clone of %d) for weapon 1008", id, template_id);
+    int32_t check_item = 0, check_count = 0;
+    if (!set_item || !invoke(set_item, table, set_args, "TBContentCfg dictionary add in-memory row") ||
+        !invoke(get_content, nullptr, id_args, "TBContentCfg.GetCfg in-memory row check", &check) || !check)
+        return fail("Cannot register in-memory TBContentCfg row " + std::to_string(new_id));
+    roots.retain(check);
+    api.field_get_value(check, item_field, &check_item);
+    api.field_get_value(check, count_field, &check_count);
+    if (check_item != item || (count > 0 && check_count != count))
+        return fail("In-memory TBContentCfg row " + std::to_string(new_id) + " did not apply");
+    LOGI("Registered in-memory TBContentCfg %d (clone of %d) item=%d count=%d", id, template_id, item, check_count);
     return true;
 }
 
@@ -3267,7 +3274,8 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
     bool have_1008 = false, have_sanguis = false;
     if (weapon_chest) {
         // 1008 needs its in-memory row; without it the divine draw keeps the other four.
-        have_1008 = ensure_weapon_1008_content(content_class, get_content, roots);
+        have_1008 = ensure_cloned_content(content_class, get_content, roots, kinja::kWeapon1008ContentId,
+                                          kinja::kWeapon1008TemplateId, 1008, 0);
         if (!have_1008) LOGE("Weapon 1008 left out of this weapon chest draw: %s", last_error.c_str());
         // Validate every row of the approved weapon table against the original configs.
         Field item_field = api.class_get_field_from_name(content_class, "item_id");
@@ -3357,6 +3365,43 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
         }
         if (!have_sanguis) LOGE("Sanguis rows differ from the verified 1.9.1 table; left out of chest %d", chest_id);
     }
+    // v160 items: original rows are checked; missing ones are registered in memory.
+    // Any entry that fails is left out of this purchase (logged); the rest still drop.
+    std::vector<std::pair<int32_t, int32_t>> item_content;
+    int64_t item_weight = 0;
+    if (!weapon_chest && chest_id != 101) {
+        Field item_field = api.class_get_field_from_name(content_class, "item_id");
+        Field type_field = api.class_get_field_from_name(content_class, "type");
+        Field count_field = api.class_get_field_from_name(content_class, "count");
+        for (const auto& entry : kinja::chest_item_table()) {
+            if (!item_field || !type_field || !count_field) break;
+            const std::string saved_error = last_error;
+            bool ok = true;
+            if (entry.template_id > 0)
+                ok = ensure_cloned_content(content_class, get_content, roots, entry.content_id,
+                                           entry.template_id, entry.item_id, entry.count);
+            int32_t cfg_id = entry.content_id, item_id = 0, type = 0, count = 0;
+            void* row_args[] = {&cfg_id};
+            Obj row = nullptr;
+            if (ok && invoke(get_content, nullptr, row_args, "TBContentCfg.GetCfg chest item", &row) && row) {
+                roots.retain(row);
+                api.field_get_value(row, item_field, &item_id);
+                api.field_get_value(row, type_field, &type);
+                api.field_get_value(row, count_field, &count);
+                ok = type == 2 && item_id == entry.item_id && count == entry.count;
+            } else {
+                ok = false;
+            }
+            if (!ok) {
+                LOGE("Chest item %d (row %d) left out of chest %d: %s", entry.item_id, entry.content_id, chest_id,
+                     last_error.c_str());
+                last_error = saved_error;
+                continue;
+            }
+            item_content.emplace_back(entry.content_id, entry.weight);
+            item_weight += entry.weight;
+        }
+    }
     static std::atomic<uint64_t> roll_counter{0};
     std::mt19937_64 rng(static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count()) ^ roll_counter.fetch_add(1));
     std::vector<int32_t> content_ids;
@@ -3378,6 +3423,14 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
                 std::uniform_int_distribution<int64_t>(0, kinja::sanguis_total_weight() - 1)(rng));
             if (sanguis <= 0) return fail("Sanguis chest selection failed");
             content_ids.push_back(sanguis);
+            continue;
+        }
+        if (!divine_draw && item_weight > 0 && std::uniform_int_distribution<int>(0, 99)(rng) < kinja::kChestItemPercent) {
+            int64_t item_roll = std::uniform_int_distribution<int64_t>(0, item_weight - 1)(rng);
+            for (const auto& candidate : item_content) {
+                if (item_roll < candidate.second) { content_ids.push_back(candidate.first); break; }
+                item_roll -= candidate.second;
+            }
             continue;
         }
         const auto& candidates = divine_draw ? divine_content : weighted_content;

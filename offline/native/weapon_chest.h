@@ -103,6 +103,39 @@ inline int pick_sanguis_content(int64_t roll) {
     return 0;
 }
 
+// ---- Non-equipment items in the diamond chests 115/108 (v160, user request) ----
+// Items that are plain counts in ItemsInfo and had no offline source. After the
+// divine and Sanguis rolls, 5% of diamond draws give one entry, by weight.
+// template_id 0: original 1.9.1 TBContentCfg row (type 2), used as is.
+// template_id > 0: row registered in memory as an original Clone() of the template
+// row with id/item_id/count replaced (same mechanism as weapon 1008).
+// Left out on purpose (see PROGRESSION_V159): 103 energy (lives in seed_player),
+// avatars/frames (type 8), hero unlock items (type 9), packs/random equipment
+// (type 10), bounty cards/shards (types 11/12, online bounty), carnival currencies
+// 10001-10003 and the placeholder hero cards 21001-24002 (no icon).
+constexpr int kChestItemPercent = 5;
+constexpr int kChestItemTemplateId = 4311;   // original row: Soulstone 4001 x5, type 2
+struct ItemContent { int content_id; int item_id; int count; int weight; int template_id; };
+inline const std::array<ItemContent, 14>& chest_item_table() {
+    static const std::array<ItemContent, 14> table = {{
+        {4308, 1001, 2, 15, 0},      // Common Key x2 (opens bronze 101)
+        {4307, 1004, 1, 15, 0},      // Uncommon Key x1 (opens diamond 115/116)
+        {3566, 1002, 2, 15, 0},      // Divine Key x2 (opens 102/108)
+        {4311, 4001, 5, 15, 0},      // Soulstone x5
+        {992001, 3002, 1, 4, kChestItemTemplateId},    // Hero Upgrade Crystal
+        {992002, 5001, 5, 4, kChestItemTemplateId},    // Hero Talent Stone
+        {992003, 6001, 5, 4, kChestItemTemplateId},    // Hero Manual
+        {992004, 7001, 1, 4, kChestItemTemplateId},    // Revive coin
+        {992005, 60001, 5, 4, kChestItemTemplateId},   // Fire element stone
+        {992006, 60002, 5, 4, kChestItemTemplateId},   // Ice element stone
+        {992007, 60003, 5, 4, kChestItemTemplateId},   // Poison element stone
+        {992008, 60004, 5, 4, kChestItemTemplateId},   // Thunder element stone
+        {992009, 30001, 1, 4, kChestItemTemplateId},   // Boss ticket
+        {992010, 50001, 1, 4, kChestItemTemplateId},   // Endless badge
+    }};
+    return table;
+}
+
 // Adds in-memory G2C_ShopChestState records for the weapon chests so the original
 // ShopManager.GetShopChestState never returns null for them (the v31-v34 crash).
 // Never written back to the save. Returns false if the "List" array is not found.

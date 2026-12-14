@@ -24,6 +24,7 @@ Entrega única pedida pelo usuário ("implementa tudo e eu testo só uma vez"). 
 | 4 (P1) | `6e8d33b` | Recompensas de `AccountLevelCfg.reward` (Reward 20009993–20009999): 2.000/3.500/5.000/6.500/8.000 de ouro nos níveis 1–5 e 100 gemas por nível do 31 em diante. A energia +10 de cada linha não é paga. O retroativo é feito no bootstrap: ledger primeiro, depois Coin/Diamond no `seed_player.json`. Cada nova subida paga pelos setters originais. |
 | Gemas = ouro/2 (v160) | `9c0d86a` | Desfaz o P3a fixo: gemas por abate = piso(ouro do abate / 2), sobre o ouro já escalado pelo capítulo. |
 | Baús (v160) | commit deste relatório | Arma 1008 entra no baú de armas (divina 2%, agora uniforme entre 5) por uma linha `TBContentCfg` 991008 registrada em memória (clone original da 3804, `item_id` 1008). As 5 peças Sanguis entram nos baús de diamante 115/108 (e abertura por chave): depois do sorteio de divina, 3% dos sorteios dão uma Sanguis pelas linhas originais 5111–5130, qualidade 2/3/4 com pesos 72/23/5. Se a linha da 1008 ou as linhas Sanguis falharem, o baú segue com o sorteio anterior e loga o motivo. |
+| Itens (v161) | commit deste relatório | Depois do sorteio de divina e de Sanguis, 5% dos sorteios dos baús de diamante 115/108 dão um item. Pesos: chave comum ×2, chave incomum ×1, chave divina ×2 e Pedra da Alma ×5 com 15 cada (linhas originais 4308, 4307, 3566, 4311); com 4 cada, Cristal de Melhoria de Herói, Pedra de Talento ×5, Manual do Herói ×5, Moeda de reviver, as 4 pedras elementais ×5, Ingresso de Boss e Distintivo infinito (linhas 992001–992010 clonadas em memória da 4311). Nenhum baú original tinha linha de item; a entrega por `ItemsInfo` e a tela de resultado com item seguem sem jogo. |
 | 5 (P5a) | `2437fb2` | 1 cristal azul (40001) a cada 3 vitórias com capítulo jogado ≥ max(1, capítulo máximo − 5). O cristal entra na lista de recompensas do EndGame (tela de resultado e inventário). O contador fica no ledger e é gravado antes do inventário. Sem teto diário e sem Loja. |
 | Backup | `d820787` | Painel nativo (`backup_text.h`) e diálogos Android (`BackupText.java`) nos 16 idiomas do jogo, por `ConfigTool.CurrentLanguageIndex`. O painel é retraduzido a cada abertura do menu principal e da janela. O Java recebe o índice (ação 5 de `backupAction`) e o guarda para a próxima inicialização. As mensagens de erro do `BackupStore` continuam em português no código e são traduzidas por tabela. Mensagens raras mostram uma frase genérica traduzida mais o detalhe original. |
 
@@ -67,11 +68,31 @@ Retroativo P1 por nível atual: nv 3 → 5.500 de ouro; nv 15 → 25.000; nv 50 
 - `lib/arm64-v8a/libkinjaoffline.so` SHA-256 `9A16F9D608CDB6ECDD56FD6503F09D4814B731E4F968255C2F2B100C29ED125E`, igual à `.so` do diretório da build. O `build.ps1` compila a própria `.so` a partir do código de `d820787` (flags `-g`/`-static-libstdc++`); por isso o hash difere da `build-native.ps1`.
 - Os commits das Builds 2, 3 e 4 não foram compilados um a um; a compilação ARM64 e o APK correspondem à árvore final.
 
-### APK v160 (use este)
+### APK v161 (use este)
+
+- `build/kinja-run-offline-lab-v161-progression-items-qa.apk`, package **`qa.progression`** (instala por cima da v159/v160). Inclui tudo da v160 mais os itens nos baús de diamante.
+- APK SHA-256 `6058DC0BCF73585B818B8DB708D6776DE544146AC54D70D2998D0E5EED9729EB`; `.so` embutida `783785721AFC67CF535FC2979B70C0D878C9A2DBC237DEE7A57C59E569D462D6`, igual à da build.
+- Validação: compilação ARM64 com o aviso habitual; `BackupStoreTest` passou; `weapon_chest_test` só compilado. Sem jogo.
+
+### APK v160 (substituído pela v161)
 
 - `build/kinja-run-offline-lab-v160-progression-chests-qa.apk`, mesmo package **`qa.progression`**: instala por cima da v159 mantendo os dados do app de teste. Inclui tudo da v159 + gemas = ouro/2 + 1008 e Sanguis nos baús.
 - APK SHA-256 `47B8D57994F047E17835EDEDF898F6FEEAA79D62202D48E5D79B788EBD984355`; `.so` embutida `39F6BBA41B098D4AF81C84BB4DB5E9006B2CF20C4133D2FD7F45CBBC1C6FBC18`, igual à do diretório da build.
 - Validação: compilação ARM64 com o aviso habitual; `BackupStoreTest` passou; `weapon_chest_test` e `combat_exp_test` só compilados. A linha 991008 e as Sanguis na tela de resultado **não foram vistas em jogo**.
+
+### Itens que continuam sem sair de baú (v161)
+
+| Itens | Motivo |
+|---|---|
+| 103 Energia | Fica em `seed_player.json` (`Power`), não no inventário; o caminho de baú grava só `ItemsInfo`. |
+| 500100–500312 avatares e molduras (tipo 8) | Sistema de perfil separado (`Icon`/`IconFrame` do jogador); 500200 é a ação "desequipar", não um item. |
+| 601001, 604002, 604003 itens de herói (tipo 9) | Liberam herói, guardado em `seed_heroes.json`; os heróis já saem pelos fragmentos. |
+| 200001–200004 e 300101–300504 pacotes e equipamento aleatório (tipo 10) | Precisam de um fluxo de abertura que o offline não tem; os equipamentos já saem diretamente. |
+| 8010101–8030107 e 9010101–9030107 recompensas e fragmentos de recompensa (tipos 11/12) | Sistema de recompensas (Bounty) online, sem substituto local. |
+| 10001–10003 moedas do carnaval | Evento online, sem uso offline. |
+| 21001–24002 cartas de herói | Sem ícone e sem nome; quebrariam a tela de resultado. |
+
+O uso offline dos itens que passaram a sair, exceto as chaves, não foi verificado. Eles entram na mochila, mas o sistema que os consome pode ser online.
 
 ## Roteiro único no telefone (sem adb)
 
@@ -95,6 +116,7 @@ Anote os números antes e depois de cada passo. Prints ajudam.
 12. **Baús (v160):**
    - **Sanguis:** abra baús de diamante. Uma peça Sanguis (armadura, colar, anel, botas ou calça Sanguinária) sai em cerca de 3% dos sorteios, ou seja, mais ou menos uma a cada 3 ou 4 aberturas x10. Confira tela de resultado, inventário e se dá para vestir.
    - **Arma 1008 (Abate Cinzento):** sai em só 0,4% dos sorteios do baú de armas (2% divina × 1/5), cerca de uma a cada 25 aberturas x10. Não dá para conferir por sorte num teste curto. Se o registro da linha em memória falhar, o único sinal é um log, e o baú segue normal sem a 1008. Sem adb, isso parece azar. Registro e tela de resultado da 1008 seguem **não validados**.
+   - **Itens (v161):** cerca de 1 em cada 2 aberturas x10 de diamante traz um item. Em 2/3 dos casos é uma chave ou Pedra da Alma; no resto, um dos 10 itens novos. Confira se o item aparece na tela de resultado e na mochila, e se a quantidade fica certa depois de fechar e reabrir o jogo. Uma chave ganha deve abrir o baú correspondente pela rota de chave.
    - Se a tela de resultado travar ou mostrar um item errado, anote o baú e o item.
 
 Se algum número fugir do esperado, anote o passo, o valor visto e o esperado.

@@ -25,7 +25,7 @@ Legenda de "obtenível offline":
 - **Equipamento não vem de combate nem de capítulo.** A lista `equipment_rewards` (declarada em `offline_bridge.cpp:4799`) nunca recebe itens: não há `push_back`, e só é lida em `persist_local_clear` (`offline_bridge.cpp:1386`). Nenhum `MonsterCfg.reward_id` aponta para uma linha de recompensa com `equip_ids`. A única linha de marco com equipamento (região 3, linha 10023) fica devida para sempre (ver seção 4.4).
 - **Referências quebradas**: das 54 regiões com `first_win_reward`, 40 apontam para ids que não existem em nenhuma tabela e 10 apontam para linhas de RewardCfg vazias. Em ambos os casos o bridge fecha o marco sem pagamento. Confirma o "~40" informado.
 
-**Atualização v160 (pedido do usuário):** a arma 1008 passou a sair do baú de armas (linha `TBContentCfg` 991008 em memória) e as 5 peças Sanguis passaram a sair dos baús de diamante 115/108 (3% dos sorteios, linhas originais 5111–5130). Com isso, os 38 equipamentos têm fonte offline, sem validação em jogo. As tabelas abaixo continuam descrevendo o estado da v159.
+**Atualização v160 (pedido do usuário):** a arma 1008 passou a sair do baú de armas (linha `TBContentCfg` 991008 em memória) e as 5 peças Sanguis passaram a sair dos baús de diamante 115/108 (3% dos sorteios, linhas originais 5111–5130). Com isso, os 38 equipamentos têm fonte offline, sem validação em jogo. **v161:** 14 itens passaram a sair dos baús de diamante (5% dos sorteios). Os excluídos, com o motivo de cada um, estão em [PROGRESSION_V159](PROGRESSION_V159.md#itens-que-continuam-sem-sair-de-baú-v161). As tabelas abaixo continuam descrevendo o estado da v159.
 
 ## Pontos de atenção
 
