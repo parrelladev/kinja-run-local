@@ -238,6 +238,14 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
+### Build normal v156 — compilada e assinada, não instalada
+
+`v156-progressao-baus`: o mesmo código da QA v161 (`73c9cc9`). Inclui telemetria somente leitura, Builds 1 a 5 da progressão, backup no idioma do jogo, gemas por abate = ouro/2, arma 1008 e Sanguis nos baús e 14 itens nos baús de diamante ([PROGRESSION_V159](docs/testing/PROGRESSION_V159.md)). O usuário relatou que a QA v161 (`qa.progression`) está "totalmente funcional"; não houve roteiro por sistema registrado nem logs. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
+
+- APK `build/kinja-run-offline-lab-v156-progressao-baus.apk`, SHA-256 `DE3E514FDDFF08A17BA1662550153F42E0B271AC5A9927E2886E90A235B59AB9`.
+- `libkinjaoffline.so` SHA-256 `635999176EDE6BB4E83354CFAB48873EBB6B98A146A4B8681833586ACD3DFFC6`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou; testes C++ só COMPILADOS.
+
 ### Build normal v155 — compilada e assinada, não instalada nem testada
 
 `v155-chest-pictures`: imagem dourada (`Ui_BOX_5`) nos cartões do baú de armas e imagem fixa `box2` no diamante x1 ([WEAPON_CHEST_V153](docs/testing/WEAPON_CHEST_V153.md)). `new-normal-build.ps1`: `audit1`, sem QA, seeds iguais, certificado conferido.

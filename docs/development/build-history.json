@@ -262,5 +262,11 @@
     "package": "com.habby.kinjarun.offline.audit1",
     "apkSha256": "134BD75BAA0DFA22D181D039091D508B55E590943938B6979C72377894091D03",
     "nativeSha256": "5eca1ff02426b4a2a7a609ccd095f2665c89723925daa5728aa3e3d9db753026"
+  },
+  {
+    "buildId": "v156-progressao-baus",
+    "package": "com.habby.kinjarun.offline.audit1",
+    "apkSha256": "DE3E514FDDFF08A17BA1662550153F42E0B271AC5A9927E2886E90A235B59AB9",
+    "nativeSha256": "635999176ede6bb4e83354cfab48873ebb6b98a146a4b8681833586acd3dffc6"
   }
 ]
