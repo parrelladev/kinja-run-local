@@ -31,7 +31,6 @@ __pycache__/
 /project-atlas/inventory.json
 
 /.local/
-/docs/history/migration/migration-manifest.json
 /config/*.local.json
 .env
 .env.*

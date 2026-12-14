@@ -4,7 +4,7 @@ Migração de trabalho autorizada. A pasta de origem foi preservada; nenhum APK,
 
 ## Cópia e integridade
 
-Foram selecionados **72 arquivos existentes**, total **1288070 bytes** antes dos ajustes. Cada cópia inicial foi comparada por SHA256. [copied-files.json](copied-files.json) registra hash de origem, hash final e quais arquivos receberam ajustes de portabilidade/documentação. Fontes C++/Java, planejador, seeds e guards do jogo devem permanecer idênticos.
+Foram selecionados **72 arquivos existentes**, total **1288070 bytes** antes dos ajustes. Cada cópia inicial foi comparada por SHA256. `copied-files.json` (removido em 14/12/2026)(copied-files.json) registra hash de origem, hash final e quais arquivos receberam ajustes de portabilidade/documentação. Fontes C++/Java, planejador, seeds e guards do jogo devem permanecer idênticos.
 
 Os arquivos adicionais são ignore, configuração de exemplo, helper de caminhos, README, setup, plano de testes, decisão e este registro. `config/local.json` é pessoal e ignorado; apenas referencia o acervo externo. O inventário completo pré-migração permanece local e ignorado; o painel do plano usa uma tabela compacta dos candidatos selecionados.
 
@@ -28,6 +28,6 @@ Resultados efetivos são registrados em `migration-validation.json` após execu�
 - Git ignora configuração pessoal, APKs, chave/senha, índice gerado e saídas; candidatos não contêm binários proibidos nem padrões de alta confiança de chave privada/token GitHub/AWS. Isso não substitui revisão de conteúdo antes de publicação.
 - APK original externo confere com SHA256 esperado. Não foi empacotado/instalado APK nem iniciado o jogo; BlueStacks continua não testado.
 
-Detalhes legíveis por máquina: [migration-validation.json](migration-validation.json). As compilações de verificação geraram somente saídas pequenas e ignoradas; não fazem parte da migração dos builds históricos.
+Os detalhes legíveis por máquina (`migration-validation.json`) foram removidos em 14/12/2026. As compilações de verificação geraram somente saídas pequenas e ignoradas; não fazem parte da migração dos builds históricos.
 
 O empacotamento também recusa BuildIds já usados no acervo configurado: v110 foi recusada sem gerar saídas. A identidade do histórico não reinicia na pasta nova.

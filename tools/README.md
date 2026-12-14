@@ -31,6 +31,4 @@ Ferramentas que produziram os relatórios de [`analysis/`](../analysis/README.md
 | `metadata/` | `recover_metadata.py`, `recover_native_stripes.py`, `index_game_types.py`, `extract_fight_models.py`, `map_native_patch.py`, `native_xrefs.py`, `trace_offline_player.py` | Recuperação da metadata IL2CPP e do código protegido; mapeamento de métodos. |
 | `metadata/` | `build_backup_catalog.py` | **Ainda em uso:** regenera `BackupCatalog.java`/`backup_regions.h` a partir das tabelas 1.9.1 (`python tools/metadata/build_backup_catalog.py <tabelas>`). |
 | `native/` | `decode_code_stripes.py`, `recover_rodata.py`, `elf_probe.py`, `map_game_methods.py`, `trace_game_native.py` | Imagens de análise e disassembly do `libil2cpp.so`. |
-| `organization/` | `prepare_plan.py` | Inventário da migração para este checkout (já executada; ver `docs/history/migration/`). |
 
-`package.json` declara `rea-agents` só para o tooling REA histórico. `npm ci` não é necessário para compilar, testar nem abrir o Atlas.

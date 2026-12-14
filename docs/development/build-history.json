@@ -268,5 +268,41 @@
     "package": "com.habby.kinjarun.offline.audit1",
     "apkSha256": "DE3E514FDDFF08A17BA1662550153F42E0B271AC5A9927E2886E90A235B59AB9",
     "nativeSha256": "635999176ede6bb4e83354cfab48873ebb6b98a146a4b8681833586acd3dffc6"
+  },
+  {
+    "buildId": "v156-telemetry-qa",
+    "package": "com.habby.kinjarun.offline.qa.telemetry",
+    "apkSha256": "142DB68F8B61B260F906249E56571686B45438CD4FF588A6203835D8303DB970",
+    "nativeSha256": "60019f3d9fe40ba6b667c97a201a63877115a19980b5a882307063ff1238cbfb"
+  },
+  {
+    "buildId": "v157-cap2-no-assist-qa",
+    "package": "com.habby.kinjarun.offline.qa.cap2",
+    "apkSha256": "5565303967685D61F71A01D939E2C990C60420E07866EB6A5D33FD13FC87CB1C",
+    "nativeSha256": "7867ec91fb0c453f691dd6712f00227782200f64abfeba9265555168686de2e1"
+  },
+  {
+    "buildId": "v158-weapon-chest-language-qa",
+    "package": "com.habby.kinjarun.offline.qa.cap2",
+    "apkSha256": "159C44A613EF9C00344B1BE06140C4D0053FA70B684507F7B95904C65E4ABC62",
+    "nativeSha256": "69cc4e6d6b6f488212fb5890f155bef2ddbbe4583becfe6688375599ffc4ff49"
+  },
+  {
+    "buildId": "v159-progression-qa",
+    "package": "com.habby.kinjarun.offline.qa.progression",
+    "apkSha256": "5E02AFF9B14E1930433211A4B6C94799AF115EDA4EC48069B5807C89F5FF6C45",
+    "nativeSha256": "9a16f9d608cdb6ecdd56fd6503f09d4814b731e4f968255c2f2b100c29ed125e"
+  },
+  {
+    "buildId": "v160-progression-chests-qa",
+    "package": "com.habby.kinjarun.offline.qa.progression",
+    "apkSha256": "47B8D57994F047E17835EDEDF898F6FEEAA79D62202D48E5D79B788EBD984355",
+    "nativeSha256": "39f6bba41b098d4af81c84bb4db5e9006b2cf20c4133d2fd7f45cbbc1c6fbc18"
+  },
+  {
+    "buildId": "v161-progression-items-qa",
+    "package": "com.habby.kinjarun.offline.qa.progression",
+    "apkSha256": "6058DC0BCF73585B818B8DB708D6776DE544146AC54D70D2998D0E5EED9729EB",
+    "nativeSha256": "783785721afc67cf535fc2979b70c0d878c9a2dbc237dee7a57c59e569d462d6"
   }
 ]

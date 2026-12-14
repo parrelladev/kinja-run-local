@@ -95,4 +95,4 @@ Checkpoint existente: lab6/v107; v110 principal assinada não instalada; audit1/
 
 ## Inventário desta proposta
 
-Os totais exatos por categoria e o destino de cada arquivo estão em `migration-manifest.json` e em `organization.html`. Caminhos são relativos à origem; não são links de migração executada. Secret significa suspeita por nome, sem leitura de conteúdo. `git-review` exige revisão antes de inclusão. Este plano não adota Git LFS automaticamente nem publica artefatos.
+Os totais exatos por categoria e o destino de cada arquivo estavam em `migration-manifest.json` e em `organization.html`, removidos em 14/12/2026 com o resto dos artefatos gerados da migração. Caminhos são relativos à origem; não são links de migração executada. Secret significa suspeita por nome, sem leitura de conteúdo. `git-review` exige revisão antes de inclusão. Este plano não adota Git LFS automaticamente nem publica artefatos.
