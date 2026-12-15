@@ -40,6 +40,7 @@
 #include "chapter_rewards.h"
 #include "hero_fragments.h"
 #include "weapon_chest.h"
+#include "chest_rules.h"
 #include "backup_regions.h"
 #include "backup_items.h"
 
@@ -189,6 +190,8 @@ BuyTreasureChestOriginal original_buy_treasure_chest = nullptr;
 TreasureBoxOnOpenByItemOriginal original_treasure_box_on_open_by_item = nullptr;
 using FusionSelectionOriginal = void (*)(Obj, Method);
 FusionSelectionOriginal original_fusion_selection_update = nullptr;
+using ProbabilityPanelUpdateOriginal = void (*)(Obj, Obj, Method);
+ProbabilityPanelUpdateOriginal original_probability_panel_update = nullptr;
 thread_local int32_t chest_payment_context = 0; // 0=unknown, 3=item, 4=currency (1.9.1 enum)
 MainPanelDoOpenOriginal original_main_panel_do_open = nullptr;
 MainPanelOnClickFightOriginal original_main_panel_on_click_fight = nullptr;
@@ -5928,9 +5931,9 @@ int ensure_weapon_chest_cards(Obj chest_box, Method find_child, Method get_game_
                       std::vector<const char*> hide; };
     const CardSpec cards[] = {
         {"TenDiamondBox", "WeaponWideBox", kinja::kWeaponChestSingle,
-         {"txtBoxName/btnOpenDetail", "txtMinGoodStuff (1)", "txtTipsHint"}},
+         {"txtMinGoodStuff (1)", "txtTipsHint"}},
         {"TenDiamondBox", "TenWeaponBox", kinja::kWeaponChestTen,
-         {"txtBoxName/btnOpenDetail", "txtMinGoodStuff (1)", "txtTipsHint"}},
+         {"txtMinGoodStuff (1)", "txtTipsHint"}},
     };
     // Titles follow the current game language (original static ConfigTool.CurrentLanguageIndex),
     // re-read on every Shop refresh so a language change is picked up.
@@ -6050,9 +6053,17 @@ int ensure_weapon_chest_cards(Obj chest_box, Method find_child, Method get_game_
         if (!title_go || !label_type || !invoke(go_get_component, title_go, label_args, "Weapon chest title UILabel", &label) ||
             !label || !title || !invoke(set_text, roots.retain(label), text_args, "Set weapon chest title"))
             LOGE("Weapon chest card %s keeps the original title text", card.name);
-        // Detail and guarantee texts describe the diamond pool, not weapons.
+        // Guarantee texts describe the diamond pool, not weapons. The rules button stays:
+        // the panel shows this card's cfg (102/116) with weapon rates and local rules.
         for (const char* path : card.hide)
             hide(game_object_of(find_under(clone_transform, path)), std::string("Hide weapon chest node ") + path);
+        {
+            uint8_t shown = 1;
+            void* shown_args[] = {&shown};
+            Obj detail_go = game_object_of(find_under(clone_transform, "txtBoxName/btnOpenDetail"));
+            if (!detail_go || !invoke(set_active, detail_go, shown_args, "Show weapon chest rules button"))
+                LOGE("Weapon chest card %s has no rules button", card.name);
+        }
         static const char* const kGoldenChest[] = {"Ui_BOX_5", "ui_box_5"};
         if (!apply_static_chest_picture(clone_transform, kGoldenChest, 2, {-162.0f, -37.0f, 0.0f}, 250,
                                         find_child, get_game_object, set_active, set_local_position, roots))
@@ -6331,12 +6342,66 @@ void configure_local_ten_draw_chest(Obj self) {
     }
 }
 
+// UIProbabilityPanel.UpdatePage(TreasureBoxCfg): after the original fills the rows,
+// replace the two static prefab rules that do not exist offline (limited Divine
+// equipment per period; guarantee counter) for the diamond and weapon chests.
+void probability_panel_update_hook(Obj self, Obj cfg, Method original_method) {
+    if (original_probability_panel_update)
+        original_probability_panel_update(self, cfg, original_method);
+    if (!self || !cfg) return;
+    Field id_field = api.class_get_field_from_name(api.object_get_class(cfg), "id");
+    int32_t id = 0;
+    if (!id_field) { LOGE("Chest rules panel: TreasureBoxCfg.id unavailable"); return; }
+    api.field_get_value(cfg, id_field, &id);
+    const bool weapon = kinja::is_weapon_chest(id);
+    if (!weapon && id != 108 && id != 115) return;
+    const int language = current_game_language();
+    Roots roots;
+    Klass component = find_class("UnityEngine", "Component");
+    Method get_transform = component ? find_method(component, "get_transform", {}, true) : nullptr;
+    Method get_game_object = component ? find_method(component, "get_gameObject", {}, true) : nullptr;
+    Klass go_class = find_class("UnityEngine", "GameObject");
+    Method get_component = go_class ? find_method(go_class, "GetComponent", {"System.Type"}) : nullptr;
+    Klass label_class = find_class("", "UILabel");
+    Method set_text = label_class ? find_method(label_class, "set_text", {"System.String"}, true) : nullptr;
+    Obj root = nullptr;
+    if (!get_transform || !get_game_object || !get_component || !set_text ||
+        !invoke(get_transform, self, nullptr, "Chest rules panel transform", &root) || !root) {
+        LOGE("Chest rules panel %d: original Unity/NGUI API unavailable; rules unchanged", id);
+        return;
+    }
+    roots.retain(root);
+    Method find_child = find_method(api.object_get_class(root), "Find", {"System.String"}, true);
+    Obj label_type = roots.retain(api.type_get_object(api.class_get_type(label_class)));
+    const struct { const char* path; const char* text; } rules[] = {
+        {"Content/rule/imgRuleBg/txtRuleDesc",
+         weapon ? kinja::weapon_chest_rule_text(language) : kinja::diamond_chest_rule_text(language)},
+        {"Content/rule/imgDetailsBg/txtDetailsDesc", kinja::chest_guarantee_text(language)},
+    };
+    for (const auto& rule : rules) {
+        Obj name = roots.retain(api.string_new(rule.path));
+        void* find_args[] = {name};
+        Obj node = nullptr, go = nullptr, label = nullptr;
+        void* component_args[] = {label_type};
+        Obj text = roots.retain(api.string_new(rule.text));
+        void* text_args[] = {text};
+        if (!find_child || !name || !invoke(find_child, root, find_args, std::string("Find ") + rule.path, &node) || !node ||
+            !invoke(get_game_object, roots.retain(node), nullptr, "Chest rule GameObject", &go) || !go ||
+            !invoke(get_component, roots.retain(go), component_args, "Chest rule UILabel", &label) || !label ||
+            !text || !invoke(set_text, roots.retain(label), text_args, "Set chest rule text")) {
+            LOGE("Chest rules panel %d: %s not updated", id, rule.path);
+            continue;
+        }
+        LOGI("Chest rules panel %d: %s set for language %d", id, rule.path, language);
+    }
+}
+
 void show_local_ten_draw_chest(Obj self, Method original_method) {
     // Match the visible 1.9.1 card prices and probability panel to the local
     // transaction. Config fields are changed through IL2CPP on the Unity thread.
     Klass box_class = find_class("", "TreasureBoxCfg");
     Method get_box = box_class ? find_method(box_class, "GetCfg", {"System.Int32"}) : nullptr;
-    for (int32_t id : {101, 108, 115}) {
+    for (int32_t id : {101, 108, 115, kinja::kWeaponChestSingle, kinja::kWeaponChestTen}) {
         Obj cfg = nullptr;
         void* args[] = {&id};
         if (!get_box || !invoke(get_box, nullptr, args, "TreasureBoxCfg.GetCfg Shop display", &cfg) || !cfg) continue;
@@ -6354,11 +6419,15 @@ void show_local_ten_draw_chest(Obj self, Method original_method) {
             if (descriptions) api.field_get_value(cfg, descriptions, &entries);
             Klass array_class = find_class("System", "Array");
             Method set_value = array_class ? find_method(array_class, "SetValue", {"System.Object", "System.Int32"}) : nullptr;
-            if (entries && set_value) {
-                const char* rates[] = {"unknown_equip$4$c_gold_equip$2%",
-                    "unknown_equip$4$c_epic_equip$4.793382%",
-                    "unknown_equip$3$c_rare_equip$21.693580%",
-                    "unknown_equip$2$c_good_equip$71.513037%"};
+            // Rates of the local draw (chest_rules.h); the panel keeps the original 4 rows.
+            const auto& rates = kinja::is_weapon_chest(id) ? kinja::weapon_chest_rates() : kinja::diamond_chest_rates();
+            Method get_length = array_class ? find_method(array_class, "get_Length", {}) : nullptr;
+            Obj boxed_length = nullptr;
+            const bool four_rows = entries && get_length &&
+                invoke(get_length, entries, nullptr, "Shop probability rows", &boxed_length) && boxed_length &&
+                *static_cast<int32_t*>(api.object_unbox(boxed_length)) == static_cast<int32_t>(rates.size());
+            if (!four_rows) LOGE("Chest %d probability rows differ from 1.9.1; panel rates unchanged", id);
+            if (four_rows && set_value) {
                 for (int32_t n = 0; n < 4; ++n) {
                     Obj entry = api.string_new(rates[n]);
                     void* value_args[] = {entry, &n};
@@ -7075,6 +7144,24 @@ bool install_hook(void* library) {
                 original_fusion_selection_update = nullptr;
         }
     }
+    // UIProbabilityPanel.UpdatePage(TreasureBoxCfg) 0x159c168: no PC-relative
+    // instruction in the copied 16 bytes (str/stp/stp/add).
+    const std::array<uint8_t,16> probability_panel_entry = {
+        0xf5,0x0f,0x1d,0xf8, 0xf4,0x4f,0x01,0xa9,
+        0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91
+    };
+    Klass probability_panel = find_class("", "UIProbabilityPanel");
+    if (probability_panel && find_method(probability_panel, "UpdatePage", {"TreasureBoxCfg"})) {
+        void* trampoline = make_entry_trampoline(base, 0x159c168, probability_panel_entry);
+        if (trampoline) {
+            original_probability_panel_update = reinterpret_cast<ProbabilityPanelUpdateOriginal>(trampoline);
+            if (!patch_entry(base, 0x159c168, probability_panel_entry, "UIProbabilityPanel.UpdatePage local chest rules",
+                             reinterpret_cast<uintptr_t>(&probability_panel_update_hook))) {
+                original_probability_panel_update = nullptr;
+                LOGE("Chest rules panel keeps the 1.9.1 texts: %s", last_error.c_str());
+            }
+        } else LOGE("Could not allocate UIProbabilityPanel.UpdatePage trampoline; chest rules unchanged");
+    } else LOGE("UIProbabilityPanel.UpdatePage not found; chest rules unchanged");
     Klass hangup_helper = find_class("ET", "HangUpHelper");
     if (hangup_helper && configure_task(hangup_task, hangup_helper, "GetHangUpData", {}, "G2C_HangUpData")) {
         const std::array<uint8_t,16> get_hangup_data = {
