@@ -240,6 +240,14 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
+### Build normal v162 — compilada e assinada, não instalada
+
+`v162-regras-baus`: v156 mais o painel de regras dos baús (taxas reais do diamante e do baú de armas, textos locais de Divino e garantia, botão de regras nos cartões de armas; [CHEST_RULES_V162](docs/testing/CHEST_RULES_V162.md)), commit `3b00001`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
+
+- APK `build/kinja-run-offline-lab-v162-regras-baus.apk`, SHA-256 `C32A747E27749182CF2D00FF75D39B02CFDAF638F5DA8CB60F70109B75D86ACC`.
+- `libkinjaoffline.so` SHA-256 `63817AB1A667E83A581CDD4990D5AF0EA885B5C90017D6A76BD796DE51D82B76`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou; testes C++ (incluindo `chest_rules_test`) só COMPILADOS. Sem instalação nem jogo.
+
 ### Build normal v156 — compilada e assinada, não instalada
 
 `v156-progressao-baus`: o mesmo código da QA v161 (`73c9cc9`). Inclui telemetria somente leitura, Builds 1 a 5 da progressão, backup no idioma do jogo, gemas por abate = ouro/2, arma 1008 e Sanguis nos baús e 14 itens nos baús de diamante ([PROGRESSION_V159](docs/testing/PROGRESSION_V159.md)). O usuário relatou que a QA v161 (`qa.progression`) está "totalmente funcional"; não houve roteiro por sistema registrado nem logs. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.

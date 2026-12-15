@@ -304,5 +304,11 @@
     "package": "com.habby.kinjarun.offline.qa.progression",
     "apkSha256": "6058DC0BCF73585B818B8DB708D6776DE544146AC54D70D2998D0E5EED9729EB",
     "nativeSha256": "783785721afc67cf535fc2979b70c0d878c9a2dbc237dee7a57c59e569d462d6"
+  },
+  {
+    "buildId": "v162-regras-baus",
+    "package": "com.habby.kinjarun.offline.audit1",
+    "apkSha256": "C32A747E27749182CF2D00FF75D39B02CFDAF638F5DA8CB60F70109B75D86ACC",
+    "nativeSha256": "63817ab1a667e83a581cdd4990d5af0ea885b5c90017d6a76bd796de51d82b76"
   }
 ]

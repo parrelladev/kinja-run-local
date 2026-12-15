@@ -34,4 +34,5 @@ Pedido do usuário: mostrar as regras também nos baús de armas e conferir se a
 
 - Compilação ARM64 sem erro (só o aviso habitual `equipment_rewards`).
 - `tests/chest_rules_test.cpp` recalcula as taxas a partir de `weapon_chest.h` e confere linhas e idiomas: só COMPILADO (sem compilador de host). `BackupStoreTest` passou.
+- Build normal `v162-regras-baus` (APK `C32A747E…D86ACC`) gerada e conferida; não instalada.
 - **Sem jogo.** Pendente: abrir as regras do diamante x1 e x10 e dos dois cartões de armas; conferir taxas, os dois textos, idioma, ajuste do texto ao quadro e que o botão abre o painel do baú certo (hipótese: o clone do cartão registra o próprio botão no `Awake` do `TreasureBoxItem` copiado).
