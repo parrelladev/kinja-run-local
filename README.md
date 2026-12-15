@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/kinja-run-icon.png" alt="Ícone do Kinja Run" width="128">
+
 # Kinja Run Offline
 
 **O cliente original do Kinja Run 1.9.1 para Android, jogável sem servidor.**
