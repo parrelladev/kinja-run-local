@@ -243,6 +243,14 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
+### Build normal v2.0.2 — compilada e assinada, não instalada
+
+`v2.0.2`: v2.0.1 mais nome do app instalado alterado para `Kinja Run Offline` (sem `Lab`) e `android:versionName` no manifest sincronizado com o `BuildId` (`2.0.2`), igualando *Informações do app* no Android ao painel de Backup e ao verificador GitHub ([QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md)), commit `0b182df`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.0.2.apk`, SHA-256 `98D58442733DF5D3BE5F980F6F5C48D29945FC3D9F22111BC477EC535EA9FDAC`.
+- `libkinjaoffline.so` SHA-256 `72446719D58E4760AA4057AECFC6C52C5C50FE06D9588746DB9AF7F996C800F5`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.238 asserções); 8 testes C++ (incluindo `combat_exp_test`) só COMPILADOS. Sem instalação nem jogo.
+
 ### Build normal v2.0.1 — compilada e assinada, não instalada
 
 `v2.0.1`: v2.0 mais correção do layout do botão único de Renascimento (oculta `50% HP`, amplia botão verde para `460×108` e centraliza **"Reviver"** nos 16 idiomas com `SetAnchor` + `Pivot.Center` + `Alignment.Center`, fonte 44) e versão `2.0.1` no Backup e no verificador GitHub ([QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md)), commit `59de89e`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.

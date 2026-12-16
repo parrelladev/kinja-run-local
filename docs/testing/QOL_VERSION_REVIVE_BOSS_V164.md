@@ -24,6 +24,13 @@ Alterações solicitadas pelo usuário após validar em jogo as correções da v
 - Hierarquia verificada no prefab original `clientgameobjectsui86.ht` (`UIResurgenceTips`): `Centent/Obj/btnBuy`, `Centent/Obj/btnResurgence`, `Centent/Obj/btnAd` (com `imgAd`, `txtAd (1)` e `txtAd`).
 - Hook com trampoline em `UIResurgenceTips.DoOpen` (RVA `0x145C7D4`, prólogo de 16 bytes conferido em `libil2cpp.stripes.so`, sem instruções PC-relative): oculta `btnBuy` e `btnResurgence`, centraliza `btnAd` em `(0, -110, 0)`, oculta o ícone `imgAd`, centraliza `txtAd (1)` (`50% HP`) e define `txtAd` como **"Reviver"** no idioma do jogo (`BackupText::kRevive`).
 
+## Build normal v2.0.2
+
+- `v2.0.2` (`com.habby.kinjarun.offline.audit1`, sem QA, commit `0b182df`), gerada por `new-normal-build.ps1` com certificado de laboratório conferido e 13 seeds iguais a `offline/assets`. Nome do app alterado para `Kinja Run Offline` (sem `Lab`) e `android:versionName` do manifest atualizado para `2.0.2`.
+- APK: `build/kinja-run-offline-v2.0.2.apk`, SHA-256 `98D58442733DF5D3BE5F980F6F5C48D29945FC3D9F22111BC477EC535EA9FDAC`.
+- `libkinjaoffline.so`: SHA-256 `72446719D58E4760AA4057AECFC6C52C5C50FE06D9588746DB9AF7F996C800F5` (igual à do APK).
+- Não instalada nem testada em jogo.
+
 ## Build normal v2.0.1
 
 - `v2.0.1` (`com.habby.kinjarun.offline.audit1`, sem QA, commit `59de89e`), gerada por `new-normal-build.ps1` com certificado de laboratório conferido e 13 seeds iguais a `offline/assets`. Corrige o layout do botão único de Renascimento visto no teste da `v2.0` (oculta `50% HP`, amplia o botão verde para `460×108` e centraliza o texto **"Reviver"** nos 16 idiomas via `SetAnchor` + `Pivot.Center` + `Alignment.Center`).
