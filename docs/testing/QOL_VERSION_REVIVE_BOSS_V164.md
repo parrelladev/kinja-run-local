@@ -24,6 +24,13 @@ Alterações solicitadas pelo usuário após validar em jogo as correções da v
 - Hierarquia verificada no prefab original `clientgameobjectsui86.ht` (`UIResurgenceTips`): `Centent/Obj/btnBuy`, `Centent/Obj/btnResurgence`, `Centent/Obj/btnAd` (com `imgAd`, `txtAd (1)` e `txtAd`).
 - Hook com trampoline em `UIResurgenceTips.DoOpen` (RVA `0x145C7D4`, prólogo de 16 bytes conferido em `libil2cpp.stripes.so`, sem instruções PC-relative): oculta `btnBuy` e `btnResurgence`, centraliza `btnAd` em `(0, -110, 0)`, oculta o ícone `imgAd`, centraliza `txtAd (1)` (`50% HP`) e define `txtAd` como **"Reviver"** no idioma do jogo (`BackupText::kRevive`).
 
+## Build normal v2.0.1
+
+- `v2.0.1` (`com.habby.kinjarun.offline.audit1`, sem QA, commit `59de89e`), gerada por `new-normal-build.ps1` com certificado de laboratório conferido e 13 seeds iguais a `offline/assets`. Corrige o layout do botão único de Renascimento visto no teste da `v2.0` (oculta `50% HP`, amplia o botão verde para `460×108` e centraliza o texto **"Reviver"** nos 16 idiomas via `SetAnchor` + `Pivot.Center` + `Alignment.Center`).
+- APK: `build/kinja-run-offline-v2.0.1.apk`, SHA-256 `E3F75049F9298D6876F76EAC02A8F17CC3E496C84303683D14B1AA7A6934593F`.
+- `libkinjaoffline.so`: SHA-256 `368EBA29C189BB42D1F6BBDD6CF3630C48C41174F61A2EAB0F1FFD2A3BACC409` (igual à do APK).
+- Não instalada nem testada em jogo.
+
 ## Build normal v2.0 (versão pública sobre a v1.64)
 
 - `v2.0` (`com.habby.kinjarun.offline.audit1`, sem QA, commit `fa0db10`), gerada por `new-normal-build.ps1` com certificado de laboratório conferido e 13 seeds iguais a `offline/assets`. Adota `Offline versão 2.0` no painel Backup e comparação semver (`v2.x`/`v2.x.y`) no verificador GitHub Releases.

@@ -243,6 +243,14 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
+### Build normal v2.0.1 — compilada e assinada, não instalada
+
+`v2.0.1`: v2.0 mais correção do layout do botão único de Renascimento (oculta `50% HP`, amplia botão verde para `460×108` e centraliza **"Reviver"** nos 16 idiomas com `SetAnchor` + `Pivot.Center` + `Alignment.Center`, fonte 44) e versão `2.0.1` no Backup e no verificador GitHub ([QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md)), commit `59de89e`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.0.1.apk`, SHA-256 `E3F75049F9298D6876F76EAC02A8F17CC3E496C84303683D14B1AA7A6934593F`.
+- `libkinjaoffline.so` SHA-256 `368EBA29C189BB42D1F6BBDD6CF3630C48C41174F61A2EAB0F1FFD2A3BACC409`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.238 asserções); 8 testes C++ (incluindo `combat_exp_test`) só COMPILADOS. Sem instalação nem jogo.
+
 ### Build normal v2.0 — compilada e assinada, não instalada
 
 `v2.0`: mesma base funcional da `v1.64` adotando o versionamento público `2.0` (`Offline versão 2.0` no painel Backup, verificador GitHub Releases em `parrelladev/kinja-run-local` com semver `v2.x`/`v2.x.y`, 100% de ouro/gemas/EXP coletados ao chegar no boss sem derrotá-lo e botão único centralizado "Reviver"; [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md)), commit `fa0db10`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
