@@ -243,6 +243,14 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
+### Build normal v1.64 — compilada e assinada, não instalada
+
+`v1.64`: v163 mais versão exibida no painel de Backup (`Offline versão 1.64`), verificador silencioso de GitHub Releases (`parrelladev/kinja-run-local/releases/latest`), 100% de ouro/gemas/EXP coletados ao chegar no boss sem derrotá-lo (sem liberar próximo capítulo), botão único centralizado "Reviver" em `UIResurgenceTips.DoOpen` e nomenclatura simplificada do APK (`kinja-run-offline-<versao>.apk`; [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md)), commit `2c84c0d`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
+
+- APK `build/kinja-run-offline-v1.64.apk`, SHA-256 `9D91C35C000192ECA21E0FD4205759C984B38E9431D970743BDC95755EE8226C`.
+- `libkinjaoffline.so` SHA-256 `49D256ED4324D7E8C6093CEB92D71ECB2B68E4DAE0F3A91D29B30C970EB69D72`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.238 asserções); 8 testes C++ (incluindo `combat_exp_test`) só COMPILADOS. Sem instalação nem jogo.
+
 ### Build normal v163 — compilada e assinada, não instalada
 
 `v163-bugfix-ouro`: v162 mais correção do desbloqueio de capítulo em derrota (`fight_won` exige `GetCurPlayerHp() > 0` e `!DropDie`), rota automática de chave no "Abrir de novo" (`UIOpenChest.OnClickAgain`), guardas contra travamento de `UIOpenChest` após `_complete == true`, ouro 3× em combate (gemas = ouro/2 mantidas) e inatividade, e resgate diário da Loja em 60.000 ([BUGFIX_GOLD_V163](docs/testing/BUGFIX_GOLD_V163.md)), commit `a519064`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
