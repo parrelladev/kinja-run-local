@@ -24,6 +24,13 @@ Alterações solicitadas pelo usuário após validar em jogo as correções da v
 - Hierarquia verificada no prefab original `clientgameobjectsui86.ht` (`UIResurgenceTips`): `Centent/Obj/btnBuy`, `Centent/Obj/btnResurgence`, `Centent/Obj/btnAd` (com `imgAd`, `txtAd (1)` e `txtAd`).
 - Hook com trampoline em `UIResurgenceTips.DoOpen` (RVA `0x145C7D4`, prólogo de 16 bytes conferido em `libil2cpp.stripes.so`, sem instruções PC-relative): oculta `btnBuy` e `btnResurgence`, centraliza `btnAd` em `(0, -110, 0)`, oculta o ícone `imgAd`, centraliza `txtAd (1)` (`50% HP`) e define `txtAd` como **"Reviver"** no idioma do jogo (`BackupText::kRevive`).
 
+## Build normal v2.0.3
+
+- `v2.0.3` (`com.habby.kinjarun.offline.audit1`, sem QA, commit `49fdc22`), gerada por `new-normal-build.ps1` com certificado de laboratório conferido e 13 seeds iguais a `offline/assets`. Corrige validação de `shop_daily_claim.json` no `BackupStore.java` para aceitar `60000`, garante `btnClose`/`btnCenterClose` visível ao concluir `UIOpenChest.ShowOpenChestAnim` (`0x10C2FE8`) e ajusta o espaçamento da janela de Backup.
+- APK: `build/kinja-run-offline-v2.0.3.apk`, SHA-256 `DB9D3516A926C78705BC73CE8061E72C8A12D4C4D4F14AA4B91995FDEE719BBD`.
+- `libkinjaoffline.so`: SHA-256 `114CC1D155211C6C5B7A11702C1186EA31303621EE58E9EFFA34D3CDFAD93292` (igual à do APK).
+- Não instalada nem testada em jogo.
+
 ## Build normal v2.0.2
 
 - `v2.0.2` (`com.habby.kinjarun.offline.audit1`, sem QA, commit `0b182df`), gerada por `new-normal-build.ps1` com certificado de laboratório conferido e 13 seeds iguais a `offline/assets`. Nome do app alterado para `Kinja Run Offline` (sem `Lab`) e `android:versionName` do manifest atualizado para `2.0.2`.

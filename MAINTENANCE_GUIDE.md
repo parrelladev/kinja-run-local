@@ -244,6 +244,14 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
+### Build normal v2.0.3 — compilada e assinada, não instalada
+
+`v2.0.3`: v2.0.2 mais correção de `BackupStore.java` para aceitar `Amount = 60000` em `shop_daily_claim.json` (desbloqueando boot/restauração após resgate diário de 60.000), hook pós-`UIOpenChest.ShowOpenChestAnim` (`0x10C2FE8`) garantindo botão de fechar visível ao concluir (`_complete == true`), e ajuste do espaçamento vertical da janela de Backup (`Frame` 890 / `Body` 744; [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md)), commit `49fdc22`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.0.3.apk`, SHA-256 `DB9D3516A926C78705BC73CE8061E72C8A12D4C4D4F14AA4B91995FDEE719BBD`.
+- `libkinjaoffline.so` SHA-256 `114CC1D155211C6C5B7A11702C1186EA31303621EE58E9EFFA34D3CDFAD93292`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.238 asserções); simulação de `BackupStore.boot()` com `60.000` + backup real do usuário passou; 8 testes C++ só COMPILADOS. Sem instalação nem jogo.
+
 ### Build normal v2.0.2 — compilada e assinada, não instalada
 
 `v2.0.2`: v2.0.1 mais nome do app instalado alterado para `Kinja Run Offline` (sem `Lab`) e `android:versionName` no manifest sincronizado com o `BuildId` (`2.0.2`), igualando *Informações do app* no Android ao painel de Backup e ao verificador GitHub ([QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md)), commit `0b182df`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
