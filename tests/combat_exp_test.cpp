@@ -19,17 +19,17 @@ int main() {
     assert(!kinja::combat_exp_to_credit(-1, 0, delta));
     assert(!kinja::combat_exp_to_credit(int64_t(INT32_MAX) + 1, 0, delta));
 
-    // Build 3 oracle: TimeGainCfg row of the PLAYED chapter (key = region = chapter + 1).
-    struct Row { int hour_exp, common, elite, boss, victory, gems; };
+    // Build 3 + 3x gold oracle: TimeGainCfg row of the PLAYED chapter (key = region = chapter + 1).
+    struct Row { int hour_exp, common, elite, boss, exp_boss, victory, gems; };
     const Row oracle[] = {
-        {150, 5, 25, 50, 620, 257},        // Cap. 1 (key 2)
-        {180, 6, 30, 60, 744, 372},        // Cap. 2 (key 3)
-        {450, 15, 75, 150, 1860, 877},     // Cap. 11 (key 12)
-        {690, 23, 115, 230, 2852, 1373},   // Cap. 20 (key 21)
-        {1560, 52, 260, 520, 6448, 3224},  // Cap. 50 (key 51)
-        {4500, 150, 750, 1500, 18600, 9300},  // Cap. 150 (key 151)
-        {0, 5, 25, 50, 620, 257},          // unknown row -> 1.0x
-        {-1, 5, 25, 50, 620, 257},
+        {150, 15, 75, 150, 50, 1860, 877},          // Cap. 1 (key 2)
+        {180, 18, 90, 180, 60, 2232, 1116},         // Cap. 2 (key 3)
+        {450, 45, 225, 450, 150, 5580, 2737},       // Cap. 11 (key 12)
+        {690, 69, 345, 690, 230, 8556, 4225},       // Cap. 20 (key 21)
+        {1560, 156, 780, 1560, 520, 19344, 9672},   // Cap. 50 (key 51)
+        {4500, 450, 2250, 4500, 1500, 55800, 27900},// Cap. 150 (key 151)
+        {0, 15, 75, 150, 50, 1860, 877},            // unknown row -> 1.0x
+        {-1, 15, 75, 150, 50, 1860, 877},
     };
     for (const Row& row : oracle) {
         const int64_t c = kinja::scale_kill_reward(kinja::combat_gold_for_kill(false, false), row.hour_exp);
@@ -37,13 +37,16 @@ int main() {
         const int64_t b = kinja::scale_kill_reward(kinja::combat_gold_for_kill(true, false), row.hour_exp);
         assert(c == row.common && e == row.elite && b == row.boss);
         assert(104 * c + 2 * e + b == row.victory);  // Cap. 1 composition 104/2/1
-        // Gold and EXP use the same function and the same base.
-        assert(kinja::scale_kill_reward(kinja::combat_exp_for_kill(true, false), row.hour_exp) == b);
+        // EXP keeps the original 5/25/50 base (not multiplied by 3x gold).
+        assert(kinja::scale_kill_reward(kinja::combat_exp_for_kill(true, false), row.hour_exp) == row.exp_boss);
         // Gems: half of each kill's scaled gold, floored per kill.
         assert(104 * kinja::kill_gems_from_gold(c) + 2 * kinja::kill_gems_from_gold(e) +
                kinja::kill_gems_from_gold(b) == row.gems);
     }
-    assert(kinja::kill_gems_from_gold(5) == 2 && kinja::kill_gems_from_gold(0) == 0 && kinja::kill_gems_from_gold(-3) == 0);
+    assert(kinja::kill_gems_from_gold(15) == 7 && kinja::kill_gems_from_gold(0) == 0 && kinja::kill_gems_from_gold(-3) == 0);
+    assert(kinja::scale_hangup_gold(0) == 0 && kinja::scale_hangup_gold(-5) == 0);
+    assert(kinja::scale_hangup_gold(1500) == 4500);
+    assert(kinja::scale_hangup_gold(INT32_MAX) == INT32_MAX / 6);
 
     kinja::AccountProgress progress{};
     const std::vector<int> costs{1250, 2000, 3000};

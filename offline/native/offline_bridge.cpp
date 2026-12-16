@@ -188,6 +188,9 @@ TreasurePageUpdatePageOriginal original_treasure_page_update_page = nullptr;
 TreasurePageRefreshOriginal original_treasure_page_refresh = nullptr;
 BuyTreasureChestOriginal original_buy_treasure_chest = nullptr;
 TreasureBoxOnOpenByItemOriginal original_treasure_box_on_open_by_item = nullptr;
+using OpenChestCallbackOriginal = void (*)(Obj, Method);
+OpenChestCallbackOriginal original_open_chest_show_content = nullptr;
+OpenChestCallbackOriginal original_open_chest_open_frame = nullptr;
 using FusionSelectionOriginal = void (*)(Obj, Method);
 FusionSelectionOriginal original_fusion_selection_update = nullptr;
 using ProbabilityPanelUpdateOriginal = void (*)(Obj, Obj, Method);
@@ -861,21 +864,37 @@ bool fight_won(int stage, Roots& roots, bool& passed) {
     Obj manager = singleton(data_class, roots);
     Method get_current = find_method(data_class, "get_CurrentRegion", {});
     Method get_count = find_method(data_class, "get_RegionCount", {});
-    if (!manager || !get_current || !get_count) return false;
-    Obj current_box = nullptr, count_box = nullptr;
+    Method get_hp = find_method(data_class, "GetCurPlayerHp", {});
+    if (!manager || !get_current || !get_count || !get_hp) return false;
+    Obj current_box = nullptr, count_box = nullptr, hp_box = nullptr;
     if (!invoke(get_current, manager, nullptr, "FightDataManager.get_CurrentRegion at finish", &current_box) || !current_box)
         return false;
     roots.retain(current_box);
     if (!invoke(get_count, manager, nullptr, "FightDataManager.get_RegionCount at finish", &count_box) ||
-        !current_box || !count_box || !api.object_unbox(current_box) || !api.object_unbox(count_box)) return false;
+        !count_box || !api.object_unbox(current_box) || !api.object_unbox(count_box)) return false;
     roots.retain(count_box);
+    if (!invoke(get_hp, manager, nullptr, "FightDataManager.GetCurPlayerHp at finish", &hp_box) ||
+        !hp_box || !api.object_unbox(hp_box)) return false;
+    roots.retain(hp_box);
     const int current_region = *static_cast<int*>(api.object_unbox(current_box));
     const int region_count = *static_cast<int*>(api.object_unbox(count_box));
+    const int player_hp = *static_cast<int*>(api.object_unbox(hp_box));
     if (current_region != stage || region_count <= 0) return fail("EndGame stage does not match FightDataManager region counters");
+    uint8_t drop_die = 0;
+    Klass scene_class = find_class("", "GameSceneManager");
+    Obj scene = scene_class ? singleton(scene_class, roots) : nullptr;
+    Field drop_die_field = scene ? api.class_get_field_from_name(api.object_get_class(scene), "DropDie") : nullptr;
+    if (drop_die_field) api.field_get_value(scene, drop_die_field, &drop_die);
+    const bool hero_alive = player_hp > 0 && drop_die == 0;
     // The original client advances CurrentRegion one past RegionCount only
-    // after the final segment; FightClear itself is filled from the response.
-    passed = current_region > region_count;
-    LOGI("Local completion inference currentRegion=%d regionCount=%d passed=%d", current_region, region_count, passed);
+    // after the final segment, and OnGetFightResult also requires GetCurPlayerHp() > 0.
+    // Checking hero_alive blocks false chapter unlocks if CurrentRegion > RegionCount on death.
+    passed = current_region > region_count && hero_alive;
+    if (current_region > region_count && !hero_alive)
+        LOGI("Local completion suppressed: hero dead currentRegion=%d regionCount=%d hp=%d dropDie=%d",
+             current_region, region_count, player_hp, static_cast<int>(drop_die));
+    LOGI("Local completion inference currentRegion=%d regionCount=%d hp=%d dropDie=%d passed=%d",
+         current_region, region_count, player_hp, static_cast<int>(drop_die), passed);
     return true;
 }
 
@@ -1670,6 +1689,7 @@ bool get_hangup_rates(int& chapter, int& hour_gold, int& hour_exp, int& update_p
     }
     if (hour_gold < 0 || hour_exp < 0 || update_period <= 0)
         return fail("Invalid TimeGainCfg HangUp rates or update interval");
+    hour_gold = kinja::scale_hangup_gold(hour_gold);
     return true;
 }
 
@@ -2139,6 +2159,32 @@ void treasure_box_on_open_by_item_hook(Obj self, Obj go, Method method) {
     chest_payment_context = previous_context;
 }
 
+bool is_open_chest_complete(Obj self) {
+    if (!self) return false;
+    Klass cls = api.object_get_class(self);
+    Field field = cls ? api.class_get_field_from_name(cls, "_complete") : nullptr;
+    if (!field) return false;
+    uint8_t complete = 0;
+    api.field_get_value(self, field, &complete);
+    return complete != 0;
+}
+
+void open_chest_show_content_hook(Obj self, Method method) {
+    if (is_open_chest_complete(self)) {
+        LOGI("UIOpenChest.OnChestShowContent suppressed after completion");
+        return;
+    }
+    if (original_open_chest_show_content) original_open_chest_show_content(self, method);
+}
+
+void open_chest_open_frame_hook(Obj self, Method method) {
+    if (is_open_chest_complete(self)) {
+        LOGI("UIOpenChest.OnTreasureBoxOpenFrame suppressed after completion");
+        return;
+    }
+    if (original_open_chest_open_frame) original_open_chest_open_frame(self, method);
+}
+
 int local_calendar_day() {
     const std::time_t now = std::time(nullptr);
     std::tm local{};
@@ -2198,10 +2244,11 @@ void finish_chest_purchase_journal() {
 // payment. Was 10000 until v151; lowered to 1000 at the user's request.
 constexpr int32_t kBronzeChestGold = 1000;
 
-// Offline daily free Shop gold (OnClickAdCoin). Raised from 4000 to 30000 at
-// the user's request to ease early progression. Journals/ledgers written by
-// older builds keep their recorded 4000 amount.
-constexpr int kShopDailyGold = 30000;
+// Offline daily free Shop gold (OnClickAdCoin). Raised from 4000 -> 30000 -> 60000
+// at the user's request to ease progression. Journals written by older builds keep
+// their recorded 4000 or 30000 amount.
+constexpr int kShopDailyGold = 60000;
+constexpr int kPreviousShopDailyGold = 30000;
 constexpr int kLegacyShopDailyGold = 4000;
 
 std::string daily_shop_claim_path() { return files_dir + "/offline_save/shop_daily_claim.json"; }
@@ -2216,7 +2263,8 @@ bool reconcile_shop_daily_claim(Roots& roots) {
         if (pending.empty() || !json_read_int(pending, "Date", date) ||
             !json_read_int(pending, "Before", before) || !json_read_int(pending, "After", after) ||
             !json_read_int(player, "Coin", saved_gold) || date <= 0 || before < 0 ||
-            (after != before + kShopDailyGold && after != before + kLegacyShopDailyGold))
+            (after != before + kShopDailyGold && after != before + kPreviousShopDailyGold &&
+             after != before + kLegacyShopDailyGold))
             return fail("Invalid pending Shop daily claim journal");
         const int amount = static_cast<int>(after - before);
         if (saved_gold == before) {
@@ -3207,22 +3255,34 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
     api.field_get_value(box, diamond_field, &cost);
     api.field_get_value(box, open_item_field, &open_item_id);
     api.field_get_value(box, draws_field, &draw_count);
-    const bool pay_with_item = payment_state == 3;
+    bool pay_with_item = payment_state == 3;
     const int payment_item_cost = draw_count;
     if (draw_count <= 0 || draw_count > 10 || (pay_with_item && open_item_id <= 0))
         return fail("Local chest has invalid configured item payment");
+    Klass item_class = find_class("", "ItemManager");
+    Obj items_manager = item_class ? singleton(item_class, roots) : nullptr;
+    int diamonds = -1, gold = -1, payment_item_balance = -1;
+    if (!items_manager || !read_original_item_count(items_manager, item_class, 102, diamonds, roots)) return false;
+    // UIOpenChest.OnClickAgain calls ShopManager.BuyTreasureChest directly without
+    // going through TreasureBoxItem.OnOpenByItem, so payment_state arrives as 0.
+    // Mirror the original server's key-first priority whenever the player holds
+    // enough keys for this draw.
+    if (!pay_with_item && payment_state == 0 && open_item_id > 0 &&
+        read_original_item_count(items_manager, item_class, open_item_id, payment_item_balance, roots) &&
+        payment_item_balance >= payment_item_cost) {
+        pay_with_item = true;
+        LOGI("Local chest purchase auto-selected key route chest=%d item=%d balance=%d cost=%d",
+             chest_id, open_item_id, payment_item_balance, payment_item_cost);
+    }
     if (chest_id == 101 && !pay_with_item) cost = kBronzeChestGold;
     if (!pay_with_item && cost <= 0) return fail("Local chest has invalid configured price");
     if (weapon_chest && (draw_count != (chest_id == kinja::kWeaponChestTen ? 10 : 1) ||
                          (!pay_with_item && cost != (chest_id == kinja::kWeaponChestTen ? 2200 : 250))))
         return fail("Weapon chest config differs from the verified 1.9.1 rows 102/116");
-    Klass item_class = find_class("", "ItemManager");
-    Obj items_manager = item_class ? singleton(item_class, roots) : nullptr;
-    int diamonds = -1, gold = -1, payment_item_balance = -1;
-    if (!items_manager || !read_original_item_count(items_manager, item_class, 102, diamonds, roots)) return false;
     if (chest_id == 101 && !pay_with_item &&
         !read_original_item_count(items_manager, item_class, 101, gold, roots)) return false;
-    if (pay_with_item && !read_original_item_count(items_manager, item_class, open_item_id, payment_item_balance, roots))
+    if (pay_with_item && payment_item_balance < 0 &&
+        !read_original_item_count(items_manager, item_class, open_item_id, payment_item_balance, roots))
         return false;
     if ((!pay_with_item && (chest_id == 101 ? gold : diamonds) < cost) ||
         (pay_with_item && payment_item_balance < payment_item_cost)) {
@@ -7030,6 +7090,28 @@ bool install_hook(void* library) {
             LOGE("Could not install local gem-chest purchase hook: %s", last_error.c_str());
         }
     } else LOGE("Could not allocate BuyTreasureChest trampoline; local chest purchase unavailable");
+    const std::array<uint8_t,16> open_chest_anim_cb = {
+        0xf5,0x0f,0x1d,0xf8, 0xf4,0x4f,0x01,0xa9,
+        0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91
+    };
+    void* open_chest_show_trampoline = make_entry_trampoline(base, 0x10c4420, open_chest_anim_cb);
+    if (open_chest_show_trampoline) {
+        original_open_chest_show_content = reinterpret_cast<OpenChestCallbackOriginal>(open_chest_show_trampoline);
+        if (!patch_entry(base, 0x10c4420, open_chest_anim_cb, "UIOpenChest.OnChestShowContent",
+                         reinterpret_cast<uintptr_t>(&open_chest_show_content_hook))) {
+            original_open_chest_show_content = nullptr;
+            LOGE("Could not install UIOpenChest.OnChestShowContent guard: %s", last_error.c_str());
+        }
+    } else LOGE("Could not allocate UIOpenChest.OnChestShowContent trampoline");
+    void* open_chest_frame_trampoline = make_entry_trampoline(base, 0x10c5954, open_chest_anim_cb);
+    if (open_chest_frame_trampoline) {
+        original_open_chest_open_frame = reinterpret_cast<OpenChestCallbackOriginal>(open_chest_frame_trampoline);
+        if (!patch_entry(base, 0x10c5954, open_chest_anim_cb, "UIOpenChest.OnTreasureBoxOpenFrame",
+                         reinterpret_cast<uintptr_t>(&open_chest_open_frame_hook))) {
+            original_open_chest_open_frame = nullptr;
+            LOGE("Could not install UIOpenChest.OnTreasureBoxOpenFrame guard: %s", last_error.c_str());
+        }
+    } else LOGE("Could not allocate UIOpenChest.OnTreasureBoxOpenFrame trampoline");
     const std::array<uint8_t,16> shop_ad_coin = {
         0xf7,0x0f,0x1c,0xf8, 0xf6,0x57,0x01,0xa9,
         0xf4,0x4f,0x02,0xa9, 0xfd,0x7b,0x03,0xa9

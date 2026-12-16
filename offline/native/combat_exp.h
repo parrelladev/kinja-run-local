@@ -14,9 +14,24 @@ constexpr int combat_exp_for_kill(bool boss, bool elite) {
 constexpr int64_t kill_gems_from_gold(int64_t kill_gold) {
     return kill_gold > 0 ? kill_gold / 2 : 0;
 }
-constexpr int kKillGoldCommon = 5, kKillGoldElite = 25, kKillGoldBoss = 50;
+// User-requested 3x combat gold multiplier (15/12/2026): base 15/75/150 (was 5/25/50);
+// kill EXP stays 5/25/50 and kill gems remain floor(kill_gold / 2).
+constexpr int kKillGoldMultiplier = 3;
+constexpr int kKillGoldCommon = 5 * kKillGoldMultiplier;
+constexpr int kKillGoldElite = 25 * kKillGoldMultiplier;
+constexpr int kKillGoldBoss = 50 * kKillGoldMultiplier;
 constexpr int combat_gold_for_kill(bool boss, bool elite) {
     return boss ? kKillGoldBoss : (elite ? kKillGoldElite : kKillGoldCommon);
+}
+
+// User-requested 3x idle (HangUp) gold multiplier (15/12/2026). Clamped so the
+// 6-hour quick return (hour_gold * 6) never overflows int32_t.
+constexpr int kHangUpGoldMultiplier = 3;
+constexpr int scale_hangup_gold(int hour_gold) {
+    if (hour_gold <= 0) return 0;
+    const int64_t scaled = static_cast<int64_t>(hour_gold) * kHangUpGoldMultiplier;
+    const int64_t max_safe = INT32_MAX / 6;
+    return static_cast<int>(scaled > max_safe ? max_safe : scaled);
 }
 
 // P4: gold and EXP per kill scale with TimeGainCfg.hour_exp of the PLAYED
