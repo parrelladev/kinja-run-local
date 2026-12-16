@@ -6869,23 +6869,40 @@ void resurgence_tips_do_open_hook(Obj self, Method method) {
         if (Obj btn_resurg = ui.find(root, "Centent/Obj/btnResurgence"))
             ui.active(ui.go(btn_resurg), false);
         if (Obj btn_ad = ui.find(root, "Centent/Obj/btnAd")) {
-            ui.position(ui.go(btn_ad), 0.0f, -110.0f, 0.0f);
+            Obj btn_go = ui.go(btn_ad);
+            ui.position(btn_go, 0.0f, -110.0f, 0.0f);
+            if (Obj btn_w = ui.comp(btn_go, ui.widget)) {
+                ui.dimensions(btn_w, 460, 108);
+                ui.collider(btn_go);
+            }
             if (Obj img_ad = ui.find(btn_ad, "imgAd"))
                 ui.active(ui.go(img_ad), false);
             if (Obj hp_label = ui.find(btn_ad, "txtAd (1)"))
-                ui.position(ui.go(hp_label), 0.0f, 36.2f, 0.0f);
+                ui.active(ui.go(hp_label), false);
             if (Obj txt_ad = ui.find(btn_ad, "txtAd")) {
                 Obj txt_go = ui.go(txt_ad);
                 Obj lw = ui.comp(txt_go, ui.label);
                 if (lw) {
                     const char* caption = kinja::backup_text(kinja::BackupText::kRevive, current_game_language());
-                    ui.text(lw, caption, 36);
-                    int center = 2;
-                    void* align_args[] = {&center};
+                    ui.text(lw, caption, 44);
+                    Klass rect_class = find_class("", "UIRect");
+                    Method set_anchor = rect_class ? find_method(rect_class, "SetAnchor", {
+                        "UnityEngine.GameObject", "System.Single", "System.Single", "System.Single", "System.Single"
+                    }, true) : nullptr;
+                    if (set_anchor) {
+                        float left = 0.0f, bottom = 0.0f, right = 1.0f, top = 1.0f;
+                        void* anchor_args[] = {btn_go, &left, &bottom, &right, &top};
+                        ui.run(set_anchor, lw, anchor_args, "UIResurgenceTips revive anchor");
+                    }
+                    int32_t center_pivot = 4; // UIWidget.Pivot.Center in 1.9.1 metadata
+                    void* pivot_args[] = {&center_pivot};
+                    ui.run(find_method(ui.widget, "set_pivot", {"UIWidget.Pivot"}, true), lw, pivot_args,
+                           "UIResurgenceTips revive pivot");
+                    int32_t center_align = 2; // NGUIText.Alignment.Center in 1.9.1 metadata
+                    void* align_args[] = {&center_align};
                     ui.run(find_method(ui.label, "set_alignment", {"NGUIText.Alignment"}), lw, align_args,
                            "UIResurgenceTips revive alignment");
                 }
-                ui.position(txt_go, 0.0f, -6.0f, 0.0f);
             }
         }
     }
