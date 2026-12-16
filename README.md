@@ -10,7 +10,7 @@ Combate, telas e assets são os do jogo. Uma biblioteca nativa troca as resposta
 
 | Versão alvo | Build normal atual | Plataforma | Package do perfil |
 |:---:|:---:|:---:|:---:|
-| Kinja Run **1.9.1** | **v2.0.5** · ajuste de layout da Loja (base validada: **v2.0.4**) | Android · Unity IL2CPP ARM64 | `com.habby.kinjarun.offline.audit1` |
+| Kinja Run **1.9.1** | **v2.0.5** | Android · Unity IL2CPP ARM64 | `com.habby.kinjarun.offline.audit1` |
 
 <img src="docs/testing/images/backup-native-menu.png" alt="Menu do jogo com o botão Backup acima de Configurações" width="420">
 
@@ -26,11 +26,11 @@ Combate, telas e assets são os do jogo. Uma biblioteca nativa troca as resposta
 | **Recompensas de combate** | Ouro (3×), gemas (`ouro/2`) e EXP por abate escalados pelo capítulo; moedas do chão; drops de livros; **100% dos recursos coletados ao chegar ao boss**, mesmo em derrota | jogo (v2.0.4) |
 | **Progressão** | Nível da conta, recompensas de nível e de capítulo, cristais azuis a cada 3 vitórias, fragmentos de herói | jogo (v2.0.4) |
 | **Inatividade** | Coleta de até 6 h (ouro 3×) e Volta Rápida grátis 3 vezes por dia | jogo (v2.0.4) |
-| **Loja** | Baú de bronze (1.000 de ouro), diamante x1 e x10, **Baú de Armas** x1 e x10, resgate diário de **60.000 de ouro**, troca de gemas por ouro | jogo (v2.0.4); espaçamento v2.0.5 sem jogo |
+| **Loja** | Baú de bronze (1.000 de ouro), diamante x1 e x10, **Baú de Armas** x1 e x10, resgate diário de **60.000 de ouro**, troca de gemas por ouro | jogo (v2.0.5) |
 | **Equipamento** | Vestir, melhorar, melhoria em sequência, reciclar, unir individual e "Unir tudo" | jogo (exceto parte do coletivo) |
 | **Heróis** | Escolher, obter por fragmentos, subir nível e estrela | jogo (perfil de teste) |
 | **Talentos** | Comuns (ouro) e azuis (cristais) | jogo |
-| **Backup e atualizações** | Exportar e importar o save por arquivo (`.kinjabak`) nos 16 idiomas, versão exibida no painel e aviso opcional de nova versão via GitHub Releases | backup em jogo (v2.0.4); aviso de update em teste |
+| **Backup e atualizações** | Exportar e importar o save por arquivo (`.kinjabak`) nos 16 idiomas, versão exibida no painel e aviso opcional de nova versão via GitHub Releases | jogo (v2.0.4 / v2.0.5) |
 
 O nível de evidência de cada sistema, e o que falta testar, está no [guia de manutenção](MAINTENANCE_GUIDE.md#estado-por-sistema). "Sem jogo" quer dizer que a regra compila e tem teste, mas ainda não foi conferida no aparelho.
 

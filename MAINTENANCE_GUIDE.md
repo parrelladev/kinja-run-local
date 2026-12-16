@@ -245,13 +245,13 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.0.5 — compilada e assinada, não instalada
+### Build normal v2.0.5 — instalada e validada pelo usuário (relato); `build/` limpo
 
 `v2.0.5`: v2.0.4 mais ajuste de espaçamento vertical na Loja (`kShopTenDrawTopGap = 33.0f` acima de `TenDiamondBox`, posicionando-o em `y = -727.0f` e deslocando igualmente os cartões de armas, `BuyCoin` e `imgDownFill` sem alterar o vão de 33 unidades entre os cartões largos; [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md)), commit `f077a20`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
 
 - APK `build/kinja-run-offline-v2.0.5.apk`, SHA-256 `6DCA60BF5F25D1D384946B7DDD2AB42629CF0501FD9668423FB18178F2CCC528`.
 - `libkinjaoffline.so` SHA-256 `3463D695881C587BDD38EEABCE7AA06B2D4745E0ECD6CDC5B13495973B836E9D`, igual à do APK.
-- Avisos habituais; `BackupStoreTest` passou (2.238 asserções); 8 testes C++ só COMPILADOS. Sem instalação nem jogo.
+- Avisos habituais; `BackupStoreTest` passou (2.238 asserções); 8 testes C++ só COMPILADOS. O usuário validou em jogo o aviso de nova versão (v2.0.4 detectando o release `v2.0.5` no GitHub) e o espaçamento da Loja na v2.0.5. `clean-builds.ps1 -KeepBuildId v2.0.5` executado.
 
 ### Build normal v2.0.4 — instalada e validada pelo usuário (relato); `build/` limpo
 

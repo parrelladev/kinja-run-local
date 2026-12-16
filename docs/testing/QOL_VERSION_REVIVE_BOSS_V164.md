@@ -29,7 +29,7 @@ Alterações solicitadas pelo usuário após validar em jogo as correções da v
 - `v2.0.5` (`com.habby.kinjarun.offline.audit1`, sem QA, commit `f077a20`), gerada por `new-normal-build.ps1` com certificado de laboratório conferido e 13 seeds iguais a `offline/assets`. Adiciona espaçamento superior de 33 unidades acima de `TenDiamondBox` na Loja (`y = -727.0f`), preservando o espaçamento entre os cartões de armas e deslocando `BuyCoin`/`imgDownFill` na mesma proporção.
 - APK: `build/kinja-run-offline-v2.0.5.apk`, SHA-256 `6DCA60BF5F25D1D384946B7DDD2AB42629CF0501FD9668423FB18178F2CCC528`.
 - `libkinjaoffline.so`: SHA-256 `3463D695881C587BDD38EEABCE7AA06B2D4745E0ECD6CDC5B13495973B836E9D` (igual à do APK).
-- Não instalada nem testada em jogo.
+- Validada pelo usuário em jogo: o aviso de nova versão disparou na v2.0.4 ao publicar o release `v2.0.5` no GitHub, e o espaçamento da Loja ficou correto na v2.0.5.
 
 ## Build normal v2.0.4
 
