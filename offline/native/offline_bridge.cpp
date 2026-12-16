@@ -198,6 +198,8 @@ ProbabilityPanelUpdateOriginal original_probability_panel_update = nullptr;
 thread_local int32_t chest_payment_context = 0; // 0=unknown, 3=item, 4=currency (1.9.1 enum)
 MainPanelDoOpenOriginal original_main_panel_do_open = nullptr;
 MainPanelOnClickFightOriginal original_main_panel_on_click_fight = nullptr;
+using ResurgenceTipsDoOpenOriginal = void (*)(Obj, Method);
+ResurgenceTipsDoOpenOriginal original_resurgence_tips_do_open = nullptr;
 std::atomic<unsigned> outgoing_damage_logs{0};
 std::atomic<unsigned> incoming_damage_logs{0};
 constexpr uintptr_t kAccountInitVa = 0x27972e0;
@@ -5173,6 +5175,37 @@ Obj kill_enemy_hook(int32_t enemy_id, int32_t enemy_instance_id, bool is_boss, b
     return task;
 }
 
+bool hero_reached_boss(Roots& roots) {
+    const std::string saved_error = last_error;
+    bool reached = false;
+    Klass scene_class = find_class("", "GameSceneManager");
+    Obj scene = scene_class ? singleton(scene_class, roots) : nullptr;
+    if (scene) {
+        Klass actual = api.object_get_class(scene);
+        for (const char* name : {"FightingBoss", "KillBoss"}) {
+            Field f = api.class_get_field_from_name(actual, name);
+            uint8_t value = 0;
+            if (f) api.field_get_value(scene, f, &value);
+            if (value != 0) reached = true;
+        }
+    }
+    Klass data_class = find_class("", "FightDataManager");
+    Obj data = data_class ? singleton(data_class, roots) : nullptr;
+    if (data && !reached) {
+        for (const char* getter_name : {"get_InBossRoom", "get_EnterBoss"}) {
+            Method getter = find_method(data_class, getter_name, {});
+            Obj boxed = nullptr;
+            if (getter && invoke(getter, data, nullptr, getter_name, &boxed) && boxed) {
+                roots.retain(boxed);
+                void* unboxed = api.object_unbox(boxed);
+                if (unboxed && *static_cast<uint8_t*>(unboxed) != 0) reached = true;
+            }
+        }
+    }
+    last_error = saved_error;
+    return reached;
+}
+
 Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfect_count,
                   int32_t skill_count, Method) {
     Roots roots;
@@ -5210,6 +5243,7 @@ Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfe
     telemetry.end.items = telemetry_items(rewards);
     if (kinja::kEnableCombatTelemetry) telemetry.end.max_region_after = telemetry_saved_max_region();
     // Ground coins join the run gold before the response and the settlement.
+    const bool boss_partial_payout = !passed && hero_reached_boss(roots);
     if (passed) {
         const int64_t pickups = victory_pickup_coins(bud_count);
         if (pickups > 0) run_gold_payout.fetch_add(pickups);
@@ -5223,6 +5257,13 @@ Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfe
         diamond_reward = static_cast<int>(std::min<int64_t>(accumulated_diamonds, INT32_MAX));
         const int64_t accumulated_exp = run_exp_payout.load();
         exp_reward = static_cast<int>(std::min<int64_t>(accumulated_exp, INT32_MAX));
+    } else if (boss_partial_payout) {
+        const int64_t pickups = victory_pickup_coins(bud_count);
+        const int64_t raw_gold = run_gold_payout.load() + (pickups > 0 ? pickups : 0);
+        if (pickups > 0) telemetry.end.floor_gold = pickups;
+        gold_reward = static_cast<int>(std::min<int64_t>(kinja::boss_fail_partial_reward(raw_gold), INT32_MAX));
+        diamond_reward = static_cast<int>(std::min<int64_t>(kinja::boss_fail_partial_reward(run_diamond_payout.load()), INT32_MAX));
+        exp_reward = static_cast<int>(std::min<int64_t>(kinja::boss_fail_partial_reward(run_exp_payout.load()), INT32_MAX));
     }
     telemetry.end.gold_awarded = gold_reward;
     telemetry.end.diamonds_awarded = diamond_reward;
@@ -5234,11 +5275,21 @@ Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfe
     pending_end_response_handle = passed ? api.gchandle_new(response, false) : 0;
     if (passed && !pending_end_response_handle)
         LOGE("Could not retain local EndGame response for late kill total update");
-    if (!settle_completed_run_currency(roots, "end_game")) {
-        status("fight_failed", last_error.empty() ? "Could not persist local combat reward" : last_error);
-        return nullptr;
+    if (passed) {
+        if (!settle_completed_run_currency(roots, "end_game")) {
+            status("fight_failed", last_error.empty() ? "Could not persist local combat reward" : last_error);
+            return nullptr;
+        }
+        telemetry.end.settled = 1;
+    } else if (boss_partial_payout && (gold_reward > 0 || diamond_reward > 0 || exp_reward > 0)) {
+        if (!grant_local_currency_reward(gold_reward, exp_reward, roots, diamond_reward)) {
+            status("fight_failed", last_error.empty() ? "Could not persist local boss-reached partial reward" : last_error);
+            return nullptr;
+        }
+        telemetry.end.settled = 1;
+        LOGI("Local EndGame boss-reached partial payout (50%%) region=%d gold=%d diamonds=%d exp=%d",
+             region, gold_reward, diamond_reward, exp_reward);
     }
-    telemetry.end.settled = 1;
     LOGI("Local EndGame settlement passed=%d gold=%d diamonds=%d exp=%d",
          passed ? 1 : 0, gold_reward, diamond_reward, exp_reward);
     if (!apply_local_reward_items(rewards, roots)) { status("fight_failed", last_error); return nullptr; }
@@ -6804,6 +6855,43 @@ void block_offline_purchase(Obj /*self*/, int32_t iap_id, Method /*original_meth
     LOGI("Blocked real-money purchase request in offline mode (iapId=%d)", iap_id);
 }
 
+void resurgence_tips_do_open_hook(Obj self, Method method) {
+    if (!original_resurgence_tips_do_open) return;
+    original_resurgence_tips_do_open(self, method);
+    if (!self) return;
+    const std::string saved_error = last_error;
+    backup_ui::Ui ui;
+    Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), self, nullptr,
+                       "UIResurgenceTips transform");
+    if (root) {
+        if (Obj btn_buy = ui.find(root, "Centent/Obj/btnBuy"))
+            ui.active(ui.go(btn_buy), false);
+        if (Obj btn_resurg = ui.find(root, "Centent/Obj/btnResurgence"))
+            ui.active(ui.go(btn_resurg), false);
+        if (Obj btn_ad = ui.find(root, "Centent/Obj/btnAd")) {
+            ui.position(ui.go(btn_ad), 0.0f, -110.0f, 0.0f);
+            if (Obj img_ad = ui.find(btn_ad, "imgAd"))
+                ui.active(ui.go(img_ad), false);
+            if (Obj hp_label = ui.find(btn_ad, "txtAd (1)"))
+                ui.position(ui.go(hp_label), 0.0f, 36.2f, 0.0f);
+            if (Obj txt_ad = ui.find(btn_ad, "txtAd")) {
+                Obj txt_go = ui.go(txt_ad);
+                Obj lw = ui.comp(txt_go, ui.label);
+                if (lw) {
+                    const char* caption = kinja::backup_text(kinja::BackupText::kRevive, current_game_language());
+                    ui.text(lw, caption, 36);
+                    int center = 2;
+                    void* align_args[] = {&center};
+                    ui.run(find_method(ui.label, "set_alignment", {"NGUIText.Alignment"}), lw, align_args,
+                           "UIResurgenceTips revive alignment");
+                }
+                ui.position(txt_go, 0.0f, -6.0f, 0.0f);
+            }
+        }
+    }
+    last_error = saved_error;
+}
+
 void update_shop_daily_claim_ui(Obj page, Method method) {
     Roots roots;
     if (!reconcile_shop_daily_claim(roots)) LOGE("Shop daily claim recovery failed: %s", last_error.c_str());
@@ -6989,6 +7077,19 @@ bool install_hook(void* library) {
     const std::array<uint8_t,16> rewarded_ad = {0xf7,0x0f,0x1c,0xf8,0xf6,0x57,0x01,0xa9,0xf4,0x4f,0x02,0xa9,0xfd,0x7b,0x03,0xa9};
     if (!patch_entry(base, 0xF08120, rewarded_ad, "AdManager.ShowRewardAdWithCallback", reinterpret_cast<uintptr_t>(&complete_offline_ad_hook)))
         LOGE("Could not replace rewarded ads with local completion: %s", last_error.c_str());
+    const std::array<uint8_t,16> resurgence_tips_open = {
+        0xff,0x43,0x02,0xd1, 0xea,0x1b,0x00,0xfd,
+        0xe9,0xa3,0x03,0x6d, 0xf9,0x27,0x00,0xf9
+    };
+    void* resurgence_tips_trampoline = make_entry_trampoline(base, 0x145c7d4, resurgence_tips_open);
+    if (resurgence_tips_trampoline) {
+        original_resurgence_tips_do_open = reinterpret_cast<ResurgenceTipsDoOpenOriginal>(resurgence_tips_trampoline);
+        if (!patch_entry(base, 0x145c7d4, resurgence_tips_open, "UIResurgenceTips.DoOpen",
+                         reinterpret_cast<uintptr_t>(&resurgence_tips_do_open_hook))) {
+            original_resurgence_tips_do_open = nullptr;
+            LOGE("Could not install UIResurgenceTips.DoOpen single-button hook: %s", last_error.c_str());
+        }
+    } else LOGE("Could not allocate UIResurgenceTips.DoOpen trampoline");
     const std::array<uint8_t,16> update_treasure_page = {
         0xf5,0x0f,0x1d,0xf8, 0xf4,0x4f,0x01,0xa9,
         0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91

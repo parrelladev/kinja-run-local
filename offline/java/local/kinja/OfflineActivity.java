@@ -10,10 +10,21 @@ import android.provider.DocumentsContract;
 import android.system.Os;
 import android.system.OsConstants;
 import java.io.*;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import com.unity3d.player.UnityPlayerActivity;
 
 /** Launcher subclass retaining all original Unity lifecycle behavior. */
 public final class OfflineActivity extends UnityPlayerActivity {
+    private static final int CURRENT_BUILD_NUMBER = 164;
+    private static final String CURRENT_DISPLAY_VERSION = "1.64";
+    private static final String GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/parrelladev/kinja-run-local/releases/latest";
+    private static final String GITHUB_RELEASE_PREFIX = "https://github.com/parrelladev/kinja-run-local/";
+    private static final long UPDATE_CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L;
+    private static boolean updateCheckStarted;
     private static AssetManager assetManager;
     private static OfflineActivity current;
     private static boolean processBootChecked;
@@ -62,6 +73,10 @@ public final class OfflineActivity extends UnityPlayerActivity {
         configure(getFilesDir().getAbsolutePath(), assetManager);
         super.onCreate(savedInstanceState);
         if (notice != null) message(BackupText.t(BackupText.NOTICE_TITLE), BackupText.error(notice));
+        if (!updateCheckStarted) {
+            updateCheckStarted = true;
+            checkGithubUpdateAsync();
+        }
     }
 
     /** Called by native NGUI actions on UnityMain; the snapshot cannot interleave game writes. */
@@ -178,4 +193,98 @@ public final class OfflineActivity extends UnityPlayerActivity {
         },"KinjaImportRequest").start();
     }
     private void closeProcess(){finishAndRemoveTask();android.os.Process.killProcess(android.os.Process.myPid());}
+
+    static int parseReleaseBuildNumber(String tag) {
+        if (tag == null) return -1;
+        String trimmed = tag.trim();
+        Matcher vNum = Pattern.compile("(?:^|[^0-9A-Za-z])[vV](\\d{3,5})(?:$|[^0-9])").matcher(trimmed);
+        if (vNum.find()) {
+            try { return Integer.parseInt(vNum.group(1)); } catch (NumberFormatException ignored) {}
+        }
+        Matcher majMin = Pattern.compile("^[vV]?(\\d+)\\.(\\d+)(?:$|[^0-9.])").matcher(trimmed);
+        if (majMin.find()) {
+            try {
+                int major = Integer.parseInt(majMin.group(1));
+                int minor = Integer.parseInt(majMin.group(2));
+                if (major >= 1 && minor >= 0 && minor < 100) return major * 100 + minor;
+            } catch (NumberFormatException ignored) {}
+        }
+        return -1;
+    }
+
+    static String extractJsonString(String json, String key) {
+        if (json == null || key == null) return null;
+        String token = "\"" + key + "\"";
+        int idx = json.indexOf(token);
+        if (idx < 0) return null;
+        int colon = json.indexOf(':', idx + token.length());
+        if (colon < 0) return null;
+        int start = json.indexOf('"', colon + 1);
+        if (start < 0) return null;
+        StringBuilder out = new StringBuilder();
+        for (int i = start + 1; i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (c == '\\' && i + 1 < json.length()) {
+                char next = json.charAt(++i);
+                if (next == '"' || next == '\\' || next == '/') out.append(next);
+                else if (next == 'n') out.append('\n');
+                else if (next == 'r') out.append('\r');
+                else if (next == 't') out.append('\t');
+            } else if (c == '"') {
+                return out.toString();
+            } else {
+                out.append(c);
+            }
+        }
+        return null;
+    }
+
+    private void checkGithubUpdateAsync() {
+        final android.content.SharedPreferences prefs = getSharedPreferences("kinja_update", MODE_PRIVATE);
+        final long now = System.currentTimeMillis();
+        final long last = prefs.getLong("last_check_ms", 0L);
+        if (last > 0L && now >= last && now - last < UPDATE_CHECK_INTERVAL_MS) return;
+        Thread worker = new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(GITHUB_LATEST_RELEASE_API).openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(4000);
+                conn.setReadTimeout(4000);
+                conn.setRequestProperty("Accept", "application/vnd.github+json");
+                conn.setRequestProperty("User-Agent", "KinjaRunOffline/" + CURRENT_DISPLAY_VERSION);
+                if (conn.getResponseCode() != 200) return;
+                byte[] body = BackupStore.read(conn.getInputStream(), 65536);
+                prefs.edit().putLong("last_check_ms", System.currentTimeMillis()).apply();
+                String json = new String(body, StandardCharsets.UTF_8);
+                final String tag = extractJsonString(json, "tag_name");
+                final String htmlUrl = extractJsonString(json, "html_url");
+                if (tag == null || htmlUrl == null || !htmlUrl.startsWith(GITHUB_RELEASE_PREFIX)) return;
+                int remoteBuild = parseReleaseBuildNumber(tag);
+                if (remoteBuild <= CURRENT_BUILD_NUMBER) return;
+                if (tag.equals(prefs.getString("ignored_tag", ""))) return;
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    String text = String.format(BackupText.t(BackupText.UPDATE_TEXT), tag, CURRENT_DISPLAY_VERSION);
+                    new AlertDialog.Builder(this)
+                        .setTitle(BackupText.t(BackupText.UPDATE_TITLE))
+                        .setMessage(text)
+                        .setPositiveButton(BackupText.t(BackupText.UPDATE_OPEN), (d, w) -> {
+                            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(htmlUrl))); }
+                            catch (Exception ignored) {}
+                        })
+                        .setNeutralButton(BackupText.t(BackupText.UPDATE_IGNORE), (d, w) ->
+                            prefs.edit().putString("ignored_tag", tag).apply())
+                        .setNegativeButton(BackupText.t(BackupText.UPDATE_LATER), null)
+                        .show();
+                });
+            } catch (Exception ignored) {
+                // Offline-first: fail silently if there is no network or GitHub is unreachable.
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }, "KinjaUpdateCheck");
+        worker.setDaemon(true);
+        worker.start();
+    }
 }

@@ -6,7 +6,8 @@ Um relatório por sistema ou correção. O estado resumido de cada sistema fica 
 
 | Relatório | Sistema | Evidência mais alta |
 |---|---|---|
-| [BUGFIX_GOLD_V163](BUGFIX_GOLD_V163.md) | Combate (`fight_won`), baús (chaves no "Abrir de novo", guarda `UIOpenChest`) e ouro 3× / diário 60.000 | compilação + BackupStoreTest; sem jogo |
+| [QOL_VERSION_REVIVE_BOSS_V164](QOL_VERSION_REVIVE_BOSS_V164.md) | Versão no Backup (`1.64`), verificador GitHub Releases, 50% ao chegar no boss e botão único Reviver | compilação + BackupStoreTest; sem jogo |
+| [BUGFIX_GOLD_V163](BUGFIX_GOLD_V163.md) | Combate (`fight_won`), baús (chaves no "Abrir de novo", guarda `UIOpenChest`) e ouro 3× / diário 60.000 | gameplay (relato do usuário) |
 | [PROGRESSION_V159](PROGRESSION_V159.md) | Builds 2–5 (P2, P3a+P4, P1, P5a) e backup em 16 idiomas; roteiro único no telefone | compilação + BackupStoreTest; sem jogo |
 | [ITEM_AVAILABILITY_V159](ITEM_AVAILABILITY_V159.md) | Auditoria: armas, equipamentos e itens que existem e os que são obteníveis offline | estática (tabelas + código) |
 | [CHAPTER2_NO_ASSIST_V157](CHAPTER2_NO_ASSIST_V157.md) | Build 1 (P8): Cap. 2 sem assistência fixa de dano | compilação; sem jogo |

@@ -129,11 +129,15 @@ bool set_label(Ui& ui,Obj parent_t,const char* path,kinja::BackupText key,int la
 }
 bool refresh_dialog_texts(Ui& ui,Obj dialog,int language){
     Obj t=ui.trans(dialog);
+    const std::string version_line=std::string(kinja::backup_text(kinja::BackupText::kVersionPrefix,language))+kinja::kOfflineDisplayVersion;
+    Obj ver_t=t?ui.find(t,"Version"):nullptr;
+    Obj ver_w=ver_t?ui.comp(ui.go(ver_t),ui.label):nullptr;
     return set_label(ui,t,"Title",kinja::BackupText::kTitle,language,48) &&
         set_label(ui,t,"Description",kinja::BackupText::kDescription,language,28) &&
         set_label(ui,t,"OfflineBackup.Export/txtSetting",kinja::BackupText::kExport,language,36) &&
         set_label(ui,t,"OfflineBackup.Import/txtSetting",kinja::BackupText::kImport,language,36) &&
-        set_label(ui,t,"Footer",kinja::BackupText::kFooter,language,23);
+        set_label(ui,t,"Footer",kinja::BackupText::kFooter,language,23) &&
+        ver_w && ui.text(ver_w,version_line.c_str(),22);
 }
 
 bool initialize(Obj home){
@@ -170,7 +174,9 @@ bool initialize(Obj home){
     if(!ui.add_label(dialog,label_template,"Description",kinja::backup_text(kinja::BackupText::kDescription,language),480,98,28,20,0,125,true))return false;
     if(!ui.button(dialog,source,home,"OfflineBackup.Export",kinja::backup_text(kinja::BackupText::kExport,language),"bg_houpaihang2",0,-6))return false;
     if(!ui.button(dialog,source,home,"OfflineBackup.Import",kinja::backup_text(kinja::BackupText::kImport,language),"bg_houpaihang3",0,-145))return false;
-    if(!ui.add_label(dialog,label_template,"Footer",kinja::backup_text(kinja::BackupText::kFooter,language),470,96,23,20,0,-294,true))return false;
+    if(!ui.add_label(dialog,label_template,"Footer",kinja::backup_text(kinja::BackupText::kFooter,language),470,84,23,20,0,-278,true))return false;
+    const std::string version_line=std::string(kinja::backup_text(kinja::BackupText::kVersionPrefix,language))+kinja::kOfflineDisplayVersion;
+    if(!ui.add_label(dialog,label_template,"Version",version_line.c_str(),470,36,22,20,0,-356,true))return false;
     Obj close=ui.add_label(dialog,label_template,"OfflineBackup.Close","X",50,60,32,40,248,356);
     if(!close || !ui.collider(close) || !ui.bind(close,home) || !ui.active(dialog,false))return false;
     if(home_handle)api.gchandle_free(home_handle);if(dialog_handle)api.gchandle_free(dialog_handle);

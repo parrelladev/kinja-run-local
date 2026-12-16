@@ -6,7 +6,9 @@
 // native speakers. Pure header for host tests.
 namespace kinja {
 
-enum class BackupText { kMenuButton, kTitle, kDescription, kExport, kImport, kFooter, kCaptureFailed, kCount };
+constexpr const char* kOfflineDisplayVersion = "1.64";
+
+enum class BackupText { kMenuButton, kTitle, kDescription, kExport, kImport, kFooter, kCaptureFailed, kVersionPrefix, kRevive, kCount };
 constexpr int kBackupLanguageCount = 16;
 constexpr int kBackupLanguageEnglish = 2;
 
@@ -49,6 +51,12 @@ inline const char* backup_text(BackupText key, int language) {
          "Не удалось получить прогресс игры.", "Impossibile acquisire i progressi del gioco.",
          "Tidak dapat mengambil progres permainan.", "ไม่สามารถอ่านความคืบหน้าของเกมได้",
          "Không thể lấy tiến trình trò chơi.", "تعذر التقاط تقدم اللعبة.", "Oyun ilerlemesi alınamadı."},
+        {"离线版本 ", "離線版本 ", "Offline version ", "오프라인 버전 ", "オフライン版 ",
+         "Offline-Version ", "Version hors ligne ", "Versión sin conexión ", "Offline versão ",
+         "Офлайн-версия ", "Versione offline ", "Versi offline ", "เวอร์ชันออฟไลน์ ",
+         "Phiên bản ngoại tuyến ", "الإصدار دون اتصال ", "Çevrimdışı sürüm "},
+        {"复活", "復活", "Revive", "부활", "復活", "Wiederbeleben", "Réanimer", "Revivir",
+         "Reviver", "Воскреснуть", "Rianima", "Hidupkan lagi", "คืนชีพ", "Hồi sinh", "إحياء", "Diril"},
     };
     const int k = static_cast<int>(key);
     if (k < 0 || k >= static_cast<int>(BackupText::kCount)) return "";
