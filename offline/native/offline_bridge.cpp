@@ -191,6 +191,8 @@ TreasureBoxOnOpenByItemOriginal original_treasure_box_on_open_by_item = nullptr;
 using OpenChestCallbackOriginal = void (*)(Obj, Method);
 OpenChestCallbackOriginal original_open_chest_show_content = nullptr;
 OpenChestCallbackOriginal original_open_chest_open_frame = nullptr;
+using OpenChestShowAnimOriginal = void (*)(Obj, int32_t, Method);
+OpenChestShowAnimOriginal original_open_chest_show_anim = nullptr;
 using FusionSelectionOriginal = void (*)(Obj, Method);
 FusionSelectionOriginal original_fusion_selection_update = nullptr;
 using ProbabilityPanelUpdateOriginal = void (*)(Obj, Obj, Method);
@@ -6855,6 +6857,55 @@ void block_offline_purchase(Obj /*self*/, int32_t iap_id, Method /*original_meth
     LOGI("Blocked real-money purchase request in offline mode (iapId=%d)", iap_id);
 }
 
+void open_chest_show_anim_hook(Obj self, int32_t index, Method method) {
+    if (!original_open_chest_show_anim) return;
+    original_open_chest_show_anim(self, index, method);
+    if (!self || !is_open_chest_complete(self)) return;
+    const std::string saved_error = last_error;
+    backup_ui::Ui ui;
+    Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), self, nullptr,
+                       "UIOpenChest transform");
+    if (root) {
+        Method get_active = find_method(ui.game, "get_activeSelf", {});
+        Method set_scale = find_method(ui.transform, "set_localScale", {"UnityEngine.Vector3"});
+        auto is_active = [&](Obj go) -> bool {
+            if (!go || !get_active) return false;
+            Obj boxed = ui.call(get_active, go, nullptr, "UIOpenChest get_activeSelf");
+            void* p = boxed ? api.object_unbox(boxed) : nullptr;
+            return p && *static_cast<uint8_t*>(p) != 0;
+        };
+        Obj btn_close_t = ui.find(root, "Centent/btnClose");
+        Obj btn_center_t = ui.find(root, "Centent/btnCenterClose");
+        Obj btn_again_t = ui.find(root, "Centent/btnAgain");
+        Obj btn_close_go = btn_close_t ? ui.go(btn_close_t) : nullptr;
+        Obj btn_center_go = btn_center_t ? ui.go(btn_center_t) : nullptr;
+        Obj btn_again_go = btn_again_t ? ui.go(btn_again_t) : nullptr;
+        const bool again_active = is_active(btn_again_go);
+        const bool close_active = is_active(btn_close_go);
+        const bool center_active = is_active(btn_center_go);
+        Method get_pos = find_method(ui.transform, "get_localPosition", {});
+        auto offscreen = [&](Obj go) -> bool {
+            if (!go || !get_pos) return false;
+            Obj boxed = ui.call(get_pos, ui.trans(go), nullptr, "UIOpenChest get_localPosition");
+            auto* p = boxed ? static_cast<UnityVector3*>(api.object_unbox(boxed)) : nullptr;
+            return p && (p->y > 0.0f || p->y < -800.0f);
+        };
+        Obj target = again_active ? btn_close_go : (btn_center_go ? btn_center_go : btn_close_go);
+        if (target && ((!close_active && !center_active) || offscreen(target))) {
+            ui.active(target, true);
+            if (again_active && target == btn_close_go) ui.position(target, -208.0f, -407.5f, 0.0f);
+            else ui.position(target, -0.9f, -401.0f, 0.0f);
+            if (set_scale) {
+                UnityVector3 one{1.0f, 1.0f, 1.0f};
+                void* sargs[] = {&one};
+                ui.run(set_scale, ui.trans(target), sargs, "UIOpenChest restore close scale");
+            }
+            LOGI("UIOpenChest completion ensured close button visible (againActive=%d)", again_active ? 1 : 0);
+        }
+    }
+    last_error = saved_error;
+}
+
 void resurgence_tips_do_open_hook(Obj self, Method method) {
     if (!original_resurgence_tips_do_open) return;
     original_resurgence_tips_do_open(self, method);
@@ -7230,6 +7281,19 @@ bool install_hook(void* library) {
             LOGE("Could not install UIOpenChest.OnTreasureBoxOpenFrame guard: %s", last_error.c_str());
         }
     } else LOGE("Could not allocate UIOpenChest.OnTreasureBoxOpenFrame trampoline");
+    const std::array<uint8_t,16> open_chest_show_anim = {
+        0xff,0x43,0x04,0xd1, 0xed,0x33,0x08,0x6d,
+        0xeb,0x2b,0x09,0x6d, 0xe9,0x23,0x0a,0x6d
+    };
+    void* open_chest_show_anim_trampoline = make_entry_trampoline(base, 0x10c2fe8, open_chest_show_anim);
+    if (open_chest_show_anim_trampoline) {
+        original_open_chest_show_anim = reinterpret_cast<OpenChestShowAnimOriginal>(open_chest_show_anim_trampoline);
+        if (!patch_entry(base, 0x10c2fe8, open_chest_show_anim, "UIOpenChest.ShowOpenChestAnim",
+                         reinterpret_cast<uintptr_t>(&open_chest_show_anim_hook))) {
+            original_open_chest_show_anim = nullptr;
+            LOGE("Could not install UIOpenChest.ShowOpenChestAnim close-button guard: %s", last_error.c_str());
+        }
+    } else LOGE("Could not allocate UIOpenChest.ShowOpenChestAnim trampoline");
     const std::array<uint8_t,16> shop_ad_coin = {
         0xf7,0x0f,0x1c,0xf8, 0xf6,0x57,0x01,0xa9,
         0xf4,0x4f,0x02,0xa9, 0xfd,0x7b,0x03,0xa9
