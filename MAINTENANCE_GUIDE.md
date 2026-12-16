@@ -243,6 +243,14 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
+### Build normal v2.0 — compilada e assinada, não instalada
+
+`v2.0`: mesma base funcional da `v1.64` adotando o versionamento público `2.0` (`Offline versão 2.0` no painel Backup, verificador GitHub Releases em `parrelladev/kinja-run-local` com semver `v2.x`/`v2.x.y`, 100% de ouro/gemas/EXP coletados ao chegar no boss sem derrotá-lo e botão único centralizado "Reviver"; [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md)), commit `fa0db10`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.0.apk`, SHA-256 `24475060DE687B0DF605F57894845A98C00C75F42EEC4E463EF22BC2D7BBC3AD`.
+- `libkinjaoffline.so` SHA-256 `602AB3A104727ED253DA30FA03DE5C733A133E7929373E43D38B65B111E4E3BF`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.238 asserções); 8 testes C++ (incluindo `combat_exp_test`) só COMPILADOS. Sem instalação nem jogo.
+
 ### Build normal v1.64 — compilada e assinada, não instalada
 
 `v1.64`: v163 mais versão exibida no painel de Backup (`Offline versão 1.64`), verificador silencioso de GitHub Releases (`parrelladev/kinja-run-local/releases/latest`), 100% de ouro/gemas/EXP coletados ao chegar no boss sem derrotá-lo (sem liberar próximo capítulo), botão único centralizado "Reviver" em `UIResurgenceTips.DoOpen` e nomenclatura simplificada do APK (`kinja-run-offline-<versao>.apk`; [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md)), commit `2c84c0d`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.

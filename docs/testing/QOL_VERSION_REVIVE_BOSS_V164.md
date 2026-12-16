@@ -24,6 +24,13 @@ Alterações solicitadas pelo usuário após validar em jogo as correções da v
 - Hierarquia verificada no prefab original `clientgameobjectsui86.ht` (`UIResurgenceTips`): `Centent/Obj/btnBuy`, `Centent/Obj/btnResurgence`, `Centent/Obj/btnAd` (com `imgAd`, `txtAd (1)` e `txtAd`).
 - Hook com trampoline em `UIResurgenceTips.DoOpen` (RVA `0x145C7D4`, prólogo de 16 bytes conferido em `libil2cpp.stripes.so`, sem instruções PC-relative): oculta `btnBuy` e `btnResurgence`, centraliza `btnAd` em `(0, -110, 0)`, oculta o ícone `imgAd`, centraliza `txtAd (1)` (`50% HP`) e define `txtAd` como **"Reviver"** no idioma do jogo (`BackupText::kRevive`).
 
+## Build normal v2.0 (versão pública sobre a v1.64)
+
+- `v2.0` (`com.habby.kinjarun.offline.audit1`, sem QA, commit `fa0db10`), gerada por `new-normal-build.ps1` com certificado de laboratório conferido e 13 seeds iguais a `offline/assets`. Adota `Offline versão 2.0` no painel Backup e comparação semver (`v2.x`/`v2.x.y`) no verificador GitHub Releases.
+- APK: `build/kinja-run-offline-v2.0.apk`, SHA-256 `24475060DE687B0DF605F57894845A98C00C75F42EEC4E463EF22BC2D7BBC3AD`.
+- `libkinjaoffline.so`: SHA-256 `602AB3A104727ED253DA30FA03DE5C733A133E7929373E43D38B65B111E4E3BF` (igual à do APK).
+- Não instalada nem testada em jogo.
+
 ## Build normal v1.64
 
 - `v1.64` (`com.habby.kinjarun.offline.audit1`, sem QA, commit `2c84c0d`), gerada por `new-normal-build.ps1` com certificado de laboratório conferido e 13 seeds iguais a `offline/assets`.
