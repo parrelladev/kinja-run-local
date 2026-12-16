@@ -245,6 +245,14 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
+### Build normal v2.0.5 — compilada e assinada, não instalada
+
+`v2.0.5`: v2.0.4 mais ajuste de espaçamento vertical na Loja (`kShopTenDrawTopGap = 33.0f` acima de `TenDiamondBox`, posicionando-o em `y = -727.0f` e deslocando igualmente os cartões de armas, `BuyCoin` e `imgDownFill` sem alterar o vão de 33 unidades entre os cartões largos; [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md)), commit `f077a20`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.0.5.apk`, SHA-256 `6DCA60BF5F25D1D384946B7DDD2AB42629CF0501FD9668423FB18178F2CCC528`.
+- `libkinjaoffline.so` SHA-256 `3463D695881C587BDD38EEABCE7AA06B2D4745E0ECD6CDC5B13495973B836E9D`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.238 asserções); 8 testes C++ só COMPILADOS. Sem instalação nem jogo.
+
 ### Build normal v2.0.4 — instalada e validada pelo usuário (relato); `build/` limpo
 
 `v2.0.4`: v2.0.3 mais correção definitiva do botão **Confirmar** na tela de resultado dos baús x10 (`open_chest_show_anim_hook` passa a checar eixo X `|x| > 500`, eixo Y e `localScale == 0`, e `open_chest_mask_click_hook` em `UIOpenChest.OnClickChestReusltMask` `0x10C7A80` restaura `btnCenterClose` ou fecha via `OnClickClose` ao tocar na tela quando `_complete == true`; [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md)), commit `d947f1f`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
