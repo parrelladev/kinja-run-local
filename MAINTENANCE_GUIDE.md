@@ -73,7 +73,7 @@ Erros que já custaram crash ou conclusão errada. Detalhes em [MAINTENANCE_LOG.
 4. Os callbacks originais carregam itens, equipamento, talentos, heróis, regiões, tutorial, jogador e baús. Depois vêm UID/PID locais, relógio e status offline.
 5. `FuncManager.SetOpeningFunc` recebe a lista de menus local. O callback de jogador conclui o login original.
 
-## Hooks instalados (44)
+## Hooks instalados (45)
 
 Fonte: `install_hook()` em `offline_bridge.cpp`. Todos conferem o prólogo de 16 bytes. **Falha:** "aborta" significa que o bridge para (login offline não acontece); "segue" significa só `LOGE` e o jogo continua sem aquela função local. **Original** indica que o hook chama o método original por trampoline.
 
@@ -99,7 +99,8 @@ Fonte: `install_hook()` em `offline_bridge.cpp`. Todos conferem o prólogo de 16
 | `ShopManager.BuyTreasureChest` | `0x26d8ad0` | `local_buy_treasure_chest_hook` | segue | sim | Compra local de baús 101/115/108/102/116 (prioriza chave quando disponível). | [CHESTS_V148](docs/testing/CHESTS_V148.md), [BUGFIX_GOLD_V163](docs/testing/BUGFIX_GOLD_V163.md) |
 | `UIOpenChest.OnChestShowContent` | `0x10c4420` | `open_chest_show_content_hook` | segue | sim | Suprime callback tardio de animação após `_complete == true` (evita travar tela de resultados). | [BUGFIX_GOLD_V163](docs/testing/BUGFIX_GOLD_V163.md) |
 | `UIOpenChest.OnTreasureBoxOpenFrame` | `0x10c5954` | `open_chest_open_frame_hook` | segue | sim | Suprime frame de efeito após `_complete == true`. | [BUGFIX_GOLD_V163](docs/testing/BUGFIX_GOLD_V163.md) |
-| `UIOpenChest.ShowOpenChestAnim` | `0x10c2fe8` | `open_chest_show_anim_hook` | segue | sim | Garante `btnClose`/`btnCenterClose` ativo e visível ao concluir (`_complete == true`). | [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md) |
+| `UIOpenChest.ShowOpenChestAnim` | `0x10c2fe8` | `open_chest_show_anim_hook` | segue | sim | Garante `btnClose`/`btnCenterClose` ativo, escala 1 e dentro da tela (X/Y) ao concluir (`_complete == true`). | [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md) |
+| `UIOpenChest.OnClickChestReusltMask` | `0x10c7a80` | `open_chest_mask_click_hook` | segue | sim | Se `_complete == true`, restaura `btnCenterClose` (ou chama `OnClickClose`) para impedir travamento na tela de resultado. | [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md) |
 | `UITreasureBoxPage.OnClickAdCoin` | `0x13e0f80` | `block_shop_ad_coin` | segue | não | Resgate diário local de ouro (o nome do handler é histórico). | log v67 |
 | `UITreasureBoxPage.OnClickBuyLotCoin` | `0x13e145c` | `block_shop_coin_exchange_lot` | segue | não | Troca local 100 gemas → 20.000 ouro. | log v77 |
 | `UITreasureBoxPage.OnClickBuyHugeCoin` | `0x13e1730` | `block_shop_coin_exchange_huge` | segue | não | Troca local 500 gemas → 118.888 ouro. | log v77 |
