@@ -6039,7 +6039,8 @@ bool apply_static_chest_picture(Obj card_transform, const char* const* texture_n
 // Returns how many weapon rows were placed, so the caller moves the gold section by
 // exactly that many rows.
 constexpr float kShopWideRowPitch = 420.0f;
-constexpr float kShopTenDrawRowY = -694.0f;
+constexpr float kShopTenDrawTopGap = 33.0f;
+constexpr float kShopTenDrawRowY = -694.0f - kShopTenDrawTopGap;
 int ensure_weapon_chest_cards(Obj chest_box, Method find_child, Method get_game_object, Method set_active,
                               Method set_local_position, Roots& roots) {
     struct CardSpec { const char* source; const char* name; int cfg_id;
@@ -6248,6 +6249,20 @@ void configure_local_ten_draw_chest(Obj self) {
             LOGE("Cannot resolve Transform localPosition APIs; leaving Shop section geometry unchanged");
             return;
         }
+        {
+            Obj boxed_chest_pos = nullptr;
+            if (invoke(get_local_position, chest_transform, nullptr,
+                       "Transform.get_localPosition TenDiamondBox", &boxed_chest_pos) && boxed_chest_pos) {
+                roots.retain(boxed_chest_pos);
+                if (auto* chest_pos = static_cast<UnityVector3*>(api.object_unbox(boxed_chest_pos))) {
+                    UnityVector3 shifted = *chest_pos;
+                    shifted.y = kShopTenDrawRowY;
+                    void* chest_pos_args[] = {&shifted};
+                    invoke(set_local_position, chest_transform, chest_pos_args,
+                           "Place TenDiamondBox with top gap");
+                }
+            }
+        }
         Obj chest_box_path = roots.retain(api.string_new("obj/ContentPanel/Top/ChestBox"));
         void* chest_box_args[] = {chest_box_path};
         Obj chest_box = nullptr;
@@ -6272,8 +6287,8 @@ void configure_local_ten_draw_chest(Obj self) {
             {"obj/ContentPanel/Top/BuyCoin", 0, nullptr, {}, false},
             {"obj/ContentPanel/Top/imgDownFill", 1, nullptr, {}, false},
         };
-        // One wide row for the ten-draw chest plus one per weapon card actually shown.
-        const float kShiftDown = kShopWideRowPitch * static_cast<float>(1 + weapon_rows);
+        // Top gap above TenDiamondBox plus one wide row for the ten-draw chest and each weapon card shown.
+        const float kShiftDown = kShopTenDrawTopGap + kShopWideRowPitch * static_cast<float>(1 + weapon_rows);
         constexpr float kTolerance = 2.0f;
         static Obj last_layout_page = nullptr;
         static float last_applied_y[] = {NAN, NAN};

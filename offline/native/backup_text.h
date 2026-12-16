@@ -6,7 +6,7 @@
 // native speakers. Pure header for host tests.
 namespace kinja {
 
-constexpr const char* kOfflineDisplayVersion = "2.0.4";
+constexpr const char* kOfflineDisplayVersion = "2.0.5";
 
 enum class BackupText { kMenuButton, kTitle, kDescription, kExport, kImport, kFooter, kCaptureFailed, kVersionPrefix, kRevive, kCount };
 constexpr int kBackupLanguageCount = 16;
