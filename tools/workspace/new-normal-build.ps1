@@ -25,7 +25,7 @@ não faz commit nem push. Depois: documentar no guia e commitar.
 ./tools/workspace/new-normal-build.ps1 -BuildId v152-descricao
 #>
 param(
-    [Parameter(Mandatory=$true)][ValidatePattern('^v[0-9]+(\.[0-9]+)?(-[a-z0-9][a-z0-9.-]*)?$')][string]$BuildId,
+    [Parameter(Mandatory=$true)][ValidatePattern('^v[0-9]+(\.[0-9]+){0,2}(-[a-z0-9][a-z0-9.-]*)?$')][string]$BuildId,
     [string]$PackageName,
     [switch]$AllowPackageChange,
     [string]$TestSerial,

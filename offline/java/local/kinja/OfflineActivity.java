@@ -19,8 +19,8 @@ import com.unity3d.player.UnityPlayerActivity;
 
 /** Launcher subclass retaining all original Unity lifecycle behavior. */
 public final class OfflineActivity extends UnityPlayerActivity {
-    private static final int CURRENT_BUILD_NUMBER = 164;
-    private static final String CURRENT_DISPLAY_VERSION = "1.64";
+    private static final int CURRENT_VERSION_CODE = 20000; // 2.0.0
+    private static final String CURRENT_DISPLAY_VERSION = "2.0";
     private static final String GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/parrelladev/kinja-run-local/releases/latest";
     private static final String GITHUB_RELEASE_PREFIX = "https://github.com/parrelladev/kinja-run-local/";
     private static final long UPDATE_CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L;
@@ -194,19 +194,26 @@ public final class OfflineActivity extends UnityPlayerActivity {
     }
     private void closeProcess(){finishAndRemoveTask();android.os.Process.killProcess(android.os.Process.myPid());}
 
-    static int parseReleaseBuildNumber(String tag) {
+    static int parseReleaseVersionCode(String tag) {
         if (tag == null) return -1;
         String trimmed = tag.trim();
-        Matcher vNum = Pattern.compile("(?:^|[^0-9A-Za-z])[vV](\\d{3,5})(?:$|[^0-9])").matcher(trimmed);
-        if (vNum.find()) {
-            try { return Integer.parseInt(vNum.group(1)); } catch (NumberFormatException ignored) {}
-        }
-        Matcher majMin = Pattern.compile("^[vV]?(\\d+)\\.(\\d+)(?:$|[^0-9.])").matcher(trimmed);
-        if (majMin.find()) {
+        Matcher semver3 = Pattern.compile("^[vV]?(\\d+)\\.(\\d+)\\.(\\d+)(?:$|[^0-9.])").matcher(trimmed);
+        if (semver3.find()) {
             try {
-                int major = Integer.parseInt(majMin.group(1));
-                int minor = Integer.parseInt(majMin.group(2));
-                if (major >= 1 && minor >= 0 && minor < 100) return major * 100 + minor;
+                int major = Integer.parseInt(semver3.group(1));
+                int minor = Integer.parseInt(semver3.group(2));
+                int patch = Integer.parseInt(semver3.group(3));
+                if (major >= 0 && minor >= 0 && minor < 100 && patch >= 0 && patch < 100)
+                    return major * 10000 + minor * 100 + patch;
+            } catch (NumberFormatException ignored) {}
+        }
+        Matcher semver2 = Pattern.compile("^[vV]?(\\d+)\\.(\\d+)(?:$|[^0-9.])").matcher(trimmed);
+        if (semver2.find()) {
+            try {
+                int major = Integer.parseInt(semver2.group(1));
+                int minor = Integer.parseInt(semver2.group(2));
+                if (major >= 0 && minor >= 0 && minor < 100)
+                    return major * 10000 + minor * 100;
             } catch (NumberFormatException ignored) {}
         }
         return -1;
@@ -260,8 +267,8 @@ public final class OfflineActivity extends UnityPlayerActivity {
                 final String tag = extractJsonString(json, "tag_name");
                 final String htmlUrl = extractJsonString(json, "html_url");
                 if (tag == null || htmlUrl == null || !htmlUrl.startsWith(GITHUB_RELEASE_PREFIX)) return;
-                int remoteBuild = parseReleaseBuildNumber(tag);
-                if (remoteBuild <= CURRENT_BUILD_NUMBER) return;
+                int remoteVersion = parseReleaseVersionCode(tag);
+                if (remoteVersion <= CURRENT_VERSION_CODE) return;
                 if (tag.equals(prefs.getString("ignored_tag", ""))) return;
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
