@@ -8,7 +8,11 @@ $rootItem = Get-Item -LiteralPath $buildRoot
 if ($rootItem.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Build directory cannot be a link' }
 . (Join-Path $PSScriptRoot 'paths.ps1')
 $paths = Get-KinjaWorkspacePaths -ProjectRoot $project
-$apkName = "kinja-run-offline-lab-$KeepBuildId.apk"
+$apkName = "kinja-run-offline-$KeepBuildId.apk"
+if (-not (Test-Path -LiteralPath (Join-Path $buildRoot $apkName) -PathType Leaf) -and
+    (Test-Path -LiteralPath (Join-Path $buildRoot "kinja-run-offline-lab-$KeepBuildId.apk") -PathType Leaf)) {
+    $apkName = "kinja-run-offline-lab-$KeepBuildId.apk"
+}
 $apk = Join-Path $buildRoot $apkName
 $signatureName = $apkName + '.signature-verification.txt'
 foreach ($name in @($apkName,$signatureName)) {
@@ -27,7 +31,8 @@ foreach ($directory in Get-ChildItem -LiteralPath $buildRoot -Directory -Filter 
     if (-not (Test-Path -LiteralPath $planPath)) { continue }
     $plan = Get-Content -LiteralPath $planPath -Raw | ConvertFrom-Json
     $id = $directory.Name.Substring('offline-bridge-'.Length)
-    $signed = Join-Path $buildRoot "kinja-run-offline-lab-$id.apk"
+    $signed = Join-Path $buildRoot "kinja-run-offline-$id.apk"
+    if (-not (Test-Path -LiteralPath $signed)) { $signed = Join-Path $buildRoot "kinja-run-offline-lab-$id.apk" }
     $digest = if (Test-Path -LiteralPath $signed) { (Get-FileHash -LiteralPath $signed -Algorithm SHA256).Hash } else { $null }
     if ($known.ContainsKey($id) -and $known[$id].apkSha256 -and $digest -and $known[$id].apkSha256 -ne $digest) {
         throw "Historical APK hash mismatch: $id"
@@ -50,7 +55,7 @@ foreach ($item in Get-ChildItem -LiteralPath $buildRoot -Force) {
         }
     }
     $generated = if ($item.PSIsContainer) { $item.Name -match '^(offline-bridge-.+|tests|migration-wrapper-check)$' }
-        else { $item.Name -match '^(kinja-run-offline-lab-.+\.(apk|txt|json)|v[0-9]+-build-output\.txt)$' }
+        else { $item.Name -match '^(kinja-run-offline(-lab)?-.+\.(apk|txt|json)|v[0-9]+-build-output\.txt)$' }
     if (-not $generated) { throw "Unrecognized file in build; refusing to delete: $absolute" }
     $targets += $item
 }

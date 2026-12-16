@@ -25,7 +25,7 @@ não faz commit nem push. Depois: documentar no guia e commitar.
 ./tools/workspace/new-normal-build.ps1 -BuildId v152-descricao
 #>
 param(
-    [Parameter(Mandatory=$true)][ValidatePattern('^v[0-9]+-[a-z0-9][a-z0-9.-]*$')][string]$BuildId,
+    [Parameter(Mandatory=$true)][ValidatePattern('^v[0-9]+(\.[0-9]+)?(-[a-z0-9][a-z0-9.-]*)?$')][string]$BuildId,
     [string]$PackageName,
     [switch]$AllowPackageChange,
     [string]$TestSerial,
@@ -79,11 +79,11 @@ try {
 
     Step 'BuildId'
     if ($history | Where-Object { $_.buildId -eq $BuildId }) { throw "BuildId já registrado no histórico: $BuildId" }
-    $apk = Join-Path $project "build/kinja-run-offline-lab-$BuildId.apk"
+    $apk = Join-Path $project "build/kinja-run-offline-$BuildId.apk"
     $roots = @(Join-Path $project 'build')
     if ($paths.archiveRoot) { $roots += (Join-Path $paths.archiveRoot 'build') }
     foreach ($root in $roots) {
-        foreach ($name in @("offline-bridge-$BuildId","kinja-run-offline-lab-$BuildId.apk","kinja-run-offline-lab-$BuildId.unsigned.apk")) {
+        foreach ($name in @("offline-bridge-$BuildId","kinja-run-offline-$BuildId.apk","kinja-run-offline-$BuildId.unsigned.apk","kinja-run-offline-lab-$BuildId.apk","kinja-run-offline-lab-$BuildId.unsigned.apk")) {
             if (Test-Path -LiteralPath (Join-Path $root $name)) { throw "BuildId já usado em ${root}: $name" }
         }
     }
