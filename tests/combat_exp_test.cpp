@@ -47,8 +47,8 @@ int main() {
     assert(kinja::scale_hangup_gold(0) == 0 && kinja::scale_hangup_gold(-5) == 0);
     assert(kinja::scale_hangup_gold(1500) == 4500);
     assert(kinja::scale_hangup_gold(INT32_MAX) == INT32_MAX / 6);
-    assert(kinja::boss_fail_partial_reward(0) == 0 && kinja::boss_fail_partial_reward(-10) == 0);
-    assert(kinja::boss_fail_partial_reward(1860) == 930 && kinja::boss_fail_partial_reward(877) == 438);
+    assert(kinja::boss_fail_payout(0) == 0 && kinja::boss_fail_payout(-10) == 0);
+    assert(kinja::boss_fail_payout(1860) == 1860 && kinja::boss_fail_payout(877) == 877);
 
     kinja::AccountProgress progress{};
     const std::vector<int> costs{1250, 2000, 3000};

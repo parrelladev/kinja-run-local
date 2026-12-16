@@ -5261,9 +5261,9 @@ Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfe
         const int64_t pickups = victory_pickup_coins(bud_count);
         const int64_t raw_gold = run_gold_payout.load() + (pickups > 0 ? pickups : 0);
         if (pickups > 0) telemetry.end.floor_gold = pickups;
-        gold_reward = static_cast<int>(std::min<int64_t>(kinja::boss_fail_partial_reward(raw_gold), INT32_MAX));
-        diamond_reward = static_cast<int>(std::min<int64_t>(kinja::boss_fail_partial_reward(run_diamond_payout.load()), INT32_MAX));
-        exp_reward = static_cast<int>(std::min<int64_t>(kinja::boss_fail_partial_reward(run_exp_payout.load()), INT32_MAX));
+        gold_reward = static_cast<int>(std::min<int64_t>(kinja::boss_fail_payout(raw_gold), INT32_MAX));
+        diamond_reward = static_cast<int>(std::min<int64_t>(kinja::boss_fail_payout(run_diamond_payout.load()), INT32_MAX));
+        exp_reward = static_cast<int>(std::min<int64_t>(kinja::boss_fail_payout(run_exp_payout.load()), INT32_MAX));
     }
     telemetry.end.gold_awarded = gold_reward;
     telemetry.end.diamonds_awarded = diamond_reward;
@@ -5287,7 +5287,7 @@ Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfe
             return nullptr;
         }
         telemetry.end.settled = 1;
-        LOGI("Local EndGame boss-reached partial payout (50%%) region=%d gold=%d diamonds=%d exp=%d",
+        LOGI("Local EndGame boss-reached payout (100%%) region=%d gold=%d diamonds=%d exp=%d",
              region, gold_reward, diamond_reward, exp_reward);
     }
     LOGI("Local EndGame settlement passed=%d gold=%d diamonds=%d exp=%d",

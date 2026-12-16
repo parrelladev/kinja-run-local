@@ -45,9 +45,10 @@ inline int64_t scale_kill_reward(int64_t base, int64_t hour_exp_active_chapter) 
     return (base * clamped + kKillScaleBaseHourExp / 2) / kKillScaleBaseHourExp;
 }
 
-// Partial payout (50%) when the player reaches the chapter boss without defeating it.
-constexpr int64_t boss_fail_partial_reward(int64_t total) {
-    return total > 0 ? total / 2 : 0;
+// Full payout (100%) of accumulated gold/gems/EXP when the player reaches the
+// chapter boss without defeating it (chapter unlock and victory-only rewards still require a win).
+constexpr int64_t boss_fail_payout(int64_t total) {
+    return total > 0 ? total : 0;
 }
 
 inline bool combat_exp_to_credit(int64_t total, int64_t credited, int& delta) {
