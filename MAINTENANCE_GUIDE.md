@@ -242,6 +242,14 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
+### Build normal v163 — compilada e assinada, não instalada
+
+`v163-bugfix-ouro`: v162 mais correção do desbloqueio de capítulo em derrota (`fight_won` exige `GetCurPlayerHp() > 0` e `!DropDie`), rota automática de chave no "Abrir de novo" (`UIOpenChest.OnClickAgain`), guardas contra travamento de `UIOpenChest` após `_complete == true`, ouro 3× em combate (gemas = ouro/2 mantidas) e inatividade, e resgate diário da Loja em 60.000 ([BUGFIX_GOLD_V163](docs/testing/BUGFIX_GOLD_V163.md)), commit `a519064`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
+
+- APK `build/kinja-run-offline-lab-v163-bugfix-ouro.apk`, SHA-256 `7E2B8ED564B212295B5AF138CE24B8D75C1FEB8EEA166483B4B506F9F59E9ABF`.
+- `libkinjaoffline.so` SHA-256 `7C56241101904FE120F90A328C288DB97BA768C9505AAF3E4653BED428F2EEC1`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.238 asserções); 8 testes C++ (incluindo `combat_exp_test`) só COMPILADOS. Sem instalação nem jogo.
+
 ### Build normal v162 — compilada e assinada, não instalada
 
 `v162-regras-baus`: v156 mais o painel de regras dos baús (taxas reais do diamante e do baú de armas, textos locais de Divino e garantia, botão de regras nos cartões de armas; [CHEST_RULES_V162](docs/testing/CHEST_RULES_V162.md)), commit `3b00001`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.

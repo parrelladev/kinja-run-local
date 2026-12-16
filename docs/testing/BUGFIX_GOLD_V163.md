@@ -30,6 +30,13 @@ Pedido do usuário (15/12/2026) para tornar a progressão offline mais fluida:
 - **Ouro de inatividade (HangUp, 3×):** `get_hangup_rates` aplica `kinja::scale_hangup_gold(hour_gold)` (`kHangUpGoldMultiplier = 3`, com saturação segura para `hour_gold * 6`), afetando a coleta normal e a Volta Rápida grátis (6 h).
 - **Resgate diário da Loja:** `kShopDailyGold` sobe de `30.000` para **`60.000`** (mantendo `30.000` e `4.000` aceitos na recuperação de journals pendentes de builds anteriores, e alinhando o cartão da Loja para exibir `60.000`).
 
+## Build normal v163
+
+- `v163-bugfix-ouro` (`com.habby.kinjarun.offline.audit1`, sem QA, commit `a519064`), gerada por `new-normal-build.ps1` com certificado de laboratório conferido e 13 seeds iguais a `offline/assets`.
+- APK: `build/kinja-run-offline-lab-v163-bugfix-ouro.apk`, SHA-256 `7E2B8ED564B212295B5AF138CE24B8D75C1FEB8EEA166483B4B506F9F59E9ABF`.
+- `libkinjaoffline.so`: SHA-256 `7C56241101904FE120F90A328C288DB97BA768C9505AAF3E4653BED428F2EEC1` (igual à do APK).
+- Não instalada nem testada em jogo.
+
 ## Validação
 
 - **Compilação ARM64:** `libkinjaoffline.so` compilada sem novos avisos (apenas o aviso habitual de `equipment_rewards`).

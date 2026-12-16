@@ -310,5 +310,11 @@
     "package": "com.habby.kinjarun.offline.audit1",
     "apkSha256": "C32A747E27749182CF2D00FF75D39B02CFDAF638F5DA8CB60F70109B75D86ACC",
     "nativeSha256": "63817ab1a667e83a581cdd4990d5af0ea885b5c90017d6a76bd796de51d82b76"
+  },
+  {
+    "buildId": "v163-bugfix-ouro",
+    "package": "com.habby.kinjarun.offline.audit1",
+    "apkSha256": "7E2B8ED564B212295B5AF138CE24B8D75C1FEB8EEA166483B4B506F9F59E9ABF",
+    "nativeSha256": "7c56241101904fe120f90a328c288db97ba768c9505aaf3e4653bed428f2eec1"
   }
 ]
