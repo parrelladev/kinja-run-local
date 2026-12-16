@@ -24,6 +24,13 @@ Alterações solicitadas pelo usuário após validar em jogo as correções da v
 - Hierarquia verificada no prefab original `clientgameobjectsui86.ht` (`UIResurgenceTips`): `Centent/Obj/btnBuy`, `Centent/Obj/btnResurgence`, `Centent/Obj/btnAd` (com `imgAd`, `txtAd (1)` e `txtAd`).
 - Hook com trampoline em `UIResurgenceTips.DoOpen` (RVA `0x145C7D4`, prólogo de 16 bytes conferido em `libil2cpp.stripes.so`, sem instruções PC-relative): oculta `btnBuy` e `btnResurgence`, centraliza `btnAd` em `(0, -110, 0)`, oculta o ícone `imgAd`, centraliza `txtAd (1)` (`50% HP`) e define `txtAd` como **"Reviver"** no idioma do jogo (`BackupText::kRevive`).
 
+## Build normal v2.0.4
+
+- `v2.0.4` (`com.habby.kinjarun.offline.audit1`, sem QA, commit `d947f1f`), gerada por `new-normal-build.ps1` com certificado de laboratório conferido e 13 seeds iguais a `offline/assets`. Corrige a visibilidade do botão **Confirmar** nos baús x10 (checa eixo X `|x| > 500` e `localScale == 0` em `UIOpenChest.ShowOpenChestAnim`, além de fallback em `UIOpenChest.OnClickChestReusltMask` `0x10C7A80` quando `_complete == true`).
+- APK: `build/kinja-run-offline-v2.0.4.apk`, SHA-256 `61B7405DA86541E8B53DBA11E848A26E1085FC8B1029DA04F64745AA9D95D392`.
+- `libkinjaoffline.so`: SHA-256 `F7192ABD0C9FC3EE174F96978E9446F71A6EE631FB2366E88DF97010A6CB2C52` (igual à do APK).
+- Não instalada nem testada em jogo.
+
 ## Build normal v2.0.3
 
 - `v2.0.3` (`com.habby.kinjarun.offline.audit1`, sem QA, commit `49fdc22`), gerada por `new-normal-build.ps1` com certificado de laboratório conferido e 13 seeds iguais a `offline/assets`. Corrige validação de `shop_daily_claim.json` no `BackupStore.java` para aceitar `60000`, garante `btnClose`/`btnCenterClose` visível ao concluir `UIOpenChest.ShowOpenChestAnim` (`0x10C2FE8`) e ajusta o espaçamento da janela de Backup.

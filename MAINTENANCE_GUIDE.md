@@ -245,7 +245,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.0.3 — compilada e assinada, não instalada
+### Build normal v2.0.4 — compilada e assinada, não instalada
+
+`v2.0.4`: v2.0.3 mais correção definitiva do botão **Confirmar** na tela de resultado dos baús x10 (`open_chest_show_anim_hook` passa a checar eixo X `|x| > 500`, eixo Y e `localScale == 0`, e `open_chest_mask_click_hook` em `UIOpenChest.OnClickChestReusltMask` `0x10C7A80` restaura `btnCenterClose` ou fecha via `OnClickClose` ao tocar na tela quando `_complete == true`; [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md)), commit `d947f1f`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.0.4.apk`, SHA-256 `61B7405DA86541E8B53DBA11E848A26E1085FC8B1029DA04F64745AA9D95D392`.
+- `libkinjaoffline.so` SHA-256 `F7192ABD0C9FC3EE174F96978E9446F71A6EE631FB2366E88DF97010A6CB2C52`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.238 asserções); 8 testes C++ só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.0.3 — compilada e assinada; instalada pelo usuário (relato)
 
 `v2.0.3`: v2.0.2 mais correção de `BackupStore.java` para aceitar `Amount = 60000` em `shop_daily_claim.json` (desbloqueando boot/restauração após resgate diário de 60.000), hook pós-`UIOpenChest.ShowOpenChestAnim` (`0x10C2FE8`) garantindo botão de fechar visível ao concluir (`_complete == true`), e ajuste do espaçamento vertical da janela de Backup (`Frame` 890 / `Body` 744; [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md)), commit `49fdc22`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
 
