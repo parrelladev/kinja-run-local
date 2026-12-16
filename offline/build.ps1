@@ -78,7 +78,7 @@ $kinjaAllSeeds = @(Get-ChildItem -LiteralPath $kinjaSeeds -Filter 'seed_*.json' 
 foreach ($kinjaSeed in $kinjaAllSeeds) { Get-Content -LiteralPath (Join-Path $kinjaSeeds $kinjaSeed) -Raw | ConvertFrom-Json | Out-Null }
 if (-not $NativeLibrary -and -not (Test-Path -LiteralPath $kinjaNativeSource)) { throw 'Native bridge source has not landed' }
 [IO.Directory]::CreateDirectory($kinjaWork) | Out-Null
-$kinjaLabel = 'Kinja Run Offline Lab'
+$kinjaLabel = 'Kinja Run Offline'
 if ($ChestFixtureCoin -ge 0) {
     $kinjaFixtureSeeds = Join-Path $kinjaWork 'qa-seeds'
     New-Item -ItemType Directory -Path $kinjaFixtureSeeds | Out-Null
@@ -197,7 +197,8 @@ if (Select-String -LiteralPath (Join-Path $kinjaWork 'native-layout.txt') -Patte
 & (Join-Path $PSScriptRoot 'prepare_wrapper.ps1') -OutputDirectory (Join-Path $kinjaWork 'wrapper')
 if ($LASTEXITCODE -ne 0) { throw 'Wrapper preparation failed' }
 $kinjaPatch = Join-Path $kinjaWork 'patch'
-& python (Join-Path $kinjaTools 'prepare_offline_lab.py') --input $kinjaOriginal --output-dir $kinjaPatch --launcher-activity local.kinja.OfflineActivity --package $PackageName --label $kinjaLabel
+$kinjaVersionName = ($BuildId -replace '^[vV]', '')
+& python (Join-Path $kinjaTools 'prepare_offline_lab.py') --input $kinjaOriginal --output-dir $kinjaPatch --launcher-activity local.kinja.OfflineActivity --package $PackageName --label $kinjaLabel --version-name $kinjaVersionName
 if ($LASTEXITCODE -ne 0) { throw 'Wrapper manifest preparation failed' }
 & python (Join-Path $kinjaTools 'patch_resource_package.py') --input $kinjaOriginal --output (Join-Path $kinjaPatch 'resources.arsc') --new-package $PackageName
 if ($LASTEXITCODE -ne 0) { throw 'Resource namespace preparation failed' }

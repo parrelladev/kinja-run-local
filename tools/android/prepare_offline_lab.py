@@ -36,7 +36,7 @@ def encoded_string(value, utf8):
     return length + value.encode('utf-16-le') + b'\0\0'
 
 
-def patch_manifest(original, package, label, launcher_activity=None):
+def patch_manifest(original, package, label, launcher_activity=None, version_name=None):
     root, events = axml(original)
     old_package = root.get('package')
     if old_package != 'com.habby.kinjarun': raise ValueError('Unexpected original package')
@@ -61,6 +61,7 @@ def patch_manifest(original, package, label, launcher_activity=None):
             tag, name, namespace, value = event['name'], attr['name'], attr['namespace'], attr['value']
             new = None
             if tag == 'manifest' and name == 'package' and namespace == '': new = package
+            elif version_name and tag == 'manifest' and name == 'versionName' and namespace == android_ns: new = version_name
             elif tag == 'application' and name == 'label' and namespace == android_ns: new = label
             elif (launcher_activity and tag == 'activity' and name == 'name' and namespace == android_ns
                   and value == 'com.unity3d.player.UnityPlayerActivity'):
@@ -110,6 +111,7 @@ def patch_manifest(original, package, label, launcher_activity=None):
     struct.pack_into('<I', output, 4, len(output))
     parsed, parsed_events = axml(output)
     if parsed.get('package') != package: raise ValueError('Reparsed package mismatch')
+    if version_name and parsed.get('{'+android_ns+'}versionName') != version_name: raise ValueError('Reparsed versionName mismatch')
     if parsed.find('application').get('{'+android_ns+'}label') != label: raise ValueError('Reparsed label mismatch')
     if launcher_activity:
         activities=[node for node in parsed.find('application').findall('activity')
@@ -136,7 +138,8 @@ def main():
     p.add_argument('--input', type=Path, required=True)
     p.add_argument('--output-dir', type=Path, required=True)
     p.add_argument('--package', default='com.habby.kinjarun.offline.lab')
-    p.add_argument('--label', default='Kinja Run Offline Lab')
+    p.add_argument('--label', default='Kinja Run Offline')
+    p.add_argument('--version-name', help='Override android:versionName in AndroidManifest.xml')
     p.add_argument('--launcher-activity', help='Replace the original Unity Activity declaration with its wrapper subclass')
     args=p.parse_args()
     with args.input.open('rb') as f: original_sha=hashlib.file_digest(f,'sha256').hexdigest()
@@ -144,7 +147,7 @@ def main():
     with zipfile.ZipFile(args.input) as z:
         original_manifest=z.read('AndroidManifest.xml')
         original_level=z.read('assets/bin/Data/level0')
-    manifest, xml, manifest_report=patch_manifest(original_manifest,args.package,args.label,args.launcher_activity)
+    manifest, xml, manifest_report=patch_manifest(original_manifest,args.package,args.label,args.launcher_activity,args.version_name)
     if len(original_level) != 5036 or original_level[4980] != 1:
         raise ValueError('Original level0 size/IsCheckUpdate byte mismatch')
     level=bytearray(original_level); level[4980]=0
