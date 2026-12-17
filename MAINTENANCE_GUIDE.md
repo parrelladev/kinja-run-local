@@ -261,7 +261,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.4.10 — compilada e assinada, não instalada
+### Build normal v2.4.11 — compilada e assinada com a chave original, não instalada
+
+`v2.4.11`: **volta à chave original** (certificado `7508ca8d…a75b3f`, recuperada) e selo dos Pactos na partida com os dígitos do próprio contador de moedas (`ui/pacts_pct_<N>.png`). Inclui o novo `icon_challenges.png` e o Save God Mod atualizado pelo usuário. Commits `2d757bb`–`ebe4b10`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 43 arquivos em `assets/ui/` (15 `pacts_pct_*`), certificado original conferido.
+
+- APK `build/kinja-run-offline-v2.4.11.apk`, SHA-256 `969332F28EFA1EBFEE8AFCD5547205B09A90FDCB592DDA0BE3F83FA23990C9D0`.
+- `libkinjaoffline.so` SHA-256 `873DD33C497A8C8E3930D4AB7DA2D308D5DD7A19AE3DF8D8C35FBF6C6AD0FFE8`, igual à do APK.
+- Avisos habituais; testes de host sem falha. Sem instalação. Atualiza por cima de v2.4.8 ou anterior; sobre v2.4.9/v2.4.10 (chave temporária) exige Backup, desinstalar, instalar e importar.
+
+### Build normal v2.4.10 — instalada pelo usuário (chave temporária), substituída por v2.4.11
 
 `v2.4.10`: selo dos Pactos na partida só com widgets NGUI (fundo `ui/pacts_hud_bg.png` gerado do sprite `tips_bg3`, ícone dos Pactos e "+145%" na fonte das moedas). Primeira build com o checkout autossuficiente (toolchain, NDK, APK original e chave dentro do repositório). Commit `eff12aa`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 28 arquivos em `assets/ui/` (com `pacts_hud_bg.png`), certificado novo conferido.
 
