@@ -485,16 +485,22 @@ inline void update_challenges_red_dot(Obj main_panel, const kinja::ChallengesSta
     Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), main_panel, nullptr, "Red dot root");
     Obj tog_t = root ? ui.find(root, "Content/Tab/Bottom/TogLineup/tabActivity/togActivity") : nullptr;
     if (tog_t) {
+        // Same badge as the other bottom tabs: a copy of the Shop tab's native red dot
+        // (tabShop/togShop/RedPoint at (30, 30), child point: sprite red_point_new 40x44,
+        // pivot BottomLeft, depth 101). The tab's own RedPoint lives under the original imgIcon,
+        // which the custom challenges icon hides. Until v2.4.14 this was a hand-made red_point
+        // 46x46 sprite, visibly different from the Shop/Hero/Talent badges (user report).
+        // Only the point sprite is copied, not the RedPoint object with its game script.
         Obj red_t = ui.find(tog_t, "OfflineChallengesRed");
         Obj red_go = red_t ? ui.go(red_t) : nullptr;
         if (!red_go) {
-            Obj icon_t = ui.find(tog_t, "imgIcon");
-            Obj icon_sp = icon_t ? ui.comp(ui.go(icon_t), ui.sprite) : nullptr;
-            Obj atlas = icon_sp ? ui.call(find_method(ui.sprite, "get_atlas", {}), icon_sp, nullptr, "Red dot atlas") : nullptr;
+            Obj shop_point_t = root ? ui.find(root, "Content/Tab/Bottom/TogLineup/tabShop/togShop/RedPoint/point") : nullptr;
             Obj tog_go = ui.go(tog_t);
-            if (atlas && tog_go) {
-                red_go = ui.add_sprite(tog_go, atlas, "OfflineChallengesRed", "red_point", 46, 46, 20, 48.0f, 52.0f);
+            if (shop_point_t && tog_go) {
+                red_go = ui.clone(tog_go, ui.go(shop_point_t), "OfflineChallengesRed");
+                if (red_go && !ui.position(red_go, 30.0f, 30.0f)) red_go = nullptr;
             }
+            if (!red_go) LOGE("Challenges red dot: Shop tab badge not found to copy");
         }
         if (red_go) ui.active(red_go, show);
     }

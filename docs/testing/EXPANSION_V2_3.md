@@ -12,7 +12,7 @@ Entre `v2.1.0` e `v2.3.2`, o projeto evoluiu de um cliente offline de preservaç
    - **39 desafios diários** (3 por dia + bônus 3/3) e **220 conquistas permanentes** (50 famílias em 6 categorias).
    - Persistência idempotente em `offline_save/challenges_state.json` (incluído opcionalmente no `BackupStore` formato v2).
    - Ícone customizado de escudo-pergaminho (`assets/ui/icon_challenges.png`, carregado na barra inativa via `UITexture` + `Texture2D` + `ImageConversion.LoadImage` e exibido na `ImageView` flutuante com `ScaleType.FIT_CENTER` quando ativo).
-   - Badge vermelho `[!]` (`OfflineChallengesRed`, sprite `red_point`) exibido automaticamente quando `claimable_daily_count + claimable_achievement_count > 0`.
+   - Badge vermelho (`OfflineChallengesRed`) exibido automaticamente quando `claimable_daily_count + claimable_achievement_count > 0`. Desde **v2.4.15** é uma cópia do badge nativo da aba Loja (`tabShop/togShop/RedPoint/point`: sprite `red_point_new` 40×44, pivô inferior esquerdo, profundidade 101), na mesma posição relativa (30, 30); antes era um sprite `red_point` 46×46 criado à mão, diferente das outras abas (relato do usuário). O badge nativo da própria aba fica sob o `imgIcon` original, escondido pelo ícone customizado.
 
 2. **Nova Loja em HTML (`assets/ui/shop.html`) + Baú de Bronze ×10 (`1010`)**
    - Hook em `UIMainPanel.OnClickShop` (`0xFD36C8`) abre a Loja HTML deslizando pela esquerda com `icon_shop.png` flutuante.
