@@ -47,9 +47,6 @@ public final class OfflineActivity extends UnityPlayerActivity {
     private static volatile String activeOverlayMode = "";
     private WebView overlayWebView;
     private ImageView tabIconView;
-    private ImageView splashView;
-    private Bitmap splashBitmap;
-    private Runnable splashTimeoutRunnable;
     private Bitmap cupIconBitmap, shopIconBitmap;
     private String pendingOverlayState;
     private String loadedOverlayUrl;
@@ -99,7 +96,6 @@ public final class OfflineActivity extends UnityPlayerActivity {
         assetManager = getAssets();
         configure(getFilesDir().getAbsolutePath(), assetManager);
         super.onCreate(savedInstanceState);
-        showStartupSplash();
         if (notice != null) message(BackupText.t(BackupText.NOTICE_TITLE), BackupText.error(notice));
         if (!updateCheckStarted) {
             updateCheckStarted = true;
@@ -147,65 +143,6 @@ public final class OfflineActivity extends UnityPlayerActivity {
         if (!queueOnUnityThread(()->{try{closeBackupWindow();}catch(IOException e){message(BackupText.t(BackupText.BACKUP),BackupText.error(e.getMessage()));}})) {
             message(BackupText.t(BackupText.BACKUP),BackupText.t(BackupText.CLOSE_HINT));
         }
-    }
-
-    public static void dismissSplash() {
-        OfflineActivity a = current;
-        if (a == null || a.isFinishing() || a.isDestroyed()) return;
-        a.runOnUiThread(a::hideSplashUi);
-    }
-
-    private void showStartupSplash() {
-        try {
-            ViewGroup content = findViewById(android.R.id.content);
-            if (content == null || splashView != null) return;
-            Bitmap bmp;
-            try (InputStream is = getAssets().open("ui/splash_offline.jpg")) {
-                bmp = BitmapFactory.decodeStream(is);
-            }
-            if (bmp == null) return;
-            ImageView iv = new ImageView(this);
-            iv.setImageBitmap(bmp);
-            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            iv.setBackgroundColor(0xFF0A1A3A);
-            iv.setClickable(true);
-            iv.setFocusable(true);
-            iv.setElevation(200f);
-            content.addView(iv, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            iv.bringToFront();
-            splashView = iv;
-            splashBitmap = bmp;
-            splashTimeoutRunnable = this::hideSplashUi;
-            iv.postDelayed(splashTimeoutRunnable, 12000);
-        } catch (Exception ignored) {}
-    }
-
-    private void scheduleSplashFallbackDismiss(long delayMs) {
-        if (splashView == null) return;
-        if (splashTimeoutRunnable != null) splashView.removeCallbacks(splashTimeoutRunnable);
-        splashTimeoutRunnable = this::hideSplashUi;
-        splashView.postDelayed(splashTimeoutRunnable, delayMs);
-    }
-
-    private void hideSplashUi() {
-        final ImageView iv = splashView;
-        if (iv == null) return;
-        splashView = null;
-        if (splashTimeoutRunnable != null) {
-            iv.removeCallbacks(splashTimeoutRunnable);
-            splashTimeoutRunnable = null;
-        }
-        final Bitmap bmp = splashBitmap;
-        splashBitmap = null;
-        iv.animate().alpha(0f).setDuration(300).withEndAction(() -> {
-            try {
-                ViewGroup parent = (ViewGroup) iv.getParent();
-                if (parent != null) parent.removeView(iv);
-            } catch (Exception ignored) {}
-            iv.setImageDrawable(null);
-            if (bmp != null && !bmp.isRecycled()) bmp.recycle();
-        }).start();
     }
 
     /** Unified single-WebView overlay serving Challenges, Shop, and Backup HTML screens. */
@@ -522,12 +459,10 @@ public final class OfflineActivity extends UnityPlayerActivity {
     }
     public static void bootstrapComplete() throws IOException {
         OfflineActivity a=current;if(a==null)throw new IOException("Activity indisponível.");
-        a.runOnUiThread(() -> a.scheduleSplashFallbackDismiss(1800));
         if(a.backups.initialized())a.runOnUiThread(()->a.message(BackupText.t(BackupText.IMPORTED),BackupText.t(BackupText.IMPORTED_TEXT)));
     }
     public static void bootstrapFailed() {
         OfflineActivity a=current;if(a==null)return;
-        a.runOnUiThread(a::hideSplashUi);
         try {
             if(a.backups.applying())a.runOnUiThread(()->new AlertDialog.Builder(a).setTitle(BackupText.t(BackupText.NOT_FINISHED))
                 .setMessage(BackupText.t(BackupText.NOT_FINISHED_TEXT))
