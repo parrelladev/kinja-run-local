@@ -263,7 +263,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.4.17 — compilada e assinada com a chave original, não instalada
+### Build normal v2.4.18 — compilada e assinada com a chave original, não instalada
+
+`v2.4.18`: altura da fileira de pílulas do resultado medida no pai do cartão (sem a escala animada), base da faixa lida do `imgSectionBg` e folga mínima de 6 unidades. Commit `f0bee79`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado original conferido.
+
+- APK `build/kinja-run-offline-v2.4.18.apk`, SHA-256 `6EFD85DDD0B1E2A72D77CD86083074001F74012366D89DF709C4ED1E813EDF41`.
+- `libkinjaoffline.so` SHA-256 `5A2014C08C65EEE377556E081EAF12E5E5DF52838950CA2906292F2B6F6987DC`, igual à do APK.
+- Avisos habituais; testes de host sem falha. Sem instalação.
+
+### Build normal v2.4.17 — instalada pelo usuário (fileira centralizada, encostando nos cartões), substituída por v2.4.18
 
 `v2.4.17`: fileira de pílulas dos Pactos no resultado como filha de `Centent`, com o topo do cartão de ouro convertido por `TransformPoint`/`InverseTransformPoint`. Commit `8275b58`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado original conferido.
 
