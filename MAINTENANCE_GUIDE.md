@@ -263,7 +263,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.4.15 — compilada e assinada com a chave original, não instalada
+### Build normal v2.4.16 — compilada e assinada com a chave original, não instalada
+
+`v2.4.16`: pílulas dos Pactos no resultado numa fileira acima dos cartões (até 3, com o ícone do item) e nome "Pactos" na Home e no modal nos 16 idiomas. Commit `0e00dc0`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado original conferido.
+
+- APK `build/kinja-run-offline-v2.4.16.apk`, SHA-256 `2A345BC97F5FCF2B6DAE60DCA1CA5C6DC1BDD1417D72F5D0AA338410DA934C58`.
+- `libkinjaoffline.so` SHA-256 `8825147931994C7A499F767D4338F385076DEA2472C956A4FB443BD13EF984DD`, igual à do APK.
+- Avisos habituais; testes de host sem falha. Sem instalação. Atualiza por cima de v2.4.11–v2.4.15 e de v2.4.8 ou anterior.
+
+### Build normal v2.4.15 — instalada pelo usuário (badge dos Desafios aprovado; pílulas sobrepostas), substituída por v2.4.16
 
 `v2.4.15`: junta as pílulas de EXP e fragmentos do Hardcore na tela de resultado (v2.4.14) e o badge da aba Desafios igual ao das outras abas (cópia do `point` `red_point_new` da aba Loja). Commits `bd58b7a`–`b88570c`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado original conferido.
 
