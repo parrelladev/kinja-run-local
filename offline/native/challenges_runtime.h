@@ -148,11 +148,63 @@ inline std::string build_ui_json(const kinja::ChallengesState& state) {
     return kinja::build_challenges_ui_json(state, ctx);
 }
 
-inline void open_overlay_jni(const std::string& ui_json, int32_t bottom_bar_px,
+inline bool shop_reopen_after_chest = false;
+inline int32_t active_overlay_tab = -1;
+
+inline std::string build_shop_ui_json(const char* toast_code = "") {
+    const std::string player = load_seed("seed_player.json");
+    const std::string items = load_seed("seed_items.json");
+    int64_t coin = 0, diamond = 0;
+    json_read_int(player, "Coin", coin);
+    json_read_int(player, "Diamond", diamond);
+    const int64_t bkey = read_saved_item_qty(items, 1001);
+    const int64_t dkey = read_saved_item_qty(items, 1002);
+    const int today = local_calendar_day();
+    std::string daily_state;
+    int64_t last_date = 0;
+    if (read_local_text(daily_shop_claim_path(), daily_state)) json_read_int(daily_state, "Date", last_date);
+    const bool daily_claimed = (today > 0 && last_date == today);
+    std::ostringstream o;
+    o << "{\"langIdx\":" << current_game_language()
+      << ",\"gold\":" << std::max<int64_t>(0, coin)
+      << ",\"gem\":" << std::max<int64_t>(0, diamond)
+      << ",\"bkey\":" << bkey
+      << ",\"dkey\":" << dkey
+      << ",\"dailyClaimed\":" << (daily_claimed ? "true" : "false")
+      << ",\"toast\":\"" << (toast_code ? toast_code : "") << "\"}";
+    return o.str();
+}
+
+inline std::string build_backup_ui_json() {
+    int64_t max_region = 2, level = 1, coin = 0, diamond = 0;
+    json_read_int(load_seed("seed_regions.json"), "MaxRegion", max_region);
+    const std::string player = load_seed("seed_player.json");
+    json_read_int(player, "Level", level);
+    json_read_int(player, "Coin", coin);
+    json_read_int(player, "Diamond", diamond);
+    int32_t ach_done = 0;
+    kinja::ChallengesState st;
+    if (load_state(st)) {
+        for (int i = 0; i < kinja::kAchievementCount; ++i) ach_done += st.ach_claimed[i];
+    }
+    const int32_t chapter = std::max<int32_t>(1, static_cast<int32_t>(max_region - 1));
+    std::ostringstream o;
+    o << "{\"langIdx\":" << current_game_language()
+      << ",\"version\":\"" << kinja::kOfflineDisplayVersion << "\""
+      << ",\"chapter\":" << chapter
+      << ",\"level\":" << std::max<int64_t>(1, level)
+      << ",\"achDone\":" << ach_done
+      << ",\"achTotal\":220"
+      << ",\"gold\":" << std::max<int64_t>(0, coin)
+      << ",\"gem\":" << std::max<int64_t>(0, diamond) << "}";
+    return o.str();
+}
+
+inline void open_overlay_jni(const char* mode, const std::string& ui_json, int32_t bottom_bar_px,
                              int32_t screen_w, int32_t screen_h,
                              int32_t icon_x, int32_t icon_y, int32_t icon_w, int32_t icon_h) {
     if (!backup_vm || !backup_activity || !challenges_open) {
-        LOGE("Challenges WebView JNI contract unavailable");
+        LOGE("Overlay WebView JNI contract unavailable");
         return;
     }
     JNIEnv* env = nullptr;
@@ -161,15 +213,21 @@ inline void open_overlay_jni(const std::string& ui_json, int32_t bottom_bar_px,
         if (backup_vm->AttachCurrentThread(&env, nullptr) != JNI_OK || !env) return;
         attached = true;
     }
+    jstring jmode = env->NewStringUTF(mode ? mode : "challenges");
     jstring payload = env->NewStringUTF(ui_json.c_str());
-    if (payload) {
-        env->CallStaticVoidMethod(backup_activity, challenges_open, payload,
+    if (jmode && payload) {
+        env->CallStaticVoidMethod(backup_activity, challenges_open, jmode, payload,
             static_cast<jint>(bottom_bar_px), static_cast<jint>(screen_w), static_cast<jint>(screen_h),
             static_cast<jint>(icon_x), static_cast<jint>(icon_y), static_cast<jint>(icon_w), static_cast<jint>(icon_h));
-        env->DeleteLocalRef(payload);
     }
+    if (jmode) env->DeleteLocalRef(jmode);
+    if (payload) env->DeleteLocalRef(payload);
     if (env->ExceptionCheck()) env->ExceptionClear();
     if (attached) backup_vm->DetachCurrentThread();
+}
+
+inline void open_backup_modal() {
+    open_overlay_jni("backup", build_backup_ui_json(), 0, 0, 0, 0, 0, 0, 0);
 }
 
 inline void close_overlay_jni(bool animated) {
@@ -228,7 +286,21 @@ inline void apply_tab_icon_and_label(Obj main_panel) {
     last_error = saved_error;
 }
 
-inline void measure_tab_layout_px(Obj main_panel, int32_t& out_bottom_px, int32_t& out_screen_w, int32_t& out_screen_h,
+inline void hide_shop_active_icon(Obj main_panel) {
+    if (!main_panel) return;
+    const std::string saved_error = last_error;
+    backup_ui::Ui ui;
+    Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), main_panel, nullptr, "Shop tab root");
+    if (root) {
+        Obj t = ui.find(root, "Content/Tab/Bottom/TogLineup/tabShop/Enable/imgIcon (1)");
+        Obj go = t ? ui.go(t) : nullptr;
+        if (go) ui.active(go, false);
+    }
+    last_error = saved_error;
+}
+
+inline void measure_tab_layout_px(Obj main_panel, const char* bar_path, const char* icon_path, bool align_right,
+                                  int32_t& out_bottom_px, int32_t& out_screen_w, int32_t& out_screen_h,
                                   int32_t& out_icon_x, int32_t& out_icon_y, int32_t& out_icon_w, int32_t& out_icon_h) {
     out_bottom_px = out_screen_w = out_screen_h = 0;
     out_icon_x = out_icon_y = out_icon_w = out_icon_h = 0;
@@ -292,19 +364,20 @@ inline void measure_tab_layout_px(Obj main_panel, int32_t& out_bottom_px, int32_
 
         UnityVector3 bar_bl{}, bar_tr{};
         int32_t bar_w = 0;
-        if (project_widget_corners("Content/Tab/Bottom/TogLineup/tabActivity/Enable", bar_bl, bar_tr)) {
+        if (project_widget_corners(bar_path, bar_bl, bar_tr)) {
             int32_t measured = static_cast<int32_t>(std::lround(bar_tr.y));
             if (measured > 20 && measured < out_screen_h / 3) out_bottom_px = measured - 2;
             bar_w = static_cast<int32_t>(std::lround(bar_tr.x - bar_bl.x));
         }
         UnityVector3 ico_bl{}, ico_tr{};
-        if (project_widget_corners("Content/Tab/Bottom/TogLineup/tabActivity/Enable/imgIcon (4)", ico_bl, ico_tr)) {
+        if (project_widget_corners(icon_path, ico_bl, ico_tr)) {
             int32_t iw = static_cast<int32_t>(std::lround(ico_tr.x - ico_bl.x));
             int32_t ih = static_cast<int32_t>(std::lround(ico_tr.y - ico_bl.y));
-            // Center horizontally on the final rightmost active tab plate (aligned with "Desafios" after ResetTab tween).
-            int32_t ix = (bar_w > 20 && out_screen_w > bar_w)
-                ? (out_screen_w - bar_w / 2 - iw / 2)
-                : static_cast<int32_t>(std::lround(ico_bl.x));
+            // Center horizontally on the final active tab plate (rightmost for Challenges, leftmost for Shop).
+            int32_t ix = static_cast<int32_t>(std::lround(ico_bl.x));
+            if (bar_w > 20 && out_screen_w > bar_w) {
+                ix = align_right ? (out_screen_w - bar_w / 2 - iw / 2) : (bar_w / 2 - iw / 2);
+            }
             // Android Y originates at top of screen, Unity screen Y originates at bottom.
             int32_t iy = static_cast<int32_t>(std::lround(out_screen_h - ico_tr.y));
             if (iw > 10 && ih > 10 && iw < out_screen_w / 2 && ih < out_screen_h / 3) {
@@ -312,11 +385,11 @@ inline void measure_tab_layout_px(Obj main_panel, int32_t& out_bottom_px, int32_
                 out_icon_y = iy;
                 out_icon_w = iw;
                 out_icon_h = ih;
-                LOGI("Measured active tab cup icon rect=(%d,%d %dx%d) barW=%d bottom=%d screen=%dx%d",
+                LOGI("Measured active tab icon rect=(%d,%d %dx%d) barW=%d bottom=%d screen=%dx%d",
                      ix, iy, iw, ih, bar_w, out_bottom_px, out_screen_w, out_screen_h);
             }
         } else {
-            LOGE("Could not project active tab cup icon worldCorners");
+            LOGE("Could not project active tab icon worldCorners path=%s", icon_path);
         }
     }
 
@@ -346,17 +419,60 @@ inline void on_reset_tab(Obj self, Obj go, int32_t cur_tab_index, Method method)
     if (original_main_panel_reset_tab) {
         original_main_panel_reset_tab(self, go, cur_tab_index, method);
     }
-    if (cur_tab_index != 4) {
+    if ((active_overlay_tab == 4 && cur_tab_index != 4) ||
+        (active_overlay_tab == 0 && cur_tab_index != 0)) {
+        active_overlay_tab = -1;
+        shop_reopen_after_chest = false;
         close_overlay_jni(true);
     }
 }
 
+inline void open_shop_for_panel(Obj main_panel) {
+    if (!main_panel) return;
+    hide_shop_active_icon(main_panel);
+    active_overlay_tab = 0;
+    int32_t bottom_px = 0, screen_w = 0, screen_h = 0;
+    int32_t icon_x = 0, icon_y = 0, icon_w = 0, icon_h = 0;
+    measure_tab_layout_px(main_panel,
+        "Content/Tab/Bottom/TogLineup/tabShop/Enable",
+        "Content/Tab/Bottom/TogLineup/tabShop/Enable/imgIcon (1)", false,
+        bottom_px, screen_w, screen_h, icon_x, icon_y, icon_w, icon_h);
+    open_overlay_jni("shop", build_shop_ui_json(), bottom_px, screen_w, screen_h, icon_x, icon_y, icon_w, icon_h);
+}
+
+inline void on_shop_tab_click(Obj self, Obj go, Method /*method*/) {
+    const std::string saved_error = last_error;
+    shop_reopen_after_chest = false;
+    if (original_main_panel_reset_tab && self && go) {
+        original_main_panel_reset_tab(self, go, 0, nullptr);
+    }
+    open_shop_for_panel(self);
+    last_error = saved_error;
+}
+
+inline void reopen_shop_if_pending() {
+    if (!shop_reopen_after_chest) return;
+    shop_reopen_after_chest = false;
+    const std::string saved_error = last_error;
+    Roots roots;
+    Klass main_cls = find_class("", "UIMainPanel");
+    Method get_inst = main_cls ? find_method(main_cls, "get_Instance", {}) : nullptr;
+    Obj inst = nullptr;
+    if (get_inst && invoke(get_inst, nullptr, nullptr, "UIMainPanel.get_Instance reopen shop", &inst) && inst) {
+        roots.retain(inst);
+        open_shop_for_panel(inst);
+    }
+    last_error = saved_error;
+}
+
 inline void on_tab_click(Obj self, Obj go, Method /*method*/) {
     const std::string saved_error = last_error;
+    shop_reopen_after_chest = false;
     apply_tab_icon_and_label(self);
     if (original_main_panel_reset_tab && self && go) {
         original_main_panel_reset_tab(self, go, 4, nullptr);
     }
+    active_overlay_tab = 4;
     kinja::ChallengesState state;
     if (!load_state(state)) {
         LOGE("Challenges open failed: %s", last_error.c_str());
@@ -371,14 +487,92 @@ inline void on_tab_click(Obj self, Obj go, Method /*method*/) {
     }
     int32_t bottom_px = 0, screen_w = 0, screen_h = 0;
     int32_t icon_x = 0, icon_y = 0, icon_w = 0, icon_h = 0;
-    measure_tab_layout_px(self, bottom_px, screen_w, screen_h, icon_x, icon_y, icon_w, icon_h);
-    open_overlay_jni(build_ui_json(state), bottom_px, screen_w, screen_h, icon_x, icon_y, icon_w, icon_h);
+    measure_tab_layout_px(self,
+        "Content/Tab/Bottom/TogLineup/tabActivity/Enable",
+        "Content/Tab/Bottom/TogLineup/tabActivity/Enable/imgIcon (4)", true,
+        bottom_px, screen_w, screen_h, icon_x, icon_y, icon_w, icon_h);
+    open_overlay_jni("challenges", build_ui_json(state), bottom_px, screen_w, screen_h, icon_x, icon_y, icon_w, icon_h);
     last_error = saved_error;
 }
 
 inline std::string handle_action_unity(int32_t action, int32_t arg) {
     if (action == 99) {
+        active_overlay_tab = -1;
+        shop_reopen_after_chest = false;
         return_to_main_tab();
+        return "";
+    }
+    // Shop actions (101: buy chest, 102: daily gold, 103: gem-to-gold exchange)
+    if (action == 101) {
+        const std::string saved_error = last_error;
+        const std::string player = load_seed("seed_player.json");
+        const std::string items = load_seed("seed_items.json");
+        int64_t coin = 0, diamond = 0;
+        json_read_int(player, "Coin", coin);
+        json_read_int(player, "Diamond", diamond);
+        const int64_t bkey = read_saved_item_qty(items, 1001);
+        const int64_t dkey = read_saved_item_qty(items, 1002);
+        bool can_afford = false;
+        const bool is_bronze = (arg == 101 || arg == 1010);
+        if (arg == 101) can_afford = (bkey >= 1 || coin >= 1000);
+        else if (arg == 1010) can_afford = (bkey >= 10 || coin >= 9000);
+        else if (arg == 115 || arg == 102) can_afford = (dkey >= 1 || diamond >= 250);
+        else if (arg == 108 || arg == 116) can_afford = (dkey >= 10 || diamond >= 2200);
+        if (!can_afford) {
+            last_error = saved_error;
+            return build_shop_ui_json(is_bronze ? "no_gold" : "no_gem");
+        }
+        Roots roots;
+        Klass shop_cls = find_class("", "ShopManager");
+        Obj shop = shop_cls ? singleton(shop_cls, roots) : nullptr;
+        if (!shop) {
+            LOGE("Shop HTML chest buy failed: ShopManager singleton unavailable");
+            last_error = saved_error;
+            return build_shop_ui_json();
+        }
+        shop_reopen_after_chest = true;
+        close_overlay_jni(false);
+        local_buy_treasure_chest_hook(shop, arg, false, nullptr, nullptr);
+        last_error = saved_error;
+        return "";
+    }
+    if (action == 102) {
+        const std::string saved_error = last_error;
+        Roots roots;
+        const bool ok = perform_shop_daily_claim(nullptr, roots);
+        if (ok) record_shop_daily();
+        last_error = saved_error;
+        return build_shop_ui_json(ok ? "daily_ok" : "");
+    }
+    if (action == 103) {
+        const std::string saved_error = last_error;
+        const int cost = (arg == 2) ? 500 : 100;
+        const int reward = (arg == 2) ? 118888 : 20000;
+        const char* cfg_key = (arg == 2) ? "diamond_buy_huge_coin" : "diamond_buy_lot_coin";
+        int64_t diamond = 0;
+        json_read_int(load_seed("seed_player.json"), "Diamond", diamond);
+        if (diamond < cost) {
+            last_error = saved_error;
+            return build_shop_ui_json("no_gem");
+        }
+        Roots roots;
+        const bool ok = perform_shop_coin_exchange(cfg_key, reward, cost, roots);
+        last_error = saved_error;
+        return build_shop_ui_json(ok ? "ex_ok" : "");
+    }
+    // Backup export action (201): capture preferences on UnityMain and hand off to Android SAF.
+    if (action == 201) {
+        const std::string saved_error = last_error;
+        std::string prefs;
+        if (logical_backup_preferences(prefs)) {
+            const std::string payload = "2\n" + prefs;
+            backup_java(backup_action, &payload);
+        } else {
+            const std::string payload = std::string("4\n") +
+                kinja::backup_text(kinja::BackupText::kCaptureFailed, current_game_language());
+            backup_java(backup_action, &payload);
+        }
+        last_error = saved_error;
         return "";
     }
     const std::string saved_error = last_error;
@@ -501,7 +695,7 @@ inline void record_chest(int32_t chest_id) {
     const std::string saved_error = last_error;
     kinja::ChallengesState state;
     if (!load_state(state)) { last_error = saved_error; return; }
-    const int32_t draws = (chest_id == 108 || chest_id == 116) ? 10 : 1;
+    const int32_t draws = (chest_id == 108 || chest_id == 116 || chest_id == 1010) ? 10 : 1;
     kinja::record_chest_opened(state, local_calendar_day(), chest_id, draws, 0);
     sync_from_saves(state);
     if (!save_state(state)) LOGE("Challenges chest save failed: %s", last_error.c_str());

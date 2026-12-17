@@ -192,11 +192,10 @@ void click(Obj home,Obj go,Method /*method*/){
     if(action=="OfflineBackup.Open"){
         Obj root=ui.call(find_method(ui.component,"get_transform",{},true),home,nullptr,"Backup menu home");
         Obj storage=root?ui.find(root,storage_path):nullptr;if(storage)ui.active(ui.go(storage),false);
-        Obj dialog=dialog_handle?ui.keep(api.gchandle_get_target(dialog_handle)):nullptr;
         const int language=current_game_language();
         send_language(language);
-        if(dialog && !refresh_dialog_texts(ui,dialog,language))LOGE("Backup window texts not refreshed for language %d",language);
-        if(dialog && ui.active(dialog,true) && bring_front(ui,dialog)){const std::string p="1\n";backup_java(backup_action,&p);LOGI("Native backup window opened");}
+        challenges_rt::open_backup_modal();
+        LOGI("HTML Backup modal opened");
     }else if(action=="OfflineBackup.Close")close();
     else if(action=="OfflineBackup.Export"){
         std::string prefs;if(logical_backup_preferences(prefs)){const std::string payload="2\n"+prefs;backup_java(backup_action,&payload);}

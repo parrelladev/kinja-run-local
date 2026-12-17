@@ -31,21 +31,26 @@ import com.unity3d.player.UnityPlayerActivity;
 
 /** Launcher subclass retaining all original Unity lifecycle behavior. */
 public final class OfflineActivity extends UnityPlayerActivity {
-    private static final int CURRENT_VERSION_CODE = 20206; // 2.2.6
-    private static final String CURRENT_DISPLAY_VERSION = "2.2.6";
+    private static final int CURRENT_VERSION_CODE = 20300; // 2.3.0
+    private static final String CURRENT_DISPLAY_VERSION = "2.3.0";
     private static final String GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/parrelladev/kinja-run-local/releases/latest";
     private static final String GITHUB_RELEASE_PREFIX = "https://github.com/parrelladev/kinja-run-local/";
     private static final long UPDATE_CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L;
     private static boolean updateCheckStarted;
+    private static volatile String latestReleaseTag;
+    private static volatile String latestReleaseUrl;
     private static AssetManager assetManager;
     private static OfflineActivity current;
     private static boolean processBootChecked;
     private static volatile boolean nativeBackupVisible;
-    private static volatile boolean challengesOverlayVisible;
-    private WebView challengesWebView;
-    private ImageView challengesTabIconView;
-    private String pendingChallengesState;
-    private boolean challengesPageLoaded;
+    private static volatile boolean overlayVisible;
+    private static volatile String activeOverlayMode = "";
+    private WebView overlayWebView;
+    private ImageView tabIconView;
+    private Bitmap cupIconBitmap, shopIconBitmap;
+    private String pendingOverlayState;
+    private String loadedOverlayUrl;
+    private boolean overlayPageLoaded;
     private Runnable pendingHideRunnable;
     private BackupStore backups;
     private byte[] snapshot, exporting;
@@ -140,42 +145,77 @@ public final class OfflineActivity extends UnityPlayerActivity {
         }
     }
 
-    /** Offline-only WebView overlay for Challenges & Achievements (assets/ui/challenges.html). */
-    public static void openChallengesOverlay(String stateJson, int bottomMarginPx, int unityScreenW, int unityScreenH,
-                                             int iconX, int iconY, int iconW, int iconH) {
+    /** Unified single-WebView overlay serving Challenges, Shop, and Backup HTML screens. */
+    public static void openOverlay(String mode, String stateJson, int bottomMarginPx, int unityScreenW, int unityScreenH,
+                                   int iconX, int iconY, int iconW, int iconH) {
         OfflineActivity a = current;
         if (a == null || a.isFinishing() || a.isDestroyed()) return;
-        a.runOnUiThread(() -> a.showChallengesOverlayUi(stateJson, bottomMarginPx, unityScreenW, unityScreenH, iconX, iconY, iconW, iconH));
+        a.runOnUiThread(() -> a.showOverlayUi(mode, stateJson, bottomMarginPx, unityScreenW, unityScreenH, iconX, iconY, iconW, iconH));
     }
 
-    public static void closeChallengesOverlay(boolean animated) {
+    public static void closeOverlay(boolean animated) {
         OfflineActivity a = current;
         if (a == null || a.isFinishing() || a.isDestroyed()) return;
-        a.runOnUiThread(() -> a.closeChallengesOverlayUi(animated));
+        a.runOnUiThread(() -> a.closeOverlayUi(animated));
     }
 
-    public static void pushChallengesState(String stateJson) {
+    public static void pushOverlayState(String stateJson) {
         OfflineActivity a = current;
         if (a == null || a.isFinishing() || a.isDestroyed() || stateJson == null) return;
-        a.runOnUiThread(() -> a.evalChallengesStateUi(stateJson));
+        a.runOnUiThread(() -> a.evalOverlayStateUi(stateJson));
     }
 
-    private void showChallengesOverlayUi(String stateJson, int bottomMarginPx, int unityScreenW, int unityScreenH,
-                                         int iconX, int iconY, int iconW, int iconH) {
-        pendingChallengesState = stateJson;
+    private Bitmap loadTabIconBitmap(String mode) {
+        if ("shop".equals(mode)) {
+            if (shopIconBitmap == null) {
+                try (InputStream is = getAssets().open("ui/icon_shop.png")) { shopIconBitmap = BitmapFactory.decodeStream(is); }
+                catch (Exception ignored) {}
+            }
+            return shopIconBitmap;
+        }
+        if ("challenges".equals(mode)) {
+            if (cupIconBitmap == null) {
+                try (InputStream is = getAssets().open("ui/icon_cup.png")) { cupIconBitmap = BitmapFactory.decodeStream(is); }
+                catch (Exception ignored) {}
+            }
+            return cupIconBitmap;
+        }
+        return null;
+    }
+
+    private String enrichBackupStateJson(String stateJson) {
+        if (stateJson == null || latestReleaseTag == null || latestReleaseUrl == null) return stateJson;
+        int end = stateJson.lastIndexOf('}');
+        if (end < 0) return stateJson;
+        String escTag = latestReleaseTag.replace("\\", "\\\\").replace("\"", "\\\"");
+        String escUrl = latestReleaseUrl.replace("\\", "\\\\").replace("\"", "\\\"");
+        return stateJson.substring(0, end) + ",\"hasUpdate\":true,\"updateTag\":\"" + escTag + "\",\"updateUrl\":\"" + escUrl + "\"}";
+    }
+
+    private void showOverlayUi(String mode, String stateJson, int bottomMarginPx, int unityScreenW, int unityScreenH,
+                               int iconX, int iconY, int iconW, int iconH) {
+        if (mode == null) mode = "challenges";
+        String targetUrl;
+        if ("shop".equals(mode)) targetUrl = "file:///android_asset/ui/shop.html";
+        else if ("backup".equals(mode)) targetUrl = "file:///android_asset/ui/backup.html";
+        else targetUrl = "file:///android_asset/ui/challenges.html";
+
+        String finalJson = "backup".equals(mode) ? enrichBackupStateJson(stateJson) : stateJson;
+        pendingOverlayState = finalJson;
         ViewGroup content = findViewById(android.R.id.content);
         int viewW = (content != null) ? content.getWidth() : 0;
         int viewH = (content != null) ? content.getHeight() : 0;
         float scaleX = (unityScreenW > 0 && viewW > 0) ? ((float) viewW / unityScreenW) : 1f;
         float scaleY = (unityScreenH > 0 && viewH > 0) ? ((float) viewH / unityScreenH) : 1f;
-        int safeMargin = Math.max(0, Math.round(bottomMarginPx * scaleY));
-        boolean wasVisible = challengesOverlayVisible;
-        challengesOverlayVisible = true;
-        if (challengesWebView != null && pendingHideRunnable != null) {
-            challengesWebView.removeCallbacks(pendingHideRunnable);
+        int safeMargin = "backup".equals(mode) ? 0 : Math.max(0, Math.round(bottomMarginPx * scaleY));
+        boolean wasVisible = overlayVisible && mode.equals(activeOverlayMode);
+        activeOverlayMode = mode;
+        overlayVisible = true;
+        if (overlayWebView != null && pendingHideRunnable != null) {
+            overlayWebView.removeCallbacks(pendingHideRunnable);
             pendingHideRunnable = null;
         }
-        if (challengesWebView == null) {
+        if (overlayWebView == null) {
             WebView wv = new WebView(this);
             wv.setBackgroundColor(0x00000000);
             WebSettings ws = wv.getSettings();
@@ -184,15 +224,15 @@ public final class OfflineActivity extends UnityPlayerActivity {
             ws.setAllowFileAccess(true);
             ws.setAllowContentAccess(false);
             ws.setBlockNetworkLoads(true);
-            wv.addJavascriptInterface(new ChallengesJsBridge(), "KinjaBridge");
+            wv.addJavascriptInterface(new OverlayJsBridge(), "KinjaBridge");
             wv.setWebViewClient(new WebViewClient() {
                 @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                    return true; // strictly local asset page; block external navigation
+                    return true;
                 }
                 @Override public void onPageFinished(WebView view, String url) {
-                    challengesPageLoaded = true;
-                    if (pendingChallengesState != null) evalChallengesStateUi(pendingChallengesState);
-                    if (challengesOverlayVisible) {
+                    overlayPageLoaded = true;
+                    if (pendingOverlayState != null) evalOverlayStateUi(pendingOverlayState);
+                    if (overlayVisible) {
                         view.evaluateJavascript("if(window.KinjaUI&&window.KinjaUI.enter){window.KinjaUI.enter();}", null);
                     }
                 }
@@ -202,80 +242,86 @@ public final class OfflineActivity extends UnityPlayerActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             lp.bottomMargin = safeMargin;
             content.addView(wv, lp);
-            challengesWebView = wv;
-            challengesPageLoaded = false;
-            wv.loadUrl("file:///android_asset/ui/challenges.html");
+            overlayWebView = wv;
+            loadedOverlayUrl = targetUrl;
+            overlayPageLoaded = false;
+            wv.loadUrl(targetUrl);
         } else {
-            ViewGroup.LayoutParams raw = challengesWebView.getLayoutParams();
+            ViewGroup.LayoutParams raw = overlayWebView.getLayoutParams();
             if (raw instanceof FrameLayout.LayoutParams) {
                 FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) raw;
                 if (lp.bottomMargin != safeMargin) {
                     lp.bottomMargin = safeMargin;
-                    challengesWebView.setLayoutParams(lp);
+                    overlayWebView.setLayoutParams(lp);
                 }
             }
-            challengesWebView.onResume();
-            challengesWebView.setTranslationX(0f);
-            challengesWebView.setAlpha(1f);
-            challengesWebView.setVisibility(View.VISIBLE);
-            challengesWebView.bringToFront();
-            if (challengesPageLoaded) {
-                if (pendingChallengesState != null) evalChallengesStateUi(pendingChallengesState);
+            overlayWebView.onResume();
+            overlayWebView.setTranslationX(0f);
+            overlayWebView.setAlpha(1f);
+            overlayWebView.setVisibility(View.VISIBLE);
+            overlayWebView.bringToFront();
+            if (!targetUrl.equals(loadedOverlayUrl)) {
+                loadedOverlayUrl = targetUrl;
+                overlayPageLoaded = false;
+                overlayWebView.loadUrl(targetUrl);
+            } else if (overlayPageLoaded) {
+                if (pendingOverlayState != null) evalOverlayStateUi(pendingOverlayState);
                 if (!wasVisible) {
-                    challengesWebView.evaluateJavascript("if(window.KinjaUI&&window.KinjaUI.enter){window.KinjaUI.enter();}", null);
+                    overlayWebView.evaluateJavascript("if(window.KinjaUI&&window.KinjaUI.enter){window.KinjaUI.enter();}", null);
                 }
             }
         }
-        // Floating non-clickable active tab icon above the WebView so the cup pops out over the HTML page.
-        if (content != null && iconW > 0 && iconH > 0) {
+        // Floating non-clickable active tab icon above the WebView with FIT_CENTER (zero distortion).
+        Bitmap iconBmp = loadTabIconBitmap(mode);
+        if (content != null && iconBmp != null && iconW > 0 && iconH > 0) {
             int fx = Math.round(iconX * scaleX);
             int fy = Math.round(iconY * scaleY);
             int fw = Math.round(iconW * scaleX);
             int fh = Math.round(iconH * scaleY);
-            if (challengesTabIconView == null) {
-                try (InputStream is = getAssets().open("ui/icon_cup.png")) {
-                    Bitmap bmp = BitmapFactory.decodeStream(is);
-                    if (bmp != null) {
-                        ImageView iv = new ImageView(this);
-                        iv.setImageBitmap(bmp);
-                        iv.setScaleType(ImageView.ScaleType.FIT_XY);
-                        iv.setClickable(false);
-                        iv.setFocusable(false);
-                        iv.setElevation(100f);
-                        FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(fw, fh, Gravity.TOP | Gravity.START);
-                        ilp.leftMargin = fx;
-                        ilp.topMargin = fy;
-                        content.addView(iv, ilp);
-                        challengesTabIconView = iv;
-                    }
-                } catch (Exception ignored) {}
+            if (tabIconView == null) {
+                ImageView iv = new ImageView(this);
+                iv.setImageBitmap(iconBmp);
+                iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                iv.setClickable(false);
+                iv.setFocusable(false);
+                iv.setElevation(100f);
+                FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(fw, fh, Gravity.TOP | Gravity.START);
+                ilp.leftMargin = fx;
+                ilp.topMargin = fy;
+                content.addView(iv, ilp);
+                tabIconView = iv;
             } else {
-                FrameLayout.LayoutParams ilp = (FrameLayout.LayoutParams) challengesTabIconView.getLayoutParams();
+                tabIconView.setImageBitmap(iconBmp);
+                tabIconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                FrameLayout.LayoutParams ilp = (FrameLayout.LayoutParams) tabIconView.getLayoutParams();
                 if (ilp.leftMargin != fx || ilp.topMargin != fy || ilp.width != fw || ilp.height != fh) {
                     ilp.leftMargin = fx; ilp.topMargin = fy; ilp.width = fw; ilp.height = fh;
-                    challengesTabIconView.setLayoutParams(ilp);
+                    tabIconView.setLayoutParams(ilp);
                 }
-                challengesTabIconView.setVisibility(View.VISIBLE);
-                challengesTabIconView.bringToFront();
+                tabIconView.setVisibility(View.VISIBLE);
+                tabIconView.bringToFront();
             }
+        } else if (tabIconView != null) {
+            tabIconView.setVisibility(View.GONE);
         }
     }
 
-    private void closeChallengesOverlayUi(boolean animated) {
-        if (!challengesOverlayVisible && (challengesWebView == null || challengesWebView.getVisibility() != View.VISIBLE)) {
+    private void closeOverlayUi(boolean animated) {
+        if (!overlayVisible && (overlayWebView == null || overlayWebView.getVisibility() != View.VISIBLE)) {
             return;
         }
-        challengesOverlayVisible = false;
-        if (challengesTabIconView != null) {
-            challengesTabIconView.setVisibility(View.GONE);
+        overlayVisible = false;
+        activeOverlayMode = "";
+        if (tabIconView != null) {
+            tabIconView.setVisibility(View.GONE);
         }
-        if (challengesWebView == null) return;
-        final WebView wv = challengesWebView;
+        if (overlayWebView == null) return;
+        final WebView wv = overlayWebView;
         if (pendingHideRunnable != null) {
             wv.removeCallbacks(pendingHideRunnable);
             pendingHideRunnable = null;
         }
-        if (!animated || !challengesPageLoaded) {
+        if (!animated || !overlayPageLoaded) {
             wv.setVisibility(View.GONE);
             wv.onPause();
             return;
@@ -283,7 +329,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
         wv.evaluateJavascript("if(window.KinjaUI&&window.KinjaUI.leave){window.KinjaUI.leave();}", null);
         pendingHideRunnable = () -> {
             pendingHideRunnable = null;
-            if (!challengesOverlayVisible && wv == challengesWebView) {
+            if (!overlayVisible && wv == overlayWebView) {
                 wv.setVisibility(View.GONE);
                 wv.onPause();
             }
@@ -291,60 +337,85 @@ public final class OfflineActivity extends UnityPlayerActivity {
         wv.postDelayed(pendingHideRunnable, 230);
     }
 
-    private void closeChallengesAndReturnHome() {
-        closeChallengesOverlayUi(true);
-        dispatchChallengeAction(99, 0);
+    private void closeOverlayBack() {
+        boolean isBackup = "backup".equals(activeOverlayMode);
+        closeOverlayUi(true);
+        if (!isBackup) {
+            dispatchOverlayAction(99, 0);
+        }
     }
 
-    private void evalChallengesStateUi(String stateJson) {
-        pendingChallengesState = stateJson;
-        if (challengesWebView == null || !challengesPageLoaded || stateJson == null) return;
+    private void evalOverlayStateUi(String stateJson) {
+        pendingOverlayState = stateJson;
+        if (overlayWebView == null || !overlayPageLoaded || stateJson == null) return;
         String escaped = stateJson.replace("\\", "\\\\").replace("'", "\\'")
             .replace("\n", "\\n").replace("\r", "");
-        challengesWebView.evaluateJavascript(
+        overlayWebView.evaluateJavascript(
             "if(window.KinjaUI&&window.KinjaUI.setState){window.KinjaUI.setState('" + escaped + "');}", null);
     }
 
-    private final class ChallengesJsBridge {
+    private final class OverlayJsBridge {
         @JavascriptInterface public void close() {
-            runOnUiThread(() -> closeChallengesAndReturnHome());
+            runOnUiThread(() -> closeOverlayBack());
         }
         @JavascriptInterface public void claimDaily(int slot) {
-            dispatchChallengeAction(1, slot);
+            dispatchOverlayAction(1, slot);
         }
         @JavascriptInterface public void claimDailyBonus() {
-            dispatchChallengeAction(2, 0);
+            dispatchOverlayAction(2, 0);
         }
         @JavascriptInterface public void claimAchievement(int index) {
-            dispatchChallengeAction(3, index);
+            dispatchOverlayAction(3, index);
         }
         @JavascriptInterface public void claimAll(String scope) {
-            dispatchChallengeAction("achievements".equals(scope) ? 5 : 4, 0);
+            dispatchOverlayAction("achievements".equals(scope) ? 5 : 4, 0);
+        }
+        @JavascriptInterface public void shopBuyChest(int chestId) {
+            dispatchOverlayAction(101, chestId);
+        }
+        @JavascriptInterface public void shopClaimDaily() {
+            dispatchOverlayAction(102, 0);
+        }
+        @JavascriptInterface public void shopExchangeGold(int pack) {
+            dispatchOverlayAction(103, pack);
+        }
+        @JavascriptInterface public void backupExport() {
+            dispatchOverlayAction(201, 0);
+        }
+        @JavascriptInterface public void backupImport() {
+            backupAction("3\n");
+        }
+        @JavascriptInterface public void openUpdateUrl(String url) {
+            if (url == null || !url.startsWith(GITHUB_RELEASE_PREFIX)) return;
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+                catch (Exception ignored) {}
+            });
         }
     }
 
-    private void dispatchChallengeAction(final int action, final int arg) {
+    private void dispatchOverlayAction(final int action, final int arg) {
         queueOnUnityThread(() -> {
             String updated = handleChallengesAction(action, arg);
             if (updated != null && !updated.isEmpty()) {
-                pushChallengesState(updated);
+                pushOverlayState(updated);
             }
         });
     }
 
     @Override public boolean onKeyDown(int key,android.view.KeyEvent event){
-        if(key==android.view.KeyEvent.KEYCODE_BACK && (challengesOverlayVisible || nativeBackupVisible))return true;
+        if(key==android.view.KeyEvent.KEYCODE_BACK && (overlayVisible || nativeBackupVisible))return true;
         return super.onKeyDown(key,event);
     }
     @Override public boolean onKeyUp(int key,android.view.KeyEvent event){
         if(key==android.view.KeyEvent.KEYCODE_BACK){
-            if(challengesOverlayVisible){runOnUiThread(()->closeChallengesAndReturnHome());return true;}
+            if(overlayVisible){runOnUiThread(()->closeOverlayBack());return true;}
             if(nativeBackupVisible){closeNativeBackup();return true;}
         }
         return super.onKeyUp(key,event);
     }
     @Override public void onBackPressed(){
-        if(challengesOverlayVisible)runOnUiThread(()->closeChallengesAndReturnHome());
+        if(overlayVisible)runOnUiThread(()->closeOverlayBack());
         else if(nativeBackupVisible)closeNativeBackup();
         else super.onBackPressed();
     }
@@ -499,6 +570,8 @@ public final class OfflineActivity extends UnityPlayerActivity {
                 if (tag == null || htmlUrl == null || !htmlUrl.startsWith(GITHUB_RELEASE_PREFIX)) return;
                 int remoteVersion = parseReleaseVersionCode(tag);
                 if (remoteVersion <= CURRENT_VERSION_CODE) return;
+                latestReleaseTag = tag;
+                latestReleaseUrl = htmlUrl;
                 if (tag.equals(prefs.getString("ignored_tag", ""))) return;
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
