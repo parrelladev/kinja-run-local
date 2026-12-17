@@ -7,7 +7,13 @@ Common_N, plain white glyphs) scaled to the digits' body height and given the sa
 bottom shadow. One PNG per reachable bonus (sums of the 5 Pacts) goes to offline/assets/ui as
 pacts_pct_<N>.png; the bridge shows the one that matches the run (pacts_home.h).
 
-Sources (extracted from the 1.9.1 APK): docs/development/source-art/in-game-numbers/.
+It also writes the badge background ui/pacts_hud_bg.png: the game's tips_bg3 sprite (the coin
+counter's background) 9-sliced to BG_WIDTH x 53 units at 2x, so the widest bonus ("+145%")
+fits inside it with the same margin the coin digits have (user request after v2.4.11: the "+"
+stuck out of the 163-unit coin-sized background).
+
+Sources (extracted from the 1.9.1 APK): docs/development/source-art/in-game-numbers/ and
+docs/development/source-art/tips_bg3_source.png.
 Usage: python tools/assets/make_pacts_hud_numbers.py
 """
 import itertools, sys
@@ -71,7 +77,25 @@ def render(text, digits, symbols):
     return out
 
 
+BG_WIDTH, BG_HEIGHT = 195, 53                # units; pacts_home.h kFightBgWidth/kFightBgHeight
+BG_SCALE = 2                                 # PNG pixels per unit
+
+
+def background():
+    src = Image.open(ROOT / 'docs/development/source-art/tips_bg3_source.png').convert('RGBA')
+    w, h = BG_WIDTH * BG_SCALE, BG_HEIGHT * BG_SCALE
+    f = h / src.height
+    l, r = 18, 19                            # sprite 9-slice border (left, right); no vertical border
+    L, R = round(l * f), round(r * f)
+    out = Image.new('RGBA', (w, h))
+    out.paste(src.crop((0, 0, l, src.height)).resize((L, h), Image.LANCZOS), (0, 0))
+    out.paste(src.crop((l, 0, src.width - r, src.height)).resize((w - L - R, h), Image.LANCZOS), (L, 0))
+    out.paste(src.crop((src.width - r, 0, src.width, src.height)).resize((R, h), Image.LANCZOS), (w - R, 0))
+    out.save(OUT / 'pacts_hud_bg.png', optimize=True)
+
+
 def main():
+    background()
     digits = {}
     for d in range(10):
         img = Image.open(SRC / ('InGameNumbers_%d.png' % d)).convert('RGBA')

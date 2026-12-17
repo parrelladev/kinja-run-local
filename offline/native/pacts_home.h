@@ -241,8 +241,10 @@ inline std::string handle_action(int32_t action, int32_t arg) {
 constexpr const char* kFightTopPath = "Centent/DynamicPanel2/Top";
 constexpr const char* kFightHudName = "OfflinePacts.FightBadge";
 constexpr float kFightRowY = -204.0f;                       // coin row -140.4, one row lower
-constexpr float kFightBgX = 261.2f;                         // coin background centre (293.8 - 32.6)
-constexpr int kFightBgWidth = 163, kFightBgHeight = 53;     // coin background size
+// Same height and right edge (342.7) as the coin background, wider to the left so "+145%"
+// (126 units from x 164) keeps the coin digits' margin (v2.4.11 capture: the "+" stuck out).
+constexpr int kFightBgWidth = 195, kFightBgHeight = 53;     // ui/pacts_hud_bg.png at 2x
+constexpr float kFightBgX = 342.7f - kFightBgWidth / 2.0f;
 constexpr float kFightIconX = 318.2f;                       // coin x (293.8 + 24.4)
 constexpr int kFightIconWidth = 46, kFightIconHeight = 52;  // coin-sized (228x256 PNG aspect)
 constexpr float kFightTextRight = 290.0f;                   // coin digits end at 293.8; small gap

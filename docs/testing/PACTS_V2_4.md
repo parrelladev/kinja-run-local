@@ -198,6 +198,10 @@ Captura da v2.4.10: fundo, ícone e posição certos; o "+145%" (rótulo `superc
 - No selo, o `Text` virou `UITexture` com a imagem do bônus da partida, altura 32 (o número das moedas tem ~34), largura proporcional ao PNG, borda direita em `290`.
 - Estado: compilado; não visto no aparelho.
 
+## Fundo do selo mais largo (v2.4.12)
+
+Captura da v2.4.11: dígitos iguais aos das moedas; o "+" ficava fora do fundo escuro (largura 163, a do fundo das moedas). O fundo agora tem 195 de largura, mesma altura (53) e mesma borda direita (`342.7`) do fundo das moedas, e cobre o "+145%" (126 unidades a partir de x≈164) com folga parecida com a do número das moedas. `ui/pacts_hud_bg.png` passou a ser gerado por `tools/assets/make_pacts_hud_numbers.py` (9 fatias de `tips_bg3`, cantos preservados). Estado: compilado; não visto no aparelho.
+
 ## Fases seguintes
 
 - Fase 3: missões de Pactos na aba Desafios (categoria nova em `challenges.h`).
