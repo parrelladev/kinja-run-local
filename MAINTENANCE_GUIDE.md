@@ -260,7 +260,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.4.2 — compilada e assinada, não instalada
+### Build normal v2.4.3 — compilada e assinada, não instalada
+
+`v2.4.3`: v2.4.2 mais ajustes do teste em aparelho da v2.4.2 ([PACTS_V2_4](docs/testing/PACTS_V2_4.md)): botão dos Pactos como ícone lateral (76×85, filho de `Content/Page/Main/Top` no primeiro slot de `leftIconGrid`, `(-282, -408)`, fora do grid) com selo tamanho 20; aviso do Hardcore no revive com pivô e alinhamento centralizados (540×100, tamanho 38). Commit `16db7fe`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.4.3.apk`, SHA-256 `6C6ABF8BB3C8E7EE02AAAF9108C4C9AC05EC6DC0CF50A7881C6A01AE24401EE3`.
+- `libkinjaoffline.so` SHA-256 `0980C4937F6F132377B1EA281A83EA8EAD8661784797045D882039D3EDE65916`, igual à do APK.
+- Avisos habituais; testes de host sem falha (`BackupStoreTest` passou; testes C++ só COMPILADOS). Sem instalação.
+
+### Build normal v2.4.2 — instalada pelo usuário, substituída por v2.4.3
 
 `v2.4.2`: v2.4.1 mais ajustes do teste em aparelho da v2.4.1 ([PACTS_V2_4](docs/testing/PACTS_V2_4.md), "Observado no aparelho"): botão dos Pactos menor (96×108) em `(-240, 440)`, acima da seta esquerda de capítulo, com selo que encolhe (`ShrinkContent`); aviso vermelho do Hardcore (`OfflinePacts.HardcoreNote`, 16 idiomas) no espaço dos botões escondidos do painel de revive, que some e reativa o Reviver numa partida normal. Commits `9b2a1d6`–`6c7f531`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 27 arquivos em `assets/ui/`, certificado conferido.
 
