@@ -10,7 +10,7 @@ Combate, heróis, equipamentos e assets são os do cliente original 1.9.1. Uma b
 
 | Versão alvo | Build normal atual | Plataforma | Package do perfil |
 |:---:|:---:|:---:|:---:|
-| Kinja Run **1.9.1** | **v2.3.2** | Android · Unity IL2CPP ARM64 | `com.habby.kinjarun.offline.audit1` |
+| Kinja Run **1.9.1** | **v2.3.7** | Android · Unity IL2CPP ARM64 | `com.habby.kinjarun.offline.audit1` |
 
 <img src="docs/testing/images/backup-native-menu.png" alt="Menu do jogo com o botão Backup acima de Configurações" width="420">
 
@@ -24,15 +24,17 @@ Além de restaurar o jogo completo sem servidor, o projeto passou a evoluir o Ki
 
 - **Desafios e Conquistas** (5ª aba da barra inferior, com ícone customizado de escudo-pergaminho e notificação vermelha `[!]`):
   - **39 desafios diários** (3 sorteados por dia + bônus de 3/3 com cronômetro local);
-  - **220 conquistas permanentes** em 50 famílias e 6 categorias (*Combate, Habilidade, Maestria, Progresso, Forja e Carreira*);
+  - **220 conquistas permanentes** em 50 famílias e 6 categorias (*Combate, Habilidade, Maestria, Progresso, Forja e Carreira*), totalmente traduzidas nos **16 idiomas** (`challenges_i18n.js`, com suporte RTL para árabe) e com sprites originais 1.9.1 nos cartões;
   - Rastreamento automático em combate, baús, forja, talentos, Inatividade e Loja; resgate unitário ou "Resgatar Tudo" com persistência idempotente em `challenges_state.json`.
 - **Nova Loja em HTML** (aba da Loja, 16 idiomas):
-  - 3 cartões largos simétricos com sprites originais do jogo: **Baú de Bronze** (`×1` por `1.000` ouro e **novo `×10`** por `9.000` ouro ou 10 chaves), **Baú de Diamante** (`×1` / `×10`) e **Baú de Armas** (`×1` / `×10`);
-  - Modal `(i)` com probabilidades reais, **Resgate Diário Grátis (`60.000` ouro)** e trocas de **Gemas → Ouro**;
-  - Abertura pela animação nativa `UIOpenChest` com retorno automático para a Nova Loja ao fechar o resultado.
+  - 3 cartões largos simétricos com sprites originais do jogo: **Baú de Bronze** (`×1` por `1.000` ouro e **novo `×10`** por `9.000` ouro ou 10 chaves), **Baú de Diamante** (`×1` / `×10`, aceita Chave Especial `1002`) e **Baú de Armas** (`×1` / `×10`, aceita Chave Especial `1002`);
+  - Modal `(i)` com probabilidades reais, **Resgate Diário Grátis (`60.000` ouro)** com contador regressivo ao vivo (`HH:MM:SS`) e sincronização imediata do badge vermelho, e trocas simétricas de **Gemas → Ouro**;
+  - Abertura pela animação nativa `UIOpenChest` com suporte a **"Usar novamente"** consecutivo e retorno instantâneo para a Nova Loja (sem piscar) ao fechar o resultado.
+- **Nova Página de Configurações em HTML** (menu Home → Configurações, 16 idiomas):
+  - Sliders `0–100%` e toggles `LIG/DES` para **Efeitos Sonoros** e **Música**, slider de **Sensibilidade** com botão **Padrão (33%)**, seletor dos **16 idiomas com atualização ao vivo em 100% do jogo** (menus nativos Unity + telas HTML, sem precisar reiniciar), atalho para Backup e botão **Reportar Bug** ligado ao [grupo da comunidade no Telegram](https://t.me/+qQOFTsU3Vyw0YWFh).
 - **Novo Modal de Backup em HTML** (menu Home → Backup, 16 idiomas):
-  - Resumo vivo do progresso (Capítulo, Nível, Conquistas `X / 220`, Ouro e Gemas), exportação/importação `.kinjabak` com validação SHA-256 via Android SAF, selo de versão e aviso opcional de atualização via GitHub Releases.
-- **Arquitetura leve de `WebView` único:** todas as interfaces HTML compartilham uma única instância de `WebView` (com `onPause()`/`onResume()` ao ocultar/exibir), transição lateral suave por CSS e barra inferior nativa persistente com ícones ativos sobressaindo (`FIT_CENTER`).
+  - Resumo vivo do progresso (Capítulo, Nível, Conquistas `X / 220`, Ouro e Gemas), exportação/importação `.kinjabak` via Android SAF, rodapé limpo com selo de versão centralizado e aviso opcional de atualização via GitHub Releases.
+- **Arquitetura leve de `WebView` único com som nativo:** todas as 4 telas HTML compartilham uma única instância de `WebView` (`onPause()`/`onResume()`, aceleração de hardware via `FLAG_HARDWARE_ACCELERATED` + `LAYER_TYPE_HARDWARE`, fundo opaco `#1E337A` nas abas cheias para fluidez em GPUs Mali), disparam os sons nativos do jogo nos cliques e resgates (`audio_button` / `audio_qianbi`) e mantêm a barra inferior nativa persistente com ícones ativos sobressaindo (`FIT_CENTER`).
 
 ---
 
@@ -40,9 +42,10 @@ Além de restaurar o jogo completo sem servidor, o projeto passou a evoluir o Ki
 
 | Área | O que funciona | Evidência |
 |---|---|---|
-| **Desafios e Conquistas** | 39 diárias + 220 conquistas em 6 categorias, ícone customizado, badge `[!]` e resgate transacional | jogo (v2.3.2) |
-| **Nova Loja** | Baú de Bronze (`×1` e `×10`), Diamante (`×1` e `×10`), Armas (`×1` e `×10`), modal `(i)`, resgate diário (`60.000` ouro), troca de gemas por ouro | jogo (v2.3.2) |
-| **Backup e atualizações** | Modal HTML com resumo vivo do save, exportar/importar `.kinjabak` (inclui Desafios) nos 16 idiomas, versão e aviso opcional do GitHub Releases | jogo (v2.3.2) |
+| **Desafios e Conquistas** | 39 diárias + 220 conquistas nos 16 idiomas, sprites originais 1.9.1 nos cartões, ícone customizado, badge `[!]` e resgate transacional | jogo (v2.3.6); ícones PNG v2.3.7 sem jogo |
+| **Nova Loja** | Baú de Bronze (`×1` e `×10`), Diamante (`×1` e `×10`), Armas (`×1` e `×10`), "Usar novamente" consecutivo, retorno sem piscar, modal `(i)`, resgate diário (`60.000` ouro) com cronômetro e troca de gemas por ouro | jogo (v2.3.6) |
+| **Configurações** | Modal HTML nos 16 idiomas com som, música, sensibilidade (Padrão 33%), troca de idioma ao vivo em todo o jogo, atalho de Backup e Reportar Bug (Telegram) | jogo (v2.3.6) |
+| **Backup e atualizações** | Modal HTML limpo com resumo vivo do save, exportar/importar `.kinjabak` (inclui Desafios) nos 16 idiomas, versão centralizada e aviso opcional do GitHub Releases | jogo (v2.3.6); rodapé v2.3.7 sem jogo |
 | **Fases** | Entrar, vencer, perder, reviver grátis (botão único **"Reviver"**); capítulos avançam só em vitória real e ficam salvos | jogo (v2.0.4) |
 | **Recompensas de combate** | Ouro (3×), gemas (`ouro/2`) e EXP por abate escalados pelo capítulo; moedas do chão; drops de livros; **100% dos recursos coletados ao chegar ao boss**, mesmo em derrota | jogo (v2.0.4) |
 | **Progressão** | Nível da conta, recompensas de nível e de capítulo, cristais azuis a cada 3 vitórias, fragmentos de herói | jogo (v2.0.4) |
@@ -74,9 +77,9 @@ Correio, guilda online, compras com dinheiro real e anúncios reais. A antiga 5�
 ```mermaid
 flowchart LR
     A[APK original 1.9.1] --> B[OfflineActivity<br/>Java + WebView único]
-    B <-->|assets/ui/*.html<br/>16 idiomas| F[UI de Expansões<br/>Desafios · Loja · Backup]
+    B <-->|assets/ui/*.html<br/>16 idiomas| F[UI de Expansões<br/>Desafios · Loja · Backup · Configurações]
     B --> C[libkinjaoffline.so<br/>bridge nativo]
-    C -->|confere prólogo e redireciona<br/>50 métodos IL2CPP| D[Código original do jogo]
+    C -->|confere prólogo e redireciona<br/>52 métodos IL2CPP| D[Código original do jogo]
     D -->|login, loja, combate,<br/>equipamento, heróis| C
     C <--> E[(Saves locais<br/>offline_save/*.json)]
 ```
@@ -94,7 +97,7 @@ flowchart LR
 |---|---|
 | Entender o estado atual, as regras e os hooks | [MAINTENANCE_GUIDE.md](MAINTENANCE_GUIDE.md) |
 | Conhecer a expansão v2.3 (Desafios, Loja e Backup HTML) | [docs/testing/EXPANSION_V2_3.md](docs/testing/EXPANSION_V2_3.md) |
-| Projetar novas telas no visual oficial do jogo | [docs/development/DESIGN_SYSTEM.md](docs/development/DESIGN_SYSTEM.md) |
+| Projetar novas telas no visual oficial do jogo | [docs/development/DESIGN_SYSTEM.md](docs/development/DESIGN_SYSTEM.md) e [galeria de sprites](docs/development/atlascommon_gallery.html) |
 | Configurar a máquina | [docs/development/SETUP.md](docs/development/SETUP.md) |
 | Gerar uma build para o celular | [docs/development/RELEASE.md](docs/development/RELEASE.md) |
 | Rodar os testes | [tests/README.md](tests/README.md) |
@@ -104,8 +107,8 @@ flowchart LR
 Gerar uma build normal:
 
 ```powershell
-./tools/workspace/new-normal-build.ps1 -BuildId v2.3.2 -DryRun   # só conferências e testes
-./tools/workspace/new-normal-build.ps1 -BuildId v2.3.2           # gera, confere e registra
+./tools/workspace/new-normal-build.ps1 -BuildId v2.3.7 -DryRun   # só conferências e testes
+./tools/workspace/new-normal-build.ps1 -BuildId v2.3.7           # gera, confere e registra
 ```
 
 Para atualizar no celular sem perder o progresso, instale por cima com o mesmo package (`com.habby.kinjarun.offline.audit1`) e o mesmo keystore de laboratório.
