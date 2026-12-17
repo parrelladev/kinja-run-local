@@ -260,7 +260,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.4.0 — compilada e assinada, não instalada
+### Build normal v2.4.1 — compilada e assinada, não instalada
+
+`v2.4.1`: v2.4.0 mais ajustes de tela ([PACTS_V2_4](docs/testing/PACTS_V2_4.md), seção "Ajustes de tela"): modal dos Pactos sem ícone no cabeçalho, subtítulo "Sele pactos e aumente os ganhos" (16 idiomas), ícone dos Pactos nas linhas, bônus em lista (ouro/EXP em cima, fragmentos embaixo), sem botão Fechar no rodapé; botão de fechar com o sprite `new_guanbi` (`icon_close.png`) em Pactos, Backup, Configurações e Probabilidades da Loja. Commits `761e576`–`6119424`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 27 arquivos em `assets/ui/` (com `icon_close.png`, `icon_pacts.png` e `pacts.html` conferidos no APK), certificado conferido.
+
+- APK `build/kinja-run-offline-v2.4.1.apk`, SHA-256 `C56949577F41B026EB17B2A10D913AAFBBCA863104E7335B0560CB03DEB859C5`.
+- `libkinjaoffline.so` SHA-256 `9D70F3458EF001B7593382F7B2F9D5E0DE5E91621A673DEE272FDB82EBA4A5E7`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.450 asserções); 10 testes C++ só COMPILADOS. Telas conferidas só no navegador interno. Sem instalação nem jogo.
+
+### Build normal v2.4.0 — compilada e assinada, não instalada (substituída por v2.4.1)
 
 `v2.4.0`: **Pactos de Punição, Fase 1** ([PACTS_V2_4](docs/testing/PACTS_V2_4.md)): 5 Pactos (Hardcore, Canhão de Vidro, Inimigos Blindados, Golpe Brutal, Fúria) aplicados nos hooks de dano existentes, bônus somado só em vitória sobre ouro/EXP de combate (inclui abate tardio), +2 fragmentos no Hardcore e revive escondido, janela de capítulos `[max(1, fronteira−1), fronteira]` com bloqueio do Jogar e do chefe (hook novo `UIMainPanel.OnClickFightForBoss` `0xfda1a0`), botão com ícone ao lado do Jogar, modal `assets/ui/pacts.html` (16 idiomas) e `pacts_state.json` opcional no Backup. Inclui também o subtítulo do Backup sem "offline" (`2dfd9a8`). Commits `2dfd9a8`–`6dddaa3`, com revisão independente de dois agentes e correções. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 26 arquivos em `assets/ui/` (com `pacts.html` e `icon_pacts.png` conferidos no APK), certificado conferido.
 
