@@ -23,6 +23,7 @@ constexpr int kHomeBadgeWidth = 150;
 constexpr int kHomeBadgeSize = 20;
 uint32_t home_handle = 0;
 uint32_t icon_tex_handle = 0;
+uint32_t hud_bg_tex_handle = 0;
 
 inline std::string build_ui_json() {
     uint32_t mask = 0;
@@ -38,15 +39,16 @@ inline void open_modal() {
     LOGI("HTML Pacts modal opened");
 }
 
-inline Obj load_icon_texture(Roots& roots) {
-    if (icon_tex_handle) {
-        Obj cached = api.gchandle_get_target(icon_tex_handle);
+// PNG from assets/ui as a Texture2D, cached in a GC handle (Unity thread).
+inline Obj load_ui_texture(const char* asset, uint32_t& handle, Roots& roots) {
+    if (handle) {
+        Obj cached = api.gchandle_get_target(handle);
         if (cached) return roots.retain(cached);
-        api.gchandle_free(icon_tex_handle);
-        icon_tex_handle = 0;
+        api.gchandle_free(handle);
+        handle = 0;
     }
     if (!api.object_new) return nullptr;
-    const std::string png = read_asset("ui/icon_pacts.png");
+    const std::string png = read_asset(asset);
     if (png.empty()) return nullptr;
     const std::string b64 = challenges_rt::base64_encode(png);
     Klass conv_cls = find_class("System", "Convert");
@@ -59,22 +61,24 @@ inline Obj load_icon_texture(Roots& roots) {
     Obj b64_str = roots.retain(api.string_new(b64.c_str()));
     Obj bytes = nullptr;
     void* b64_args[] = {b64_str};
-    if (!b64_str || !invoke(from_b64, nullptr, b64_args, "Convert.FromBase64String pacts icon", &bytes) || !bytes) return nullptr;
+    if (!b64_str || !invoke(from_b64, nullptr, b64_args, "Convert.FromBase64String pacts texture", &bytes) || !bytes) return nullptr;
     roots.retain(bytes);
     Obj tex = roots.retain(api.object_new(tex2d_cls));
     if (!tex) return nullptr;
     int32_t w = 2, h = 2;
     void* ctor_args[] = {&w, &h};
-    if (!invoke(tex_ctor, tex, ctor_args, "Texture2D.ctor pacts icon")) return nullptr;
+    if (!invoke(tex_ctor, tex, ctor_args, "Texture2D.ctor pacts texture")) return nullptr;
     void* load_args[] = {tex, bytes};
     Obj ok_box = nullptr;
-    if (!invoke(load_img, nullptr, load_args, "ImageConversion.LoadImage pacts icon", &ok_box) || !ok_box) return nullptr;
+    if (!invoke(load_img, nullptr, load_args, "ImageConversion.LoadImage pacts texture", &ok_box) || !ok_box) return nullptr;
     roots.retain(ok_box);
     if (!*static_cast<uint8_t*>(api.object_unbox(ok_box))) return nullptr;
-    icon_tex_handle = api.gchandle_new(tex, false);
-    LOGI("Loaded Punishment Pacts icon Texture2D (%zu PNG bytes)", png.size());
+    handle = api.gchandle_new(tex, false);
+    LOGI("Loaded Punishment Pacts texture %s (%zu PNG bytes)", asset, png.size());
     return tex;
 }
+
+inline Obj load_icon_texture(Roots& roots) { return load_ui_texture("ui/icon_pacts.png", icon_tex_handle, roots); }
 
 // Label under the Home button: name when off, "2 Pacts +55%" inside the chapter
 // window, "Pacts inactive in this chapter" outside it.
@@ -219,22 +223,28 @@ inline std::string handle_action(int32_t action, int32_t arg) {
 }
 
 // ---- In-run badge under the coin counter (Phase 2) ----
-// UIFightPanel (clientgameobjectsui2.ht): the coin counter is the UILabel
-// Centent/DynamicPanel2/Top/txtKillEnemyCount at local (293.8, -140.4), pivot Right, font
-// supercell_num (bitmap, glyphs " %+-.0123456789KSks"), size 35, with three children:
-// imgCoinBg (dark tips_bg3, SpriteRenderer, scale 75x54), imgCoin (coin, SpriteRenderer, at
-// x +24.4) and NumberRenderer. The Pacts badge is a clone of that whole element one row lower
-// (user request after v2.4.8: "replicate the element and give it another function"), so the
-// background, font, size and spacing are the game's own. Only two things change: the coin
-// sprite is hidden and the Pacts icon sits in its place, and the label shows "+145%".
-// v2.4.6-v2.4.8 rebuilt it piece by piece and the cloned background never showed on device.
+// UIFightPanel (clientgameobjectsui2.ht): the coin counter is
+// Centent/DynamicPanel2/Top/txtKillEnemyCount at local (293.8, -140.4), pivot Right, with the
+// coin at x +24.4 and the dark tips_bg3 background at x -32.6 (163x53 units).
+// Device findings: copies of the counter's SpriteRenderer children (imgCoinBg, imgCoin) never
+// show (v2.4.6, v2.4.9), and the counter's digits are drawn by its NumberRenderer, not by its
+// UILabel (v2.4.9 clone showed nothing). What does show: plain NGUI widgets (the UITexture icon
+// and a UILabel in the coin font, v2.4.8). So the badge is three NGUI widgets one row lower:
+// - Bg: UITexture with ui/pacts_hud_bg.png, the game's tips_bg3 sprite (black, alpha 92,
+//   9-slice borders 18/19) stretched to 163x53 at 2x, same place and size as the coin's;
+// - Icon: ui/icon_pacts.png where the coin is;
+// - Text: "+145%" in supercell_num (clone of ProgressPage/txtFeverTimePercent), size 35, right
+//   edge where the coin digits end.
 constexpr const char* kFightTopPath = "Centent/DynamicPanel2/Top";
-constexpr const char* kFightCoinPath = "Centent/DynamicPanel2/Top/txtKillEnemyCount";
+constexpr const char* kFightLabelTemplatePath = "Centent/DynamicPanel2/Top/ProgressPage/txtFeverTimePercent";
 constexpr const char* kFightHudName = "OfflinePacts.FightBadge";
-constexpr float kFightBadgeX = 293.8f, kFightBadgeY = -204.0f;  // coin row y -140.4, one row lower
-constexpr float kFightIconX = 24.4f;                            // imgCoin x inside the counter
-constexpr int kFightIconWidth = 46, kFightIconHeight = 52;      // coin-sized (228x256 PNG aspect)
-constexpr int kFightTextSize = 35;                              // the coin number's size
+constexpr float kFightRowY = -204.0f;                       // coin row -140.4, one row lower
+constexpr float kFightBgX = 261.2f;                         // coin background centre (293.8 - 32.6)
+constexpr int kFightBgWidth = 163, kFightBgHeight = 53;     // coin background size
+constexpr float kFightIconX = 318.2f;                       // coin x (293.8 + 24.4)
+constexpr int kFightIconWidth = 46, kFightIconHeight = 52;  // coin-sized (228x256 PNG aspect)
+constexpr float kFightTextRight = 290.0f;                   // coin digits end at 293.8; small gap
+constexpr int kFightTextSize = 35;                          // the coin number's size
 uint32_t fight_handle = 0;
 
 inline Obj fight_hud(backup_ui::Ui& ui, Obj panel) {
@@ -253,42 +263,67 @@ inline void draw_fight_hud(backup_ui::Ui& ui, Obj hud_go) {
         return;
     }
     ui.active(hud_go, true);
-    if (Obj lw = ui.comp(hud_go, ui.label)) ui.text(lw, text.c_str(), kFightTextSize);
+    Obj text_t = ui.find(ui.trans(hud_go), "Text");
+    if (Obj lw = text_t ? ui.comp(ui.go(text_t), ui.label) : nullptr) ui.text(lw, text.c_str(), kFightTextSize);
+}
+
+inline Obj add_texture(backup_ui::Ui& ui, Obj parent, const char* name, Klass uitex_cls, Method set_tex, Obj tex,
+                       int width, int height, int depth, float x, float y) {
+    Obj go = ui.child(parent, name);
+    Obj uitex = go ? ui.add_component(go, uitex_cls) : nullptr;
+    void* t_args[] = {tex};
+    if (!uitex || !ui.run(set_tex, uitex, t_args, "UITexture.set_mainTexture pacts badge") ||
+        !ui.dimensions(uitex, width, height) || !ui.depth(uitex, depth) || !ui.position(go, x, y))
+        return nullptr;
+    return go;
 }
 
 // Created once per panel instance (Unity thread).
 inline Obj create_fight_hud(backup_ui::Ui& ui, Obj panel) {
     Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), panel, nullptr, "Pacts fight panel transform");
     Obj top_t = root ? ui.find(root, kFightTopPath) : nullptr;
-    Obj coin_t = root ? ui.find(root, kFightCoinPath) : nullptr;
+    Obj template_t = root ? ui.find(root, kFightLabelTemplatePath) : nullptr;
     Klass uitex_cls = find_class("", "UITexture");
     Method set_tex = uitex_cls ? find_method(uitex_cls, "set_mainTexture", {"UnityEngine.Texture"}) : nullptr;
     Roots roots;
-    Obj tex = load_icon_texture(roots);
-    if (!top_t || !coin_t || !uitex_cls || !set_tex || !tex) {
-        LOGE("Pacts fight badge unavailable (top=%d coin=%d texture=%d)", top_t ? 1 : 0, coin_t ? 1 : 0, tex ? 1 : 0);
+    Obj icon_tex = load_icon_texture(roots);
+    Obj bg_tex = load_ui_texture("ui/pacts_hud_bg.png", hud_bg_tex_handle, roots);
+    if (!top_t || !template_t || !uitex_cls || !set_tex || !icon_tex || !bg_tex) {
+        LOGE("Pacts fight badge unavailable (top=%d template=%d icon=%d bg=%d)", top_t ? 1 : 0,
+             template_t ? 1 : 0, icon_tex ? 1 : 0, bg_tex ? 1 : 0);
         return nullptr;
     }
-    // The whole coin counter, children included (AddChild resets only the root transform).
-    Obj hud_go = ui.clone(ui.go(top_t), ui.go(coin_t), kFightHudName);
-    if (!hud_go || !ui.position(hud_go, kFightBadgeX, kFightBadgeY)) {
-        if (hud_go) ui.active(hud_go, false);
-        return nullptr;
-    }
-    Obj hud_t = ui.trans(hud_go);
-    // The coin sprite goes away; NumberRenderer belongs to the game's own counter updates.
-    for (const char* child : {"imgCoin", "NumberRenderer"})
-        if (Obj child_t = ui.find(hud_t, child)) ui.active(ui.go(child_t), false);
-    Obj icon_go = ui.child(hud_go, "Icon");
-    Obj uitex = icon_go ? ui.add_component(icon_go, uitex_cls) : nullptr;
-    void* t_args[] = {tex};
-    if (!uitex || !ui.run(set_tex, uitex, t_args, "UITexture.set_mainTexture pacts fight icon") ||
-        !ui.dimensions(uitex, kFightIconWidth, kFightIconHeight) || !ui.depth(uitex, 95) ||
-        !ui.position(icon_go, kFightIconX, 0.0f)) {
+    Obj hud_go = ui.child(ui.go(top_t), kFightHudName);
+    if (!hud_go || !ui.position(hud_go, 0.0f, 0.0f)) return nullptr;
+    if (!add_texture(ui, hud_go, "Bg", uitex_cls, set_tex, bg_tex, kFightBgWidth, kFightBgHeight, 94, kFightBgX, kFightRowY) ||
+        !add_texture(ui, hud_go, "Icon", uitex_cls, set_tex, icon_tex, kFightIconWidth, kFightIconHeight, 96, kFightIconX, kFightRowY)) {
         ui.active(hud_go, false);
         return nullptr;
     }
-    LOGI("Punishment Pacts fight badge created as a copy of the coin counter");
+    Obj text_go = ui.add_label(hud_go, ui.go(template_t), "Text", "", 200, 40, kFightTextSize, 98, kFightTextRight, kFightRowY);
+    Obj lw = text_go ? ui.comp(text_go, ui.label) : nullptr;
+    if (!lw) {
+        ui.active(hud_go, false);
+        return nullptr;
+    }
+    Klass rect_class = find_class("", "UIRect");
+    Method set_anchor = rect_class ? find_method(rect_class, "SetAnchor", {"UnityEngine.GameObject"}, true) : nullptr;
+    void* no_target[] = {nullptr};
+    if (set_anchor) ui.run(set_anchor, lw, no_target, "Pacts fight badge anchor reset");
+    int32_t right_pivot = 5;  // UIWidget.Pivot.Right, like txtKillEnemyCount
+    void* pivot_args[] = {&right_pivot};
+    ui.run(find_method(ui.widget, "set_pivot", {"UIWidget.Pivot"}, true), lw, pivot_args, "Pacts fight badge pivot");
+    int32_t right = 3;  // NGUIText.Alignment.Right
+    void* align_args[] = {&right};
+    ui.run(find_method(ui.label, "set_alignment", {"NGUIText.Alignment"}), lw, align_args, "Pacts fight badge alignment");
+    Method set_overflow = find_method(ui.label, "set_overflowMethod", {"UILabel.Overflow"}, true);
+    int32_t resize_freely = 2;  // UILabel.Overflow.ResizeFreely: width follows the text
+    void* overflow_args[] = {&resize_freely};
+    if (set_overflow) ui.run(set_overflow, lw, overflow_args, "Pacts fight badge overflow");
+    ui.color(lw, backup_ui::Color{1, 1, 1, 1});
+    ui.position(text_go, kFightTextRight, kFightRowY);
+    ui.active(text_go, true);  // the clone keeps the template's active flag
+    LOGI("Punishment Pacts fight badge created (NGUI background, icon and coin-font text)");
     return hud_go;
 }
 

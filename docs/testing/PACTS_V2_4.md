@@ -179,6 +179,16 @@ Captura da v2.4.8: fonte e ícone iguais aos das moedas, mas o fundo escuro aind
 - O texto do rótulo é `pact_hud_percent` ("+145%"), tamanho 35. O fundo não é alterado ("+145%" cabe no fundo de 163 do contador).
 - Estado: compilado; não visto no aparelho.
 
+## Selo da partida só com widgets NGUI (v2.4.10)
+
+Captura da v2.4.9 (clone do contador inteiro): só o ícone dos Pactos apareceu; nem o fundo nem o texto.
+
+- Conclusões dos testes no aparelho: cópias dos filhos `SpriteRenderer` do contador (`imgCoinBg`, `imgCoin`) não aparecem (v2.4.6 e v2.4.9), e os dígitos das moedas são desenhados pelo `NumberRenderer`, não pelo `UILabel` (o clone com o `NumberRenderer` desativado não mostrou texto). Aparecem os widgets NGUI comuns: `UITexture` (ícone) e `UILabel` na fonte das moedas (v2.4.8).
+- Fundo: `assets/ui/pacts_hud_bg.png`, gerado do próprio sprite `tips_bg3` do jogo (`clienttextures7a.ht`, 75×55, preto com alfa 92, bordas de 9 fatias 18/19; fonte em `docs/development/source-art/tips_bg3_source.png`) esticado para 163×53 em 2× com os cantos preservados. `UITexture` 163×53 em `(261.2, -204)`, mesmo tamanho e posição do fundo das moedas, uma linha abaixo.
+- Ícone em `(318.2, -204)` (46×52); texto "+145%" clonado de `txtFeverTimePercent` (`supercell_num`, 35, pivô Right) com borda direita em `290`.
+- `load_icon_texture` virou `load_ui_texture(asset, handle)`, usado pelo ícone e pelo fundo.
+- Estado: compilado; não visto no aparelho.
+
 ## Fases seguintes
 
 - Fase 3: missões de Pactos na aba Desafios (categoria nova em `challenges.h`).
