@@ -261,7 +261,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.4.5 — instalada e aprovada pelo usuário
+### Build normal v2.4.6 — compilada e assinada, não instalada
+
+`v2.4.6`: v2.4.5 mais o selo dos Pactos na partida no desenho do contador de moedas (`OfflinePacts.FightBadge`: fundo `tips_bg3` clonado de `imgCoinBg`, ícone dos Pactos no lugar da moeda, texto "2 Pactos +55%"), no lugar da lista de nomes. Commit `f1e39f0`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.4.6.apk`, SHA-256 `C6C64FA5CDDF98D5C2468CFA840085E4069878F4292245569C3D499F76BB7228`.
+- `libkinjaoffline.so` SHA-256 `65589E53419C0134951D0BAC1AF908FC1DE6D399C7AE4135C5740FB5833DCCA6`, igual à do APK.
+- Avisos habituais; testes de host sem falha (`BackupStoreTest` passou; testes C++ só COMPILADOS). Sem instalação. Em aberto: travamento no fim do Capítulo 1 com o Save God Mod (PACTS_V2_4).
+
+### Build normal v2.4.5 — instalada e aprovada pelo usuário, substituída por v2.4.6
 
 `v2.4.5`: v2.4.4 mais o selo do ícone dos Pactos na Home redesenhado na troca de idioma das Configurações (ação 304 chama `pacts_rt::refresh_home_badge()`). Commit `c70d14c`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
 
