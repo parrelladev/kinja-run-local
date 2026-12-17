@@ -411,14 +411,10 @@ public final class OfflineActivity extends UnityPlayerActivity {
         @JavascriptInterface public void settingsOpenBackup() {
             dispatchOverlayAction(305, 0);
         }
-        @JavascriptInterface public void openBugReport(String version) {
-            final String safeVer = (version != null && version.length() <= 32) ? version : "";
-            final String subject = "Kinja Run Offline" + (safeVer.isEmpty() ? "" : " v" + safeVer) + " - Bug Report";
+        @JavascriptInterface public void openBugReport() {
             runOnUiThread(() -> {
                 try {
-                    Uri uri = Uri.parse("mailto:angelo.parrella@live.com?subject=" + Uri.encode(subject));
-                    Intent intent = new Intent(Intent.ACTION_SENDTO, uri);
-                    startActivity(intent);
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/angeloparrella")));
                 } catch (Exception ignored) {}
             });
         }

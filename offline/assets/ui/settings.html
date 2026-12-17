@@ -438,11 +438,10 @@ const SettingsUI = {
     if (window.KinjaBridge && window.KinjaBridge.settingsOpenBackup) window.KinjaBridge.settingsOpenBackup();
   },
   reportBug() {
-    const ver = this.state.version || "2.3.4";
     if (window.KinjaBridge && window.KinjaBridge.openBugReport) {
-      window.KinjaBridge.openBugReport(ver);
+      window.KinjaBridge.openBugReport();
     } else {
-      window.location.href = "mailto:angelo.parrella@live.com?subject=" + encodeURIComponent("Kinja Run Offline v" + ver + " - Bug Report");
+      window.open("https://t.me/angeloparrella", "_blank", "noopener");
     }
   },
   close() {
