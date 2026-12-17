@@ -263,7 +263,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.4.12 — compilada e assinada com a chave original, não instalada
+### Build normal v2.4.13 — compilada e assinada com a chave original, não instalada
+
+`v2.4.13`: ouro vindo dos Pactos na tela de resultado (hooks `UINewFightResult.RefreshPage` `0x10b0468` e `DoUpdate` `0x10b1b10`; pílula "[ícone] +N" sob o cartão de ouro). Commit `ed095b4`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado original conferido.
+
+- APK `build/kinja-run-offline-v2.4.13.apk`, SHA-256 `2332CC9045421FA27935E18047AAE3E908E1F478AD98123CF995D2982D03A05B`.
+- `libkinjaoffline.so` SHA-256 `35DBD13EA71818EE125EC814C45D395B8E134EDE7986AA4D3D5F5CCAAE6A5F4F`, igual à do APK.
+- Avisos habituais; testes de host sem falha. Sem instalação. Atualiza por cima de v2.4.11/v2.4.12 e de v2.4.8 ou anterior.
+
+### Build normal v2.4.12 — instalada pelo usuário (selo da partida aprovado), substituída por v2.4.13
 
 `v2.4.12`: v2.4.11 com o fundo do selo dos Pactos na partida alargado para 195×53 (cobre o "+"). Commit `32f867d`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado original `7508ca8d…a75b3f` conferido.
 
