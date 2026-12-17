@@ -209,6 +209,12 @@ $kinjaRepackArgs = @((Join-Path $kinjaTools 'repack_apk.py'),'--input',$kinjaOri
     '--add',('classes6.dex=' + (Join-Path $kinjaWork 'wrapper\dex\classes.dex')),
     '--add',('lib/arm64-v8a/libkinjaoffline.so=' + $kinjaNativeOut))
 foreach ($kinjaSeed in $kinjaAllSeeds) { $kinjaRepackArgs += @('--add',('assets/offline/' + $kinjaSeed + '=' + (Join-Path $kinjaSeeds $kinjaSeed))) }
+$kinjaUiDir = Join-Path $PSScriptRoot 'assets\ui'
+if (Test-Path -LiteralPath $kinjaUiDir) {
+    foreach ($kinjaUiFile in Get-ChildItem -LiteralPath $kinjaUiDir -File | Sort-Object Name) {
+        $kinjaRepackArgs += @('--add',('assets/ui/' + $kinjaUiFile.Name + '=' + $kinjaUiFile.FullName))
+    }
+}
 $kinjaUnsigned = Join-Path $kinjaBuildRoot ('kinja-run-offline-' + $BuildId + '.unsigned.apk')
 $kinjaSigned = Join-Path $kinjaBuildRoot ('kinja-run-offline-' + $BuildId + '.apk')
 $kinjaPlan = [ordered]@{originalApk=$kinjaOriginal;originalSha256='7953eb369ba9b8c814c4736dac4a7e3aa116a5583837f6f12d795ea70c20595e';

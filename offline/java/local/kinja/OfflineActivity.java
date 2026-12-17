@@ -9,6 +9,14 @@ import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract;
 import android.system.Os;
 import android.system.OsConstants;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -29,6 +37,10 @@ public final class OfflineActivity extends UnityPlayerActivity {
     private static OfflineActivity current;
     private static boolean processBootChecked;
     private static volatile boolean nativeBackupVisible;
+    private static volatile boolean challengesOverlayVisible;
+    private WebView challengesWebView;
+    private String pendingChallengesState;
+    private boolean challengesPageLoaded;
     private BackupStore backups;
     private byte[] snapshot, exporting;
     private String snapshotError;
@@ -41,6 +53,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
 
     private static native void configure(String filesDirectory, AssetManager manager);
     private static native void closeBackupWindow() throws IOException;
+    private static native String handleChallengesAction(int action, int arg);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -101,23 +114,136 @@ public final class OfflineActivity extends UnityPlayerActivity {
         }else if(action==3)a.runOnUiThread(()->a.startImport());
         else a.busy=false;
     }
-    private void closeNativeBackup(){
-        try{
-            java.lang.reflect.Field field=UnityPlayerActivity.class.getDeclaredField("mUnityPlayer");field.setAccessible(true);
-            Object player=field.get(this);
-            java.lang.reflect.Method queue=player.getClass().getDeclaredMethod("queueGLThreadEvent",Runnable.class);queue.setAccessible(true);
-            queue.invoke(player,(Runnable)()->{try{closeBackupWindow();}catch(IOException e){message(BackupText.t(BackupText.BACKUP),BackupText.error(e.getMessage()));}});
-        }catch(Exception e){message(BackupText.t(BackupText.BACKUP),BackupText.t(BackupText.CLOSE_HINT));}
+    private boolean queueOnUnityThread(Runnable task) {
+        try {
+            java.lang.reflect.Field field = UnityPlayerActivity.class.getDeclaredField("mUnityPlayer");
+            field.setAccessible(true);
+            Object player = field.get(this);
+            java.lang.reflect.Method queue = player.getClass().getDeclaredMethod("queueGLThreadEvent", Runnable.class);
+            queue.setAccessible(true);
+            queue.invoke(player, task);
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
     }
+
+    private void closeNativeBackup(){
+        if (!queueOnUnityThread(()->{try{closeBackupWindow();}catch(IOException e){message(BackupText.t(BackupText.BACKUP),BackupText.error(e.getMessage()));}})) {
+            message(BackupText.t(BackupText.BACKUP),BackupText.t(BackupText.CLOSE_HINT));
+        }
+    }
+
+    /** Offline-only WebView overlay for Challenges & Achievements (assets/ui/challenges.html). */
+    public static void openChallengesOverlay(String stateJson) {
+        OfflineActivity a = current;
+        if (a == null || a.isFinishing() || a.isDestroyed()) return;
+        a.runOnUiThread(() -> a.showChallengesOverlayUi(stateJson));
+    }
+
+    public static void pushChallengesState(String stateJson) {
+        OfflineActivity a = current;
+        if (a == null || a.isFinishing() || a.isDestroyed() || stateJson == null) return;
+        a.runOnUiThread(() -> a.evalChallengesStateUi(stateJson));
+    }
+
+    private void showChallengesOverlayUi(String stateJson) {
+        pendingChallengesState = stateJson;
+        if (challengesWebView == null) {
+            WebView wv = new WebView(this);
+            wv.setBackgroundColor(0xFF0E1526);
+            WebSettings ws = wv.getSettings();
+            ws.setJavaScriptEnabled(true);
+            ws.setDomStorageEnabled(false);
+            ws.setAllowFileAccess(true);
+            ws.setAllowContentAccess(false);
+            ws.setBlockNetworkLoads(true);
+            wv.addJavascriptInterface(new ChallengesJsBridge(), "KinjaBridge");
+            wv.setWebViewClient(new WebViewClient() {
+                @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    return true; // strictly local asset page; block external navigation
+                }
+                @Override public void onPageFinished(WebView view, String url) {
+                    challengesPageLoaded = true;
+                    if (pendingChallengesState != null) evalChallengesStateUi(pendingChallengesState);
+                }
+            });
+            ViewGroup content = findViewById(android.R.id.content);
+            if (content == null) return;
+            content.addView(wv, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            challengesWebView = wv;
+            challengesPageLoaded = false;
+            wv.loadUrl("file:///android_asset/ui/challenges.html");
+        } else {
+            challengesWebView.setVisibility(View.VISIBLE);
+            challengesWebView.bringToFront();
+            if (challengesPageLoaded && pendingChallengesState != null) {
+                evalChallengesStateUi(pendingChallengesState);
+            }
+        }
+        challengesOverlayVisible = true;
+    }
+
+    private void closeChallengesOverlayUi() {
+        challengesOverlayVisible = false;
+        if (challengesWebView != null) {
+            challengesWebView.setVisibility(View.GONE);
+        }
+    }
+
+    private void evalChallengesStateUi(String stateJson) {
+        pendingChallengesState = stateJson;
+        if (challengesWebView == null || !challengesPageLoaded || stateJson == null) return;
+        String escaped = stateJson.replace("\\", "\\\\").replace("'", "\\'")
+            .replace("\n", "\\n").replace("\r", "");
+        challengesWebView.evaluateJavascript(
+            "if(window.KinjaUI&&window.KinjaUI.setState){window.KinjaUI.setState('" + escaped + "');}", null);
+    }
+
+    private final class ChallengesJsBridge {
+        @JavascriptInterface public void close() {
+            runOnUiThread(() -> closeChallengesOverlayUi());
+        }
+        @JavascriptInterface public void claimDaily(int slot) {
+            dispatchChallengeAction(1, slot);
+        }
+        @JavascriptInterface public void claimDailyBonus() {
+            dispatchChallengeAction(2, 0);
+        }
+        @JavascriptInterface public void claimAchievement(int index) {
+            dispatchChallengeAction(3, index);
+        }
+        @JavascriptInterface public void claimAll(String scope) {
+            dispatchChallengeAction("achievements".equals(scope) ? 5 : 4, 0);
+        }
+    }
+
+    private void dispatchChallengeAction(final int action, final int arg) {
+        queueOnUnityThread(() -> {
+            String updated = handleChallengesAction(action, arg);
+            if (updated != null && !updated.isEmpty()) {
+                pushChallengesState(updated);
+            }
+        });
+    }
+
     @Override public boolean onKeyDown(int key,android.view.KeyEvent event){
-        if(key==android.view.KeyEvent.KEYCODE_BACK && nativeBackupVisible)return true;
+        if(key==android.view.KeyEvent.KEYCODE_BACK && (challengesOverlayVisible || nativeBackupVisible))return true;
         return super.onKeyDown(key,event);
     }
     @Override public boolean onKeyUp(int key,android.view.KeyEvent event){
-        if(key==android.view.KeyEvent.KEYCODE_BACK && nativeBackupVisible){closeNativeBackup();return true;}
+        if(key==android.view.KeyEvent.KEYCODE_BACK){
+            if(challengesOverlayVisible){runOnUiThread(()->closeChallengesOverlayUi());return true;}
+            if(nativeBackupVisible){closeNativeBackup();return true;}
+        }
         return super.onKeyUp(key,event);
     }
-    @Override public void onBackPressed(){if(nativeBackupVisible)closeNativeBackup();else super.onBackPressed();}
+    @Override public void onBackPressed(){
+        if(challengesOverlayVisible)runOnUiThread(()->closeChallengesOverlayUi());
+        else if(nativeBackupVisible)closeNativeBackup();
+        else super.onBackPressed();
+    }
     /** Original preference APIs are invoked by C++ on Unity thread, never by the UI worker. */
     public static String preparePreferences(String currentPreferences) throws IOException {
         if(current==null)throw new IOException("Activity indisponível.");
@@ -166,13 +292,13 @@ public final class OfflineActivity extends UnityPlayerActivity {
                             try(ParcelFileDescriptor.AutoCloseOutputStream out=new ParcelFileDescriptor.AutoCloseOutputStream(fd)){out.write(bytes);out.flush();out.getFD().sync();}
                         }
                         public byte[] readBack()throws IOException{
-                            try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException("Não foi possível conferir o destino.");return BackupStore.read(in,BackupStore.LIMIT*12);}
+                            try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException("Não foi possível conferir o destino.");return BackupStore.read(in,BackupStore.LIMIT*BackupStore.FILES.length);}
                         }
                     });
                     message(BackupText.t(BackupText.EXPORTED),BackupText.t(BackupText.EXPORTED_TEXT));
                 }else{
                     byte[] bytes;
-                    try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw BackupStore.invalid();bytes=BackupStore.read(in,BackupStore.LIMIT*12);}
+                    try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw BackupStore.invalid();bytes=BackupStore.read(in,BackupStore.LIMIT*BackupStore.FILES.length);}
                     BackupStore.decode(bytes);
                     final byte[] validated=bytes;
                     runOnUiThread(()->new AlertDialog.Builder(this).setTitle(BackupText.t(BackupText.REPLACE_TITLE))

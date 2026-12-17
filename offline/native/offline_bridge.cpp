@@ -7636,3 +7636,13 @@ Java_local_kinja_OfflineActivity_closeBackupWindow(JNIEnv* env,jclass) {
     }
     backup_ui::close();
 }
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_local_kinja_OfflineActivity_handleChallengesAction(JNIEnv* env, jclass, jint action, jint arg) {
+    if (!unity_callback_tid.load() || gettid() != unity_callback_tid.load()) {
+        LOGE("Challenges action %d/%d rejected off UnityMain", static_cast<int>(action), static_cast<int>(arg));
+        return env->NewStringUTF("");
+    }
+    LOGI("Challenges JNI action=%d arg=%d (handler pending hook wiring)", static_cast<int>(action), static_cast<int>(arg));
+    return env->NewStringUTF("");
+}
