@@ -368,27 +368,6 @@ inline const char* pact_name(int lang, int id) {
     return names[pact_language_index(lang)][id];
 }
 
-// In-run HUD under the coin counter (NGUI color codes): a gold header "2 Pacts +55%" and one
-// red line per active Pact in PactId order; Fury shows its live bonus once it has stacks.
-// Empty when no Pact is active.
-inline std::string pact_hud_text(int lang, uint32_t mask, int32_t fury_stacks) {
-    const uint32_t m = mask & kPactMaskAll;
-    if (m == 0) return "";
-    std::string text = "[ffd84d]" + pact_badge_text(lang, m) + "[-]\n[ff7a7a]";
-    bool first = true;
-    for (int id = 0; id < kPactCount; ++id) {
-        if (!pact_active(m, id)) continue;
-        if (!first) text += "\n";
-        first = false;
-        text += pact_name(lang, id);
-        if (id == kPactFury && fury_stacks > 0) {
-            const int32_t stacks = fury_stacks > kFuryMaxStacks ? kFuryMaxStacks : fury_stacks;
-            text += " +" + std::to_string(stacks * 10) + "%";
-        }
-    }
-    return text + "[-]";
-}
-
 // Shown in the empty revive panel when the Hardcore Pact hides every revive button.
 inline const char* pact_hardcore_revive_note(int lang) {
     static const char* const notes[kPactLanguageCount] = {

@@ -136,6 +136,17 @@ Relato do usuário (v2.4.5, Save God Mod, os 5 Pactos ligados): ao matar o chefe
 - Redesenho por `hud_dirty`: `EnterFight` (o painel pode abrir antes ou depois dele; a lista é criada no que vier por último), mudança de stacks da Fúria, golpe que quebra o combo e revive que tira o Hardcore. Tudo na thread Unity.
 - Estado: compilado; `pact_hud_text` coberto em `pacts_test.cpp` (só compilado). Não visto no aparelho: posição real sob a moeda, legibilidade, fonte nos 16 idiomas e se `DoOpen` roda a cada partida.
 
+## Fase 2, novo desenho na partida (v2.4.6)
+
+Pedido do usuário: a lista de nomes ficava feia; o indicador deve copiar o contador de moedas (ícone, fundo escuro e número), com o ícone dos Pactos e "X Pactos +Y%".
+
+- Objeto `OfflinePacts.FightBadge`, filho de `Centent/DynamicPanel2/Top`, uma linha abaixo do contador (`y = -204`; o contador está em `-140.4` com fundo de 53 de altura).
+- `Bg`: clone de `txtKillEnemyCount/imgCoinBg` (sprite `tips_bg3` do próprio contador), altura 53, borda direita fixa em `342.7` como a do contador; a largura é a do texto + 110 (mínimo 163), lida de `UIWidget.get_width` depois do texto (estimativa por caracteres se a leitura falhar).
+- `Icon`: `icon_pacts.png` 56×63 em `x = 318.2`, onde fica a moeda.
+- `Text`: clone de `txtWaveLevelTips` (contorno do jogo), branco, tamanho 30, pivô Right e alinhamento à direita, borda direita em `293.8` como o número das moedas, `ResizeFreely`.
+- Conteúdo: `kinja::pact_badge_text` ("1 Pacto +30%", "5 Pactos +145%"), o mesmo do selo da Home. Os nomes por linha e o bônus vivo da Fúria saíram; `pact_hud_text` foi removido (`pact_name` fica, com teste).
+- Estado: compilado; não visto no aparelho.
+
 ## Fases seguintes
 
 - Fase 3: missões de Pactos na aba Desafios (categoria nova em `challenges.h`).

@@ -179,16 +179,11 @@ int main() {
     assert(pact_block_message(8, 1, 2) ==
            "Você não pode iniciar este capítulo com Pactos ativos. Vá para o Capítulo 1 ou 2, ou desative os Pactos.");
 
-    // In-run list (Phase 2).
-    assert(pact_hud_text(2, 0, 3).empty());
-    assert(pact_hud_text(2, 1, 0) == "[ffd84d]1 Pact +30%[-]\n[ff7a7a]Hardcore[-]");
-    assert(pact_hud_text(8, 17, 0) == "[ffd84d]2 Pactos +55%[-]\n[ff7a7a]Hardcore\nFúria[-]");
-    assert(pact_hud_text(8, 16, 2) == "[ffd84d]1 Pacto +25%[-]\n[ff7a7a]Fúria +20%[-]");
-    assert(pact_hud_text(2, 16, 9) == "[ffd84d]1 Pact +25%[-]\n[ff7a7a]Fury +50%[-]");
+    // Pact names (16 languages, same as the modal).
     for (int lang = 0; lang < kPactLanguageCount; ++lang)
         for (int id = 0; id < kPactCount; ++id) assert(pact_name(lang, id)[0] != '\0');
     assert(std::string(pact_name(2, 99)).empty());
 
-    std::puts("PASS: pacts rules (bonus sums, fury, damage multipliers, chapter window, save JSON, UI JSON, 16-language texts, in-run list)");
+    std::puts("PASS: pacts rules (bonus sums, fury, damage multipliers, chapter window, save JSON, UI JSON, 16-language texts, pact names)");
     return 0;
 }

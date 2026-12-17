@@ -218,17 +218,23 @@ inline std::string handle_action(int32_t action, int32_t arg) {
     return build_ui_json();
 }
 
-// ---- In-run list under the coin counter (Phase 2) ----
+// ---- In-run badge under the coin counter (Phase 2) ----
 // UIFightPanel (clientgameobjectsui2.ht): the coin counter is
-// Centent/DynamicPanel2/Top/txtKillEnemyCount at local (293.8, -140.4), coin icon at x +24.4,
-// background 163x53. The space under it on the right is free in a normal run (only inactive
-// widgets there). The list is a child of that Top, so it follows the counter.
+// Centent/DynamicPanel2/Top/txtKillEnemyCount at local (293.8, -140.4), pivot Right, with the
+// coin sprite at x +24.4 (66x66) and the dark tips_bg3 background imgCoinBg at x -32.6
+// (163x53). The Pacts badge copies that design one row lower: the same background (cloned
+// from imgCoinBg), the Pacts icon where the coin is, and "2 Pacts +55%" right-aligned where
+// the number is. The space under the counter is free in a normal run (only inactive widgets).
 constexpr const char* kFightTopPath = "Centent/DynamicPanel2/Top";
 constexpr const char* kFightLabelTemplatePath = "Centent/DynamicPanel2/Top/txtWaveLevel/txtWaveLevelTips";
-constexpr const char* kFightHudName = "OfflinePacts.FightHud";
-constexpr float kFightIconX = 318.0f, kFightIconY = -200.0f;  // under the coin icon
-constexpr float kFightTextX = 294.0f, kFightTextY = -182.0f;  // top-right corner of the text
-constexpr int kFightTextSize = 24;
+constexpr const char* kFightBgTemplatePath = "Centent/DynamicPanel2/Top/txtKillEnemyCount/imgCoinBg";
+constexpr const char* kFightHudName = "OfflinePacts.FightBadge";
+constexpr float kFightRowY = -204.0f;           // coin row y -140.4, one background height + gap lower
+constexpr float kFightTextRight = 293.8f;       // the coin number's right edge
+constexpr float kFightIconX = 318.2f;           // the coin sprite's x
+constexpr float kFightBgRight = 342.7f;         // imgCoinBg right edge: 261.2 + 163 / 2
+constexpr int kFightBgHeight = 53, kFightBgMinWidth = 163;
+constexpr int kFightTextSize = 30;
 uint32_t fight_handle = 0;
 
 inline Obj fight_hud(backup_ui::Ui& ui, Obj panel) {
@@ -239,49 +245,73 @@ inline Obj fight_hud(backup_ui::Ui& ui, Obj panel) {
     return hud_t ? ui.go(hud_t) : nullptr;
 }
 
+inline int widget_width(backup_ui::Ui& ui, Obj widget) {
+    Obj boxed = ui.call(find_method(ui.widget, "get_width", {}, true), widget, nullptr, "Pacts badge label width");
+    void* value = boxed ? api.object_unbox(boxed) : nullptr;
+    return value ? *static_cast<int32_t*>(value) : 0;
+}
+
 inline void draw_fight_hud(backup_ui::Ui& ui, Obj hud_go) {
-    const uint32_t mask = run_mask.load();
-    int32_t stacks = 0;
-    {
-        std::lock_guard<std::mutex> lock(fury_mutex);
-        stacks = fury_state.stacks;
-    }
-    const std::string text = kinja::pact_hud_text(current_game_language(), mask, stacks);
+    const std::string text = kinja::pact_badge_text(current_game_language(), run_mask.load());
     if (text.empty()) {
         ui.active(hud_go, false);
         return;
     }
-    Obj text_t = ui.find(ui.trans(hud_go), "Text");
-    Obj lw = text_t ? ui.comp(ui.go(text_t), ui.label) : nullptr;
-    if (lw) ui.text(lw, text.c_str(), kFightTextSize);
     ui.active(hud_go, true);
+    Obj text_t = ui.find(ui.trans(hud_go), "Text");
+    Obj bg_t = ui.find(ui.trans(hud_go), "Bg");
+    Obj lw = text_t ? ui.comp(ui.go(text_t), ui.label) : nullptr;
+    Obj bw = bg_t ? ui.comp(ui.go(bg_t), ui.widget) : nullptr;
+    if (!lw) return;
+    ui.text(lw, text.c_str(), kFightTextSize);
+    if (!bw) return;
+    // The background grows to the left with the text, like a wider coin counter.
+    int text_width = widget_width(ui, lw);
+    if (text_width <= 0) text_width = static_cast<int>(text.size()) * 16;
+    int bg_width = text_width + 110;
+    if (bg_width < kFightBgMinWidth) bg_width = kFightBgMinWidth;
+    ui.dimensions(bw, bg_width, kFightBgHeight);
+    ui.position(ui.go(bg_t), kFightBgRight - bg_width / 2.0f, kFightRowY);
 }
 
-// Created once per panel instance: a star (icon_pacts.png) under the coin and a right-aligned
-// multi-line label to its left that grows downward.
+// Created once per panel instance (Unity thread).
 inline Obj create_fight_hud(backup_ui::Ui& ui, Obj panel) {
     Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), panel, nullptr, "Pacts fight panel transform");
     Obj top_t = root ? ui.find(root, kFightTopPath) : nullptr;
     Obj template_t = root ? ui.find(root, kFightLabelTemplatePath) : nullptr;
+    Obj bg_template_t = root ? ui.find(root, kFightBgTemplatePath) : nullptr;
     Klass uitex_cls = find_class("", "UITexture");
     Method set_tex = uitex_cls ? find_method(uitex_cls, "set_mainTexture", {"UnityEngine.Texture"}) : nullptr;
     Roots roots;
     Obj tex = load_icon_texture(roots);
-    if (!top_t || !template_t || !uitex_cls || !set_tex || !tex) {
-        LOGE("Pacts fight list unavailable (top=%d template=%d texture=%d)", top_t ? 1 : 0, template_t ? 1 : 0, tex ? 1 : 0);
+    if (!top_t || !template_t || !bg_template_t || !uitex_cls || !set_tex || !tex) {
+        LOGE("Pacts fight badge unavailable (top=%d template=%d bg=%d texture=%d)", top_t ? 1 : 0,
+             template_t ? 1 : 0, bg_template_t ? 1 : 0, tex ? 1 : 0);
         return nullptr;
     }
     Obj hud_go = ui.child(ui.go(top_t), kFightHudName);
     if (!hud_go || !ui.position(hud_go, 0.0f, 0.0f)) return nullptr;
+    // Background: the coin counter's own tips_bg3 sprite.
+    Obj bg_go = ui.clone(hud_go, ui.go(bg_template_t), "Bg");
+    Obj bw = bg_go ? ui.comp(bg_go, ui.widget) : nullptr;
+    if (!bw || !ui.depth(bw, 100) || !ui.dimensions(bw, kFightBgMinWidth, kFightBgHeight) ||
+        !ui.position(bg_go, kFightBgRight - kFightBgMinWidth / 2.0f, kFightRowY)) {
+        ui.active(hud_go, false);
+        return nullptr;
+    }
+    ui.active(bg_go, true);
+    // Icon where the coin is (228x256 PNG aspect).
     Obj icon_go = ui.child(hud_go, "Icon");
     Obj uitex = icon_go ? ui.add_component(icon_go, uitex_cls) : nullptr;
     void* t_args[] = {tex};
     if (!uitex || !ui.run(set_tex, uitex, t_args, "UITexture.set_mainTexture pacts fight icon") ||
-        !ui.dimensions(uitex, 36, 40) || !ui.depth(uitex, 110) || !ui.position(icon_go, kFightIconX, kFightIconY)) {
+        !ui.dimensions(uitex, 56, 63) || !ui.depth(uitex, 101) || !ui.position(icon_go, kFightIconX, kFightRowY)) {
         ui.active(hud_go, false);
         return nullptr;
     }
-    Obj text_go = ui.add_label(hud_go, ui.go(template_t), "Text", "", 360, 30, kFightTextSize, 110, kFightTextX, kFightTextY);
+    // Text where the number is: white with the template's outline, right edge fixed.
+    Obj text_go = ui.add_label(hud_go, ui.go(template_t), "Text", "", 300, 36, kFightTextSize, 102,
+                               kFightTextRight, kFightRowY);
     Obj lw = text_go ? ui.comp(text_go, ui.label) : nullptr;
     if (!lw) {
         ui.active(hud_go, false);
@@ -290,20 +320,21 @@ inline Obj create_fight_hud(backup_ui::Ui& ui, Obj panel) {
     Klass rect_class = find_class("", "UIRect");
     Method set_anchor = rect_class ? find_method(rect_class, "SetAnchor", {"UnityEngine.GameObject"}, true) : nullptr;
     void* no_target[] = {nullptr};
-    if (set_anchor) ui.run(set_anchor, lw, no_target, "Pacts fight list anchor reset");
-    int32_t top_right = 2;  // UIWidget.Pivot.TopRight
-    void* pivot_args[] = {&top_right};
-    ui.run(find_method(ui.widget, "set_pivot", {"UIWidget.Pivot"}, true), lw, pivot_args, "Pacts fight list pivot");
+    if (set_anchor) ui.run(set_anchor, lw, no_target, "Pacts fight badge anchor reset");
+    int32_t right_pivot = 5;  // UIWidget.Pivot.Right, like txtKillEnemyCount
+    void* pivot_args[] = {&right_pivot};
+    ui.run(find_method(ui.widget, "set_pivot", {"UIWidget.Pivot"}, true), lw, pivot_args, "Pacts fight badge pivot");
     int32_t right = 3;  // NGUIText.Alignment.Right
     void* align_args[] = {&right};
-    ui.run(find_method(ui.label, "set_alignment", {"NGUIText.Alignment"}), lw, align_args, "Pacts fight list alignment");
+    ui.run(find_method(ui.label, "set_alignment", {"NGUIText.Alignment"}), lw, align_args, "Pacts fight badge alignment");
     Method set_overflow = find_method(ui.label, "set_overflowMethod", {"UILabel.Overflow"}, true);
-    int32_t resize_freely = 2;  // UILabel.Overflow.ResizeFreely
+    int32_t resize_freely = 2;  // UILabel.Overflow.ResizeFreely: width follows the text
     void* overflow_args[] = {&resize_freely};
-    if (set_overflow) ui.run(set_overflow, lw, overflow_args, "Pacts fight list overflow");
-    ui.position(text_go, kFightTextX, kFightTextY);
+    if (set_overflow) ui.run(set_overflow, lw, overflow_args, "Pacts fight badge overflow");
+    ui.color(lw, backup_ui::Color{1, 1, 1, 1});
+    ui.position(text_go, kFightTextRight, kFightRowY);
     ui.active(text_go, true);  // the clone keeps the template's active flag
-    LOGI("Punishment Pacts fight list created under the coin counter");
+    LOGI("Punishment Pacts fight badge created under the coin counter");
     return hud_go;
 }
 
