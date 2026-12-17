@@ -111,7 +111,7 @@ Limites aceitos e conhecidos:
 
 ## Save de teste
 
-Para testar os Pactos sem dificuldade de combate: `saves/save-god-mod.kinjabak` (gerado por `tools/saves/make_god_save.py`, aceito pelo `BackupStore.decode` de produção via `tools/saves/validate.ps1`). Importar pela tela de Backup **substitui o progresso atual**: exporte antes um backup do save atual. Não importado no aparelho ainda.
+Para testar os Pactos sem dificuldade de combate: `saves/save-god-mod.kinjabak` (variante `--guides fresh --account-level 100` de `tools/saves/make_god_save.py`, que substituiu a primeira versão e a v2 separada; aceito pelo `BackupStore.decode` de produção via `tools/saves/validate.ps1`). Importar pela tela de Backup **substitui o progresso atual**: exporte antes um backup do save atual. Não importado no aparelho ainda.
 
 ## Travamento no fim do Capítulo 1 com o Save God Mod (aberto)
 
