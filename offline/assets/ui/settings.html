@@ -84,12 +84,13 @@
   }
 
   .close-btn {
-    position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 3;
-    width: 36px; height: 36px; border-radius: 10px; border: none; cursor: pointer;
-    background: linear-gradient(180deg, var(--btn-red-top) 0%, var(--btn-red-bot) 100%);
-    box-shadow: inset 0 -3.5px 0 var(--btn-red-lip), 0 3px 8px rgba(20, 6, 36, 0.38);
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%); z-index: 3;
+    width: 40px; height: 40px; padding: 0; border: none; cursor: pointer; background: none;
     display: grid; place-items: center;
-    transition: transform 0.08s var(--ease-pop);
+  }
+  .close-btn img {
+    width: 40px; height: 40px; display: block; pointer-events: none;
+    filter: drop-shadow(0 3px 5px rgba(20, 6, 36, 0.38));
   }
   .close-btn:active { transform: translateY(calc(-50% + 2px)) scale(0.95); }
 
@@ -231,9 +232,7 @@
         <div class="header-title display-txt" id="uTitle">Settings</div>
         <div class="header-sub" id="uSub">Audio, controls and language</div>
         <button class="close-btn" aria-label="Close" onclick="SettingsUI.close()">
-          <svg width="17" height="17" viewBox="0 0 20 20">
-            <path d="M4 4l12 12M16 4L4 16" stroke="#fff" stroke-width="4.2" stroke-linecap="round"/>
-          </svg>
+          <img src="icon_close.png" alt="">
         </button>
       </header>
 

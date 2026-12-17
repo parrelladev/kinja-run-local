@@ -50,6 +50,15 @@ Save: `offline_save/pacts_state.json` = `{"Version":1,"ActiveMask":N}`, N de 0 a
 
 Logs `KinjaOffline` úteis: `Pacts active for this run`, `Pacts suspended for this run`, `Pact victory bonus source=…`, `Pact Fury stacks=…`, `Pacts blocked …`, `Pacts toggled …`, `UIResurgenceTips: Hardcore Pact active`.
 
+## Ajustes de tela (pós-v2.4.0, a sair na próxima build)
+
+- O cabeçalho do modal não tem mais o ícone; o subtítulo virou "Sele pactos e aumente os ganhos" (16 idiomas).
+- Cada linha de Pacto usa o ícone dos Pactos (`icon_pacts.png`) no lugar do losango vermelho provisório.
+- O que o jogador recebe aparece em lista: "+% Ouro/EXP" em cima e "+N fragmentos de herói" embaixo, no Bônus total e na linha do Hardcore.
+- O X do cabeçalho usa o sprite do jogo `new_guanbi` (`icon_close.png`, 77×77, extraído da galeria `Common_N`), o mesmo usado em Backup, Configurações e nas Probabilidades da Loja.
+
+Conferido só no navegador interno (420×900, português e árabe, sem erros no console). Desafios não tem botão de fechar no HTML (fecha pela aba).
+
 ## Revisão independente
 
 Dois revisores (combate/contas/threads e save/Backup/tela/Home) leram a mudança. Confirmaram idempotência do bônus (inclusive abate tardio e liquidação), ausência de bônus em derrota/boss, gemas e capítulo fora, aritmética de `pacts.h`, mutex da Fúria, prólogo do hook novo, contrato JSON entre `pacts.h`, Java e HTML, e restauração do Backup. Corrigido depois da revisão:

@@ -78,11 +78,6 @@
     content: ''; position: absolute; left: -10%; right: -10%; bottom: -14px; height: 34px;
     background: rgba(173, 120, 255, 0.34); border-radius: 50% 50% 0 0; pointer-events: none;
   }
-  .header-icon {
-    position: relative; z-index: 2; display: block; margin: 0 auto 4px;
-    width: 52px; height: 58px; object-fit: contain;
-    filter: drop-shadow(0 3px 4px rgba(20, 6, 36, 0.5));
-  }
   .header-title { position: relative; z-index: 2; font-size: 22px; line-height: 1.05; }
   .header-sub {
     position: relative; z-index: 2; font-size: 12px; font-weight: 800; color: #f2ecff;
@@ -90,12 +85,13 @@
   }
 
   .close-btn {
-    position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 3;
-    width: 36px; height: 36px; border-radius: 10px; border: none; cursor: pointer;
-    background: linear-gradient(180deg, var(--btn-red-top) 0%, var(--btn-red-bot) 100%);
-    box-shadow: inset 0 -3.5px 0 var(--btn-red-lip), 0 3px 8px rgba(20, 6, 36, 0.38);
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%); z-index: 3;
+    width: 40px; height: 40px; padding: 0; border: none; cursor: pointer; background: none;
     display: grid; place-items: center;
-    transition: transform 0.08s var(--ease-pop);
+  }
+  .close-btn img {
+    width: 40px; height: 40px; display: block; pointer-events: none;
+    filter: drop-shadow(0 3px 5px rgba(20, 6, 36, 0.38));
   }
   .close-btn:active { transform: translateY(calc(-50% + 2px)) scale(0.95); }
 
@@ -117,14 +113,16 @@
   }
 
   /* Bônus total */
-  .total-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .total-row { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
   .total-val {
     font-family: var(--font-display); font-size: 22px; color: var(--accent-gold);
     -webkit-text-stroke: 1.1px var(--stroke-ink); paint-order: stroke fill;
     text-shadow: 0 2px 0 rgba(20, 14, 38, 0.92); font-variant-numeric: tabular-nums;
   }
+  .total-frag:empty { display: none; }
+  .total-frag.is-frag { color: var(--accent-lime); font-size: 13px; }
   .total-frag {
-    font-size: 12px; font-weight: 900; color: #dce6ff; text-align: right;
+    font-size: 12px; font-weight: 900; color: #dce6ff;
     text-shadow: 0 1.5px 3px rgba(20, 10, 48, 0.55);
   }
 
@@ -136,15 +134,19 @@
   }
   .pact-row.on { box-shadow: inset 0 0 0 2px rgba(255, 84, 84, 0.6); }
   .pact-ico {
-    width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+    width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0;
     background: rgba(18, 26, 66, 0.52); display: grid; place-items: center;
+  }
+  .pact-ico img {
+    width: 26px; height: 29px; object-fit: contain;
+    filter: drop-shadow(0 1.5px 2px rgba(20, 6, 36, 0.5));
   }
   .pact-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
   .pact-name { font-size: 14px; font-weight: 900; color: #fff; line-height: 1.15; }
   .pact-fx { font-size: 11.5px; font-weight: 800; color: #dce6ff; line-height: 1.3;
     text-shadow: 0 1px 2px rgba(20, 10, 48, 0.5); }
   .pact-bonus {
-    display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 1px;
+    display: flex; flex-direction: column; gap: 1px; margin-top: 1px;
     font-size: 12px; font-weight: 900; color: var(--accent-gold);
     text-shadow: 0 1.5px 2px rgba(20, 10, 48, 0.6); font-variant-numeric: tabular-nums;
   }
@@ -215,13 +217,10 @@
   <div class="backdrop" id="backdrop" onclick="if(event.target===this)PactsUI.close()">
     <section class="modal-shell" role="dialog" aria-labelledby="uTitle">
       <header class="header">
-        <img class="header-icon" src="icon_pacts.png" alt="">
         <div class="header-title display-txt" id="uTitle">Pactos de Punição</div>
-        <div class="header-sub" id="uSub">Escolha pactos para aumentar o desafio</div>
+        <div class="header-sub" id="uSub">Sele pactos e aumente os ganhos</div>
         <button class="close-btn" id="uCloseX" aria-label="Fechar" onclick="PactsUI.close()">
-          <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true">
-            <path d="M4 4l12 12M16 4L4 16" stroke="#fff" stroke-width="4.2" stroke-linecap="round"/>
-          </svg>
+          <img src="icon_close.png" alt="">
         </button>
       </header>
 
@@ -254,7 +253,7 @@
   </div>
 
 <script>
-const PACT_ICON_RED = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L22 12 L12 22 L2 12 Z" fill="#ff5454" stroke="#1a1626" stroke-width="2" stroke-linejoin="round"/><path d="M12 8 L16 12 L12 16 L8 12 Z" fill="#1a1626"/></svg>';
+const PACT_ICON = '<img src="icon_pacts.png" alt="" aria-hidden="true">';
 
 const LANG_NAMES = [
   "简体中文", "繁體中文", "English", "한국어", "日本語", "Deutsch", "Français", "Español",
@@ -263,22 +262,22 @@ const LANG_NAMES = [
 
 // Ordem igual à de backup_text.h / settings.html. {0}, {1} são substituídos.
 const I18N = [
-  {t:"惩罚契约",s:"选择契约以提高收益",tot:"总加成",win:"适用于第 {0} 和 {1} 章",one:"仅适用于第 {0} 章",r1:"加成仅在胜利时生效。",r2:"进入关卡时契约锁定。",r3:"不在这些章节时无法开始战斗。",on:"开",off:"关",bo:"+{0}% 金币/经验",fr:"+{0} 英雄碎片",inact:"此章节契约未生效",close:"关闭",none:"未启用契约",names:["硬核","玻璃大炮","装甲敌人","残暴打击","狂怒"],fx:["本局不可复活，死亡即结束。","你造成 +75% 伤害，但受到 2 倍伤害。","敌人受到的伤害减少 30%。","敌人和陷阱造成 +60% 伤害。","每 10 次无伤击杀 +10% 伤害（最多 +50%）。受伤时连击清零，该次受击改为 +25% 伤害。"]},
-  {t:"懲罰契約",s:"選擇契約以提高收益",tot:"總加成",win:"適用於第 {0} 和 {1} 章",one:"僅適用於第 {0} 章",r1:"加成僅在勝利時生效。",r2:"進入關卡時契約鎖定。",r3:"不在這些章節時無法開始戰鬥。",on:"開",off:"關",bo:"+{0}% 金幣/經驗",fr:"+{0} 英雄碎片",inact:"此章節契約未生效",close:"關閉",none:"未啟用契約",names:["硬核","玻璃大砲","裝甲敵人","殘暴打擊","狂怒"],fx:["本局不可復活，死亡即結束。","你造成 +75% 傷害，但受到 2 倍傷害。","敵人受到的傷害減少 30%。","敵人和陷阱造成 +60% 傷害。","每 10 次無傷擊殺 +10% 傷害（最多 +50%）。受傷時連擊歸零，該次受擊改為 +25% 傷害。"]},
-  {t:"Punishment Pacts",s:"Pick pacts to raise the stakes",tot:"Total bonus",win:"Valid in Chapters {0} and {1}",one:"Valid only in Chapter {0}",r1:"Bonuses apply only on victory.",r2:"Pacts lock when you enter a stage.",r3:"Play is blocked outside these chapters.",on:"ON",off:"OFF",bo:"+{0}% Gold/EXP",fr:"+{0} hero fragments",inact:"Pacts inactive in this chapter",close:"Close",none:"No pact active",names:["Hardcore","Glass Cannon","Armored Foes","Brutal Blow","Fury"],fx:["No revival during the run.","You deal +75% damage and take 2x damage.","Enemies take 30% less damage.","Enemies and traps deal +60% damage.","Every 10 kills without taking damage: +10% damage (max +50%). Taking damage with the bonus active resets the combo and that hit deals +25% damage."]},
-  {t:"처벌 계약",s:"계약을 선택해 보상을 높이세요",tot:"총 보너스",win:"{0}장 및 {1}장에서 적용",one:"{0}장에서만 적용",r1:"보너스는 승리 시에만 적용됩니다.",r2:"스테이지에 들어가면 계약이 잠깁니다.",r3:"이 챕터 밖에서는 플레이할 수 없습니다.",on:"ON",off:"OFF",bo:"+{0}% 골드/EXP",fr:"영웅 조각 +{0}",inact:"이 챕터에서 계약 비활성",close:"닫기",none:"활성 계약 없음",names:["하드코어","유리 대포","장갑 적","잔혹한 일격","분노"],fx:["판 중 부활 없음.","공격력 +75%, 받는 피해 2배.","적이 받는 피해 30% 감소.","적과 함정의 피해 +60%.","피해 없이 10회 처치마다 피해 +10% (최대 +50%). 보너스 중 피해를 입으면 연속 처치가 초기화되고 그 공격은 피해 +25%."]},
-  {t:"罰のパクト",s:"パクトを選んで報酬を強化",tot:"合計ボーナス",win:"チャプター{0}・{1}で有効",one:"チャプター{0}でのみ有効",r1:"ボーナスは勝利時のみ適用されます。",r2:"ステージに入るとパクトはロックされます。",r3:"これらのチャプター以外ではプレイできません。",on:"ON",off:"OFF",bo:"+{0}% ゴールド/EXP",fr:"英雄のかけら +{0}",inact:"このチャプターではパクト無効",close:"閉じる",none:"有効なパクトなし",names:["ハードコア","ガラス大砲","装甲の敵","残虐な一撃","狂気"],fx:["ラン中の復活なし。","与ダメージ+75%、受けるダメージ2倍。","敵のダメージ30%減少。","敵と罠のダメージ+60%。","被弾せず10回撃破するごとに与ダメージ+10%（最大+50%）。ボーナス中に被弾するとコンボが0になり、その一撃は被ダメージ+25%。"]},
-  {t:"Strafpakte",s:"Wähle Pakte für höhere Belohnungen",tot:"Gesamtbonus",win:"Gültig in Kapitel {0} und {1}",one:"Nur gültig in Kapitel {0}",r1:"Boni gelten nur bei einem Sieg.",r2:"Pakte werden beim Betreten einer Stufe gesperrt.",r3:"Spielen ist außerhalb dieser Kapitel blockiert.",on:"AN",off:"AUS",bo:"+{0}% Gold/EP",fr:"+{0} Heldenfragmente",inact:"Pakte in diesem Kapitel inaktiv",close:"Schließen",none:"Kein Pakt aktiv",names:["Hardcore","Glaskanone","Gepanzerte Gegner","Brutaler Schlag","Wut"],fx:["Keine Wiederbelebung im Durchlauf.","Du verursachst +75% Schaden und erleidest den 2-fachen Schaden.","Gegner erleiden 30% weniger Schaden.","Gegner und Fallen verursachen +60% Schaden.","Alle 10 Abschüsse ohne Schaden: +10% Schaden (max. +50%). Schaden nehmen mit aktivem Bonus setzt die Kombo zurück, und dieser Treffer verursacht +25% Schaden."]},
-  {t:"Pactes de punition",s:"Choisissez des pactes pour augmenter les gains",tot:"Bonus total",win:"Valides dans les chapitres {0} et {1}",one:"Valide uniquement au chapitre {0}",r1:"Les bonus ne s'appliquent qu'en cas de victoire.",r2:"Les pactes se verrouillent à l'entrée d'une étape.",r3:"Jouer est bloqué en dehors de ces chapitres.",on:"OUI",off:"NON",bo:"+{0}% Or/EXP",fr:"+{0} fragments de héros",inact:"Pactes inactifs dans ce chapitre",close:"Fermer",none:"Aucun pacte actif",names:["Hardcore","Canon de verre","Ennemis blindés","Coup brutal","Furie"],fx:["Aucune résurrection pendant la partie.","Vous infligez +75% de dégâts et recevez 2x les dégâts.","Les ennemis subissent 30% de dégâts en moins.","Ennemis et pièges infligent +60% de dégâts.","Tous les 10 ennemis tués sans subir de dégâts : +10% de dégâts (max +50%). Subir des dégâts avec le bonus actif annule la série, et ce coup inflige +25% de dégâts."]},
-  {t:"Pactos de castigo",s:"Elige pactos para subir la apuesta",tot:"Bonus total",win:"Válidos en los capítulos {0} y {1}",one:"Válido solo en el capítulo {0}",r1:"Los bonus solo se aplican al ganar.",r2:"Los pactos se bloquean al entrar en una fase.",r3:"No se puede jugar fuera de estos capítulos.",on:"SÍ",off:"NO",bo:"+{0}% Oro/EXP",fr:"+{0} fragmentos de héroe",inact:"Pactos inactivos en este capítulo",close:"Cerrar",none:"Ningún pacto activo",names:["Hardcore","Cañón de cristal","Enemigos blindados","Golpe brutal","Furia"],fx:["Sin revivir durante la partida.","Causas +75% de daño y recibes 2x daño.","Los enemigos sufren 30% menos daño.","Enemigos y trampas causan +60% de daño.","Cada 10 bajas sin recibir daño: +10% de daño (máx. +50%). Recibir daño con el bonus activo reinicia el combo y ese golpe causa +25% de daño."]},
-  {t:"Pactos de Punição",s:"Escolha pactos para aumentar o desafio",tot:"Bônus total",win:"Válidos nos Capítulos {0} e {1}",one:"Válido só no Capítulo {0}",r1:"Bônus só na vitória.",r2:"Pactos travam ao entrar na fase.",r3:"Jogar fica bloqueado fora desses capítulos.",on:"LIG",off:"DES",bo:"+{0}% Ouro/EXP",fr:"+{0} fragmentos de herói",inact:"Pactos inativos neste capítulo",close:"Fechar",none:"Nenhum pacto ativo",names:["Hardcore","Canhão de Vidro","Inimigos Blindados","Golpe Brutal","Fúria"],fx:["Sem revivência durante a partida.","Você causa +75% de dano e recebe 2x dano.","Inimigos sofrem 30% menos dano.","Inimigos e armadilhas causam +60% de dano.","A cada 10 abates sem levar dano, +10% de dano (até +50%). Levar dano com o bônus ativo zera o combo e aquele golpe causa +25% de dano."]},
-  {t:"Пакты наказания",s:"Выберите пакты, чтобы повысить награду",tot:"Общий бонус",win:"Действуют в главах {0} и {1}",one:"Действует только в главе {0}",r1:"Бонусы действуют только при победе.",r2:"Пакты блокируются при входе в этап.",r3:"Играть вне этих глав нельзя.",on:"ВКЛ",off:"ВЫКЛ",bo:"+{0}% золота/опыта",fr:"+{0} фрагментов героя",inact:"Пакты не действуют в этой главе",close:"Закрыть",none:"Нет активных пактов",names:["Хардкор","Стеклянная пушка","Бронированные враги","Жестокий удар","Ярость"],fx:["Воскрешения во время забега нет.","Вы наносите +75% урона и получаете 2x урона.","Враги получают на 30% меньше урона.","Враги и ловушки наносят +60% урона.","Каждые 10 убийств без получения урона: +10% урона (макс. +50%). Получение урона при активном бонусе сбрасывает серию, и этот удар наносит +25% урона."]},
-  {t:"Patti di punizione",s:"Scegli i patti per aumentare la posta",tot:"Bonus totale",win:"Validi nei capitoli {0} e {1}",one:"Valido solo nel capitolo {0}",r1:"I bonus si applicano solo in caso di vittoria.",r2:"I patti si bloccano all'ingresso in una fase.",r3:"Non puoi giocare fuori da questi capitoli.",on:"ON",off:"OFF",bo:"+{0}% Oro/EXP",fr:"+{0} frammenti eroe",inact:"Patti inattivi in questo capitolo",close:"Chiudi",none:"Nessun patto attivo",names:["Hardcore","Cannone di vetro","Nemici corazzati","Colpo brutale","Furia"],fx:["Nessuna resurrezione durante la partita.","Infliggi +75% di danno e ricevi danno x2.","I nemici subiscono il 30% di danno in meno.","Nemici e trappole infliggono +60% di danno.","Ogni 10 uccisioni senza subire danni: +10% di danno (max +50%). Subire danni con il bonus attivo azzera la serie e quel colpo infligge +25% di danno."]},
-  {t:"Pakta Hukuman",s:"Pilih pakta untuk menaikkan taruhan",tot:"Total bonus",win:"Berlaku di Bab {0} dan {1}",one:"Hanya berlaku di Bab {0}",r1:"Bonus hanya berlaku saat menang.",r2:"Pakta terkunci saat masuk ke tahap.",r3:"Tidak bisa main di luar bab ini.",on:"ON",off:"OFF",bo:"+{0}% Emas/EXP",fr:"+{0} pecahan pahlawan",inact:"Pakta nonaktif di bab ini",close:"Tutup",none:"Tidak ada pakta aktif",names:["Hardcore","Meriam Kaca","Musuh Berlapis Baja","Pukulan Brutal","Amarah"],fx:["Tidak ada kebangkitan selama run.","Kamu memberi +75% damage dan menerima 2x damage.","Musuh menerima 30% damage lebih sedikit.","Musuh dan jebakan memberi +60% damage.","Setiap 10 kill tanpa terkena damage: +10% damage (maks +50%). Terkena damage saat bonus aktif mereset combo, dan pukulan itu memberi +25% damage."]},
-  {t:"พันธสัญญาลงโทษ",s:"เลือกพันธสัญญาเพื่อเพิ่มรางวัล",tot:"โบนัสรวม",win:"ใช้ได้ในบทที่ {0} และ {1}",one:"ใช้ได้เฉพาะบทที่ {0}",r1:"โบนัสมีผลเฉพาะเมื่อชนะ",r2:"พันธสัญญาจะล็อกเมื่อเข้าสู่ด่าน",r3:"เล่นนอกบทเหล่านี้ไม่ได้",on:"เปิด",off:"ปิด",bo:"+{0}% ทอง/EXP",fr:"+{0} เศษฮีโร่",inact:"พันธสัญญาไม่ทำงานในบทนี้",close:"ปิด",none:"ไม่มีพันธสัญญาที่ใช้งาน",names:["ฮาร์ดคอร์","ปืนใหญ่แก้ว","ศัตรูหุ้มเกราะ","การโจมตีโหด","ความพิโรธ"],fx:["ไม่มีการชุบชีวิตในรอบนี้","คุณสร้างดาเมจ +75% และรับดาเมจ 2 เท่า","ศัตรูรับดาเมจลดลง 30%","ศัตรูและกับดักสร้างดาเมจ +60%","ทุก 10 การสังหารโดยไม่โดนดาเมจ: ดาเมจ +10% (สูงสุด +50%) โดนดาเมจขณะโบนัสทำงานจะรีเซ็ตคอมโบ และการโจมตีนั้นสร้างดาเมจ +25%"]},
-  {t:"Khế ước trừng phạt",s:"Chọn khế ước để tăng thử thách",tot:"Tổng thưởng",win:"Có hiệu lực ở Chương {0} và {1}",one:"Chỉ có hiệu lực ở Chương {0}",r1:"Thưởng chỉ áp dụng khi thắng.",r2:"Khế ước bị khóa khi vào màn.",r3:"Không thể chơi ngoài các chương này.",on:"BẬT",off:"TẮT",bo:"+{0}% Vàng/EXP",fr:"+{0} mảnh anh hùng",inact:"Khế ước không hoạt động ở chương này",close:"Đóng",none:"Không có khế ước đang bật",names:["Hardcore","Đại bác thủy tinh","Địch giáp trụ","Đòn tàn bạo","Cuồng nộ"],fx:["Không hồi sinh trong lượt chơi.","Gây +75% sát thương và nhận 2 lần sát thương.","Địch nhận ít hơn 30% sát thương.","Địch và bẫy gây +60% sát thương.","Cứ 10 lần hạ gục mà không bị thương: +10% sát thương (tối đa +50%). Bị thương khi đang có thưởng sẽ đặt lại chuỗi, và đòn đó gây +25% sát thương."]},
-  {t:"عقود العقاب",s:"اختر العقود لرفع التحدي والمكافأة",tot:"إجمالي المكافأة",win:"سارية في الفصلين {0} و{1}",one:"سارية في الفصل {0} فقط",r1:"تُطبّق المكافآت عند الفوز فقط.",r2:"تُقفل العقود عند دخول المرحلة.",r3:"لا يمكن اللعب خارج هذين الفصلين.",on:"تشغيل",off:"إيقاف",bo:"+{0}% ذهب/خبرة",fr:"+{0} شظايا بطل",inact:"العقود غير فعالة في هذا الفصل",close:"إغلاق",none:"لا يوجد عقد فعال",names:["هاردكور","مدفع زجاجي","أعداء مدرّعون","ضربة وحشية","الغضب"],fx:["لا إحياء خلال الجولة.","تُلحق +75% ضرراً وتتلقى ضعف الضرر.","يتلقى الأعداء ضرراً أقل بنسبة 30%.","الأعداء والفخاخ يلحقون +60% ضرراً.","كل 10 هزائم دون تلقي ضرر: +10% ضرر (بحد أقصى +50%). تلقي الضرر والمكافأة فعالة يصفّر السلسلة، وتلك الضربة تلحق +25% ضرراً."]},
-  {t:"Ceza Anlaşmaları",s:"Ödülleri artırmak için anlaşma seç",tot:"Toplam bonus",win:"{0} ve {1}. bölümlerde geçerli",one:"Yalnızca {0}. bölümde geçerli",r1:"Bonuslar yalnızca zaferde uygulanır.",r2:"Anlaşmalar bir aşamaya girince kilitlenir.",r3:"Bu bölümlerin dışında oynanamaz.",on:"AÇIK",off:"KAPALI",bo:"+%{0} Altın/EXP",fr:"+{0} kahraman parçası",inact:"Bu bölümde anlaşmalar pasif",close:"Kapat",none:"Etkin anlaşma yok",names:["Hardcore","Cam Top","Zırhlı Düşmanlar","Acımasız Darbe","Öfke"],fx:["Tur boyunca dirilme yok.","+%75 hasar verirsin ama 2 kat hasar alırsın.","Düşmanlar %30 daha az hasar alır.","Düşmanlar ve tuzaklar +%60 hasar verir.","Hasar almadan her 10 öldürmede +%10 hasar (en fazla +%50). Bonus aktifken hasar almak kombo'yu sıfırlar ve o vuruş +%25 hasar verir."]}
+  {t:"惩罚契约",s:"缔结契约，提升收益",tot:"总加成",win:"适用于第 {0} 和 {1} 章",one:"仅适用于第 {0} 章",r1:"加成仅在胜利时生效。",r2:"进入关卡时契约锁定。",r3:"不在这些章节时无法开始战斗。",on:"开",off:"关",bo:"+{0}% 金币/经验",fr:"+{0} 英雄碎片",inact:"此章节契约未生效",close:"关闭",none:"未启用契约",names:["硬核","玻璃大炮","装甲敌人","残暴打击","狂怒"],fx:["本局不可复活，死亡即结束。","你造成 +75% 伤害，但受到 2 倍伤害。","敌人受到的伤害减少 30%。","敌人和陷阱造成 +60% 伤害。","每 10 次无伤击杀 +10% 伤害（最多 +50%）。受伤时连击清零，该次受击改为 +25% 伤害。"]},
+  {t:"懲罰契約",s:"締結契約，提升收益",tot:"總加成",win:"適用於第 {0} 和 {1} 章",one:"僅適用於第 {0} 章",r1:"加成僅在勝利時生效。",r2:"進入關卡時契約鎖定。",r3:"不在這些章節時無法開始戰鬥。",on:"開",off:"關",bo:"+{0}% 金幣/經驗",fr:"+{0} 英雄碎片",inact:"此章節契約未生效",close:"關閉",none:"未啟用契約",names:["硬核","玻璃大砲","裝甲敵人","殘暴打擊","狂怒"],fx:["本局不可復活，死亡即結束。","你造成 +75% 傷害，但受到 2 倍傷害。","敵人受到的傷害減少 30%。","敵人和陷阱造成 +60% 傷害。","每 10 次無傷擊殺 +10% 傷害（最多 +50%）。受傷時連擊歸零，該次受擊改為 +25% 傷害。"]},
+  {t:"Punishment Pacts",s:"Seal pacts and boost your rewards",tot:"Total bonus",win:"Valid in Chapters {0} and {1}",one:"Valid only in Chapter {0}",r1:"Bonuses apply only on victory.",r2:"Pacts lock when you enter a stage.",r3:"Play is blocked outside these chapters.",on:"ON",off:"OFF",bo:"+{0}% Gold/EXP",fr:"+{0} hero fragments",inact:"Pacts inactive in this chapter",close:"Close",none:"No pact active",names:["Hardcore","Glass Cannon","Armored Foes","Brutal Blow","Fury"],fx:["No revival during the run.","You deal +75% damage and take 2x damage.","Enemies take 30% less damage.","Enemies and traps deal +60% damage.","Every 10 kills without taking damage: +10% damage (max +50%). Taking damage with the bonus active resets the combo and that hit deals +25% damage."]},
+  {t:"처벌 계약",s:"계약을 맺고 보상을 높이세요",tot:"총 보너스",win:"{0}장 및 {1}장에서 적용",one:"{0}장에서만 적용",r1:"보너스는 승리 시에만 적용됩니다.",r2:"스테이지에 들어가면 계약이 잠깁니다.",r3:"이 챕터 밖에서는 플레이할 수 없습니다.",on:"ON",off:"OFF",bo:"+{0}% 골드/EXP",fr:"영웅 조각 +{0}",inact:"이 챕터에서 계약 비활성",close:"닫기",none:"활성 계약 없음",names:["하드코어","유리 대포","장갑 적","잔혹한 일격","분노"],fx:["판 중 부활 없음.","공격력 +75%, 받는 피해 2배.","적이 받는 피해 30% 감소.","적과 함정의 피해 +60%.","피해 없이 10회 처치마다 피해 +10% (최대 +50%). 보너스 중 피해를 입으면 연속 처치가 초기화되고 그 공격은 피해 +25%."]},
+  {t:"罰のパクト",s:"パクトを結んで報酬アップ",tot:"合計ボーナス",win:"チャプター{0}・{1}で有効",one:"チャプター{0}でのみ有効",r1:"ボーナスは勝利時のみ適用されます。",r2:"ステージに入るとパクトはロックされます。",r3:"これらのチャプター以外ではプレイできません。",on:"ON",off:"OFF",bo:"+{0}% ゴールド/EXP",fr:"英雄のかけら +{0}",inact:"このチャプターではパクト無効",close:"閉じる",none:"有効なパクトなし",names:["ハードコア","ガラス大砲","装甲の敵","残虐な一撃","狂気"],fx:["ラン中の復活なし。","与ダメージ+75%、受けるダメージ2倍。","敵のダメージ30%減少。","敵と罠のダメージ+60%。","被弾せず10回撃破するごとに与ダメージ+10%（最大+50%）。ボーナス中に被弾するとコンボが0になり、その一撃は被ダメージ+25%。"]},
+  {t:"Strafpakte",s:"Schließe Pakte und steigere deine Belohnungen",tot:"Gesamtbonus",win:"Gültig in Kapitel {0} und {1}",one:"Nur gültig in Kapitel {0}",r1:"Boni gelten nur bei einem Sieg.",r2:"Pakte werden beim Betreten einer Stufe gesperrt.",r3:"Spielen ist außerhalb dieser Kapitel blockiert.",on:"AN",off:"AUS",bo:"+{0}% Gold/EP",fr:"+{0} Heldenfragmente",inact:"Pakte in diesem Kapitel inaktiv",close:"Schließen",none:"Kein Pakt aktiv",names:["Hardcore","Glaskanone","Gepanzerte Gegner","Brutaler Schlag","Wut"],fx:["Keine Wiederbelebung im Durchlauf.","Du verursachst +75% Schaden und erleidest den 2-fachen Schaden.","Gegner erleiden 30% weniger Schaden.","Gegner und Fallen verursachen +60% Schaden.","Alle 10 Abschüsse ohne Schaden: +10% Schaden (max. +50%). Schaden nehmen mit aktivem Bonus setzt die Kombo zurück, und dieser Treffer verursacht +25% Schaden."]},
+  {t:"Pactes de punition",s:"Scellez des pactes et augmentez vos gains",tot:"Bonus total",win:"Valides dans les chapitres {0} et {1}",one:"Valide uniquement au chapitre {0}",r1:"Les bonus ne s'appliquent qu'en cas de victoire.",r2:"Les pactes se verrouillent à l'entrée d'une étape.",r3:"Jouer est bloqué en dehors de ces chapitres.",on:"OUI",off:"NON",bo:"+{0}% Or/EXP",fr:"+{0} fragments de héros",inact:"Pactes inactifs dans ce chapitre",close:"Fermer",none:"Aucun pacte actif",names:["Hardcore","Canon de verre","Ennemis blindés","Coup brutal","Furie"],fx:["Aucune résurrection pendant la partie.","Vous infligez +75% de dégâts et recevez 2x les dégâts.","Les ennemis subissent 30% de dégâts en moins.","Ennemis et pièges infligent +60% de dégâts.","Tous les 10 ennemis tués sans subir de dégâts : +10% de dégâts (max +50%). Subir des dégâts avec le bonus actif annule la série, et ce coup inflige +25% de dégâts."]},
+  {t:"Pactos de castigo",s:"Sella pactos y aumenta tus ganancias",tot:"Bonus total",win:"Válidos en los capítulos {0} y {1}",one:"Válido solo en el capítulo {0}",r1:"Los bonus solo se aplican al ganar.",r2:"Los pactos se bloquean al entrar en una fase.",r3:"No se puede jugar fuera de estos capítulos.",on:"SÍ",off:"NO",bo:"+{0}% Oro/EXP",fr:"+{0} fragmentos de héroe",inact:"Pactos inactivos en este capítulo",close:"Cerrar",none:"Ningún pacto activo",names:["Hardcore","Cañón de cristal","Enemigos blindados","Golpe brutal","Furia"],fx:["Sin revivir durante la partida.","Causas +75% de daño y recibes 2x daño.","Los enemigos sufren 30% menos daño.","Enemigos y trampas causan +60% de daño.","Cada 10 bajas sin recibir daño: +10% de daño (máx. +50%). Recibir daño con el bonus activo reinicia el combo y ese golpe causa +25% de daño."]},
+  {t:"Pactos de Punição",s:"Sele pactos e aumente os ganhos",tot:"Bônus total",win:"Válidos nos Capítulos {0} e {1}",one:"Válido só no Capítulo {0}",r1:"Bônus só na vitória.",r2:"Pactos travam ao entrar na fase.",r3:"Jogar fica bloqueado fora desses capítulos.",on:"LIG",off:"DES",bo:"+{0}% Ouro/EXP",fr:"+{0} fragmentos de herói",inact:"Pactos inativos neste capítulo",close:"Fechar",none:"Nenhum pacto ativo",names:["Hardcore","Canhão de Vidro","Inimigos Blindados","Golpe Brutal","Fúria"],fx:["Sem revivência durante a partida.","Você causa +75% de dano e recebe 2x dano.","Inimigos sofrem 30% menos dano.","Inimigos e armadilhas causam +60% de dano.","A cada 10 abates sem levar dano, +10% de dano (até +50%). Levar dano com o bônus ativo zera o combo e aquele golpe causa +25% de dano."]},
+  {t:"Пакты наказания",s:"Заключайте пакты и увеличивайте награды",tot:"Общий бонус",win:"Действуют в главах {0} и {1}",one:"Действует только в главе {0}",r1:"Бонусы действуют только при победе.",r2:"Пакты блокируются при входе в этап.",r3:"Играть вне этих глав нельзя.",on:"ВКЛ",off:"ВЫКЛ",bo:"+{0}% золота/опыта",fr:"+{0} фрагментов героя",inact:"Пакты не действуют в этой главе",close:"Закрыть",none:"Нет активных пактов",names:["Хардкор","Стеклянная пушка","Бронированные враги","Жестокий удар","Ярость"],fx:["Воскрешения во время забега нет.","Вы наносите +75% урона и получаете 2x урона.","Враги получают на 30% меньше урона.","Враги и ловушки наносят +60% урона.","Каждые 10 убийств без получения урона: +10% урона (макс. +50%). Получение урона при активном бонусе сбрасывает серию, и этот удар наносит +25% урона."]},
+  {t:"Patti di punizione",s:"Stringi patti e aumenta i guadagni",tot:"Bonus totale",win:"Validi nei capitoli {0} e {1}",one:"Valido solo nel capitolo {0}",r1:"I bonus si applicano solo in caso di vittoria.",r2:"I patti si bloccano all'ingresso in una fase.",r3:"Non puoi giocare fuori da questi capitoli.",on:"ON",off:"OFF",bo:"+{0}% Oro/EXP",fr:"+{0} frammenti eroe",inact:"Patti inattivi in questo capitolo",close:"Chiudi",none:"Nessun patto attivo",names:["Hardcore","Cannone di vetro","Nemici corazzati","Colpo brutale","Furia"],fx:["Nessuna resurrezione durante la partita.","Infliggi +75% di danno e ricevi danno x2.","I nemici subiscono il 30% di danno in meno.","Nemici e trappole infliggono +60% di danno.","Ogni 10 uccisioni senza subire danni: +10% di danno (max +50%). Subire danni con il bonus attivo azzera la serie e quel colpo infligge +25% di danno."]},
+  {t:"Pakta Hukuman",s:"Segel pakta dan tingkatkan hadiahmu",tot:"Total bonus",win:"Berlaku di Bab {0} dan {1}",one:"Hanya berlaku di Bab {0}",r1:"Bonus hanya berlaku saat menang.",r2:"Pakta terkunci saat masuk ke tahap.",r3:"Tidak bisa main di luar bab ini.",on:"ON",off:"OFF",bo:"+{0}% Emas/EXP",fr:"+{0} pecahan pahlawan",inact:"Pakta nonaktif di bab ini",close:"Tutup",none:"Tidak ada pakta aktif",names:["Hardcore","Meriam Kaca","Musuh Berlapis Baja","Pukulan Brutal","Amarah"],fx:["Tidak ada kebangkitan selama run.","Kamu memberi +75% damage dan menerima 2x damage.","Musuh menerima 30% damage lebih sedikit.","Musuh dan jebakan memberi +60% damage.","Setiap 10 kill tanpa terkena damage: +10% damage (maks +50%). Terkena damage saat bonus aktif mereset combo, dan pukulan itu memberi +25% damage."]},
+  {t:"พันธสัญญาลงโทษ",s:"ทำพันธสัญญาเพื่อเพิ่มรางวัล",tot:"โบนัสรวม",win:"ใช้ได้ในบทที่ {0} และ {1}",one:"ใช้ได้เฉพาะบทที่ {0}",r1:"โบนัสมีผลเฉพาะเมื่อชนะ",r2:"พันธสัญญาจะล็อกเมื่อเข้าสู่ด่าน",r3:"เล่นนอกบทเหล่านี้ไม่ได้",on:"เปิด",off:"ปิด",bo:"+{0}% ทอง/EXP",fr:"+{0} เศษฮีโร่",inact:"พันธสัญญาไม่ทำงานในบทนี้",close:"ปิด",none:"ไม่มีพันธสัญญาที่ใช้งาน",names:["ฮาร์ดคอร์","ปืนใหญ่แก้ว","ศัตรูหุ้มเกราะ","การโจมตีโหด","ความพิโรธ"],fx:["ไม่มีการชุบชีวิตในรอบนี้","คุณสร้างดาเมจ +75% และรับดาเมจ 2 เท่า","ศัตรูรับดาเมจลดลง 30%","ศัตรูและกับดักสร้างดาเมจ +60%","ทุก 10 การสังหารโดยไม่โดนดาเมจ: ดาเมจ +10% (สูงสุด +50%) โดนดาเมจขณะโบนัสทำงานจะรีเซ็ตคอมโบ และการโจมตีนั้นสร้างดาเมจ +25%"]},
+  {t:"Khế ước trừng phạt",s:"Ký khế ước và tăng phần thưởng",tot:"Tổng thưởng",win:"Có hiệu lực ở Chương {0} và {1}",one:"Chỉ có hiệu lực ở Chương {0}",r1:"Thưởng chỉ áp dụng khi thắng.",r2:"Khế ước bị khóa khi vào màn.",r3:"Không thể chơi ngoài các chương này.",on:"BẬT",off:"TẮT",bo:"+{0}% Vàng/EXP",fr:"+{0} mảnh anh hùng",inact:"Khế ước không hoạt động ở chương này",close:"Đóng",none:"Không có khế ước đang bật",names:["Hardcore","Đại bác thủy tinh","Địch giáp trụ","Đòn tàn bạo","Cuồng nộ"],fx:["Không hồi sinh trong lượt chơi.","Gây +75% sát thương và nhận 2 lần sát thương.","Địch nhận ít hơn 30% sát thương.","Địch và bẫy gây +60% sát thương.","Cứ 10 lần hạ gục mà không bị thương: +10% sát thương (tối đa +50%). Bị thương khi đang có thưởng sẽ đặt lại chuỗi, và đòn đó gây +25% sát thương."]},
+  {t:"عقود العقاب",s:"أبرم العقود وزِد مكافآتك",tot:"إجمالي المكافأة",win:"سارية في الفصلين {0} و{1}",one:"سارية في الفصل {0} فقط",r1:"تُطبّق المكافآت عند الفوز فقط.",r2:"تُقفل العقود عند دخول المرحلة.",r3:"لا يمكن اللعب خارج هذين الفصلين.",on:"تشغيل",off:"إيقاف",bo:"+{0}% ذهب/خبرة",fr:"+{0} شظايا بطل",inact:"العقود غير فعالة في هذا الفصل",close:"إغلاق",none:"لا يوجد عقد فعال",names:["هاردكور","مدفع زجاجي","أعداء مدرّعون","ضربة وحشية","الغضب"],fx:["لا إحياء خلال الجولة.","تُلحق +75% ضرراً وتتلقى ضعف الضرر.","يتلقى الأعداء ضرراً أقل بنسبة 30%.","الأعداء والفخاخ يلحقون +60% ضرراً.","كل 10 هزائم دون تلقي ضرر: +10% ضرر (بحد أقصى +50%). تلقي الضرر والمكافأة فعالة يصفّر السلسلة، وتلك الضربة تلحق +25% ضرراً."]},
+  {t:"Ceza Anlaşmaları",s:"Anlaşma yap, kazancını artır",tot:"Toplam bonus",win:"{0} ve {1}. bölümlerde geçerli",one:"Yalnızca {0}. bölümde geçerli",r1:"Bonuslar yalnızca zaferde uygulanır.",r2:"Anlaşmalar bir aşamaya girince kilitlenir.",r3:"Bu bölümlerin dışında oynanamaz.",on:"AÇIK",off:"KAPALI",bo:"+%{0} Altın/EXP",fr:"+{0} kahraman parçası",inact:"Bu bölümde anlaşmalar pasif",close:"Kapat",none:"Etkin anlaşma yok",names:["Hardcore","Cam Top","Zırhlı Düşmanlar","Acımasız Darbe","Öfke"],fx:["Tur boyunca dirilme yok.","+%75 hasar verirsin ama 2 kat hasar alırsın.","Düşmanlar %30 daha az hasar alır.","Düşmanlar ve tuzaklar +%60 hasar verir.","Hasar almadan her 10 öldürmede +%10 hasar (en fazla +%50). Bonus aktifken hasar almak kombo'yu sıfırlar ve o vuruş +%25 hasar verir."]}
 ];
 
 const PACT_DEFAULT = [
@@ -322,6 +321,7 @@ const PactsUI = {
 
     document.getElementById("vBonus").textContent = fmt(t.bo, bonus);
     document.getElementById("vFrag").textContent = frags > 0 ? fmt(t.fr, frags) : (mask ? "" : t.none);
+    document.getElementById("vFrag").classList.toggle("is-frag", frags > 0);
 
     const list = document.getElementById("pactList");
     if (!this._listBuilt || this._renderedLang !== idx || list.children.length !== pacts.length) {
@@ -329,7 +329,7 @@ const PactsUI = {
       list.innerHTML = pacts.map((p, i) => {
         const on = !!p.active;
         return `<div class="pact-row${on ? " on" : ""}" data-i="${i}">` +
-          `<div class="pact-ico">${PACT_ICON_RED}</div>` +
+          `<div class="pact-ico">${PACT_ICON}</div>` +
           `<div class="pact-main"><div class="pact-name"></div><div class="pact-fx"></div>` +
           `<div class="pact-bonus"><span class="pact-b"></span><span class="pact-f"></span></div></div>` +
           `<button class="toggle-btn ${on ? "on" : "off"}" data-i="${i}" type="button"></button>` +
