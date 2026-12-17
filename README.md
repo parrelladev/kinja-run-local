@@ -34,6 +34,7 @@ Além de restaurar o jogo completo sem servidor, o projeto passou a evoluir o Ki
   - Sliders `0–100%` e toggles `LIG/DES` para **Efeitos Sonoros** e **Música**, slider de **Sensibilidade** com botão **Padrão (33%)**, seletor dos **16 idiomas com atualização ao vivo em 100% do jogo** (menus nativos Unity + telas HTML, sem precisar reiniciar), atalho para Backup e botão **Reportar Bug** ligado ao [grupo da comunidade no Telegram](https://t.me/+qQOFTsU3Vyw0YWFh).
 - **Novo Modal de Backup em HTML** (menu Home → Backup, 16 idiomas):
   - Resumo vivo do progresso (Capítulo, Nível, Conquistas `X / 220`, Ouro e Gemas), exportação/importação `.kinjabak` via Android SAF, rodapé limpo com selo de versão centralizado e aviso opcional de atualização via GitHub Releases.
+- **Aviso de nova versão a cada abertura** (v2.3.9): o jogo consulta o GitHub Releases sempre que é aberto, em segundo plano e sem atrasar a abertura. O banner do Backup mostra sempre a versão mais recente. No popup, **Depois** adia o aviso daquela versão por 24 h e **Ignorar** silencia aquela versão de vez; uma versão ainda mais nova volta a avisar na próxima abertura.
 - **Arquitetura leve de `WebView` único com som e tipografia nativos:** todas as 4 telas HTML compartilham uma única instância de `WebView` (`onPause()`/`onResume()`, aceleração de hardware via `FLAG_HARDWARE_ACCELERATED` + `LAYER_TYPE_HARDWARE`, fundo opaco `#1E337A` nas abas cheias para fluidez em GPUs Mali), usam a **fonte original do jogo** (`Alibaba PuHuiTi 2.0 95 ExtraBold` em subset WOFF2 de 40,6 KB, `assets/ui/kinja_ui.woff2`), disparam os sons nativos do jogo nos cliques e resgates (`audio_button` / `audio_qianbi`) e mantêm a barra inferior nativa persistente com ícones ativos sobressaindo (`FIT_CENTER`).
 
 ---
@@ -45,7 +46,7 @@ Além de restaurar o jogo completo sem servidor, o projeto passou a evoluir o Ki
 | **Desafios e Conquistas** | 39 diárias + 220 conquistas nos 16 idiomas, sprites originais 1.9.1 nos cartões, ícone customizado, badge `[!]` e resgate transacional | jogo (v2.3.6); ícones PNG v2.3.7 sem jogo |
 | **Nova Loja** | Baú de Bronze (`×1` e `×10`), Diamante (`×1` e `×10`), Armas (`×1` e `×10`), "Usar novamente" consecutivo, retorno sem piscar, modal `(i)`, resgate diário (`60.000` ouro) com cronômetro e troca de gemas por ouro | jogo (v2.3.6) |
 | **Configurações** | Modal HTML nos 16 idiomas com som, música, sensibilidade (Padrão 33%), troca de idioma ao vivo em todo o jogo, atalho de Backup e Reportar Bug (Telegram) | jogo (v2.3.6) |
-| **Backup e atualizações** | Modal HTML limpo com resumo vivo do save, exportar/importar `.kinjabak` (inclui Desafios) nos 16 idiomas, versão centralizada e aviso opcional do GitHub Releases | jogo (v2.3.6); rodapé v2.3.7 sem jogo |
+| **Backup e atualizações** | Modal HTML limpo com resumo vivo do save, exportar/importar `.kinjabak` (inclui Desafios) nos 16 idiomas, versão centralizada e aviso do GitHub Releases consultado a cada abertura (popup adiado 24 h após "Depois") | jogo (v2.3.6); rodapé v2.3.7 e verificação a cada abertura v2.3.9 sem jogo |
 | **Fases** | Entrar, vencer, perder, reviver grátis (botão único **"Reviver"**); capítulos avançam só em vitória real e ficam salvos | jogo (v2.0.4) |
 | **Recompensas de combate** | Ouro (3×), gemas (`ouro/2`) e EXP por abate escalados pelo capítulo; moedas do chão; drops de livros; **100% dos recursos coletados ao chegar ao boss**, mesmo em derrota | jogo (v2.0.4) |
 | **Progressão** | Nível da conta, recompensas de nível e de capítulo, cristais azuis a cada 3 vitórias, fragmentos de herói | jogo (v2.0.4) |
@@ -68,7 +69,7 @@ Sem garantia mínima e sem rodízio por período: cada sorteio é independente (
 
 ### O que não existe offline
 
-Correio, guilda online, compras com dinheiro real e anúncios reais. A antiga 5ª aba da barra inferior (antes bloqueada) agora hospeda **Desafios e Conquistas**; o reviver é gratuito com botão único (sem anúncios nem gasto de gemas), as compras reais são recusadas e o correio fica oculto. O único acesso de rede opcional é a verificação silenciosa de novas versões em GitHub Releases ao abrir o app (sem impacto nenhum quando offline).
+Correio, guilda online, compras com dinheiro real e anúncios reais. A antiga 5ª aba da barra inferior (antes bloqueada) agora hospeda **Desafios e Conquistas**; o reviver é gratuito com botão único (sem anúncios nem gasto de gemas), as compras reais são recusadas e o correio fica oculto. O único acesso de rede opcional é a verificação silenciosa de novas versões em GitHub Releases a cada abertura do jogo (uma requisição pequena com timeout de 4 s; sem internet, falha em silêncio e não afeta nada).
 
 ---
 
