@@ -202,6 +202,17 @@ Captura da v2.4.10: fundo, ícone e posição certos; o "+145%" (rótulo `superc
 
 Captura da v2.4.11: dígitos iguais aos das moedas; o "+" ficava fora do fundo escuro (largura 163, a do fundo das moedas). O fundo agora tem 195 de largura, mesma altura (53) e mesma borda direita (`342.7`) do fundo das moedas, e cobre o "+145%" (126 unidades a partir de x≈164) com folga parecida com a do número das moedas. `ui/pacts_hud_bg.png` passou a ser gerado por `tools/assets/make_pacts_hud_numbers.py` (9 fatias de `tips_bg3`, cantos preservados). Estado: compilado; não visto no aparelho.
 
+## Ouro dos Pactos na tela de resultado (v2.4.13)
+
+Pedido do usuário: no resultado, mostrar quanto do ouro ganho veio dos Pactos, em moedas, com o símbolo dos Pactos (captura da tela: cartões de ouro, gemas e fragmentos sob a faixa "Capítulo 1").
+
+- Tela `UINewFightResult` (`clientgameobjectsuib3.ht`): os cartões são `GoodsItem` clonados em `Centent/PageObj` (cartão `tuqi_0` 138×138, ícone `imgIconBg/imgIcon`, número `imgIconBg/imgNumBg/txtNum`, fonte TTF 25 com contorno).
+- Hooks novos (prólogos lidos do `libil2cpp.so`, sem instrução relativa ao PC): `RefreshPage` `0x10b0468` (`ff8303d1 e923076d fc6f08a9 fa6709a9`) e `DoUpdate` `0x10b1b10` (`e80f1dfc f44f01a9 fd7b02a9 fd830091`).
+- O cartão de ouro é achado percorrendo os filhos de `PageObj` e chamando a propriedade pública `GoodsItem.IconWidget` → `UISprite.spriteName` == "101" (ícone do item 101 na `ItemCfg`), sem ler campos privados.
+- Pílula `OfflinePacts.ResultGold`, filha do cartão (acompanha animações), 104 unidades abaixo do centro: fundo `pacts_hud_bg.png`, ícone dos Pactos 34×38 e "+N" clonado do `txtNum` do cartão (tamanho 26), centralizados. N = `run_pact_bonus_gold`, o ouro que o bônus somou na partida (já incluído no total do cartão). Sem bônus (derrota, sem Pactos), nada aparece.
+- `DoUpdate` tenta de novo por até 180 quadros se o cartão ainda não existir.
+- Estado: compilado; não visto no aparelho.
+
 ## Fases seguintes
 
 - Fase 3: missões de Pactos na aba Desafios (categoria nova em `challenges.h`).

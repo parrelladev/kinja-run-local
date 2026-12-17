@@ -297,6 +297,12 @@ inline void draw_fight_hud(backup_ui::Ui& ui, Obj hud_go) {
     ui.active(ui.go(text_t), true);
 }
 
+inline int widget_width(backup_ui::Ui& ui, Obj widget) {
+    Obj boxed = ui.call(find_method(ui.widget, "get_width", {}, true), widget, nullptr, "Pacts label width");
+    void* value = boxed ? api.object_unbox(boxed) : nullptr;
+    return value ? *static_cast<int32_t*>(value) : 0;
+}
+
 inline Obj add_texture(backup_ui::Ui& ui, Obj parent, const char* name, Klass uitex_cls, Method set_tex, Obj tex,
                        int width, int height, int depth, float x, float y) {
     Obj go = ui.child(parent, name);
@@ -362,5 +368,122 @@ inline void on_fight_panel_open(Obj panel) {
     hud_dirty.store(false);
     last_error = saved_error;
 }
+
+// ---- Result screen: gold that came from the Pacts (Phase 2) ----
+// UINewFightResult (clientgameobjectsuib3.ht) shows the run rewards as GoodsItem cards cloned
+// into Centent/PageObj (card tuqi_0 138x138, icon imgIconBg/imgIcon, number
+// imgIconBg/imgNumBg/txtNum: TTF, size 25, outline). Under the gold card (GoodsItem.IconWidget
+// sprite "101", ItemCfg 101) a small pill shows "[Pacts icon] +N", N = run_pact_bonus_gold
+// (the gold the Pacts bonus added to this run; already inside the card's total).
+// RefreshPage builds the cards; DoUpdate retries a few frames in case they appear later.
+constexpr const char* kResultBadgeName = "OfflinePacts.ResultGold";
+constexpr int kResultRetryFrames = 180;
+uint32_t result_handle = 0;
+int result_tries = -1;  // -1: nothing pending
+
+inline Obj gold_card(backup_ui::Ui& ui, Obj panel) {
+    Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), panel, nullptr, "Pacts result transform");
+    Obj page_t = root ? ui.find(root, "Centent/PageObj") : nullptr;
+    Klass goods_cls = find_class("", "GoodsItem");
+    Klass sprite_cls = find_class("", "UISprite");
+    Method get_icon = goods_cls ? find_method(goods_cls, "get_IconWidget", {}) : nullptr;
+    Method get_sprite = sprite_cls ? find_method(sprite_cls, "get_spriteName", {}, true) : nullptr;
+    Method child_count = find_method(ui.transform, "get_childCount", {}, true);
+    Method get_child = find_method(ui.transform, "GetChild", {"System.Int32"}, true);
+    if (!page_t || !goods_cls || !get_icon || !get_sprite || !child_count || !get_child) return nullptr;
+    Obj boxed = ui.call(child_count, page_t, nullptr, "Pacts result card count");
+    void* raw = boxed ? api.object_unbox(boxed) : nullptr;
+    const int32_t count = raw ? *static_cast<int32_t*>(raw) : 0;
+    for (int32_t i = 0; i < count && i < 64; ++i) {
+        void* args[] = {&i};
+        Obj child_t = ui.call(get_child, page_t, args, "Pacts result card");
+        Obj card = child_t ? ui.comp(ui.go(child_t), goods_cls) : nullptr;
+        Obj icon = card ? ui.call(get_icon, card, nullptr, "GoodsItem.get_IconWidget pacts result") : nullptr;
+        Obj name = icon ? ui.call(get_sprite, icon, nullptr, "UISprite.get_spriteName pacts result") : nullptr;
+        std::string sprite;
+        if (name && managed_ascii(name, sprite) && sprite == "101") {
+            Obj card_go = ui.go(child_t);
+            Obj active = ui.call(find_method(ui.game, "get_activeInHierarchy", {}, true), card_go, nullptr,
+                                 "Pacts result card active");
+            void* on = active ? api.object_unbox(active) : nullptr;
+            if (on && *static_cast<uint8_t*>(on)) return card_go;
+        }
+    }
+    return nullptr;
+}
+
+// Builds the pill under the gold card. Returns true when done (or nothing to show).
+inline bool attach_result_badge(backup_ui::Ui& ui, Obj panel, int64_t bonus_gold) {
+    Obj card_go = gold_card(ui, panel);
+    if (!card_go) return false;
+    Obj card_t = ui.trans(card_go);
+    if (ui.find(card_t, kResultBadgeName)) return true;
+    Obj num_t = ui.find(card_t, "imgIconBg/imgNumBg/txtNum");
+    Klass uitex_cls = find_class("", "UITexture");
+    Method set_tex = uitex_cls ? find_method(uitex_cls, "set_mainTexture", {"UnityEngine.Texture"}) : nullptr;
+    Roots roots;
+    Obj icon_tex = load_icon_texture(roots);
+    Obj bg_tex = load_ui_texture("ui/pacts_hud_bg.png", hud_bg_tex_handle, roots);
+    if (!num_t || !uitex_cls || !set_tex || !icon_tex || !bg_tex) {
+        LOGE("Pacts result badge unavailable (num=%d icon=%d bg=%d)", num_t ? 1 : 0, icon_tex ? 1 : 0, bg_tex ? 1 : 0);
+        return true;
+    }
+    Obj badge = ui.child(card_go, kResultBadgeName);
+    if (!badge || !ui.position(badge, 0.0f, -104.0f)) return true;
+    const std::string text = "+" + std::to_string(bonus_gold);
+    Obj text_go = ui.add_label(badge, ui.go(num_t), "Text", text.c_str(), 160, 30, 26, 112, 0.0f, 0.0f);
+    Obj lw = text_go ? ui.comp(text_go, ui.label) : nullptr;
+    if (!lw) {
+        ui.active(badge, false);
+        return true;
+    }
+    int32_t left_pivot = 3;  // UIWidget.Pivot.Left
+    void* pivot_args[] = {&left_pivot};
+    ui.run(find_method(ui.widget, "set_pivot", {"UIWidget.Pivot"}, true), lw, pivot_args, "Pacts result text pivot");
+    Method set_overflow = find_method(ui.label, "set_overflowMethod", {"UILabel.Overflow"}, true);
+    int32_t resize_freely = 2;
+    void* overflow_args[] = {&resize_freely};
+    if (set_overflow) ui.run(set_overflow, lw, overflow_args, "Pacts result text overflow");
+    ui.text(lw, text.c_str(), 26);
+    ui.active(text_go, true);
+    // Centre "[icon] +N" under the card, inside a pill like the in-run badge.
+    int text_w = widget_width(ui, lw);
+    if (text_w <= 0) text_w = static_cast<int>(text.size()) * 15;
+    const int icon_w = 34, icon_h = 38, gap = 6;
+    const int total = icon_w + gap + text_w;
+    const float left = -total / 2.0f;
+    ui.position(text_go, left + icon_w + gap, 0.0f);
+    if (!add_texture(ui, badge, "Icon", uitex_cls, set_tex, icon_tex, icon_w, icon_h, 111, left + icon_w / 2.0f, 0.0f) ||
+        !add_texture(ui, badge, "Bg", uitex_cls, set_tex, bg_tex, total + 30, 46, 110, 0.0f, 0.0f))
+        LOGE("Pacts result badge icon/background failed: %s", last_error.c_str());
+    LOGI("Pacts result badge: +%lld gold from Pacts under the gold card", static_cast<long long>(bonus_gold));
+    return true;
+}
+
+inline void try_result_badge() {
+    if (result_tries < 0 || !result_handle) return;
+    const int64_t bonus_gold = run_pact_bonus_gold.load();
+    const std::string saved_error = last_error;
+    backup_ui::Ui ui;
+    Obj panel = ui.keep(api.gchandle_get_target(result_handle));
+    bool done = bonus_gold <= 0 || !panel || attach_result_badge(ui, panel, bonus_gold);
+    if (!done && ++result_tries > kResultRetryFrames) {
+        LOGE("Pacts result badge: gold card not found after %d frames", kResultRetryFrames);
+        done = true;
+    }
+    if (done) result_tries = -1;
+    last_error = saved_error;
+}
+
+// UINewFightResult.RefreshPage / DoUpdate (Unity thread).
+inline void on_result_refresh(Obj panel) {
+    if (!panel || run_pact_bonus_gold.load() <= 0) return;
+    if (result_handle) api.gchandle_free(result_handle);
+    result_handle = api.gchandle_new(panel, false);
+    result_tries = 0;
+    try_result_badge();
+}
+
+inline void on_result_update() { try_result_badge(); }
 
 }  // namespace pacts_rt

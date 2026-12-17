@@ -224,6 +224,10 @@ using ResurgenceTipsDoOpenOriginal = void (*)(Obj, Method);
 ResurgenceTipsDoOpenOriginal original_resurgence_tips_do_open = nullptr;
 using FightPanelDoOpenOriginal = void (*)(Obj, Method);
 FightPanelDoOpenOriginal original_fight_panel_do_open = nullptr;
+using ResultRefreshOriginal = void (*)(Obj, Method);
+ResultRefreshOriginal original_result_refresh_page = nullptr;
+using ResultUpdateOriginal = void (*)(Obj, float, Method);
+ResultUpdateOriginal original_result_do_update = nullptr;
 std::atomic<unsigned> outgoing_damage_logs{0};
 std::atomic<unsigned> incoming_damage_logs{0};
 constexpr uintptr_t kAccountInitVa = 0x27972e0;
@@ -7282,6 +7286,17 @@ void fight_panel_do_open_hook(Obj self, Method method) {
     pacts_rt::on_fight_panel_open(self);
 }
 
+// UINewFightResult: "[Pacts icon] +N" gold under the gold reward card.
+void result_refresh_page_hook(Obj self, Method method) {
+    if (original_result_refresh_page) original_result_refresh_page(self, method);
+    pacts_rt::on_result_refresh(self);
+}
+
+void result_do_update_hook(Obj self, float delta, Method method) {
+    if (original_result_do_update) original_result_do_update(self, delta, method);
+    pacts_rt::on_result_update();
+}
+
 void resurgence_tips_do_open_hook(Obj self, Method method) {
     if (!original_resurgence_tips_do_open) return;
     original_resurgence_tips_do_open(self, method);
@@ -7633,6 +7648,32 @@ bool install_hook(void* library) {
             LOGE("Could not install UIFightPanel.DoOpen Pacts list hook: %s", last_error.c_str());
         }
     } else LOGE("Could not allocate UIFightPanel.DoOpen trampoline; no in-run Pacts list");
+    const std::array<uint8_t,16> result_refresh = {
+        0xff,0x83,0x03,0xd1, 0xe9,0x23,0x07,0x6d,
+        0xfc,0x6f,0x08,0xa9, 0xfa,0x67,0x09,0xa9
+    };
+    void* result_refresh_trampoline = make_entry_trampoline(base, 0x10b0468, result_refresh);
+    if (result_refresh_trampoline) {
+        original_result_refresh_page = reinterpret_cast<ResultRefreshOriginal>(result_refresh_trampoline);
+        if (!patch_entry(base, 0x10b0468, result_refresh, "UINewFightResult.RefreshPage",
+                         reinterpret_cast<uintptr_t>(&result_refresh_page_hook))) {
+            original_result_refresh_page = nullptr;
+            LOGE("Could not install UINewFightResult.RefreshPage Pacts hook: %s", last_error.c_str());
+        }
+    } else LOGE("Could not allocate UINewFightResult.RefreshPage trampoline; no Pacts gold on result");
+    const std::array<uint8_t,16> result_update = {
+        0xe8,0x0f,0x1d,0xfc, 0xf4,0x4f,0x01,0xa9,
+        0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91
+    };
+    void* result_update_trampoline = make_entry_trampoline(base, 0x10b1b10, result_update);
+    if (result_update_trampoline) {
+        original_result_do_update = reinterpret_cast<ResultUpdateOriginal>(result_update_trampoline);
+        if (!patch_entry(base, 0x10b1b10, result_update, "UINewFightResult.DoUpdate",
+                         reinterpret_cast<uintptr_t>(&result_do_update_hook))) {
+            original_result_do_update = nullptr;
+            LOGE("Could not install UINewFightResult.DoUpdate Pacts hook: %s", last_error.c_str());
+        }
+    } else LOGE("Could not allocate UINewFightResult.DoUpdate trampoline");
     const std::array<uint8_t,16> update_treasure_page = {
         0xf5,0x0f,0x1d,0xf8, 0xf4,0x4f,0x01,0xa9,
         0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91
