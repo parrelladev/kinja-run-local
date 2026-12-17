@@ -104,6 +104,11 @@ Limites aceitos e conhecidos:
 - O usuário passou todo o roteiro da Fase 2 e relatou tudo certo: lista sob as moedas sem cobrir nada e legível, Fúria subindo com abates e zerando com golpe, lista ausente sem Pactos e fora da janela, "Hardcore" saindo da lista após revive.
 - Problema: o texto sob o ícone lateral da Home não mudava ao trocar o idioma nas Configurações (o modal mudava). Causa: o selo é texto nativo, redesenhado só em `UIMainPanel.DoOpen`, no toque dos interruptores e no bloqueio; a troca de idioma (ação 304 em `challenges_runtime.h`) não reabre a Home e `refresh_all_ui_labels_for_language` só atualiza rótulos com chave de idioma. Corrigido na v2.4.5: a ação 304 chama `pacts_rt::refresh_home_badge()`.
 
+## Observado no aparelho (v2.4.5)
+
+- O usuário testou e aprovou: morte com Pactos (painel de revive e fim da partida), início de novas fases, troca de idioma (selo da Home acompanha) e a lista dentro da partida.
+- Não relatados explicitamente: bônus de ouro/EXP na tela de vitória (+2 fragmentos no Hardcore), bloqueio do Jogar num capítulo fora da janela e Backup com `pacts_state.json`.
+
 ## A validar no aparelho
 
 1. Botão na coluna lateral esquerda (filho de `Content/Page/Main/Top`, local `(-282, -408)`, 76×85, selo tamanho 20 com `ShrinkContent`): conferir altura, tamanho perto dos ícones originais e que nada do jogo aparece no mesmo lugar.
