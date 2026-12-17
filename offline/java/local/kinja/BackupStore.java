@@ -12,7 +12,7 @@ final class BackupStore {
     static final String[] FILES = {"seed_player.json", "seed_regions.json", "seed_items.json",
         "seed_equipment.json", "seed_talents.json", "seed_heroes.json", "seed_guide.json",
         "seed_shop_chests.json", "hangup_local_state.json", "shop_daily_claim.json", "local_preferences.json",
-        "chapter_rewards.json", "reward_ledger.json"};
+        "chapter_rewards.json", "reward_ledger.json", "challenges_state.json"};
     static final String[] JOURNALS = {"talent_purchase_pending.json", "equip_upgrade_pending",
         "chest_purchase_pending", "hero_pending", "shop_daily_claim_pending.json"};
     interface Disk {
@@ -46,7 +46,7 @@ final class BackupStore {
         return out.toByteArray();
     }
     static byte[] read(File file) throws IOException {
-        try (InputStream in = new FileInputStream(file)) { return read(in, LIMIT * 12); }
+        try (InputStream in = new FileInputStream(file)) { return read(in, LIMIT * FILES.length); }
     }
     static byte[] hash(byte[] data) throws IOException {
         try { return MessageDigest.getInstance("SHA-256").digest(data); }
@@ -66,7 +66,7 @@ final class BackupStore {
         out.write(hash(body)); out.flush(); return buffer.toByteArray();
     }
     static Map<String, byte[]> decode(byte[] data) throws IOException {
-        if (data.length < 48 || data.length > LIMIT * 12) throw invalid();
+        if (data.length < 48 || data.length > LIMIT * FILES.length) throw invalid();
         byte[] body = Arrays.copyOf(data, data.length - 32);
         if (!MessageDigest.isEqual(hash(body), Arrays.copyOfRange(data, body.length, data.length))) throw invalid();
         DataInputStream in = new DataInputStream(new ByteArrayInputStream(body));
@@ -305,6 +305,23 @@ final class BackupStore {
             Set<Object> paid=new HashSet<>(); List<Object> keysPaid=list(v,"Paid"); if(keysPaid.size()>4096)throw invalid();
             for(Object k:keysPaid)if(!(k instanceof String) || !((String)k).matches("(level_up|first_clear):[1-9][0-9]{0,9}") ||
                     Long.parseLong(((String)k).substring(((String)k).indexOf(':')+1))>Integer.MAX_VALUE || !paid.add(k))throw invalid();
+        }
+        if (models.containsKey(FILES[13])) {
+            // Offline Challenges & Achievements state. Optional: older backups lack it.
+            Map<String,Object> v=models.get(FILES[13]);
+            if(v.size()!=7 || num(v,"Version",1,1)!=1)throw invalid();
+            long day=num(v,"DailyDay",0,99991231); if(day!=0 && day<20000101)throw invalid();
+            bool(v,"DailyBonusClaimed");
+            List<Object> dprog=list(v,"DailyProgress"); if(dprog.size()!=3)throw invalid(); ints(dprog);
+            List<Object> dclaim=list(v,"DailyClaimed"); if(dclaim.size()!=3)throw invalid();
+            for(Object b:dclaim)if(!(b instanceof Boolean))throw invalid();
+            Map<String,Object> st=obj(v.get("Stats")); if(st.size()!=8)throw invalid();
+            for(String sk:new String[]{"TotalKills","TotalBosses","TotalClears","NoReviveClears","LowHitClears","ChestsOpened","EquipUpgrades"})
+                num(st,sk,0,Long.MAX_VALUE/10);
+            num(st,"MaxChapter",1,1000);
+            List<Object> ach=list(v,"AchClaimed"); int[] maxTiers={4,3,3,3,4,3};
+            if(ach.size()!=maxTiers.length)throw invalid();
+            for(int k=0;k<maxTiers.length;k++){ if(!(ach.get(k) instanceof Long))throw invalid(); long tval=(Long)ach.get(k); if(tval<0 || tval>maxTiers[k])throw invalid(); }
         }
         Set<String> keys=new HashSet<>();
         for(Object entry:list(models.get(FILES[10]),"Values")) {

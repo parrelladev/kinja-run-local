@@ -759,10 +759,10 @@ const I18N = {
     claimed: "✓ Resgatado",
     master: "Mestre ✓",
     tier: (n) => `Nível ${["I","II","III","IV","V"][n-1] || n}`,
-    filters: { all: "Todas", combat: "Combate", pacts: "Pactos", progress: "Progressão" },
+    filters: { all: "Todas", combat: "Combate", progress: "Progressão" },
     rewards: { gold: "Ouro", gem: "Gemas", crystal: "Cristal", key: "Chave Divina", book: "Livros", frag: "Frag. Herói" },
     toastClaimed: "Recompensa resgatada!",
-    toastSimRun: "+1 Vitória simulada (85 abates, 1 chefe, 1 pacto)",
+    toastSimRun: "+1 Vitória simulada (85 abates, 1 chefe)",
     toastClosed: "No jogo, fecha a tela de Desafios."
   },
   en: {
@@ -779,10 +779,10 @@ const I18N = {
     claimed: "✓ Claimed",
     master: "Master ✓",
     tier: (n) => `Tier ${["I","II","III","IV","V"][n-1] || n}`,
-    filters: { all: "All", combat: "Combat", pacts: "Pacts", progress: "Progress" },
+    filters: { all: "All", combat: "Combat", progress: "Progress" },
     rewards: { gold: "Gold", gem: "Gems", crystal: "Crystal", key: "Divine Key", book: "Books", frag: "Hero Frag." },
     toastClaimed: "Reward claimed!",
-    toastSimRun: "+1 Simulated Victory (85 kills, 1 boss, 1 pact)",
+    toastSimRun: "+1 Simulated Victory (85 kills, 1 boss)",
     toastClosed: "In-game, this closes the Challenges screen."
   }
 };
@@ -822,10 +822,10 @@ function defaultMockState() {
         rewards: [{ type: "gold", amount: 45000 }, { type: "book", amount: 4 }]
       },
       {
-        id: "d_pact",
-        icon: "pact",
-        title: { pt: "Prova do Pacto", en: "Pact Trial" },
-        desc: { pt: "Vença 1 capítulo com pelo menos 1 Pacto ativo", en: "Clear 1 chapter with at least 1 Pact active" },
+        id: "d_norevive",
+        icon: "shield",
+        title: { pt: "Sem Queda", en: "No Fall" },
+        desc: { pt: "Vença 1 capítulo sem usar renascimento", en: "Clear 1 chapter without reviving" },
         progress: 1,
         target: 1,
         claimed: false,
@@ -873,17 +873,17 @@ function defaultMockState() {
         ]
       },
       {
-        id: "a_pacts",
-        category: "pacts",
-        icon: "pact",
-        title: { pt: "Senhor dos Pactos", en: "Lord of Pacts" },
-        desc: { pt: "Vença capítulos com 2+ Pactos ativos", en: "Clear chapters with 2+ Pacts active" },
-        value: 3,
+        id: "a_lowhit",
+        category: "combat",
+        icon: "shield",
+        title: { pt: "Sombra Ágil", en: "Agile Shadow" },
+        desc: { pt: "Vitórias levando até 5 golpes", en: "Clears taking at most 5 hits" },
+        value: 2,
         claimedTier: 0,
         tiers: [
-          { target: 1, rewards: [{ type: "crystal", amount: 2 }, { type: "gem", amount: 150 }] },
-          { target: 5, rewards: [{ type: "key", amount: 2 }, { type: "crystal", amount: 4 }] },
-          { target: 15, rewards: [{ type: "key", amount: 4 }, { type: "crystal", amount: 8 }] }
+          { target: 1, rewards: [{ type: "gem", amount: 120 }, { type: "crystal", amount: 1 }] },
+          { target: 5, rewards: [{ type: "crystal", amount: 4 }, { type: "key", amount: 1 }] },
+          { target: 15, rewards: [{ type: "crystal", amount: 8 }, { type: "key", amount: 3 }] }
         ]
       },
       {
@@ -1171,7 +1171,7 @@ const App = {
 
   renderAchievementsTab(container, readyCount) {
     const t = this.t();
-    const categories = ["all", "combat", "pacts", "progress"];
+    const categories = ["all", "combat", "progress"];
 
     const list = this.state.achievements
       .filter(a => this.filter === "all" || a.category === this.filter)
@@ -1264,8 +1264,8 @@ const Preview = {
     if (kills) kills.value += 85;
     const bosses = s.achievements.find(a => a.id === "a_bosses");
     if (bosses) bosses.value += 1;
-    const pacts = s.achievements.find(a => a.id === "a_pacts");
-    if (pacts) pacts.value += 1;
+    const lowhit = s.achievements.find(a => a.id === "a_lowhit");
+    if (lowhit) lowhit.value += 1;
     App.showToast(App.t().toastSimRun);
     App.render();
   },
