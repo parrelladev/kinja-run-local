@@ -185,20 +185,28 @@
   }
 
   .footer {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding-top: 4px; border-top: 1px solid rgba(255, 255, 255, 0.16);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.16);
     font-size: 11.5px; font-weight: 800; color: #e2ecff;
   }
-  .backup-link {
-    border-radius: 9px; padding: 6px 12px; cursor: pointer;
-    background: linear-gradient(180deg, var(--btn-blue-top) 0%, var(--btn-blue-bot) 100%);
-    border: 1.4px solid var(--btn-blue-border);
-    box-shadow: inset 0 -3px 0 var(--btn-blue-lip);
-    font-family: var(--font-display); font-size: 12.5px; font-weight: 900; font-variant: small-caps;
+  .footer-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .backup-link, .bug-link {
+    border-radius: 9px; padding: 6px 11px; cursor: pointer;
+    font-family: var(--font-display); font-size: 12px; font-weight: 900; font-variant: small-caps;
     color: #fff; -webkit-text-stroke: 0.9px var(--stroke-ink); paint-order: stroke fill;
     text-shadow: 0 1.5px 0 rgba(20, 14, 38, 0.9);
   }
-  .backup-link:active { transform: translateY(1.5px) scale(0.97); }
+  .backup-link {
+    background: linear-gradient(180deg, var(--btn-blue-top) 0%, var(--btn-blue-bot) 100%);
+    border: 1.4px solid var(--btn-blue-border);
+    box-shadow: inset 0 -3px 0 var(--btn-blue-lip);
+  }
+  .bug-link {
+    background: linear-gradient(180deg, #ff9a3c 0%, #e06116 100%);
+    border: 1.4px solid #ffd49e;
+    box-shadow: inset 0 -3px 0 #8a3304;
+  }
+  .backup-link:active, .bug-link:active { transform: translateY(1.5px) scale(0.97); }
   .ver-badge {
     background: var(--surface-tray); padding: 4px 10px; border-radius: 999px;
     font-size: 11px; font-weight: 900; white-space: nowrap;
@@ -293,7 +301,10 @@
         </div>
 
         <footer class="footer">
-          <button class="backup-link" id="uBackupBtn" onclick="SettingsUI.openBackup()">Backup</button>
+          <div class="footer-actions">
+            <button class="backup-link" id="uBackupBtn" onclick="SettingsUI.openBackup()">Backup</button>
+            <button class="bug-link" id="uBugBtn" onclick="SettingsUI.reportBug()">Report Bug</button>
+          </div>
           <span class="ver-badge" id="uVersion">Offline v2.3.4</span>
         </footer>
       </div>
@@ -307,22 +318,22 @@ const LANG_NAMES = [
 ];
 
 const I18N = [
-  {title:"设置",sub:"音频、操作与语言",audio:"音频",sound:"音效",music:"音乐",ctrl:"操作",sens:"灵敏度",def:"默认",lang:"语言",on:"开",off:"关",backup:"备份",ver:"离线版 v{0}"},
-  {title:"設定",sub:"音訊、操作與語言",audio:"音訊",sound:"音效",music:"音樂",ctrl:"操作",sens:"靈敏度",def:"預設",lang:"語言",on:"開",off:"關",backup:"備份",ver:"離線版 v{0}"},
-  {title:"Settings",sub:"Audio, controls and language",audio:"Audio",sound:"Sound Effects",music:"Music",ctrl:"Controls",sens:"Sensitivity",def:"Default",lang:"Language",on:"ON",off:"OFF",backup:"Backup",ver:"Offline v{0}"},
-  {title:"설정",sub:"오디오, 조작 및 언어",audio:"오디오",sound:"효과음",music:"음악",ctrl:"조작",sens:"민감도",def:"기본값",lang:"언어",on:"켬",off:"끔",backup:"백업",ver:"오프라인 v{0}"},
-  {title:"設定",sub:"サウンド・操作・言語",audio:"サウンド",sound:"効果音",music:"BGM",ctrl:"操作",sens:"感度",def:"標準",lang:"言語",on:"ON",off:"OFF",backup:"バックアップ",ver:"オフライン v{0}"},
-  {title:"Einstellungen",sub:"Audio, Steuerung und Sprache",audio:"Audio",sound:"Soundeffekte",music:"Musik",ctrl:"Steuerung",sens:"Empfindlichkeit",def:"Standard",lang:"Sprache",on:"AN",off:"AUS",backup:"Backup",ver:"Offline v{0}"},
-  {title:"Paramètres",sub:"Audio, contrôles et langue",audio:"Audio",sound:"Effets sonores",music:"Musique",ctrl:"Contrôles",sens:"Sensibilité",def:"Défaut",lang:"Langue",on:"OUI",off:"NON",backup:"Sauvegarde",ver:"Hors ligne v{0}"},
-  {title:"Ajustes",sub:"Audio, controles e idioma",audio:"Audio",sound:"Efectos",music:"Música",ctrl:"Controles",sens:"Sensibilidad",def:"Defecto",lang:"Idioma",on:"SÍ",off:"NO",backup:"Respaldo",ver:"Sin conexión v{0}"},
-  {title:"Configurações",sub:"Áudio, controles e idioma",audio:"Áudio",sound:"Efeitos Sonoros",music:"Música",ctrl:"Controles",sens:"Sensibilidade",def:"Padrão",lang:"Idioma",on:"LIG",off:"DES",backup:"Backup",ver:"Offline v{0}"},
-  {title:"Настройки",sub:"Звук, управление и язык",audio:"Звук",sound:"Эффекты",music:"Музыка",ctrl:"Управление",sens:"Чувствительность",def:"Сброс",lang:"Язык",on:"ВКЛ",off:"ВЫКЛ",backup:"Резерв",ver:"Офлайн v{0}"},
-  {title:"Impostazioni",sub:"Audio, controlli e lingua",audio:"Audio",sound:"Effetti sonori",music:"Musica",ctrl:"Controlli",sens:"Sensibilità",def:"Predefinito",lang:"Lingua",on:"ON",off:"OFF",backup:"Backup",ver:"Offline v{0}"},
-  {title:"Pengaturan",sub:"Audio, kontrol, dan bahasa",audio:"Audio",sound:"Efek Suara",music:"Musik",ctrl:"Kontrol",sens:"Sensitivitas",def:"Default",lang:"Bahasa",on:"ON",off:"OFF",backup:"Cadangan",ver:"Offline v{0}"},
-  {title:"การตั้งค่า",sub:"เสียง การควบคุม และภาษา",audio:"เสียง",sound:"เอฟเฟกต์เสียง",music:"เพลง",ctrl:"การควบคุม",sens:"ความไว",def:"ค่าเริ่มต้น",lang:"ภาษา",on:"เปิด",off:"ปิด",backup:"สำรองข้อมูล",ver:"ออฟไลน์ v{0}"},
-  {title:"Cài đặt",sub:"Âm thanh, điều khiển và ngôn ngữ",audio:"Âm thanh",sound:"Hiệu ứng",music:"Nhạc nền",ctrl:"Điều khiển",sens:"Độ nhạy",def:"Mặc định",lang:"Ngôn ngữ",on:"BẬT",off:"TẮT",backup:"Sao lưu",ver:"Ngoại tuyến v{0}"},
-  {title:"الإعدادات",sub:"الصوت والتحكم واللغة",audio:"الصوت",sound:"المؤثرات",music:"الموسيقى",ctrl:"التحكم",sens:"الحساسية",def:"افتراضي",lang:"اللغة",on:"تشغيل",off:"إيقاف",backup:"النسخ الاحتياطي",ver:"بدون إنترنت v{0}"},
-  {title:"Ayarlar",sub:"Ses, kontroller ve dil",audio:"Ses",sound:"Ses Efektleri",music:"Müzik",ctrl:"Kontroller",sens:"Hassasiyet",def:"Varsayılan",lang:"Dil",on:"AÇIK",off:"KAPALI",backup:"Yedekleme",ver:"Çevrimdışı v{0}"}
+  {title:"设置",sub:"音频、操作与语言",audio:"音频",sound:"音效",music:"音乐",ctrl:"操作",sens:"灵敏度",def:"默认",lang:"语言",on:"开",off:"关",backup:"备份",bug:"反馈问题",ver:"离线版 v{0}"},
+  {title:"設定",sub:"音訊、操作與語言",audio:"音訊",sound:"音效",music:"音樂",ctrl:"操作",sens:"靈敏度",def:"預設",lang:"語言",on:"開",off:"關",backup:"備份",bug:"回報問題",ver:"離線版 v{0}"},
+  {title:"Settings",sub:"Audio, controls and language",audio:"Audio",sound:"Sound Effects",music:"Music",ctrl:"Controls",sens:"Sensitivity",def:"Default",lang:"Language",on:"ON",off:"OFF",backup:"Backup",bug:"Report Bug",ver:"Offline v{0}"},
+  {title:"설정",sub:"오디오, 조작 및 언어",audio:"오디오",sound:"효과음",music:"음악",ctrl:"조작",sens:"민감도",def:"기본값",lang:"언어",on:"켬",off:"끔",backup:"백업",bug:"버그 신고",ver:"오프라인 v{0}"},
+  {title:"設定",sub:"サウンド・操作・言語",audio:"サウンド",sound:"効果音",music:"BGM",ctrl:"操作",sens:"感度",def:"標準",lang:"言語",on:"ON",off:"OFF",backup:"バックアップ",bug:"不具合報告",ver:"オフライン v{0}"},
+  {title:"Einstellungen",sub:"Audio, Steuerung und Sprache",audio:"Audio",sound:"Soundeffekte",music:"Musik",ctrl:"Steuerung",sens:"Empfindlichkeit",def:"Standard",lang:"Sprache",on:"AN",off:"AUS",backup:"Backup",bug:"Fehler melden",ver:"Offline v{0}"},
+  {title:"Paramètres",sub:"Audio, contrôles et langue",audio:"Audio",sound:"Effets sonores",music:"Musique",ctrl:"Contrôles",sens:"Sensibilité",def:"Défaut",lang:"Langue",on:"OUI",off:"NON",backup:"Sauvegarde",bug:"Signaler un bug",ver:"Hors ligne v{0}"},
+  {title:"Ajustes",sub:"Audio, controles e idioma",audio:"Audio",sound:"Efectos",music:"Música",ctrl:"Controles",sens:"Sensibilidad",def:"Defecto",lang:"Idioma",on:"SÍ",off:"NO",backup:"Respaldo",bug:"Reportar error",ver:"Sin conexión v{0}"},
+  {title:"Configurações",sub:"Áudio, controles e idioma",audio:"Áudio",sound:"Efeitos Sonoros",music:"Música",ctrl:"Controles",sens:"Sensibilidade",def:"Padrão",lang:"Idioma",on:"LIG",off:"DES",backup:"Backup",bug:"Reportar Bug",ver:"Offline v{0}"},
+  {title:"Настройки",sub:"Звук, управление и язык",audio:"Звук",sound:"Эффекты",music:"Музыка",ctrl:"Управление",sens:"Чувствительность",def:"Сброс",lang:"Язык",on:"ВКЛ",off:"ВЫКЛ",backup:"Резерв",bug:"Сообщить об ошибке",ver:"Офлайн v{0}"},
+  {title:"Impostazioni",sub:"Audio, controlli e lingua",audio:"Audio",sound:"Effetti sonori",music:"Musica",ctrl:"Controlli",sens:"Sensibilità",def:"Predefinito",lang:"Lingua",on:"ON",off:"OFF",backup:"Backup",bug:"Segnala bug",ver:"Offline v{0}"},
+  {title:"Pengaturan",sub:"Audio, kontrol, dan bahasa",audio:"Audio",sound:"Efek Suara",music:"Musik",ctrl:"Kontrol",sens:"Sensitivitas",def:"Default",lang:"Bahasa",on:"ON",off:"OFF",backup:"Cadangan",bug:"Laporkan Bug",ver:"Offline v{0}"},
+  {title:"การตั้งค่า",sub:"เสียง การควบคุม และภาษา",audio:"เสียง",sound:"เอฟเฟกต์เสียง",music:"เพลง",ctrl:"การควบคุม",sens:"ความไว",def:"ค่าเริ่มต้น",lang:"ภาษา",on:"เปิด",off:"ปิด",backup:"สำรองข้อมูล",bug:"แจ้งบั๊ก",ver:"ออฟไลน์ v{0}"},
+  {title:"Cài đặt",sub:"Âm thanh, điều khiển và ngôn ngữ",audio:"Âm thanh",sound:"Hiệu ứng",music:"Nhạc nền",ctrl:"Điều khiển",sens:"Độ nhạy",def:"Mặc định",lang:"Ngôn ngữ",on:"BẬT",off:"TẮT",backup:"Sao lưu",bug:"Báo lỗi",ver:"Ngoại tuyến v{0}"},
+  {title:"الإعدادات",sub:"الصوت والتحكم واللغة",audio:"الصوت",sound:"المؤثرات",music:"الموسيقى",ctrl:"التحكم",sens:"الحساسية",def:"افتراضي",lang:"اللغة",on:"تشغيل",off:"إيقاف",backup:"النسخ الاحتياطي",bug:"الإبلاغ عن خطأ",ver:"بدون إنترنت v{0}"},
+  {title:"Ayarlar",sub:"Ses, kontroller ve dil",audio:"Ses",sound:"Ses Efektleri",music:"Müzik",ctrl:"Kontroller",sens:"Hassasiyet",def:"Varsayılan",lang:"Dil",on:"AÇIK",off:"KAPALI",backup:"Yedekleme",bug:"Hata Bildir",ver:"Çevrimdışı v{0}"}
 ];
 
 const SettingsUI = {
@@ -344,6 +355,7 @@ const SettingsUI = {
     document.getElementById("btnSensReset").textContent = t.def;
     document.getElementById("uLangSec").textContent = t.lang;
     document.getElementById("uBackupBtn").textContent = t.backup;
+    document.getElementById("uBugBtn").textContent = t.bug;
     document.getElementById("uVersion").textContent = t.ver.replace("{0}", s.version || "2.3.4");
 
     const snd = Math.max(0, Math.min(100, Math.round(Number(s.sound) || 0)));
@@ -424,6 +436,14 @@ const SettingsUI = {
   },
   openBackup() {
     if (window.KinjaBridge && window.KinjaBridge.settingsOpenBackup) window.KinjaBridge.settingsOpenBackup();
+  },
+  reportBug() {
+    const ver = this.state.version || "2.3.4";
+    if (window.KinjaBridge && window.KinjaBridge.openBugReport) {
+      window.KinjaBridge.openBugReport(ver);
+    } else {
+      window.location.href = "mailto:angelo.parrella@live.com?subject=" + encodeURIComponent("Kinja Run Offline v" + ver + " - Bug Report");
+    }
   },
   close() {
     if (window.KinjaBridge && window.KinjaBridge.close) window.KinjaBridge.close();
