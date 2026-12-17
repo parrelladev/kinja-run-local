@@ -108,6 +108,7 @@ jmethodID backup_prepare = nullptr, backup_complete = nullptr, backup_failed = n
 jmethodID backup_action = nullptr;
 jmethodID challenges_open = nullptr;
 jmethodID challenges_close = nullptr;
+jmethodID splash_dismiss = nullptr;
 std::atomic<int64_t> run_best_single_hit{0};
 std::atomic<int> unity_callback_tid{0};
 AAssetManager* assets = nullptr;
@@ -7029,6 +7030,7 @@ void main_panel_do_open_hook(Obj self, Method method) {
         ensure_diamond_chest_key_alignment(box_class, get_box, roots);
     }
     if(!backup_ui::initialize(self))LOGE("Native backup UI initialization failed: %s",last_error.c_str());
+    if (splash_dismiss) backup_java(splash_dismiss);
 }
 
 void main_panel_on_click_fight_hook(Obj self, Obj go, Method method) {
@@ -7904,7 +7906,8 @@ Java_local_kinja_OfflineActivity_configure(JNIEnv* env, jclass activity, jstring
     backup_failed=env->GetStaticMethodID(activity,"bootstrapFailed","()V");
     challenges_open=env->GetStaticMethodID(activity,"openOverlay","(Ljava/lang/String;Ljava/lang/String;IIIIIII)V");
     challenges_close=env->GetStaticMethodID(activity,"closeOverlay","(Z)V");
-    if(env->ExceptionCheck() || !backup_activity || !backup_prepare || !backup_complete || !backup_failed || !backup_action || !challenges_open || !challenges_close) {
+    splash_dismiss=env->GetStaticMethodID(activity,"dismissSplash","()V");
+    if(env->ExceptionCheck() || !backup_activity || !backup_prepare || !backup_complete || !backup_failed || !backup_action || !challenges_open || !challenges_close || !splash_dismiss) {
         env->ExceptionClear(); LOGE("Manual backup JNI contract unavailable; refusing bridge startup"); return;
     }
     const char* path = env->GetStringUTFChars(directory, nullptr);
