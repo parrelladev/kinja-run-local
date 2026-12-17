@@ -7662,7 +7662,7 @@ Java_local_kinja_OfflineActivity_configure(JNIEnv* env, jclass activity, jstring
     backup_complete=env->GetStaticMethodID(activity,"bootstrapComplete","()V");
     backup_action=env->GetStaticMethodID(activity,"backupAction","(Ljava/lang/String;)V");
     backup_failed=env->GetStaticMethodID(activity,"bootstrapFailed","()V");
-    challenges_open=env->GetStaticMethodID(activity,"openChallengesOverlay","(Ljava/lang/String;I)V");
+    challenges_open=env->GetStaticMethodID(activity,"openChallengesOverlay","(Ljava/lang/String;II)V");
     challenges_close=env->GetStaticMethodID(activity,"closeChallengesOverlay","(Z)V");
     if(env->ExceptionCheck() || !backup_activity || !backup_prepare || !backup_complete || !backup_failed || !backup_action || !challenges_open || !challenges_close) {
         env->ExceptionClear(); LOGE("Manual backup JNI contract unavailable; refusing bridge startup"); return;

@@ -27,8 +27,8 @@ import com.unity3d.player.UnityPlayerActivity;
 
 /** Launcher subclass retaining all original Unity lifecycle behavior. */
 public final class OfflineActivity extends UnityPlayerActivity {
-    private static final int CURRENT_VERSION_CODE = 20202; // 2.2.2
-    private static final String CURRENT_DISPLAY_VERSION = "2.2.2";
+    private static final int CURRENT_VERSION_CODE = 20203; // 2.2.3
+    private static final String CURRENT_DISPLAY_VERSION = "2.2.3";
     private static final String GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/parrelladev/kinja-run-local/releases/latest";
     private static final String GITHUB_RELEASE_PREFIX = "https://github.com/parrelladev/kinja-run-local/";
     private static final long UPDATE_CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L;
@@ -136,10 +136,10 @@ public final class OfflineActivity extends UnityPlayerActivity {
     }
 
     /** Offline-only WebView overlay for Challenges & Achievements (assets/ui/challenges.html). */
-    public static void openChallengesOverlay(String stateJson, int bottomMarginPx) {
+    public static void openChallengesOverlay(String stateJson, int bottomMarginPx, int unityScreenH) {
         OfflineActivity a = current;
         if (a == null || a.isFinishing() || a.isDestroyed()) return;
-        a.runOnUiThread(() -> a.showChallengesOverlayUi(stateJson, bottomMarginPx));
+        a.runOnUiThread(() -> a.showChallengesOverlayUi(stateJson, bottomMarginPx, unityScreenH));
     }
 
     public static void closeChallengesOverlay(boolean animated) {
@@ -154,9 +154,14 @@ public final class OfflineActivity extends UnityPlayerActivity {
         a.runOnUiThread(() -> a.evalChallengesStateUi(stateJson));
     }
 
-    private void showChallengesOverlayUi(String stateJson, int bottomMarginPx) {
+    private void showChallengesOverlayUi(String stateJson, int bottomMarginPx, int unityScreenH) {
         pendingChallengesState = stateJson;
+        ViewGroup content = findViewById(android.R.id.content);
+        int viewH = (content != null) ? content.getHeight() : 0;
         int safeMargin = Math.max(0, bottomMarginPx);
+        if (unityScreenH > 0 && viewH > 0 && unityScreenH != viewH) {
+            safeMargin = Math.round((float) safeMargin * viewH / unityScreenH);
+        }
         boolean wasVisible = challengesOverlayVisible;
         challengesOverlayVisible = true;
         if (challengesWebView != null && pendingHideRunnable != null) {
@@ -185,7 +190,6 @@ public final class OfflineActivity extends UnityPlayerActivity {
                     }
                 }
             });
-            ViewGroup content = findViewById(android.R.id.content);
             if (content == null) return;
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);

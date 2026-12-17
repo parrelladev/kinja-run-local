@@ -148,7 +148,7 @@ inline std::string build_ui_json(const kinja::ChallengesState& state) {
     return kinja::build_challenges_ui_json(state, ctx);
 }
 
-inline void open_overlay_jni(const std::string& ui_json, int32_t bottom_margin_px) {
+inline void open_overlay_jni(const std::string& ui_json, int32_t bottom_bar_px, int32_t unity_screen_h) {
     if (!backup_vm || !backup_activity || !challenges_open) {
         LOGE("Challenges WebView JNI contract unavailable");
         return;
@@ -161,7 +161,8 @@ inline void open_overlay_jni(const std::string& ui_json, int32_t bottom_margin_p
     }
     jstring payload = env->NewStringUTF(ui_json.c_str());
     if (payload) {
-        env->CallStaticVoidMethod(backup_activity, challenges_open, payload, static_cast<jint>(bottom_margin_px));
+        env->CallStaticVoidMethod(backup_activity, challenges_open, payload,
+            static_cast<jint>(bottom_bar_px), static_cast<jint>(unity_screen_h));
         env->DeleteLocalRef(payload);
     }
     if (env->ExceptionCheck()) env->ExceptionClear();
@@ -187,16 +188,20 @@ inline void apply_tab_icon_and_label(Obj main_panel) {
     backup_ui::Ui ui;
     Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), main_panel, nullptr, "Challenges tab root");
     if (!root) { last_error = saved_error; return; }
-    for (const char* icon_path : {
-        "Content/Tab/Bottom/TogLineup/tabActivity/togActivity/imgIcon",
-        "Content/Tab/Bottom/TogLineup/tabActivity/Enable/imgIcon (4)"
-    }) {
+    for (int idx = 0; idx < 2; ++idx) {
+        const char* icon_path = (idx == 0)
+            ? "Content/Tab/Bottom/TogLineup/tabActivity/togActivity/imgIcon"
+            : "Content/Tab/Bottom/TogLineup/tabActivity/Enable/imgIcon (4)";
         Obj t = ui.find(root, icon_path);
         Obj go = t ? ui.go(t) : nullptr;
         if (go && ui.sprite_name(go, "jiangbei")) {
-            // jiangbei is 100x78 without outer padding; scale to 136x106 to match sibling tab icons.
+            // jiangbei is 100x78; 154x120 matches the visual height of sibling tab icons (135..145 with padding).
             Obj w = ui.comp(go, ui.widget);
-            if (w) ui.dimensions(w, 136, 106);
+            if (w) ui.dimensions(w, 154, 120);
+            if (idx == 0) {
+                // Original togActivity/imgIcon sits at (2.0, 64.7); lower slightly to align baseline with sibling icons.
+                ui.position(go, 2.0f, 56.0f, 0.0f);
+            }
         }
     }
     Obj lbl_t = ui.find(root, "Content/Tab/Bottom/TogLineup/tabActivity/Enable/txtFunc (1)");
@@ -209,46 +214,69 @@ inline void apply_tab_icon_and_label(Obj main_panel) {
     last_error = saved_error;
 }
 
-inline int32_t compute_bottom_bar_px(Obj main_panel) {
+inline void measure_bottom_bar_screen_px(Obj main_panel, int32_t& out_bottom_px, int32_t& out_screen_h) {
+    out_bottom_px = 0;
+    out_screen_h = 0;
     const std::string saved_error = last_error;
     Roots roots;
-    int32_t screen_h = 0;
     Klass screen_cls = find_class("UnityEngine", "Screen");
     Method get_h = screen_cls ? find_method(screen_cls, "get_height", {}) : nullptr;
     Obj h_box = nullptr;
     if (get_h && invoke(get_h, nullptr, nullptr, "Screen.get_height for bottom bar", &h_box) && h_box) {
         roots.retain(h_box);
-        if (void* p = api.object_unbox(h_box)) screen_h = *static_cast<int32_t*>(p);
+        if (void* p = api.object_unbox(h_box)) out_screen_h = *static_cast<int32_t*>(p);
     }
-    if (screen_h <= 0) { last_error = saved_error; return 0; }
-    int32_t root_h = 0;
-    Klass uiroot_cls = find_class("", "UIRoot");
-    Klass comp_cls = find_class("UnityEngine", "Component");
-    if (main_panel && uiroot_cls && comp_cls) {
-        Method get_parent_comp = find_method(comp_cls, "GetComponentInParent", {"System.Type"}, true);
-        Obj type_obj = roots.retain(api.type_get_object(api.class_get_type(uiroot_cls)));
-        Obj uiroot = nullptr;
-        void* args[] = {type_obj};
-        if (get_parent_comp && type_obj &&
-            invoke(get_parent_comp, main_panel, args, "UIMainPanel.GetComponentInParent UIRoot", &uiroot) && uiroot) {
-            roots.retain(uiroot);
-            Method get_ah = find_method(uiroot_cls, "get_activeHeight", {});
-            Obj ah_box = nullptr;
-            if (get_ah && invoke(get_ah, uiroot, nullptr, "UIRoot.get_activeHeight", &ah_box) && ah_box) {
-                roots.retain(ah_box);
-                if (void* p = api.object_unbox(ah_box)) root_h = *static_cast<int32_t*>(p);
+    if (out_screen_h <= 0) { last_error = saved_error; return; }
+
+    // Measure the exact top Y of the dark bottom tab bar (tabActivity/Enable worldCorners[1])
+    // projected through the NGUI camera into Unity screen pixels (origin at bottom of screen).
+    if (main_panel) {
+        backup_ui::Ui ui;
+        Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), main_panel, nullptr, "Bottom bar root");
+        Obj enable_t = root ? ui.find(root, "Content/Tab/Bottom/TogLineup/tabActivity/Enable") : nullptr;
+        Obj enable_go = enable_t ? ui.go(enable_t) : nullptr;
+        Obj enable_w = enable_go ? ui.comp(enable_go, ui.widget) : nullptr;
+        Klass rect_cls = find_class("", "UIRect");
+        Klass cam_cls = find_class("UnityEngine", "Camera");
+        Klass array_cls = find_class("System", "Array");
+        Method get_corners = rect_cls ? find_method(rect_cls, "get_worldCorners", {}, true) : nullptr;
+        Method get_layer = ui.game ? find_method(ui.game, "get_layer", {}, true) : nullptr;
+        Method find_cam = ui.tools ? find_method(ui.tools, "FindCameraForLayer", {"System.Int32"}) : nullptr;
+        Method world_to_screen = cam_cls ? find_method(cam_cls, "WorldToScreenPoint", {"UnityEngine.Vector3"}) : nullptr;
+        Method arr_get = array_cls ? find_method(array_cls, "GetValue", {"System.Int32"}) : nullptr;
+        if (enable_go && enable_w && get_corners && get_layer && find_cam && world_to_screen && arr_get) {
+            Obj corners = ui.call(get_corners, enable_w, nullptr, "Enable.get_worldCorners");
+            Obj layer_box = ui.call(get_layer, enable_go, nullptr, "Enable.get_layer");
+            if (corners && layer_box) {
+                int32_t layer = *static_cast<int32_t*>(api.object_unbox(layer_box));
+                void* cam_args[] = {&layer};
+                Obj cam = ui.call(find_cam, nullptr, cam_args, "NGUITools.FindCameraForLayer");
+                int32_t corner_idx = 1; // top-left corner of the bottom tab bar
+                void* idx_args[] = {&corner_idx};
+                Obj corner_box = cam ? ui.call(arr_get, corners, idx_args, "worldCorners[1]") : nullptr;
+                if (cam && corner_box) {
+                    UnityVector3 world_pt = *static_cast<UnityVector3*>(api.object_unbox(corner_box));
+                    void* pt_args[] = {&world_pt};
+                    Obj sp_box = ui.call(world_to_screen, cam, pt_args, "Camera.WorldToScreenPoint");
+                    if (sp_box) {
+                        UnityVector3 sp = *static_cast<UnityVector3*>(api.object_unbox(sp_box));
+                        int32_t measured = static_cast<int32_t>(std::lround(sp.y));
+                        // Subtract 2px so WebView sits flush inside the dark top border line with zero gap.
+                        if (measured > 20 && measured < out_screen_h / 3) {
+                            out_bottom_px = measured - 2;
+                            LOGI("Measured exact bottom tab bar height=%dpx (screenH=%d)", out_bottom_px, out_screen_h);
+                            last_error = saved_error;
+                            return;
+                        }
+                    }
+                }
             }
         }
     }
-    // Dark bottom tab bar sits at ~7.8% of screen height (~145 NGUI units).
-    int32_t margin_px = (root_h > 0)
-        ? static_cast<int32_t>((static_cast<int64_t>(145) * screen_h) / root_h)
-        : static_cast<int32_t>((static_cast<int64_t>(screen_h) * 78) / 1000);
-    const int32_t min_px = static_cast<int32_t>((static_cast<int64_t>(screen_h) * 70) / 1000);
-    const int32_t max_px = static_cast<int32_t>((static_cast<int64_t>(screen_h) * 92) / 1000);
-    margin_px = std::max(min_px, std::min(margin_px, max_px));
+
+    // Fallback if NGUI camera projection is unavailable.
+    out_bottom_px = static_cast<int32_t>((static_cast<int64_t>(out_screen_h) * 82) / 1000);
     last_error = saved_error;
-    return margin_px;
 }
 
 inline void return_to_main_tab() {
@@ -294,7 +322,9 @@ inline void on_tab_click(Obj self, Obj go, Method /*method*/) {
     if (kinja::serialize_challenges_state(state) != before) {
         if (!save_state(state)) LOGE("Challenges sync save failed: %s", last_error.c_str());
     }
-    open_overlay_jni(build_ui_json(state), compute_bottom_bar_px(self));
+    int32_t bottom_px = 0, screen_h = 0;
+    measure_bottom_bar_screen_px(self, bottom_px, screen_h);
+    open_overlay_jni(build_ui_json(state), bottom_px, screen_h);
     last_error = saved_error;
 }
 
