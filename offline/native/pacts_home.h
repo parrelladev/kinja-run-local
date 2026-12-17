@@ -302,6 +302,7 @@ inline Obj create_fight_hud(backup_ui::Ui& ui, Obj panel) {
     void* overflow_args[] = {&resize_freely};
     if (set_overflow) ui.run(set_overflow, lw, overflow_args, "Pacts fight list overflow");
     ui.position(text_go, kFightTextX, kFightTextY);
+    ui.active(text_go, true);  // the clone keeps the template's active flag
     LOGI("Punishment Pacts fight list created under the coin counter");
     return hud_go;
 }

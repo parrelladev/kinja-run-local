@@ -94,6 +94,11 @@ Limites aceitos e conhecidos:
 - Home: botão acima da seta, livre dela e do temporizador, selo "1 Pacto +30%" inteiro, mas o ícone ficou grande. O usuário pediu o padrão dos ícones laterais do jogo original (coluna à esquerda, sob a barra do topo). Corrigido depois: filho de `Content/Page/Main/Top` na posição do primeiro slot de `leftIconGrid` `(-282, -408)`, fora do grid, ícone 76×85 e selo 20.
 - Revive no Hardcore: o aviso apareceu, mas o clone de `txtAd` manteve pivô à esquerda e o texto saiu pela borda direita. Corrigido depois: pivô e alinhamento centralizados antes de dimensionar (540×100, tamanho 38, `ShrinkContent`) e posicionar em `(0, -110)`.
 
+## Observado no aparelho (v2.4.3)
+
+- O usuário aprovou o ícone na coluna lateral e o aviso do Hardcore ("ficou bom"), sem novas capturas.
+- Ainda não observados: bloqueio do Jogar fora da janela, Pular/fim da contagem em derrota, bônus na vitória e Backup com `pacts_state.json`.
+
 ## A validar no aparelho
 
 1. Botão na coluna lateral esquerda (filho de `Content/Page/Main/Top`, local `(-282, -408)`, 76×85, selo tamanho 20 com `ShrinkContent`): conferir altura, tamanho perto dos ícones originais e que nada do jogo aparece no mesmo lugar.
