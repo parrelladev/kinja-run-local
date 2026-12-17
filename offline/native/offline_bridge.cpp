@@ -222,6 +222,8 @@ MainPanelOnClickFightOriginal original_main_panel_on_click_fight_for_boss = null
 MainPanelResetTabOriginal original_main_panel_reset_tab = nullptr;
 using ResurgenceTipsDoOpenOriginal = void (*)(Obj, Method);
 ResurgenceTipsDoOpenOriginal original_resurgence_tips_do_open = nullptr;
+using FightPanelDoOpenOriginal = void (*)(Obj, Method);
+FightPanelDoOpenOriginal original_fight_panel_do_open = nullptr;
 std::atomic<unsigned> outgoing_damage_logs{0};
 std::atomic<unsigned> incoming_damage_logs{0};
 constexpr uintptr_t kAccountInitVa = 0x27972e0;
@@ -1875,6 +1877,7 @@ bool level_reward_rows(int below_level, std::vector<kinja::LevelReward>& rows, R
 
 bool grant_local_currency_reward(int gold, int exp, Roots& roots, int diamonds = 0);
 #include "pacts_runtime.h"
+namespace pacts_rt { inline void refresh_fight_hud(bool force); }
 
 // Victory only: tops run_gold_payout/run_exp_payout up to the Pact bonus over the
 // combat gold/EXP collected so far. Idempotent; a late kill adds only its share.
@@ -5104,6 +5107,7 @@ Obj enter_fight_hook(int32_t region_id, int32_t enemy_count, Method) {
     run_pact_bonus_gold.store(0);
     run_pact_bonus_exp.store(0);
     pacts_rt::begin_run(region_id);
+    pacts_rt::refresh_fight_hud(false);
     {
         int64_t coins = -1;
         run_pickup_coin_baseline.store(read_fight_coin_count(coins) ? coins : -1);
@@ -5131,6 +5135,8 @@ Obj resurgence_hook(bool is_ad, Method) {
         // The Hardcore panel hides the revive button; if a revive still arrives,
         // it is honored (no stuck screen) but the run loses the Hardcore Pact.
         pacts_rt::run_mask.fetch_and(~(1u << kinja::kPactHardcore));
+        pacts_rt::hud_dirty.store(true);
+        pacts_rt::refresh_fight_hud(false);
         LOGE("Revive during a Hardcore Pact run: Hardcore bonus removed for this run");
     }
     if (kinja::kEnableCombatTelemetry) {
@@ -5294,6 +5300,7 @@ void deduct_player_hp_hook(Obj self, int32_t damage, bool force_kill, UnityVecto
         kinja::telemetry_player_hit(run_telemetry, original_damage, force_kill);
     }
     damage = pacts_rt::incoming_damage(damage, force_kill);
+    pacts_rt::refresh_fight_hud(false);
     if (qa_hero_combat_enabled() && damage > 0 && !force_kill) {
         damage = 0;
         if (incoming_damage_logs.load() < 8)
@@ -5338,6 +5345,7 @@ Obj kill_enemy_hook(int32_t enemy_id, int32_t enemy_instance_id, bool is_boss, b
     run_combat_gold.fetch_add(gold);
     run_combat_exp.fetch_add(exp);
     pacts_rt::on_kill();
+    pacts_rt::refresh_fight_hud(false);
     // A kill that arrives after a won EndGame also earns its Pact bonus share.
     if (run_success_confirmed.load()) top_up_pact_bonus("late_kill");
     run_gold_payout.fetch_add(gold);
@@ -7268,6 +7276,12 @@ void open_chest_on_click_again_hook(Obj self, Obj go, Method method) {
     last_error = saved_error;
 }
 
+// UIFightPanel.DoOpen: the in-run Pacts list under the coin counter (Phase 2).
+void fight_panel_do_open_hook(Obj self, Method method) {
+    if (original_fight_panel_do_open) original_fight_panel_do_open(self, method);
+    pacts_rt::on_fight_panel_open(self);
+}
+
 void resurgence_tips_do_open_hook(Obj self, Method method) {
     if (!original_resurgence_tips_do_open) return;
     original_resurgence_tips_do_open(self, method);
@@ -7606,6 +7620,19 @@ bool install_hook(void* library) {
             LOGE("Could not install UIResurgenceTips.DoOpen single-button hook: %s", last_error.c_str());
         }
     } else LOGE("Could not allocate UIResurgenceTips.DoOpen trampoline");
+    const std::array<uint8_t,16> fight_panel_open = {
+        0xff,0x03,0x03,0xd1, 0xe8,0x2b,0x00,0xfd,
+        0xfc,0x6f,0x06,0xa9, 0xfa,0x67,0x07,0xa9
+    };
+    void* fight_panel_trampoline = make_entry_trampoline(base, 0x27b1594, fight_panel_open);
+    if (fight_panel_trampoline) {
+        original_fight_panel_do_open = reinterpret_cast<FightPanelDoOpenOriginal>(fight_panel_trampoline);
+        if (!patch_entry(base, 0x27b1594, fight_panel_open, "UIFightPanel.DoOpen",
+                         reinterpret_cast<uintptr_t>(&fight_panel_do_open_hook))) {
+            original_fight_panel_do_open = nullptr;
+            LOGE("Could not install UIFightPanel.DoOpen Pacts list hook: %s", last_error.c_str());
+        }
+    } else LOGE("Could not allocate UIFightPanel.DoOpen trampoline; no in-run Pacts list");
     const std::array<uint8_t,16> update_treasure_page = {
         0xf5,0x0f,0x1d,0xf8, 0xf4,0x4f,0x01,0xa9,
         0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91

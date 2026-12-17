@@ -344,6 +344,51 @@ inline std::string pact_block_message(int lang, int32_t low, int32_t high) {
     return detail::replace_all(message, "{B}", std::to_string(high));
 }
 
+// Pact names, same text as the modal (assets/ui/pacts.html I18N names), backup_text.h order.
+inline const char* pact_name(int lang, int id) {
+    static const char* const names[kPactLanguageCount][kPactCount] = {
+        {"硬核","玻璃大炮","装甲敌人","残暴打击","狂怒"},
+        {"硬核","玻璃大砲","裝甲敵人","殘暴打擊","狂怒"},
+        {"Hardcore","Glass Cannon","Armored Foes","Brutal Blow","Fury"},
+        {"하드코어","유리 대포","장갑 적","잔혹한 일격","분노"},
+        {"ハードコア","ガラス大砲","装甲の敵","残虐な一撃","狂気"},
+        {"Hardcore","Glaskanone","Gepanzerte Gegner","Brutaler Schlag","Wut"},
+        {"Hardcore","Canon de verre","Ennemis blindés","Coup brutal","Furie"},
+        {"Hardcore","Cañón de cristal","Enemigos blindados","Golpe brutal","Furia"},
+        {"Hardcore","Canhão de Vidro","Inimigos Blindados","Golpe Brutal","Fúria"},
+        {"Хардкор","Стеклянная пушка","Бронированные враги","Жестокий удар","Ярость"},
+        {"Hardcore","Cannone di vetro","Nemici corazzati","Colpo brutale","Furia"},
+        {"Hardcore","Meriam Kaca","Musuh Berlapis Baja","Pukulan Brutal","Amarah"},
+        {"ฮาร์ดคอร์","ปืนใหญ่แก้ว","ศัตรูหุ้มเกราะ","การโจมตีโหด","ความพิโรธ"},
+        {"Hardcore","Đại bác thủy tinh","Địch giáp trụ","Đòn tàn bạo","Cuồng nộ"},
+        {"هاردكور","مدفع زجاجي","أعداء مدرّعون","ضربة وحشية","الغضب"},
+        {"Hardcore","Cam Top","Zırhlı Düşmanlar","Acımasız Darbe","Öfke"},
+    };
+    if (id < 0 || id >= kPactCount) return "";
+    return names[pact_language_index(lang)][id];
+}
+
+// In-run HUD under the coin counter (NGUI color codes): a gold header "2 Pacts +55%" and one
+// red line per active Pact in PactId order; Fury shows its live bonus once it has stacks.
+// Empty when no Pact is active.
+inline std::string pact_hud_text(int lang, uint32_t mask, int32_t fury_stacks) {
+    const uint32_t m = mask & kPactMaskAll;
+    if (m == 0) return "";
+    std::string text = "[ffd84d]" + pact_badge_text(lang, m) + "[-]\n[ff7a7a]";
+    bool first = true;
+    for (int id = 0; id < kPactCount; ++id) {
+        if (!pact_active(m, id)) continue;
+        if (!first) text += "\n";
+        first = false;
+        text += pact_name(lang, id);
+        if (id == kPactFury && fury_stacks > 0) {
+            const int32_t stacks = fury_stacks > kFuryMaxStacks ? kFuryMaxStacks : fury_stacks;
+            text += " +" + std::to_string(stacks * 10) + "%";
+        }
+    }
+    return text + "[-]";
+}
+
 // Shown in the empty revive panel when the Hardcore Pact hides every revive button.
 inline const char* pact_hardcore_revive_note(int lang) {
     static const char* const notes[kPactLanguageCount] = {

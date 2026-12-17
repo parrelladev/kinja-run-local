@@ -50,6 +50,9 @@ inline int32_t selected_chapter() {
 
 // ---- Per-run snapshot (set at EnterFight, read by the combat hooks) ----------
 std::atomic<uint32_t> run_mask{0};
+// The in-run HUD (pacts_home.h) redraws when this is set: new run, Fury stacks changed,
+// Hardcore lost to a revive.
+std::atomic<bool> hud_dirty{false};
 std::mutex fury_mutex;
 kinja::FuryState fury_state;
 
@@ -70,6 +73,7 @@ inline void begin_run(int32_t region_id) {
         std::lock_guard<std::mutex> lock(fury_mutex);
         fury_state = kinja::FuryState{};
     }
+    hud_dirty.store(true);
     if (mask != 0)
         LOGI("Pacts active for this run: mask=%u count=%d bonus=%d%% chapter=%d", mask,
              kinja::pact_count(mask), kinja::pact_bonus_percent(mask), chapter);
@@ -95,6 +99,7 @@ inline int32_t incoming_damage(int32_t damage, bool force_kill) {
         std::lock_guard<std::mutex> lock(fury_mutex);
         broken = kinja::fury_on_hit(fury_state);
     }
+    if (broken) hud_dirty.store(true);
     return kinja::pact_incoming_damage(damage, mask, broken);
 }
 
@@ -103,7 +108,10 @@ inline void on_kill() {
     std::lock_guard<std::mutex> lock(fury_mutex);
     const int32_t before = fury_state.stacks;
     kinja::fury_on_kill(fury_state);
-    if (fury_state.stacks != before) LOGI("Pact Fury stacks=%d kills=%d", fury_state.stacks, fury_state.kills_since_hit);
+    if (fury_state.stacks != before) {
+        hud_dirty.store(true);
+        LOGI("Pact Fury stacks=%d kills=%d", fury_state.stacks, fury_state.kills_since_hit);
+    }
 }
 
 inline bool hardcore_active() { return kinja::pact_active(run_mask.load(), kinja::kPactHardcore); }

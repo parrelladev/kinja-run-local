@@ -218,4 +218,121 @@ inline std::string handle_action(int32_t action, int32_t arg) {
     return build_ui_json();
 }
 
+// ---- In-run list under the coin counter (Phase 2) ----
+// UIFightPanel (clientgameobjectsui2.ht): the coin counter is
+// Centent/DynamicPanel2/Top/txtKillEnemyCount at local (293.8, -140.4), coin icon at x +24.4,
+// background 163x53. The space under it on the right is free in a normal run (only inactive
+// widgets there). The list is a child of that Top, so it follows the counter.
+constexpr const char* kFightTopPath = "Centent/DynamicPanel2/Top";
+constexpr const char* kFightLabelTemplatePath = "Centent/DynamicPanel2/Top/txtWaveLevel/txtWaveLevelTips";
+constexpr const char* kFightHudName = "OfflinePacts.FightHud";
+constexpr float kFightIconX = 318.0f, kFightIconY = -200.0f;  // under the coin icon
+constexpr float kFightTextX = 294.0f, kFightTextY = -182.0f;  // top-right corner of the text
+constexpr int kFightTextSize = 24;
+uint32_t fight_handle = 0;
+
+inline Obj fight_hud(backup_ui::Ui& ui, Obj panel) {
+    Obj root = panel ? ui.call(find_method(ui.component, "get_transform", {}, true), panel, nullptr,
+                               "Pacts fight panel transform") : nullptr;
+    Obj top_t = root ? ui.find(root, kFightTopPath) : nullptr;
+    Obj hud_t = top_t ? ui.find(top_t, kFightHudName) : nullptr;
+    return hud_t ? ui.go(hud_t) : nullptr;
+}
+
+inline void draw_fight_hud(backup_ui::Ui& ui, Obj hud_go) {
+    const uint32_t mask = run_mask.load();
+    int32_t stacks = 0;
+    {
+        std::lock_guard<std::mutex> lock(fury_mutex);
+        stacks = fury_state.stacks;
+    }
+    const std::string text = kinja::pact_hud_text(current_game_language(), mask, stacks);
+    if (text.empty()) {
+        ui.active(hud_go, false);
+        return;
+    }
+    Obj text_t = ui.find(ui.trans(hud_go), "Text");
+    Obj lw = text_t ? ui.comp(ui.go(text_t), ui.label) : nullptr;
+    if (lw) ui.text(lw, text.c_str(), kFightTextSize);
+    ui.active(hud_go, true);
+}
+
+// Created once per panel instance: a star (icon_pacts.png) under the coin and a right-aligned
+// multi-line label to its left that grows downward.
+inline Obj create_fight_hud(backup_ui::Ui& ui, Obj panel) {
+    Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), panel, nullptr, "Pacts fight panel transform");
+    Obj top_t = root ? ui.find(root, kFightTopPath) : nullptr;
+    Obj template_t = root ? ui.find(root, kFightLabelTemplatePath) : nullptr;
+    Klass uitex_cls = find_class("", "UITexture");
+    Method set_tex = uitex_cls ? find_method(uitex_cls, "set_mainTexture", {"UnityEngine.Texture"}) : nullptr;
+    Roots roots;
+    Obj tex = load_icon_texture(roots);
+    if (!top_t || !template_t || !uitex_cls || !set_tex || !tex) {
+        LOGE("Pacts fight list unavailable (top=%d template=%d texture=%d)", top_t ? 1 : 0, template_t ? 1 : 0, tex ? 1 : 0);
+        return nullptr;
+    }
+    Obj hud_go = ui.child(ui.go(top_t), kFightHudName);
+    if (!hud_go || !ui.position(hud_go, 0.0f, 0.0f)) return nullptr;
+    Obj icon_go = ui.child(hud_go, "Icon");
+    Obj uitex = icon_go ? ui.add_component(icon_go, uitex_cls) : nullptr;
+    void* t_args[] = {tex};
+    if (!uitex || !ui.run(set_tex, uitex, t_args, "UITexture.set_mainTexture pacts fight icon") ||
+        !ui.dimensions(uitex, 36, 40) || !ui.depth(uitex, 110) || !ui.position(icon_go, kFightIconX, kFightIconY)) {
+        ui.active(hud_go, false);
+        return nullptr;
+    }
+    Obj text_go = ui.add_label(hud_go, ui.go(template_t), "Text", "", 360, 30, kFightTextSize, 110, kFightTextX, kFightTextY);
+    Obj lw = text_go ? ui.comp(text_go, ui.label) : nullptr;
+    if (!lw) {
+        ui.active(hud_go, false);
+        return nullptr;
+    }
+    Klass rect_class = find_class("", "UIRect");
+    Method set_anchor = rect_class ? find_method(rect_class, "SetAnchor", {"UnityEngine.GameObject"}, true) : nullptr;
+    void* no_target[] = {nullptr};
+    if (set_anchor) ui.run(set_anchor, lw, no_target, "Pacts fight list anchor reset");
+    int32_t top_right = 2;  // UIWidget.Pivot.TopRight
+    void* pivot_args[] = {&top_right};
+    ui.run(find_method(ui.widget, "set_pivot", {"UIWidget.Pivot"}, true), lw, pivot_args, "Pacts fight list pivot");
+    int32_t right = 3;  // NGUIText.Alignment.Right
+    void* align_args[] = {&right};
+    ui.run(find_method(ui.label, "set_alignment", {"NGUIText.Alignment"}), lw, align_args, "Pacts fight list alignment");
+    Method set_overflow = find_method(ui.label, "set_overflowMethod", {"UILabel.Overflow"}, true);
+    int32_t resize_freely = 2;  // UILabel.Overflow.ResizeFreely
+    void* overflow_args[] = {&resize_freely};
+    if (set_overflow) ui.run(set_overflow, lw, overflow_args, "Pacts fight list overflow");
+    ui.position(text_go, kFightTextX, kFightTextY);
+    LOGI("Punishment Pacts fight list created under the coin counter");
+    return hud_go;
+}
+
+// Redraws the list when something changed (hud_dirty) or when forced. Unity thread only.
+inline void refresh_fight_hud(bool force) {
+    if (!fight_handle) return;
+    const bool dirty = hud_dirty.exchange(false);
+    if (!force && !dirty) return;
+    const std::string saved_error = last_error;
+    backup_ui::Ui ui;
+    Obj panel = ui.keep(api.gchandle_get_target(fight_handle));
+    Obj hud = fight_hud(ui, panel);
+    // The panel may open before EnterFight sets the run's Pacts: create the list late.
+    if (!hud && panel && run_mask.load() != 0) hud = create_fight_hud(ui, panel);
+    if (hud) draw_fight_hud(ui, hud);
+    last_error = saved_error;
+}
+
+// UIFightPanel.DoOpen (Unity thread).
+inline void on_fight_panel_open(Obj panel) {
+    if (!panel) return;
+    const std::string saved_error = last_error;
+    if (fight_handle) api.gchandle_free(fight_handle);
+    fight_handle = api.gchandle_new(panel, false);
+    backup_ui::Ui ui;
+    Obj hud = fight_hud(ui, panel);
+    if (!hud && run_mask.load() != 0) hud = create_fight_hud(ui, panel);
+    if (hud) draw_fight_hud(ui, hud);
+    hud_dirty.store(false);
+    last_error = saved_error;
+}
+
 }  // namespace pacts_rt
