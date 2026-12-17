@@ -261,7 +261,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.4.7 — compilada e assinada, não instalada
+### Build normal v2.4.8 — compilada e assinada, não instalada
+
+`v2.4.8`: v2.4.7 com o selo dos Pactos na partida mostrando só o bônus ("+145%") na fonte das moedas (`supercell_num`). Commit `a387aac`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.4.8.apk`, SHA-256 `0F8A1424758753808C2810DF7AAF0CB44613F3B52FC93E8512E5AB70BA2B9474`.
+- `libkinjaoffline.so` SHA-256 `6E83B70D875A70FD4388F9468CC73F7B9DF0515D93598EB2874F75BE6BA3789A`, igual à do APK.
+- Avisos habituais; testes de host sem falha (`BackupStoreTest` passou; testes C++ só COMPILADOS). Sem instalação.
+
+### Build normal v2.4.7 — compilada e assinada, substituída por v2.4.8
 
 `v2.4.7`: v2.4.6 mais a correção visual do selo dos Pactos na partida: o fundo `tips_bg3` clonado recebe de volta a escala do `SpriteRenderer` (75×54, x proporcional à largura do texto), ícone do tamanho da moeda (46×52) e texto 28 afastado do ícone. Commit `d1c90c6`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
 
