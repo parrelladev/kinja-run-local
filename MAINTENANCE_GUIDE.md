@@ -256,7 +256,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.3.7 — compilada e assinada, não instalada
+### Build normal v2.3.8 — compilada e assinada, não instalada
+
+`v2.3.8`: incorpora a **fonte original da interface 1.9.1** (`Alibaba PuHuiTi 2.0 95 ExtraBold`, extraída de `clientgameobjects0.ht` e otimizada para um subset WOFF2 de 40,6 KB em `assets/ui/kinja_ui.woff2`) nas 4 telas HTML (`shop.html`, `challenges.html`, `backup.html`, `settings.html`) via `@font-face` (`'KinjaUI'`, com fallback nativo do sistema para CJK, coreano, tailandês e árabe) e atualiza a documentação em `DESIGN_SYSTEM.md` e `README.md`, commits `1acc064`–`658e71b`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 24 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.3.8.apk`, SHA-256 `27A5B6ADD212A8743E85AF232BF258F3BBFAC3ECC18EC28F07918596E9ABD4CC`.
+- `libkinjaoffline.so` SHA-256 `CE12E14B5A62B99D94F6C87CC6060E4C7D4565CC35664125AD700D627688F0B5`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.3.7 — compilada e assinada, não instalada (substituída por v2.3.8)
 
 `v2.3.7`: simplifica a tela de **Backup** (`backup.html`: remove a nota técnica SHA-256 e `"Formato v2 · Inclui Desafios"`, centralizando o selo `"Offline v2.3.7"` no rodapé), substitui os 4 ícones SVG dos cartões de **Desafios e Conquistas** (`challenges.html`) pelos sprites originais 1.9.1 extraídos de `atlascommon_gallery.html` (`sword` → `icon_sword.png`, `paihang` → `icon_shield.png`, `icon_achieve_1` → `icon_crown.png`, `lv` → `icon_star.png`), e versiona a galeria de sprites em `docs/development/atlascommon_gallery.html`, commits `3de1b02`–`b15303b`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 23 arquivos em `assets/ui/`, certificado conferido.
 
