@@ -203,6 +203,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
         String targetUrl;
         if ("shop".equals(mode)) targetUrl = "file:///android_asset/ui/shop.html";
         else if ("backup".equals(mode)) targetUrl = "file:///android_asset/ui/backup.html";
+        else if ("settings".equals(mode)) targetUrl = "file:///android_asset/ui/settings.html";
         else targetUrl = "file:///android_asset/ui/challenges.html";
 
         String finalJson = "backup".equals(mode) ? enrichBackupStateJson(stateJson) : stateJson;
@@ -212,7 +213,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
         int viewH = (content != null) ? content.getHeight() : 0;
         float scaleX = (unityScreenW > 0 && viewW > 0) ? ((float) viewW / unityScreenW) : 1f;
         float scaleY = (unityScreenH > 0 && viewH > 0) ? ((float) viewH / unityScreenH) : 1f;
-        int safeMargin = "backup".equals(mode) ? 0 : Math.max(0, Math.round(bottomMarginPx * scaleY));
+        int safeMargin = ("backup".equals(mode) || "settings".equals(mode)) ? 0 : Math.max(0, Math.round(bottomMarginPx * scaleY));
         boolean wasVisible = overlayVisible && mode.equals(activeOverlayMode);
         activeOverlayMode = mode;
         overlayVisible = true;
@@ -345,9 +346,9 @@ public final class OfflineActivity extends UnityPlayerActivity {
     }
 
     private void closeOverlayBack() {
-        boolean isBackup = "backup".equals(activeOverlayMode);
+        boolean isModal = "backup".equals(activeOverlayMode) || "settings".equals(activeOverlayMode);
         closeOverlayUi(true);
-        if (!isBackup) {
+        if (!isModal) {
             dispatchOverlayAction(99, 0);
         }
     }
@@ -394,6 +395,21 @@ public final class OfflineActivity extends UnityPlayerActivity {
         }
         @JavascriptInterface public void backupImport() {
             backupAction("3\n");
+        }
+        @JavascriptInterface public void settingsSetSound(int pct) {
+            dispatchOverlayAction(301, pct);
+        }
+        @JavascriptInterface public void settingsSetMusic(int pct) {
+            dispatchOverlayAction(302, pct);
+        }
+        @JavascriptInterface public void settingsSetSensitivity(int pct) {
+            dispatchOverlayAction(303, pct);
+        }
+        @JavascriptInterface public void settingsSetLanguage(int langIdx) {
+            dispatchOverlayAction(304, langIdx);
+        }
+        @JavascriptInterface public void settingsOpenBackup() {
+            dispatchOverlayAction(305, 0);
         }
         @JavascriptInterface public void openUpdateUrl(String url) {
             if (url == null || !url.startsWith(GITHUB_RELEASE_PREFIX)) return;

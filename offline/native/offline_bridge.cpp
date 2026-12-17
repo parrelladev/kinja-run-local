@@ -7412,6 +7412,9 @@ bool install_hook(void* library) {
         0xf5,0x0f,0x1d,0xf8,0xf4,0x4f,0x01,0xa9,0xfd,0x7b,0x02,0xa9,0xfd,0x83,0x00,0x91};
     if(!patch_entry(base,0xfca444,backup_click,"UIMainPanel.OnClickStorageBg backup actions",
         reinterpret_cast<uintptr_t>(&backup_ui::click)))return false;
+    if (!patch_entry(base, 0xfcaa88, backup_click, "UIMainPanel.OnClickSetting offline html settings",
+                     reinterpret_cast<uintptr_t>(&challenges_rt::on_setting_click)))
+        LOGE("Could not hook UIMainPanel.OnClickSetting for HTML Settings: %s", last_error.c_str());
     const std::array<uint8_t,16> pet_tab_click = {
         0xf7,0x0f,0x1c,0xf8, 0xf6,0x57,0x01,0xa9, 0xf4,0x4f,0x02,0xa9, 0xfd,0x7b,0x03,0xa9};
     if (!patch_entry(base, 0xfd3b8c, pet_tab_click, "UIMainPanel.OnClickPet offline challenges",

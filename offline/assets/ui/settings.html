@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Kinja Run Offline — Settings</title>
+<style>
+  :root {
+    --header-purple-top: #7e2ae6;
+    --header-purple-mid: #8e42f5;
+    --header-purple-lip: #9b5cff;
+    --header-divider: #593aa6;
+
+    --surface-shell: #657de6;
+    --surface-shell-bot: #5c74de;
+    --surface-tray: #405196;
+    --surface-card: #4d60ad;
+
+    --btn-green-top: #62eb21; --btn-green-bot: #39cc14; --btn-green-lip: #1d8f09; --btn-green-border: #114a06;
+    --btn-blue-top: #69aaff; --btn-blue-bot: #3879eb; --btn-blue-lip: #1f4da8; --btn-blue-border: #152f6b;
+    --btn-red-top: #ff5454; --btn-red-bot: #e32b2b; --btn-red-lip: #b31919;
+
+    --accent-lime: #7ef714;
+    --accent-gold: #ffd92e;
+    --stroke-ink: #1a1626;
+    --font-display: 'Arial Black', 'Impact', system-ui, sans-serif;
+    --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --ease-pop: cubic-bezier(0.22, 1.2, 0.36, 1);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    font-family: var(--font-body); background: transparent;
+    color: #fff; overflow: hidden;
+  }
+
+  .backdrop {
+    width: 100%; height: 100%;
+    background: rgba(6, 8, 16, 0.72);
+    display: flex; align-items: center; justify-content: center;
+    padding: 14px;
+    opacity: 0; transition: opacity 180ms ease;
+  }
+  .backdrop.in { opacity: 1; }
+
+  .display-txt {
+    font-family: var(--font-display); font-weight: 900; font-variant: small-caps;
+    color: #fff; -webkit-text-stroke: 1.2px var(--stroke-ink); paint-order: stroke fill;
+    text-shadow: 0 2px 0 rgba(20, 14, 38, 0.92); letter-spacing: 0.3px;
+  }
+
+  .modal-shell {
+    position: relative; width: 100%; max-width: 396px; max-height: 90vh;
+    border-radius: 20px; overflow: hidden;
+    background: linear-gradient(180deg, var(--surface-shell) 0%, var(--surface-shell-bot) 100%);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    display: flex; flex-direction: column;
+    transform: scale(0.92) translateY(12px);
+    transition: transform 200ms var(--ease-pop);
+  }
+  .backdrop.in .modal-shell { transform: scale(1) translateY(0); }
+
+  .header {
+    position: relative; padding: 15px 48px 14px; text-align: center; flex-shrink: 0;
+    background: linear-gradient(180deg, var(--header-purple-top) 0%, var(--header-purple-mid) 72%, var(--header-purple-lip) 100%);
+    border-bottom: 2px solid var(--header-divider); overflow: hidden;
+  }
+  .header::after {
+    content: ''; position: absolute; left: -10%; right: -10%; bottom: -14px; height: 34px;
+    background: rgba(173, 120, 255, 0.34); border-radius: 50% 50% 0 0; pointer-events: none;
+  }
+  .header-title { position: relative; z-index: 2; font-size: 23px; line-height: 1.05; }
+  .header-sub {
+    position: relative; z-index: 2; font-size: 12px; font-weight: 800; color: #f2ecff;
+    margin-top: 3px; text-shadow: 0 1.5px 3px rgba(26, 10, 56, 0.6);
+  }
+
+  .close-btn {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 3;
+    width: 36px; height: 36px; border-radius: 10px; border: none; cursor: pointer;
+    background: linear-gradient(180deg, var(--btn-red-top) 0%, var(--btn-red-bot) 100%);
+    box-shadow: inset 0 -3.5px 0 var(--btn-red-lip), 0 3px 8px rgba(20, 6, 36, 0.38);
+    display: grid; place-items: center;
+    transition: transform 0.08s var(--ease-pop);
+  }
+  .close-btn:active { transform: translateY(calc(-50% + 2px)) scale(0.95); }
+
+  .body {
+    padding: 13px 15px 14px; display: flex; flex-direction: column; gap: 11px;
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+  }
+  .body::-webkit-scrollbar { width: 4px; }
+  .body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.24); border-radius: 999px; }
+
+  .tray {
+    background: var(--surface-tray); border-radius: 13px; padding: 11px 12px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .tray-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; font-weight: 900; color: #dce6ff; letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+
+  .ctrl-row {
+    background: var(--surface-card); border-radius: 10px; padding: 9px 11px;
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .ctrl-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .ctrl-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .ctrl-ico {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: rgba(18, 26, 66, 0.52); display: grid; place-items: center; flex-shrink: 0;
+  }
+  .ctrl-name { font-size: 14px; font-weight: 900; color: #fff; }
+  .ctrl-right { display: flex; align-items: center; gap: 8px; }
+  .ctrl-pct {
+    font-family: var(--font-display); font-size: 13px; color: var(--accent-gold);
+    min-width: 38px; text-align: right; font-variant-numeric: tabular-nums;
+  }
+
+  .toggle-btn {
+    border-radius: 8px; padding: 4px 10px; cursor: pointer;
+    font-family: var(--font-display); font-size: 11.5px; font-weight: 900; font-variant: small-caps;
+    color: #fff; -webkit-text-stroke: 0.9px var(--stroke-ink); paint-order: stroke fill;
+    text-shadow: 0 1.5px 0 rgba(20, 14, 38, 0.9);
+    transition: transform 0.08s var(--ease-pop);
+  }
+  .toggle-btn:active { transform: translateY(1.5px) scale(0.96); }
+  .toggle-btn.on {
+    background: linear-gradient(180deg, var(--btn-green-top) 0%, var(--btn-green-bot) 100%);
+    border: 1.4px solid var(--btn-green-border);
+    box-shadow: inset 0 -3px 0 var(--btn-green-lip);
+  }
+  .toggle-btn.off {
+    background: rgba(20, 28, 66, 0.72); border: 1.4px solid rgba(150, 180, 255, 0.28);
+    color: #a9bce6; -webkit-text-stroke: 0; text-shadow: none;
+  }
+
+  .reset-btn {
+    border-radius: 8px; padding: 4px 9px; cursor: pointer;
+    background: linear-gradient(180deg, var(--btn-blue-top) 0%, var(--btn-blue-bot) 100%);
+    border: 1.4px solid var(--btn-blue-border);
+    box-shadow: inset 0 -3px 0 var(--btn-blue-lip);
+    font-family: var(--font-body); font-size: 11px; font-weight: 900; color: #fff;
+    transition: transform 0.08s var(--ease-pop);
+  }
+  .reset-btn:active { transform: translateY(1.5px) scale(0.96); }
+
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 9px;
+    border-radius: 999px; background: rgba(14, 20, 48, 0.65); outline: none;
+    border: 1px solid rgba(160, 190, 255, 0.25);
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border-radius: 50%;
+    background: linear-gradient(180deg, #ffe71a 0%, #ffb800 100%);
+    border: 2px solid #4a2e00; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); cursor: pointer;
+  }
+
+  .lang-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px;
+    max-height: 176px; overflow-y: auto; padding-right: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .lang-grid::-webkit-scrollbar { width: 4px; }
+  .lang-grid::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.25); border-radius: 999px; }
+
+  .lang-btn {
+    border-radius: 9px; padding: 8px 9px; cursor: pointer;
+    background: var(--surface-card); border: 1.5px solid rgba(160, 190, 255, 0.22);
+    color: #e4edff; font-family: var(--font-body); font-size: 12.5px; font-weight: 800;
+    text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    transition: transform 0.08s var(--ease-pop);
+  }
+  .lang-btn:active { transform: scale(0.97); }
+  .lang-btn.active {
+    background: linear-gradient(180deg, var(--btn-blue-top) 0%, var(--btn-blue-bot) 100%);
+    border: 1.6px solid var(--btn-blue-border);
+    box-shadow: inset 0 -3.5px 0 var(--btn-blue-lip);
+    color: #fff; font-weight: 900;
+  }
+
+  .footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding-top: 4px; border-top: 1px solid rgba(255, 255, 255, 0.16);
+    font-size: 11.5px; font-weight: 800; color: #e2ecff;
+  }
+  .backup-link {
+    border-radius: 9px; padding: 6px 12px; cursor: pointer;
+    background: linear-gradient(180deg, var(--btn-blue-top) 0%, var(--btn-blue-bot) 100%);
+    border: 1.4px solid var(--btn-blue-border);
+    box-shadow: inset 0 -3px 0 var(--btn-blue-lip);
+    font-family: var(--font-display); font-size: 12.5px; font-weight: 900; font-variant: small-caps;
+    color: #fff; -webkit-text-stroke: 0.9px var(--stroke-ink); paint-order: stroke fill;
+    text-shadow: 0 1.5px 0 rgba(20, 14, 38, 0.9);
+  }
+  .backup-link:active { transform: translateY(1.5px) scale(0.97); }
+  .ver-badge {
+    background: var(--surface-tray); padding: 4px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 900; white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+  <div class="backdrop" id="backdrop" onclick="if(event.target===this)SettingsUI.close()">
+    <section class="modal-shell">
+      <header class="header">
+        <div class="header-title display-txt" id="uTitle">Settings</div>
+        <div class="header-sub" id="uSub">Audio, controls and language</div>
+        <button class="close-btn" aria-label="Close" onclick="SettingsUI.close()">
+          <svg width="17" height="17" viewBox="0 0 20 20">
+            <path d="M4 4l12 12M16 4L4 16" stroke="#fff" stroke-width="4.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </header>
+
+      <div class="body">
+        <div class="tray">
+          <div class="tray-head"><span id="uAudioSec">Audio</span></div>
+
+          <div class="ctrl-row">
+            <div class="ctrl-top">
+              <div class="ctrl-left">
+                <div class="ctrl-ico">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+                    <path d="M11 5L6 9H3v6h3l5 4V5z" fill="#ffd92e"/>
+                    <path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <span class="ctrl-name" id="uSound">Sound Effects</span>
+              </div>
+              <div class="ctrl-right">
+                <span class="ctrl-pct" id="vSound">100%</span>
+                <button class="toggle-btn on" id="btnSound" onclick="SettingsUI.toggleSound()">ON</button>
+              </div>
+            </div>
+            <input type="range" id="rSound" min="0" max="100" value="100"
+                   oninput="SettingsUI.onSoundInput(this.value)" onchange="SettingsUI.onSoundCommit(this.value)">
+          </div>
+
+          <div class="ctrl-row">
+            <div class="ctrl-top">
+              <div class="ctrl-left">
+                <div class="ctrl-ico">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+                    <path d="M9 18V6l11-2v12" stroke="#7ef714" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="6.5" cy="18" r="2.8" fill="#7ef714"/>
+                    <circle cx="17.5" cy="16" r="2.8" fill="#7ef714"/>
+                  </svg>
+                </div>
+                <span class="ctrl-name" id="uMusic">Music</span>
+              </div>
+              <div class="ctrl-right">
+                <span class="ctrl-pct" id="vMusic">100%</span>
+                <button class="toggle-btn on" id="btnMusic" onclick="SettingsUI.toggleMusic()">ON</button>
+              </div>
+            </div>
+            <input type="range" id="rMusic" min="0" max="100" value="100"
+                   oninput="SettingsUI.onMusicInput(this.value)" onchange="SettingsUI.onMusicCommit(this.value)">
+          </div>
+        </div>
+
+        <div class="tray">
+          <div class="tray-head">
+            <span id="uCtrlSec">Controls</span>
+            <button class="reset-btn" id="btnSensReset" onclick="SettingsUI.resetSensitivity()">Default</button>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-top">
+              <div class="ctrl-left">
+                <div class="ctrl-ico">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="8" stroke="#69aaff" stroke-width="2.2"/>
+                    <circle cx="12" cy="12" r="3" fill="#ffd92e"/>
+                  </svg>
+                </div>
+                <span class="ctrl-name" id="uSens">Sensitivity</span>
+              </div>
+              <span class="ctrl-pct" id="vSens">33%</span>
+            </div>
+            <input type="range" id="rSens" min="0" max="100" value="33"
+                   oninput="SettingsUI.onSensInput(this.value)" onchange="SettingsUI.onSensCommit(this.value)">
+          </div>
+        </div>
+
+        <div class="tray">
+          <div class="tray-head"><span id="uLangSec">Language</span></div>
+          <div class="lang-grid" id="langGrid"></div>
+        </div>
+
+        <footer class="footer">
+          <button class="backup-link" id="uBackupBtn" onclick="SettingsUI.openBackup()">Backup</button>
+          <span class="ver-badge" id="uVersion">Offline v2.3.4</span>
+        </footer>
+      </div>
+    </section>
+  </div>
+
+<script>
+const LANG_NAMES = [
+  "简体中文", "繁體中文", "English", "한국어", "日本語", "Deutsch", "Français", "Español",
+  "Português", "Русский", "Italiano", "Bahasa Indonesia", "ไทย", "Tiếng Việt", "العربية", "Türkçe"
+];
+
+const I18N = [
+  {title:"设置",sub:"音频、操作与语言",audio:"音频",sound:"音效",music:"音乐",ctrl:"操作",sens:"灵敏度",def:"默认",lang:"语言",on:"开",off:"关",backup:"备份",ver:"离线版 v{0}"},
+  {title:"設定",sub:"音訊、操作與語言",audio:"音訊",sound:"音效",music:"音樂",ctrl:"操作",sens:"靈敏度",def:"預設",lang:"語言",on:"開",off:"關",backup:"備份",ver:"離線版 v{0}"},
+  {title:"Settings",sub:"Audio, controls and language",audio:"Audio",sound:"Sound Effects",music:"Music",ctrl:"Controls",sens:"Sensitivity",def:"Default",lang:"Language",on:"ON",off:"OFF",backup:"Backup",ver:"Offline v{0}"},
+  {title:"설정",sub:"오디오, 조작 및 언어",audio:"오디오",sound:"효과음",music:"음악",ctrl:"조작",sens:"민감도",def:"기본값",lang:"언어",on:"켬",off:"끔",backup:"백업",ver:"오프라인 v{0}"},
+  {title:"設定",sub:"サウンド・操作・言語",audio:"サウンド",sound:"効果音",music:"BGM",ctrl:"操作",sens:"感度",def:"標準",lang:"言語",on:"ON",off:"OFF",backup:"バックアップ",ver:"オフライン v{0}"},
+  {title:"Einstellungen",sub:"Audio, Steuerung und Sprache",audio:"Audio",sound:"Soundeffekte",music:"Musik",ctrl:"Steuerung",sens:"Empfindlichkeit",def:"Standard",lang:"Sprache",on:"AN",off:"AUS",backup:"Backup",ver:"Offline v{0}"},
+  {title:"Paramètres",sub:"Audio, contrôles et langue",audio:"Audio",sound:"Effets sonores",music:"Musique",ctrl:"Contrôles",sens:"Sensibilité",def:"Défaut",lang:"Langue",on:"OUI",off:"NON",backup:"Sauvegarde",ver:"Hors ligne v{0}"},
+  {title:"Ajustes",sub:"Audio, controles e idioma",audio:"Audio",sound:"Efectos",music:"Música",ctrl:"Controles",sens:"Sensibilidad",def:"Defecto",lang:"Idioma",on:"SÍ",off:"NO",backup:"Respaldo",ver:"Sin conexión v{0}"},
+  {title:"Configurações",sub:"Áudio, controles e idioma",audio:"Áudio",sound:"Efeitos Sonoros",music:"Música",ctrl:"Controles",sens:"Sensibilidade",def:"Padrão",lang:"Idioma",on:"LIG",off:"DES",backup:"Backup",ver:"Offline v{0}"},
+  {title:"Настройки",sub:"Звук, управление и язык",audio:"Звук",sound:"Эффекты",music:"Музыка",ctrl:"Управление",sens:"Чувствительность",def:"Сброс",lang:"Язык",on:"ВКЛ",off:"ВЫКЛ",backup:"Резерв",ver:"Офлайн v{0}"},
+  {title:"Impostazioni",sub:"Audio, controlli e lingua",audio:"Audio",sound:"Effetti sonori",music:"Musica",ctrl:"Controlli",sens:"Sensibilità",def:"Predefinito",lang:"Lingua",on:"ON",off:"OFF",backup:"Backup",ver:"Offline v{0}"},
+  {title:"Pengaturan",sub:"Audio, kontrol, dan bahasa",audio:"Audio",sound:"Efek Suara",music:"Musik",ctrl:"Kontrol",sens:"Sensitivitas",def:"Default",lang:"Bahasa",on:"ON",off:"OFF",backup:"Cadangan",ver:"Offline v{0}"},
+  {title:"การตั้งค่า",sub:"เสียง การควบคุม และภาษา",audio:"เสียง",sound:"เอฟเฟกต์เสียง",music:"เพลง",ctrl:"การควบคุม",sens:"ความไว",def:"ค่าเริ่มต้น",lang:"ภาษา",on:"เปิด",off:"ปิด",backup:"สำรองข้อมูล",ver:"ออฟไลน์ v{0}"},
+  {title:"Cài đặt",sub:"Âm thanh, điều khiển và ngôn ngữ",audio:"Âm thanh",sound:"Hiệu ứng",music:"Nhạc nền",ctrl:"Điều khiển",sens:"Độ nhạy",def:"Mặc định",lang:"Ngôn ngữ",on:"BẬT",off:"TẮT",backup:"Sao lưu",ver:"Ngoại tuyến v{0}"},
+  {title:"الإعدادات",sub:"الصوت والتحكم واللغة",audio:"الصوت",sound:"المؤثرات",music:"الموسيقى",ctrl:"التحكم",sens:"الحساسية",def:"افتراضي",lang:"اللغة",on:"تشغيل",off:"إيقاف",backup:"النسخ الاحتياطي",ver:"بدون إنترنت v{0}"},
+  {title:"Ayarlar",sub:"Ses, kontroller ve dil",audio:"Ses",sound:"Ses Efektleri",music:"Müzik",ctrl:"Kontroller",sens:"Hassasiyet",def:"Varsayılan",lang:"Dil",on:"AÇIK",off:"KAPALI",backup:"Yedekleme",ver:"Çevrimdışı v{0}"}
+];
+
+const SettingsUI = {
+  state: { langIdx: 2, version: "2.3.4", sound: 100, music: 100, sensitivity: 33 },
+  lastSoundOn: 100,
+  lastMusicOn: 100,
+  render() {
+    const s = this.state;
+    const idx = (s.langIdx >= 0 && s.langIdx < I18N.length) ? s.langIdx : 2;
+    const t = I18N[idx];
+    document.documentElement.dir = (idx === 14) ? "rtl" : "ltr";
+    document.getElementById("uTitle").textContent = t.title;
+    document.getElementById("uSub").textContent = t.sub;
+    document.getElementById("uAudioSec").textContent = t.audio;
+    document.getElementById("uSound").textContent = t.sound;
+    document.getElementById("uMusic").textContent = t.music;
+    document.getElementById("uCtrlSec").textContent = t.ctrl;
+    document.getElementById("uSens").textContent = t.sens;
+    document.getElementById("btnSensReset").textContent = t.def;
+    document.getElementById("uLangSec").textContent = t.lang;
+    document.getElementById("uBackupBtn").textContent = t.backup;
+    document.getElementById("uVersion").textContent = t.ver.replace("{0}", s.version || "2.3.4");
+
+    const snd = Math.max(0, Math.min(100, Math.round(Number(s.sound) || 0)));
+    const mus = Math.max(0, Math.min(100, Math.round(Number(s.music) || 0)));
+    const sen = Math.max(0, Math.min(100, Math.round(Number(s.sensitivity) || 0)));
+    if (snd > 0) this.lastSoundOn = snd;
+    if (mus > 0) this.lastMusicOn = mus;
+
+    document.getElementById("rSound").value = snd;
+    document.getElementById("vSound").textContent = snd + "%";
+    const bs = document.getElementById("btnSound");
+    bs.className = "toggle-btn " + (snd > 0 ? "on" : "off");
+    bs.textContent = snd > 0 ? t.on : t.off;
+
+    document.getElementById("rMusic").value = mus;
+    document.getElementById("vMusic").textContent = mus + "%";
+    const bm = document.getElementById("btnMusic");
+    bm.className = "toggle-btn " + (mus > 0 ? "on" : "off");
+    bm.textContent = mus > 0 ? t.on : t.off;
+
+    document.getElementById("rSens").value = sen;
+    document.getElementById("vSens").textContent = sen + "%";
+
+    if (this._renderedLang !== idx) {
+      this._renderedLang = idx;
+      const grid = document.getElementById("langGrid");
+      grid.innerHTML = LANG_NAMES.map((name, i) =>
+        `<button class="lang-btn${i === idx ? " active" : ""}" onclick="SettingsUI.setLanguage(${i})">${name}</button>`
+      ).join("");
+    }
+  },
+  onSoundInput(v) {
+    this.state.sound = Number(v);
+    this.render();
+  },
+  onSoundCommit(v) {
+    const n = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+    this.state.sound = n;
+    this.render();
+    if (window.KinjaBridge && window.KinjaBridge.settingsSetSound) window.KinjaBridge.settingsSetSound(n);
+  },
+  toggleSound() {
+    const next = this.state.sound > 0 ? 0 : (this.lastSoundOn > 0 ? this.lastSoundOn : 100);
+    this.onSoundCommit(next);
+  },
+  onMusicInput(v) {
+    this.state.music = Number(v);
+    this.render();
+  },
+  onMusicCommit(v) {
+    const n = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+    this.state.music = n;
+    this.render();
+    if (window.KinjaBridge && window.KinjaBridge.settingsSetMusic) window.KinjaBridge.settingsSetMusic(n);
+  },
+  toggleMusic() {
+    const next = this.state.music > 0 ? 0 : (this.lastMusicOn > 0 ? this.lastMusicOn : 100);
+    this.onMusicCommit(next);
+  },
+  onSensInput(v) {
+    this.state.sensitivity = Number(v);
+    this.render();
+  },
+  onSensCommit(v) {
+    const n = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+    this.state.sensitivity = n;
+    this.render();
+    if (window.KinjaBridge && window.KinjaBridge.settingsSetSensitivity) window.KinjaBridge.settingsSetSensitivity(n);
+  },
+  resetSensitivity() {
+    this.onSensCommit(33);
+  },
+  setLanguage(langIdx) {
+    if (langIdx === this.state.langIdx) return;
+    this.state.langIdx = langIdx;
+    this.render();
+    if (window.KinjaBridge && window.KinjaBridge.settingsSetLanguage) window.KinjaBridge.settingsSetLanguage(langIdx);
+  },
+  openBackup() {
+    if (window.KinjaBridge && window.KinjaBridge.settingsOpenBackup) window.KinjaBridge.settingsOpenBackup();
+  },
+  close() {
+    if (window.KinjaBridge && window.KinjaBridge.close) window.KinjaBridge.close();
+  }
+};
+
+window.KinjaUI = {
+  setState(jsonStr) {
+    try {
+      const data = (typeof jsonStr === "string") ? JSON.parse(jsonStr) : jsonStr;
+      if (data && typeof data === "object") {
+        SettingsUI.state = Object.assign({}, SettingsUI.state, data);
+        SettingsUI.render();
+      }
+    } catch (e) {}
+  },
+  enter() {
+    const b = document.getElementById("backdrop");
+    b.classList.remove("in");
+    void b.offsetWidth;
+    requestAnimationFrame(() => b.classList.add("in"));
+  },
+  leave() {
+    document.getElementById("backdrop").classList.remove("in");
+  }
+};
+
+document.addEventListener("click", (e) => {
+  const btn = e.target && e.target.closest ? e.target.closest("button:not(:disabled)") : null;
+  if (btn && window.KinjaBridge && window.KinjaBridge.playClick) {
+    window.KinjaBridge.playClick();
+  }
+}, true);
+
+SettingsUI.render();
+</script>
+</body>
+</html>

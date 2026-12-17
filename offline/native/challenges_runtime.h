@@ -231,6 +231,68 @@ inline void open_backup_modal() {
     open_overlay_jni("backup", build_backup_ui_json(), 0, 0, 0, 0, 0, 0, 0);
 }
 
+inline void trigger_game_event(const char* event_field_name, Roots& roots) {
+    if (!event_field_name || !*event_field_name) return;
+    Klass names_cls = find_class("", "GameEventName");
+    Field field = names_cls ? api.class_get_field_from_name(names_cls, event_field_name) : nullptr;
+    Obj ev_str = nullptr;
+    if (field && api.field_static_get_value) api.field_static_get_value(field, &ev_str);
+    if (!ev_str) return;
+    roots.retain(ev_str);
+    Klass mgr_cls = find_class("", "EventManager");
+    Obj mgr = mgr_cls ? singleton(mgr_cls, roots) : nullptr;
+    Method trigger = mgr_cls ? find_method(mgr_cls, "TriggerEvent", {"System.String"}) : nullptr;
+    if (mgr && trigger) {
+        void* args[] = {ev_str};
+        invoke(trigger, mgr, args, "EventManager.TriggerEvent");
+    }
+}
+
+inline std::string build_settings_ui_json() {
+    const std::string saved_error = last_error;
+    Roots roots;
+    int32_t sound_pct = 100, music_pct = 100, sens_pct = 33;
+    auto read_float_pct = [&](Obj target, Method getter, const char* label, int32_t fallback) -> int32_t {
+        if (!target || !getter) return fallback;
+        Obj boxed = nullptr;
+        if (!invoke(getter, target, nullptr, label, &boxed) || !boxed) return fallback;
+        roots.retain(boxed);
+        auto* raw = static_cast<float*>(api.object_unbox(boxed));
+        if (!raw || !std::isfinite(*raw)) return fallback;
+        int32_t pct = static_cast<int32_t>(std::lround(*raw * 100.0f));
+        return std::max<int32_t>(0, std::min<int32_t>(100, pct));
+    };
+    Klass audio_cls = find_class("", "AudioManager");
+    Obj audio = audio_cls ? singleton(audio_cls, roots) : nullptr;
+    if (audio) {
+        sound_pct = read_float_pct(audio, find_method(audio_cls, "get_SoundVolume", {}), "AudioManager.get_SoundVolume", 100);
+        music_pct = read_float_pct(audio, find_method(audio_cls, "get_MusicVolume", {}), "AudioManager.get_MusicVolume", 100);
+    }
+    Klass pdm_cls = find_class("", "PlayerDataManager");
+    Obj pdm = pdm_cls ? singleton(pdm_cls, roots) : nullptr;
+    if (pdm) {
+        sens_pct = read_float_pct(pdm, find_method(pdm_cls, "get_OperationSensitivity", {}), "PlayerDataManager.get_OperationSensitivity", 33);
+    }
+    last_error = saved_error;
+    std::ostringstream o;
+    o << "{\"langIdx\":" << current_game_language()
+      << ",\"version\":\"" << kinja::kOfflineDisplayVersion << "\""
+      << ",\"sound\":" << sound_pct
+      << ",\"music\":" << music_pct
+      << ",\"sensitivity\":" << sens_pct << "}";
+    return o.str();
+}
+
+inline void open_settings_modal() {
+    open_overlay_jni("settings", build_settings_ui_json(), 0, 0, 0, 0, 0, 0, 0);
+}
+
+inline void on_setting_click(Obj /*self*/, Obj /*go*/, Method /*method*/) {
+    const std::string saved_error = last_error;
+    open_settings_modal();
+    last_error = saved_error;
+}
+
 inline void close_overlay_jni(bool animated) {
     if (!backup_vm || !backup_activity || !challenges_close) return;
     JNIEnv* env = nullptr;
@@ -752,6 +814,78 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
             backup_java(backup_action, &payload);
         }
         last_error = saved_error;
+        return "";
+    }
+    // Settings actions (301: sound, 302: music, 303: sensitivity, 304: language, 305: open backup)
+    if (action == 301 || action == 302) {
+        const std::string saved_error = last_error;
+        const int32_t pct = std::max<int32_t>(0, std::min<int32_t>(100, arg));
+        float vol = static_cast<float>(pct) / 100.0f;
+        Roots roots;
+        Klass audio_cls = find_class("", "AudioManager");
+        Obj audio = audio_cls ? singleton(audio_cls, roots) : nullptr;
+        Method setter = audio_cls ? find_method(audio_cls, action == 301 ? "set_SoundVolume" : "set_MusicVolume", {"System.Single"}) : nullptr;
+        if (audio && setter) {
+            void* args[] = {&vol};
+            invoke(setter, audio, args, action == 301 ? "AudioManager.set_SoundVolume" : "AudioManager.set_MusicVolume");
+        }
+        if (action == 301 && pct > 0) play_ui_sound("audio_button");
+        last_error = saved_error;
+        return "";
+    }
+    if (action == 303) {
+        const std::string saved_error = last_error;
+        const int32_t pct = std::max<int32_t>(0, std::min<int32_t>(100, arg));
+        float sens = static_cast<float>(pct) / 100.0f;
+        Roots roots;
+        Klass pdm_cls = find_class("", "PlayerDataManager");
+        Obj pdm = pdm_cls ? singleton(pdm_cls, roots) : nullptr;
+        Method setter = pdm_cls ? find_method(pdm_cls, "set_OperationSensitivity", {"System.Single"}) : nullptr;
+        if (pdm && setter) {
+            void* args[] = {&sens};
+            invoke(setter, pdm, args, "PlayerDataManager.set_OperationSensitivity");
+            trigger_game_event("OnSensitivityUpdate", roots);
+        }
+        last_error = saved_error;
+        return "";
+    }
+    if (action == 304) {
+        const std::string saved_error = last_error;
+        if (arg >= 0 && arg < 16) {
+            int32_t lang = arg;
+            Roots roots;
+            Klass prefs_cls = find_class("UnityEngine", "PlayerPrefs");
+            Method set_int = prefs_cls ? find_method(prefs_cls, "SetInt", {"System.String", "System.Int32"}, true) : nullptr;
+            Method save_prefs = prefs_cls ? find_method(prefs_cls, "Save", {}, true) : nullptr;
+            if (set_int) {
+                Obj key = roots.retain(api.string_new("game_language"));
+                if (key) {
+                    void* args[] = {key, &lang};
+                    invoke(set_int, nullptr, args, "PlayerPrefs.SetInt game_language");
+                    if (save_prefs) invoke(save_prefs, nullptr, nullptr, "PlayerPrefs.Save game_language");
+                }
+            }
+            Klass cfg_cls = find_class("", "ConfigTool");
+            Field lang_field = cfg_cls ? api.class_get_field_from_name(cfg_cls, "CurrentLanguageIndex") : nullptr;
+            if (lang_field && api.field_static_set_value && type_name(api.field_get_type(lang_field)) == "System.Int32") {
+                api.field_static_set_value(lang_field, &lang);
+            }
+            trigger_game_event("ChangeLanguage", roots);
+            Klass main_cls = find_class("", "UIMainPanel");
+            Method get_inst = main_cls ? find_method(main_cls, "get_Instance", {}) : nullptr;
+            Obj main_inst = nullptr;
+            if (get_inst && invoke(get_inst, nullptr, nullptr, "UIMainPanel.get_Instance lang refresh", &main_inst) && main_inst) {
+                roots.retain(main_inst);
+                apply_tab_icon_and_label(main_inst);
+            }
+            const std::string lang_payload = "5\n" + std::to_string(lang);
+            backup_java(backup_action, &lang_payload);
+        }
+        last_error = saved_error;
+        return build_settings_ui_json();
+    }
+    if (action == 305) {
+        open_backup_modal();
         return "";
     }
     const std::string saved_error = last_error;
