@@ -344,6 +344,23 @@ inline std::string pact_block_message(int lang, int32_t low, int32_t high) {
     return detail::replace_all(message, "{B}", std::to_string(high));
 }
 
+// Shown in the empty revive panel when the Hardcore Pact hides every revive button.
+inline const char* pact_hardcore_revive_note(int lang) {
+    static const char* const notes[kPactLanguageCount] = {
+        "硬核契约：本局不可复活", "硬核契約：本局不可復活", "Hardcore Pact: no revival in this run",
+        "하드코어 계약: 이번 판은 부활 불가", "ハードコア契約：このランでは復活できません",
+        "Hardcore-Pakt: keine Wiederbelebung in diesem Lauf",
+        "Pacte Hardcore : aucune résurrection pendant cette partie",
+        "Pacto Hardcore: sin revivir en esta partida", "Pacto Hardcore: sem renascimento nesta partida",
+        "Пакт «Хардкор»: в этом забеге без воскрешения",
+        "Patto Hardcore: nessuna resurrezione in questa partita",
+        "Pakta Hardcore: tanpa kebangkitan di run ini", "พันธสัญญาฮาร์ดคอร์: ไม่มีการชุบชีวิตในรอบนี้",
+        "Giao ước Hardcore: không hồi sinh trong lượt này", "عقد هاردكور: لا إحياء في هذه الجولة",
+        "Hardcore Paktı: bu turda dirilme yok",
+    };
+    return notes[pact_language_index(lang)];
+}
+
 inline const char* pact_inactive_badge(int lang) {
     static const char* const badges[kPactLanguageCount] = {
         "此章节契约未生效", "此章節契約未生效", "Pacts inactive in this chapter", "이 챕터에서 계약 비활성",

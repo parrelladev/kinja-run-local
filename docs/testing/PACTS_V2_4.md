@@ -41,7 +41,7 @@ Ligações no bridge:
 - `plan_victory_hero_fragments`: 5 + `pact_extra_fragments` (7 com Hardcore).
 - `resurgence_tips_do_open_hook`: com Hardcore, esconde `btnBuy`, `btnResurgence` e `btnAd`; fica só o `btnClose` original (`OnClickClose`, fluxo original de desistência).
 - `resurgence_hook`: se um revive chegar mesmo assim numa partida Hardcore, ele é aceito, mas a partida perde o Pacto Hardcore (bônus e +2 fragmentos). Decisão consciente: recusar a resposta local de revive sem conhecer o fluxo que a espera pode deixar a tela escura ou sem input (armadilha do guia). A UI não oferece revive no Hardcore, então esse caminho só existe se algo imprevisto reviver.
-- `main_panel_do_open_hook`: `pacts_rt::apply_home_button` cria uma vez o botão `OfflinePacts.Open` (`UITexture` com `icon_pacts.png`, 110×124, em `Content/Page/Main/Bottom/LevelHandle`, posição local `(-290, 270)`) e atualiza o selo: nome do sistema sem Pactos, "2 Pactos +55%" dentro da janela, "Pactos inativos neste capítulo" fora dela.
+- `main_panel_do_open_hook`: `pacts_rt::apply_home_button` cria uma vez o botão `OfflinePacts.Open` (`UITexture` com `icon_pacts.png`, 96×108, em `Content/Page/Main/Bottom/LevelHandle`, posição local `(-290, 270)`) e atualiza o selo: nome do sistema sem Pactos, "2 Pactos +55%" dentro da janela, "Pactos inativos neste capítulo" fora dela.
 - O clique do botão usa o mesmo binding do Backup (`UIMainPanel.OnClickStorageBg` → `backup_ui::click`, que despacha pelo nome do objeto). Nenhum hook novo para o botão.
 - `main_panel_on_click_fight_hook` (existente) e o **hook novo** `UIMainPanel.OnClickFightForBoss` (`0xfda1a0`, trampoline, prólogo `f44fbea9 fd7b01a9 fd430091 f30301aa` lido do `libil2cpp.stripes.so`, sem instrução PC-relative) chamam `block_fight_entry` e não chamam o original quando bloqueiam.
 - JNI `handleChallengesAction`: ações 400–499 vão para `pacts_rt::handle_action` (401 = alternar o Pacto `arg`), na thread Unity.
@@ -82,13 +82,20 @@ Limites aceitos e conhecidos:
 - `pacts.html`: conferida no navegador embutido em 1080×2400, em português e árabe (RTL), com bridge falso: interruptor → `pactsToggle` → novo estado, aviso fora da janela, console sem erros. Os outros 14 idiomas só foram conferidos no código.
 - Bridge: compilado com o clang do NDK, sem avisos novos.
 
+## Observado no aparelho (v2.4.1, capturas do usuário)
+
+- Home: o botão aparece com o ícone e o selo "Pacto +30%", mas em `(-290, 270)` cobria a seta esquerda de capítulo e o selo saía pela borda esquerda. Corrigido depois: botão menor (96×108) em `(-240, 440)`, acima da seta e à esquerda do temporizador; selo de 230 de largura com `ShrinkContent`.
+- Partida com Hardcore começou normalmente no Capítulo 16 (dentro da janela). Ainda não há lista de Pactos durante a partida (Fase 2).
+- Painel de revive no Hardcore: contagem e "Pular" aparecem, os botões de reviver ficaram escondidos, mas a metade de baixo do painel ficava vazia. Corrigido depois: um rótulo clonado de `txtAd` (sem âncora) mostra o aviso do Hardcore nos 16 idiomas; numa partida normal seguinte o rótulo é escondido e o botão Reviver volta a ser ativado (o painel pode ser reaproveitado).
+- Não observado ainda: o que acontece ao fim da contagem ou ao tocar em Pular.
+
 ## A validar no aparelho
 
-1. Botão e selo ao lado do Jogar: posição `(-290, 270)` é estimativa estática; pode sobrepor outro elemento.
+1. Botão e selo acima da seta esquerda de capítulo, posição `(-240, 440)`: conferir que não encostam no temporizador nem na seta e que textos longos do selo encolhem dentro da tela.
 2. Toque no botão abre o modal; alternar Pactos atualiza o selo ao fechar.
 3. Capítulo antigo com Pactos ligados: Jogar mostra a mensagem e não entra. O selo só muda ao reabrir a Home (trocar o capítulo selecionado não o atualiza na hora).
 4. Sensação de dano de cada Pacto; Fúria (log de stacks).
-5. Hardcore: o painel de revive só oferece fechar, e fechar encerra a partida em derrota sem travar (o corpo de `OnClickClose` não foi lido; ver [PACTS_HOME_V2_4](../../analysis/native/PACTS_HOME_V2_4.md)).
+5. Hardcore: o painel de revive mostra o aviso vermelho "Pacto Hardcore: sem renascimento nesta partida" no lugar dos botões e só oferece Pular, e fechar encerra a partida em derrota sem travar (o corpo de `OnClickClose` não foi lido; ver [PACTS_HOME_V2_4](../../analysis/native/PACTS_HOME_V2_4.md)).
 6. Vitória com Pactos: ouro e EXP da tela de resultado incluem o bônus; +2 fragmentos com Hardcore; reiniciar e conferir saldos.
 7. Backup com `pacts_state.json`: exportar, importar, reiniciar.
 

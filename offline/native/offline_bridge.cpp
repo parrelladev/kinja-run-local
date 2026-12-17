@@ -7276,13 +7276,43 @@ void resurgence_tips_do_open_hook(Obj self, Method method) {
     backup_ui::Ui ui;
     Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), self, nullptr,
                        "UIResurgenceTips transform");
+    constexpr const char* kHardcoreNote = "OfflinePacts.HardcoreNote";
     if (root && pacts_rt::hardcore_active()) {
         // Hardcore Pact: no revive at all; only the original btnClose (OnClickClose) stays.
+        // A note fills the space the hidden buttons leave (cloned from txtAd, unanchored).
+        Obj obj_t = ui.find(root, "Centent/Obj");
+        Obj txt_t = ui.find(root, "Centent/Obj/btnAd/txtAd");
+        Obj note_t = obj_t ? ui.find(obj_t, kHardcoreNote) : nullptr;
+        Obj note_go = note_t ? ui.go(note_t) : nullptr;
+        const char* note = kinja::pact_hardcore_revive_note(current_game_language());
+        if (!note_go && obj_t && txt_t) {
+            note_go = ui.add_label(ui.go(obj_t), ui.go(txt_t), kHardcoreNote, note, 640, 110, 40, 100, 0, -110);
+            Klass rect_class = find_class("", "UIRect");
+            Method set_anchor = rect_class ? find_method(rect_class, "SetAnchor", {"UnityEngine.GameObject"}, true) : nullptr;
+            Obj lw = note_go ? ui.comp(note_go, ui.label) : nullptr;
+            void* no_target[] = {nullptr};
+            if (lw && set_anchor) ui.run(set_anchor, lw, no_target, "Hardcore note anchor reset");
+            if (note_go) {
+                ui.position(note_go, 0.0f, -110.0f, 0.0f);
+                pacts_rt::shrink_to_width(ui, note_go);
+            }
+        }
+        if (Obj lw = note_go ? ui.comp(note_go, ui.label) : nullptr) {
+            ui.text(lw, note, 40);
+            ui.color(lw, backup_ui::Color{1.0f, 0.36f, 0.36f, 1.0f});
+            ui.active(note_go, true);
+        } else {
+            LOGE("UIResurgenceTips: Hardcore note unavailable: %s", last_error.c_str());
+        }
         for (const char* path : {"Centent/Obj/btnBuy", "Centent/Obj/btnResurgence", "Centent/Obj/btnAd"})
             if (Obj btn = ui.find(root, path)) ui.active(ui.go(btn), false);
         LOGI("UIResurgenceTips: Hardcore Pact active, revive buttons hidden");
         last_error = saved_error;
         return;
+    }
+    if (root) {
+        if (Obj note_t = ui.find(root, (std::string("Centent/Obj/") + kHardcoreNote).c_str()))
+            ui.active(ui.go(note_t), false);
     }
     if (root) {
         if (Obj btn_buy = ui.find(root, "Centent/Obj/btnBuy"))
@@ -7291,6 +7321,7 @@ void resurgence_tips_do_open_hook(Obj self, Method method) {
             ui.active(ui.go(btn_resurg), false);
         if (Obj btn_ad = ui.find(root, "Centent/Obj/btnAd")) {
             Obj btn_go = ui.go(btn_ad);
+            ui.active(btn_go, true);  // a cached panel may come from a Hardcore run that hid it
             ui.position(btn_go, 0.0f, -110.0f, 0.0f);
             if (Obj btn_w = ui.comp(btn_go, ui.widget)) {
                 ui.dimensions(btn_w, 460, 108);

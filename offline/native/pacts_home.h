@@ -11,8 +11,11 @@ constexpr const char* kHomeBadgeName = "OfflinePacts.Badge";
 // Play button: Content/Page/Main/Bottom/LevelHandle/Unclear/btnUnclearFight (local 0.1, 270).
 constexpr const char* kHomeParentPath = "Content/Page/Main/Bottom/LevelHandle";
 constexpr const char* kHomeLabelTemplatePath = "Content/Page/Main/Top/StoragePanel/imgStorageBg/btnSetting/txtSetting";
-constexpr float kHomeButtonX = -290.0f;
-constexpr float kHomeButtonY = 270.0f;
+// Above the left chapter arrow (device check v2.4.1: (-290, 270) covered the arrow and the
+// label ran off the left edge).
+constexpr float kHomeButtonX = -240.0f;
+constexpr float kHomeButtonY = 440.0f;
+constexpr int kHomeBadgeWidth = 230;
 uint32_t home_handle = 0;
 uint32_t icon_tex_handle = 0;
 
@@ -90,6 +93,17 @@ inline void refresh_badge(backup_ui::Ui& ui, Obj button_go) {
     last_error = saved_error;
 }
 
+// Long labels ("Pactos inativos neste capítulo") shrink to the label box instead of
+// running past the screen edge. UILabel.Overflow.ShrinkContent = 0.
+inline void shrink_to_width(backup_ui::Ui& ui, Obj label_go) {
+    Obj lw = ui.comp(label_go, ui.label);
+    Method set_overflow = find_method(ui.label, "set_overflowMethod", {"UILabel.Overflow"}, true);
+    int32_t shrink = 0;
+    void* args[] = {&shrink};
+    if (!lw || !set_overflow || !ui.run(set_overflow, lw, args, "Pacts label shrink"))
+        LOGE("Pacts label keeps its overflow mode: %s", last_error.c_str());
+}
+
 inline Obj home_button(backup_ui::Ui& ui, Obj home) {
     Obj root = home ? ui.call(find_method(ui.component, "get_transform", {}, true), home, nullptr, "Pacts home transform") : nullptr;
     Obj parent_t = root ? ui.find(root, kHomeParentPath) : nullptr;
@@ -129,15 +143,16 @@ inline void apply_home_button(Obj home) {
     void* t_args[] = {tex};
     // 228x256 PNG: keep the aspect ratio.
     if (!uitex || !ui.run(set_tex, uitex, t_args, "UITexture.set_mainTexture pacts icon") ||
-        !ui.dimensions(uitex, 110, 124) || !ui.depth(uitex, 40) ||
+        !ui.dimensions(uitex, 96, 108) || !ui.depth(uitex, 40) ||
         !ui.position(button_go, kHomeButtonX, kHomeButtonY) || !ui.collider(button_go) || !ui.bind(button_go, home)) {
         LOGE("Pacts Home button creation failed: %s", last_error.c_str());
         if (button_go) ui.active(button_go, false);
         last_error = saved_error;
         return;
     }
-    Obj badge = ui.add_label(button_go, ui.go(label_template_t), kHomeBadgeName, "", 300, 40, 24, 41, 0, -82);
+    Obj badge = ui.add_label(button_go, ui.go(label_template_t), kHomeBadgeName, "", kHomeBadgeWidth, 34, 24, 41, 0, -70);
     if (!badge) LOGE("Pacts Home badge creation failed: %s", last_error.c_str());
+    else shrink_to_width(ui, badge);
     ui.active(button_go, true);
     refresh_badge(ui, button_go);
     LOGI("Punishment Pacts Home button created next to Play");
