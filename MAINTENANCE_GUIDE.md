@@ -251,7 +251,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.2.1 — compilada e assinada, não instalada
+### Build normal v2.2.2 — compilada e assinada, não instalada
+
+`v2.2.2`: remove a animação `ViewPropertyAnimator` do `WebView` Android (que congelava sobre o `SurfaceView` da Unity até minimizar/reabrir) e move o slide lateral (`translate3d(100% → 0%)`, `220ms`) para dentro do CSS do Chromium com `WebView` fixo em `translationX = 0` e fundo transparente; reduz a margem inferior para `145` unidades NGUI (~`7,8%`, fechando a última fresta sobre a barra escura) e ajusta `jiangbei` para `136×106`, commit `d944943`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 8 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.2.2.apk`, SHA-256 `2DEFD67B25B9BC7C8EF745608DC0D3C3843CF6C787824FF2E1349BC16B90A87B`.
+- `libkinjaoffline.so` SHA-256 `7C255CDED4CF2521B2B0F8276BD598A815ED735C95377A1AB81F3E9B1C192CFD`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.2.1 — instalada pelo usuário (relato/capturas); substituída por v2.2.2
 
 `v2.2.1`: corrige o layout e a animação da 5ª aba (**Desafios e Conquistas**) observados na `v2.2.0` — dispara o slide lateral (`widthPixels → 0`, `240ms`) após o layout (`wv.post`) garantindo `translationX = 0` sem travar no meio, reduz a margem inferior para `160` unidades NGUI (~`8,4%` da altura, rente à barra escura de abas sem fresta) e redimensiona `jiangbei` para `118×92` nos dois estados para alinhar aos outros 4 ícones da barra, commit `29de53d`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 8 arquivos em `assets/ui/`, certificado conferido.
 
