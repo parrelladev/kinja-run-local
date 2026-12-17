@@ -261,7 +261,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.4.3 — compilada e assinada, não instalada
+### Build normal v2.4.4 — compilada e assinada, não instalada
+
+`v2.4.4`: **Pactos de Punição, Fase 2** ([PACTS_V2_4](docs/testing/PACTS_V2_4.md), "Fase 2"): hook novo `UIFightPanel.DoOpen` (`0x27b1594`) com a lista dos Pactos ativos sob o contador de moedas da partida (estrela, título "2 Pactos +55%" e um Pacto por linha; Fúria com o bônus vivo), redesenhada em EnterFight, abates, golpe que quebra a Fúria e revive que tira o Hardcore. Commits `9a8956e`–`1908749`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.4.4.apk`, SHA-256 `72EF8204C49CDD60F2B2D497B8A76CDC2ABF870EA1EE87812C17020AA83DE697`.
+- `libkinjaoffline.so` SHA-256 `82A16C1AD678E3421252AC478C6DBABBF005A9F1AFD09ED685FB6ABA8A3F671B`, igual à do APK.
+- Avisos habituais; testes de host sem falha (`BackupStoreTest` passou; testes C++, incluindo os novos de `pact_hud_text`, só COMPILADOS). Sem instalação: a lista da partida não foi vista no aparelho.
+
+### Build normal v2.4.3 — instalada pelo usuário, substituída por v2.4.4
 
 `v2.4.3`: v2.4.2 mais ajustes do teste em aparelho da v2.4.2 ([PACTS_V2_4](docs/testing/PACTS_V2_4.md)): botão dos Pactos como ícone lateral (76×85, filho de `Content/Page/Main/Top` no primeiro slot de `leftIconGrid`, `(-282, -408)`, fora do grid) com selo tamanho 20; aviso do Hardcore no revive com pivô e alinhamento centralizados (540×100, tamanho 38). Commit `16db7fe`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
 
