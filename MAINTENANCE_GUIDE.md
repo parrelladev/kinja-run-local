@@ -250,6 +250,14 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
+### Build normal v2.1.0 — compilada e assinada, não instalada
+
+`v2.1.0`: v2.0.5 mais sistema offline completo de **Desafios e Conquistas** na aba direita (`UIMainPanel.OnClickToActivity` `0xFCC5AC` e `UIMainPanel.OnClickUnion` `0xFC9EF4`, menu `104` liberado) abrindo overlay `WebView` 100% offline (`assets/ui/challenges.html`, Design System oficial em [DESIGN_SYSTEM.md](docs/development/DESIGN_SYSTEM.md)): **39 desafios diários** (3/dia + bônus 3/3) e **220 conquistas permanentes** (50 famílias em 6 categorias), persistência idempotente em `challenges_state.json` (opcional no Backup), rastreamento em combate/loja/forja/talentos/HangUp e resgate transacional na thread Unity, commits `0b86849` / `4f6d66a`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, `assets/ui/challenges.html` empacotado, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.1.0.apk`, SHA-256 `C5E2A4F3B5134EDA9A59A8E70A25AAF9BEEA3C46D6EF533B8CDD7FF63100A6C7`.
+- `libkinjaoffline.so` SHA-256 `467F843D0C2C8E2346468465A7D083228EFB5C67055EBFB1B0A6E7108361CCEF`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
 ### Build normal v2.0.5 — instalada e validada pelo usuário (relato); `build/` limpo
 
 `v2.0.5`: v2.0.4 mais ajuste de espaçamento vertical na Loja (`kShopTenDrawTopGap = 33.0f` acima de `TenDiamondBox`, posicionando-o em `y = -727.0f` e deslocando igualmente os cartões de armas, `BuyCoin` e `imgDownFill` sem alterar o vão de 33 unidades entre os cartões largos; [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md)), commit `f077a20`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
