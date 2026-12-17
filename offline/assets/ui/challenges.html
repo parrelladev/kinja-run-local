@@ -8,6 +8,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
 <style>
+  @font-face {
+    font-family: 'KinjaUI';
+    src: url('kinja_ui.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+  }
   :root {
     /* Exact sampled palette from Kinja Run ("Ganhos parados" modal & HUD) */
     --bg-backdrop: #121524;
@@ -58,8 +65,8 @@
     --stroke-ink: #1a1626;
 
     /* Typography */
-    --font-display: 'Lilita One', 'Arial Black', 'Impact', system-ui, sans-serif;
-    --font-body: 'Nunito', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-display: 'KinjaUI', 'Lilita One', 'Arial Black', 'Impact', system-ui, sans-serif;
+    --font-body: 'KinjaUI', 'Nunito', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
