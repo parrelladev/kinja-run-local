@@ -253,7 +253,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.3.0 — compilada e assinada, não instalada
+### Build normal v2.3.1 — compilada e assinada, não instalada
+
+`v2.3.1`: corrige os dois bugs encontrados na `v2.3.0` e aplica o ícone customizado de escudo-pergaminho na aba de Desafios — (1) **Baú de Bronze ×10 (`1010`)**: registra uma linha `TreasureBoxCfg` `1010` em memória (`ensure_cloned_bronze_ten_box`, clone da `101` com `item_nums = 10`, `cost_coin = 9000`, `open_item_id = 1001`) para que `UIOpenChest` renderize a grade nativa de 10 itens corretamente; (2) **tamanho dos ícones ativos (Loja e Desafios)**: calcula o retângulo da `ImageView` flutuante diretamente a partir da altura estática da placa da barra (`bar_h × 0,68`, sobressaindo `0,14 × bar_h` acima do topo da barra), ficando imune ao `TweenScale` inicial do `ResetTab`; (3) **ícone customizado de Desafios (`assets/ui/icon_challenges.png`)**: carregado em runtime na barra inativa da Unity via `UITexture` + `Texture2D` + `ImageConversion.LoadImage` e exibido na `ImageView` flutuante quando ativo, commit `e31d927`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 17 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.3.1.apk`, SHA-256 `9D95A866FD8B62E66B03215ACCFEDCA214D98ABE3A75EB8DA40F667788B6507E`.
+- `libkinjaoffline.so` SHA-256 `5763FE88BFE1C48ECAB59A65F73D31B3BAEA09E4795F2E496053218B7B0D8F8F`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.3.0 — instalada pelo usuário (relato/captura: Loja HTML, Backup HTML e baús OK; Bronze x10 e tamanho dos ícones ativos corrigidos em v2.3.1)
 
 `v2.3.0`: unifica o overlay em **um único `WebView` compartilhado** (`OfflineActivity`, com `onPause()`/`onResume()`) servindo 3 telas 100% offline em 16 idiomas — **Desafios e Conquistas** (`challenges.html`), **Nova Loja** (`shop.html`, hook `UIMainPanel.OnClickShop` `0xFD36C8` + `UIOpenChest.DoClose` `0x10C3F38` para retorno automático após a animação de baú, com 3 cartões simétricos incluindo **Baú de Bronze ×10** id `1010` por `9.000` ouro ou 10 chaves `1001`, modal `(i)` com probabilidades v162, Resgate Diário e trocas de Gemas→Ouro) e **Backup reimaginado** (`backup.html`, resumo vivo do save, Exportar/Importar SAF, selo `v2.3.0` e banner de atualização GitHub) — e corrige a distorção do ícone flutuante da aba ativa usando `ImageView.ScaleType.FIT_CENTER` (`icon_cup.png` em Desafios, `icon_shop.png` na Loja), commit `f5c4322`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 16 arquivos em `assets/ui/`, certificado conferido.
 
