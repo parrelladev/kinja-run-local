@@ -263,7 +263,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.4.16 — compilada e assinada com a chave original, não instalada
+### Build normal v2.4.17 — compilada e assinada com a chave original, não instalada
+
+`v2.4.17`: fileira de pílulas dos Pactos no resultado como filha de `Centent`, com o topo do cartão de ouro convertido por `TransformPoint`/`InverseTransformPoint`. Commit `8275b58`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado original conferido.
+
+- APK `build/kinja-run-offline-v2.4.17.apk`, SHA-256 `074B3BA431F9789FA7DE2DDA5BEBE3EE4FFE5327DC2594A36C61B717BFAE20C4`.
+- `libkinjaoffline.so` SHA-256 `E3FFCD75554CFF0515A6E7F133A0C224EF85585B359996B04418794BC477E2FB`, igual à do APK.
+- Avisos habituais; testes de host sem falha. Sem instalação.
+
+### Build normal v2.4.16 — instalada pelo usuário (nome "Pactos" aprovado na Home; fileira fora do lugar), substituída por v2.4.17
 
 `v2.4.16`: pílulas dos Pactos no resultado numa fileira acima dos cartões (até 3, com o ícone do item) e nome "Pactos" na Home e no modal nos 16 idiomas. Commit `0e00dc0`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado original conferido.
 
