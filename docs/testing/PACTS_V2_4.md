@@ -189,6 +189,15 @@ Captura da v2.4.9 (clone do contador inteiro): só o ícone dos Pactos apareceu;
 - `load_icon_texture` virou `load_ui_texture(asset, handle)`, usado pelo ícone e pelo fundo.
 - Estado: compilado; não visto no aparelho.
 
+## Selo da partida com os dígitos do jogo (v2.4.11)
+
+Captura da v2.4.10: fundo, ícone e posição certos; o "+145%" (rótulo `supercell_num`) tinha contorno mais grosso, sem a sombra de baixo, e um pouco maior que o número das moedas.
+
+- Causa: o `UILabel` do contador (`txtKillEnemyCount`) fica desativado no prefab (`m_Enabled` 0); os dígitos são os sprites `InGameNumbers_0..9` (`clienttextures62.ht`, 84 px, corpo branco de 73 px, contorno preto de ~5 px e 1 px a mais embaixo) desenhados pelo `NumberRenderer`. O rótulo usado como modelo tinha `mEffectDistance` 3×3.
+- `tools/assets/make_pacts_hud_numbers.py` gera `ui/pacts_pct_<N>.png` para os 15 bônus possíveis (somas lidas da tabela `PactDef` de `pacts.h`: 25, 30, 35, 50, 55, 60, 65, 80, 85, 90, 95, 110, 115, 120, 145) com esses sprites; "+" e "%" vêm da `supercell_num` (atlas `Common_N`) escalados para o corpo dos dígitos, com contorno de 6 px e 1 px de sombra embaixo. Fontes em `docs/development/source-art/in-game-numbers/`.
+- No selo, o `Text` virou `UITexture` com a imagem do bônus da partida, altura 32 (o número das moedas tem ~34), largura proporcional ao PNG, borda direita em `290`.
+- Estado: compilado; não visto no aparelho.
+
 ## Fases seguintes
 
 - Fase 3: missões de Pactos na aba Desafios (categoria nova em `challenges.h`).
