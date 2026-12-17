@@ -222,6 +222,16 @@ Captura da v2.4.13: a pílula "+2675" apareceu sob o cartão de ouro (4.520 = 1.
 - Fragmentos: `plan_victory_hero_fragments` grava `run_pact_fragment_item` (o `fragment_id` do herói) e `run_pact_bonus_fragments` (2 com Hardcore, 0 se o Hardcore caiu por revive); pílula "+2" sob esse cartão. Zerados em `EnterFight`.
 - Estado: compilado; não visto no aparelho.
 
+## Fileira de pílulas e nome "Pactos" (v2.4.16)
+
+Captura da v2.4.15 (Capítulo 2, duas fileiras de cartões): as pílulas sob o cartão de ouro cobriam a segunda fileira. O badge novo dos Desafios foi aprovado.
+
+- Máximo de pílulas: 3 (ouro, EXP e fragmentos do Hardcore), os únicos ganhos com bônus.
+- Agora formam uma fileira centralizada no vão entre a faixa do capítulo (`imgSectionBg`, base em y 143,8 de `Centent`, 113,8 em `PageObj`) e o topo da primeira fileira de cartões (posição lida do cartão de ouro por `Transform.localPosition`; `y = (y_cartão + 69 + 113,8) / 2`). Na captura, o vão tinha cerca de 98 unidades; a pílula tem 46.
+- Cada pílula leva o ícone do que representa, copiado do `imgIcon` dos cartões: moeda (cartão 101), EXP (mesmo ícone com o sprite "104") e o fragmento do herói (cartão do `fragment_id`). Espaço de 16 entre pílulas.
+- Nome encurtado a pedido do usuário ("Pactos de Punição" ficava grande sob o ícone da Home): `pact_home_label` e o título do modal passam a "Pactos" nos 16 idiomas, com a mesma palavra do selo da Home ("契约", "Pacts", "パクト", "Пакты", "العقود", "Paktlar" etc.). O aviso de bloqueio em turco deixou de citar "Ceza Paktları". Títulos conferidos no navegador interno (pt, en, ar, ja).
+- Estado: compilado; não visto no aparelho.
+
 ## Fases seguintes
 
 - Fase 3: missões de Pactos na aba Desafios (categoria nova em `challenges.h`).

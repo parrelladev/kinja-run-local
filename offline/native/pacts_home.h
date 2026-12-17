@@ -373,18 +373,20 @@ inline void on_fight_panel_open(Obj panel) {
 // UINewFightResult (clientgameobjectsuib3.ht) shows the run rewards as GoodsItem cards cloned
 // into Centent/PageObj (card tuqi_0 138x138, icon imgIconBg/imgIcon from atlas ItemIcon, number
 // imgIconBg/imgNumBg/txtNum: TTF, size 25, outline). Each card's item comes from the public
-// GoodsItem.Cfg (ItemCfg row) and its public field id. Every Pacts gain gets a small pill
-// "[Pacts icon] +N" (user request: "everything that comes from the Pacts must be marked"):
-// - gold (item 101): under the gold card, N = run_pact_bonus_gold;
-// - EXP: no card on this screen (it goes to the account bar), so a second pill under the gold
-//   card, with the EXP item icon (sprite "104", same ItemIcon atlas), N = run_pact_bonus_exp;
-// - Hardcore fragments: under that hero's fragment card, N = run_pact_bonus_fragments (+2).
+// GoodsItem.Cfg (ItemCfg row) and its public field id. Every Pacts gain gets a pill
+// "[Pacts icon] +N [item icon]" (user request: "everything that comes from the Pacts must be
+// marked"); at most 3: gold (item 101, run_pact_bonus_gold), EXP (no card on this screen; the
+// EXP item sprite "104" from the same atlas, run_pact_bonus_exp) and the Hardcore +2 hero
+// fragments (run_pact_fragment_item / run_pact_bonus_fragments).
+// The pills form one centred row in the gap between the chapter bar (Centent/imgSectionBg,
+// centre y 188.8, height 90: bottom 143.8, i.e. 113.8 in PageObj) and the top of the first card
+// row (device capture v2.4.15: pills under the cards overlapped a second row of cards).
 // RefreshPage builds the cards; DoUpdate retries a few frames in case they appear later.
-constexpr const char* kResultGoldName = "OfflinePacts.ResultGold";
-constexpr const char* kResultExpName = "OfflinePacts.ResultExp";
-constexpr const char* kResultFragmentsName = "OfflinePacts.ResultFragments";
+constexpr const char* kResultRowName = "OfflinePacts.ResultRow";
 constexpr int kResultRetryFrames = 180;
-constexpr float kResultPillY = -104.0f, kResultPillGap = 52.0f;
+constexpr float kResultBarBottomInPage = 113.8f;  // imgSectionBg bottom (143.8) - PageObj y (30)
+constexpr float kResultCardHalf = 69.0f;          // GoodsItem card 138x138
+constexpr int kResultPillHeight = 46, kResultPillGap = 16;
 uint32_t result_handle = 0;
 int result_tries = -1;  // -1: nothing pending
 
@@ -432,30 +434,34 @@ inline Obj result_card(backup_ui::Ui& ui, Obj panel, int32_t item_id) {
     return nullptr;
 }
 
-// "[Pacts icon] +N [optional item icon]" in a pill, centred under the card at y.
-inline void add_result_pill(backup_ui::Ui& ui, Obj card_go, const char* name, float y, int64_t amount,
-                            const char* item_sprite) {
-    Obj card_t = ui.trans(card_go);
-    if (ui.find(card_t, name)) return;
-    Obj num_t = ui.find(card_t, "imgIconBg/imgNumBg/txtNum");
-    Obj icon_t = ui.find(card_t, "imgIconBg/imgIcon");
+inline bool local_position(backup_ui::Ui& ui, Obj go, UnityVector3& out) {
+    Obj boxed = ui.call(find_method(ui.transform, "get_localPosition", {}, true), ui.trans(go), nullptr,
+                        "Pacts result card position");
+    void* raw = boxed ? api.object_unbox(boxed) : nullptr;
+    if (!raw) return false;
+    out = *static_cast<UnityVector3*>(raw);
+    return true;
+}
+
+// One pill "[Pacts icon] +N [item icon]" built at x = 0 inside the row; returns its width.
+// num_template: a card's txtNum; icon_template: a card's imgIcon (UISprite, atlas ItemIcon),
+// shown with item_sprite when given (EXP) or as is.
+inline int add_result_pill(backup_ui::Ui& ui, Obj row, const char* name, int64_t amount, Obj num_template,
+                           Obj icon_template, const char* item_sprite) {
     Klass uitex_cls = find_class("", "UITexture");
     Method set_tex = uitex_cls ? find_method(uitex_cls, "set_mainTexture", {"UnityEngine.Texture"}) : nullptr;
     Roots roots;
     Obj pact_tex = load_icon_texture(roots);
     Obj bg_tex = load_ui_texture("ui/pacts_hud_bg.png", hud_bg_tex_handle, roots);
-    if (!num_t || !uitex_cls || !set_tex || !pact_tex || !bg_tex || (item_sprite && !icon_t)) {
-        LOGE("Pacts result pill %s unavailable (num=%d icon=%d)", name, num_t ? 1 : 0, icon_t ? 1 : 0);
-        return;
-    }
-    Obj pill = ui.child(card_go, name);
-    if (!pill || !ui.position(pill, 0.0f, y)) return;
+    if (!num_template || !uitex_cls || !set_tex || !pact_tex || !bg_tex) return 0;
+    Obj pill = ui.child(row, name);
+    if (!pill) return 0;
     const std::string text = "+" + std::to_string(amount);
-    Obj text_go = ui.add_label(pill, ui.go(num_t), "Text", text.c_str(), 160, 30, 26, 112, 0.0f, 0.0f);
+    Obj text_go = ui.add_label(pill, num_template, "Text", text.c_str(), 160, 30, 26, 112, 0.0f, 0.0f);
     Obj lw = text_go ? ui.comp(text_go, ui.label) : nullptr;
     if (!lw) {
         ui.active(pill, false);
-        return;
+        return 0;
     }
     int32_t left_pivot = 3;  // UIWidget.Pivot.Left
     void* pivot_args[] = {&left_pivot};
@@ -468,41 +474,67 @@ inline void add_result_pill(backup_ui::Ui& ui, Obj card_go, const char* name, fl
     ui.active(text_go, true);
     int text_w = widget_width(ui, lw);
     if (text_w <= 0) text_w = static_cast<int>(text.size()) * 15;
-    const int pact_w = 34, pact_h = 38, item_size = 36, gap = 6;
-    const int item_w = item_sprite ? gap + item_size : 0;
-    const int total = pact_w + gap + text_w + item_w;
-    const float left = -total / 2.0f;
+    const int pact_w = 34, pact_h = 38, item_size = 38, gap = 6, pad = 15;
+    const int item_w = icon_template ? gap + item_size : 0;
+    const int inner = pact_w + gap + text_w + item_w;
+    const float left = -inner / 2.0f;
     ui.position(text_go, left + pact_w + gap, 0.0f);
     if (!add_texture(ui, pill, "Icon", uitex_cls, set_tex, pact_tex, pact_w, pact_h, 111, left + pact_w / 2.0f, 0.0f) ||
-        !add_texture(ui, pill, "Bg", uitex_cls, set_tex, bg_tex, total + 30, 46, 110, 0.0f, 0.0f))
+        !add_texture(ui, pill, "Bg", uitex_cls, set_tex, bg_tex, inner + 2 * pad, kResultPillHeight, 110, 0.0f, 0.0f))
         LOGE("Pacts result pill %s icon/background failed: %s", name, last_error.c_str());
-    if (item_sprite) {
-        // The card's own item icon (UISprite, atlas ItemIcon) with another sprite.
-        Obj item_go = ui.clone(pill, ui.go(icon_t), "Item");
+    if (icon_template) {
+        Obj item_go = ui.clone(pill, icon_template, "Item");
         Obj iw = item_go ? ui.comp(item_go, ui.widget) : nullptr;
-        if (!iw || !ui.sprite_name(item_go, item_sprite) || !ui.dimensions(iw, item_size, item_size) || !ui.depth(iw, 111) ||
-            !ui.position(item_go, left + total - item_size / 2.0f, 0.0f))
+        if (!iw || (item_sprite && !ui.sprite_name(item_go, item_sprite)) || !ui.dimensions(iw, item_size, item_size) ||
+            !ui.depth(iw, 111) || !ui.position(item_go, left + inner - item_size / 2.0f, 0.0f))
             LOGE("Pacts result pill %s item icon failed: %s", name, last_error.c_str());
         else ui.active(item_go, true);
     }
     LOGI("Pacts result pill %s: +%lld", name, static_cast<long long>(amount));
+    return inner + 2 * pad;
 }
 
-// Places every pill whose card exists. True when all needed pills are placed.
+// Builds the row once the gold card exists (and the fragment card, when there are Hardcore
+// fragments). True when done.
 inline bool attach_result_pills(backup_ui::Ui& ui, Obj panel, const ResultGains& g) {
-    bool done = true;
-    if (g.gold > 0 || g.exp > 0) {
-        if (Obj gold = result_card(ui, panel, 101)) {
-            float y = kResultPillY;
-            if (g.gold > 0) { add_result_pill(ui, gold, kResultGoldName, y, g.gold, nullptr); y -= kResultPillGap; }
-            if (g.exp > 0) add_result_pill(ui, gold, kResultExpName, y, g.exp, "104");
-        } else done = false;
+    Obj gold = result_card(ui, panel, 101);
+    const bool want_fragments = g.fragment_item > 0 && g.fragments > 0;
+    Obj frag = want_fragments ? result_card(ui, panel, g.fragment_item) : nullptr;
+    if (!gold || (want_fragments && !frag)) return false;
+    Obj page_t = ui.call(find_method(ui.transform, "get_parent", {}, true), ui.trans(gold), nullptr, "Pacts result page");
+    if (!page_t) return true;
+    if (ui.find(page_t, kResultRowName)) return true;
+    UnityVector3 card{};
+    if (!local_position(ui, gold, card)) return true;
+    // Centre of the gap between the first card row's top and the chapter bar's bottom.
+    const float row_y = (card.y + kResultCardHalf + kResultBarBottomInPage) / 2.0f;
+    Obj row = ui.child(ui.go(page_t), kResultRowName);
+    if (!row || !ui.position(row, 0.0f, row_y)) return true;
+    Obj gold_t = ui.trans(gold);
+    Obj gold_num = ui.find(gold_t, "imgIconBg/imgNumBg/txtNum");
+    Obj gold_icon = ui.find(gold_t, "imgIconBg/imgIcon");
+    Obj frag_icon = frag ? ui.find(ui.trans(frag), "imgIconBg/imgIcon") : nullptr;
+    struct Placed { Obj go; int width; };
+    std::vector<Placed> pills;
+    auto place = [&](const char* name, int64_t amount, Obj icon, const char* sprite) {
+        const int width = add_result_pill(ui, row, name, amount, gold_num ? ui.go(gold_num) : nullptr,
+                                          icon ? ui.go(icon) : nullptr, sprite);
+        Obj pill_t = width > 0 ? ui.find(ui.trans(row), name) : nullptr;
+        if (pill_t) pills.push_back({ui.go(pill_t), width});
+    };
+    if (g.gold > 0) place("Gold", g.gold, gold_icon, nullptr);
+    if (g.exp > 0) place("Exp", g.exp, gold_icon, "104");
+    if (want_fragments) place("Fragments", g.fragments, frag_icon, nullptr);
+    int total = 0;
+    for (const auto& p : pills) total += p.width;
+    total += kResultPillGap * (pills.empty() ? 0 : static_cast<int>(pills.size()) - 1);
+    float x = -total / 2.0f;
+    for (const auto& p : pills) {
+        ui.position(p.go, x + p.width / 2.0f, 0.0f);
+        x += p.width + kResultPillGap;
     }
-    if (g.fragment_item > 0 && g.fragments > 0) {
-        if (Obj card = result_card(ui, panel, g.fragment_item)) add_result_pill(ui, card, kResultFragmentsName, kResultPillY, g.fragments, nullptr);
-        else done = false;
-    }
-    return done;
+    LOGI("Pacts result row: %zu pills at y=%.1f (gold card y=%.1f)", pills.size(), row_y, card.y);
+    return true;
 }
 
 inline void try_result_badge() {
@@ -513,7 +545,7 @@ inline void try_result_badge() {
     Obj panel = ui.keep(api.gchandle_get_target(result_handle));
     bool done = !any_gain(gains) || !panel || attach_result_pills(ui, panel, gains);
     if (!done && ++result_tries > kResultRetryFrames) {
-        LOGE("Pacts result pills: some reward card not found after %d frames", kResultRetryFrames);
+        LOGE("Pacts result pills: reward cards not found after %d frames", kResultRetryFrames);
         done = true;
     }
     if (done) result_tries = -1;

@@ -252,11 +252,10 @@ inline int pact_language_index(int lang) {
 }
 
 inline const char* pact_home_label(int lang) {
+    // Just "Pacts" (user request after v2.4.15: "Punishment Pacts" was too long under the icon).
     static const char* const labels[kPactLanguageCount] = {
-        "惩罚契约", "懲罰契約", "Punishment Pacts", "처벌 계약", "罰の契約", "Strafpakte",
-        "Pactes de punition", "Pactos de castigo", "Pactos de Punição", "Пакты наказания",
-        "Patti punitivi", "Pakta Hukuman", "พันธสัญญาการลงโทษ", "Giao ước trừng phạt",
-        "عقود العقاب", "Ceza Paktları",
+        "契约", "契約", "Pacts", "계약", "パクト", "Pakte", "Pactes", "Pactos", "Pactos", "Пакты",
+        "Patti", "Pakta", "พันธสัญญา", "Giao ước", "العقود", "Paktlar",
     };
     return labels[pact_language_index(lang)];
 }
@@ -334,8 +333,8 @@ inline std::string pact_block_message(int lang, int32_t low, int32_t high) {
          "Bạn không thể bắt đầu chương này khi đang bật Giao ước. Hãy chuyển đến Chương {A}, hoặc tắt Giao ước."},
         {"لا يمكنك بدء هذا الفصل والعقود مفعّلة. انتقل إلى الفصل {A} أو {B}، أو أوقف العقود.",
          "لا يمكنك بدء هذا الفصل والعقود مفعّلة. انتقل إلى الفصل {A}، أو أوقف العقود."},
-        {"Bu bölümü Ceza Paktları aktifken başlatamazsın. Bölüm {A} veya {B}'ye geç ya da Paktları kapat.",
-         "Bu bölümü Ceza Paktları aktifken başlatamazsın. Bölüm {A}'ye geç ya da Paktları kapat."},
+        {"Bu bölümü Paktlar aktifken başlatamazsın. Bölüm {A} veya {B}'ye geç ya da Paktları kapat.",
+         "Bu bölümü Paktlar aktifken başlatamazsın. Bölüm {A}'ye geç ya da Paktları kapat."},
     };
     const detail::PactBlockText& text = texts[pact_language_index(lang)];
     if (low == high)

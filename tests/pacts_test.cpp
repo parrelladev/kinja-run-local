@@ -162,6 +162,8 @@ int main() {
     }
     assert(std::strcmp(pact_home_label(-1), pact_home_label(2)) == 0);
     assert(std::strcmp(pact_home_label(16), pact_home_label(2)) == 0);
+    assert(std::strcmp(pact_home_label(2), "Pacts") == 0);
+    assert(std::strcmp(pact_home_label(8), "Pactos") == 0);
     assert(std::strcmp(pact_inactive_badge(99), pact_inactive_badge(2)) == 0);
     assert(pact_block_message(-1, 1, 2) == pact_block_message(2, 1, 2));
 

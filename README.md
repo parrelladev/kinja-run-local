@@ -10,7 +10,7 @@ Combate, heróis, equipamentos e assets são os do cliente original 1.9.1. Uma b
 
 | Versão alvo | Build normal atual | Plataforma | Package do perfil |
 |:---:|:---:|:---:|:---:|
-| Kinja Run **1.9.1** | **v2.4.15** | Android · Unity IL2CPP ARM64 | `com.habby.kinjarun.offline.audit1` |
+| Kinja Run **1.9.1** | **v2.4.16** | Android · Unity IL2CPP ARM64 | `com.habby.kinjarun.offline.audit1` |
 
 <img src="docs/testing/images/backup-native-menu.png" alt="Menu do jogo com o botão Backup acima de Configurações" width="420">
 
@@ -22,12 +22,12 @@ Combate, heróis, equipamentos e assets são os do cliente original 1.9.1. Uma b
 
 Além de restaurar o jogo completo sem servidor, o projeto passou a evoluir o Kinja Run como uma edição offline autônoma, seguindo o [Design System oficial](docs/development/DESIGN_SYSTEM.md) nos **16 idiomas do jogo**:
 
-- **Pactos de Punição** (v2.4.0, botão com ícone próprio ao lado do Jogar, 16 idiomas):
+- **Pactos de Punição** (v2.4.0, chamados só de "Pactos" no jogo desde v2.4.16; ícone na coluna lateral da Home, 16 idiomas):
   - 5 Pactos para ligar antes da fase: **Hardcore** (sem renascimento, +30% e +2 fragmentos), **Canhão de Vidro** (+75% de dano causado e 2× de dano recebido, +25%), **Inimigos Blindados** (−30% de dano causado, +35%), **Golpe Brutal** (+60% de dano recebido, +30%) e **Fúria** (+10% de dano a cada 10 abates sem levar dano, até +50%, +25%);
   - Bônus somado (até **+145%**) só em vitória, sobre ouro e EXP de combate; selo "2 Pactos +55%" sob o botão;
   - Valem só no capítulo mais alto liberado e no anterior: em capítulos antigos, o Jogar fica bloqueado com aviso até desligar os Pactos.
   - Durante a partida, um selo com o bônus total ("+55%"), no mesmo estilo e fonte do contador de moedas, aparece logo abaixo dele (v2.4.11).
-  - Na tela de resultado da vitória, tudo o que veio dos Pactos é marcado com o ícone deles: ouro e EXP sob o cartão de moedas e, com Hardcore, os +2 fragmentos sob o cartão do herói (v2.4.14).
+  - Na tela de resultado da vitória, tudo o que veio dos Pactos (ouro, EXP e, com Hardcore, os +2 fragmentos) aparece numa fileira acima dos cartões, com o ícone dos Pactos e o do item (v2.4.16).
 - **Desafios e Conquistas** (5ª aba da barra inferior, com ícone customizado de escudo-pergaminho e notificação vermelha `[!]`):
   - **39 desafios diários** (3 sorteados por dia + bônus de 3/3 com cronômetro local);
   - **220 conquistas permanentes** em 50 famílias e 6 categorias (*Combate, Habilidade, Maestria, Progresso, Forja e Carreira*), totalmente traduzidas nos **16 idiomas** (`challenges_i18n.js`, com suporte RTL para árabe) e com sprites originais 1.9.1 nos cartões;
@@ -115,8 +115,8 @@ flowchart LR
 Gerar uma build normal:
 
 ```powershell
-./tools/workspace/new-normal-build.ps1 -BuildId v2.4.15 -DryRun   # só conferências e testes
-./tools/workspace/new-normal-build.ps1 -BuildId v2.4.15           # gera, confere e registra
+./tools/workspace/new-normal-build.ps1 -BuildId v2.4.16 -DryRun   # só conferências e testes
+./tools/workspace/new-normal-build.ps1 -BuildId v2.4.16           # gera, confere e registra
 ```
 
 Para atualizar no celular sem perder o progresso, instale por cima com o mesmo package (`com.habby.kinjarun.offline.audit1`) e o mesmo keystore de laboratório.
