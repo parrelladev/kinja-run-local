@@ -212,6 +212,28 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
         last_error = saved_error;
         return build_ui_json(state);
     }
+    // Prepare inventory update in memory before persisting ledger or crediting currency.
+    std::vector<std::pair<int, int>> item_list;
+    std::string items_before, items_after;
+    if (!bundle.items.empty()) {
+        items_before = load_seed("seed_items.json");
+        items_after = items_before;
+        if (items_after.empty()) {
+            LOGE("Challenges claim failed: unreadable seed_items.json");
+            last_error = saved_error;
+            return build_ui_json(previous);
+        }
+        item_list.reserve(bundle.items.size());
+        for (const auto& kv : bundle.items) {
+            if (!json_add_item(items_after, "ItemsInfo", kv.first, kv.second, "ItemId", "Count")) {
+                LOGE("Challenges claim failed: cannot add ItemId=%d Count=%d", kv.first, kv.second);
+                last_error = saved_error;
+                return build_ui_json(previous);
+            }
+            item_list.emplace_back(kv.first, kv.second);
+        }
+    }
+
     // Persist ledger state FIRST so an interruption can never pay twice.
     if (!save_state(state)) {
         LOGE("Challenges claim persist failed: %s", last_error.c_str());
@@ -221,20 +243,24 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
 
     Roots roots;
     bool ok = true;
-    if (bundle.gold > 0 || bundle.gems > 0) {
+    bool items_written = false;
+    if (!item_list.empty()) {
+        if (!write_file(files_dir + "/offline_save/seed_items.json", items_after)) {
+            ok = false;
+        } else {
+            items_written = true;
+            ok = apply_local_reward_items(item_list, roots);
+        }
+    }
+    if (ok && (bundle.gold > 0 || bundle.gems > 0)) {
         const int g = static_cast<int>(std::min<int64_t>(bundle.gold, INT32_MAX));
         const int d = static_cast<int>(std::min<int64_t>(bundle.gems, INT32_MAX));
         ok = grant_local_currency_reward(g, 0, roots, d);
     }
-    if (ok && !bundle.items.empty()) {
-        std::vector<std::pair<int, int>> item_list;
-        item_list.reserve(bundle.items.size());
-        for (const auto& kv : bundle.items) item_list.emplace_back(kv.first, kv.second);
-        ok = apply_local_reward_items(item_list, roots);
-    }
     if (!ok) {
         LOGE("Challenges reward grant failed (action=%d arg=%d); rolling back: %s",
              action, arg, last_error.c_str());
+        if (items_written) write_file(files_dir + "/offline_save/seed_items.json", items_before);
         if (!save_state(previous)) LOGE("Challenges rollback failed: %s", last_error.c_str());
         last_error = saved_error;
         return build_ui_json(previous);
