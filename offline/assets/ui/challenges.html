@@ -78,7 +78,7 @@
     width: 100%;
     height: 100%;
     font-family: var(--font-body);
-    background: var(--bg-backdrop);
+    background: transparent;
     color: #fff;
     overflow: hidden;
   }
@@ -162,6 +162,17 @@
     flex-direction: column;
     background: linear-gradient(180deg, var(--surface-shell) 0%, var(--surface-shell-bot) 100%);
     overflow: hidden;
+    transform: translate3d(0, 0, 0);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  .app-shell.off-right {
+    transform: translate3d(100%, 0, 0);
+  }
+
+  .app-shell.no-anim {
+    transition: none;
   }
 
   body.preview-mode .app-shell {
@@ -1441,6 +1452,20 @@ window.KinjaUI = {
   setState(jsonOrObj) {
     App.state = typeof jsonOrObj === "string" ? JSON.parse(jsonOrObj) : jsonOrObj;
     App.render();
+  },
+  enter() {
+    const shell = document.querySelector(".app-shell");
+    if (!shell) return;
+    shell.classList.add("no-anim", "off-right");
+    void shell.offsetWidth;
+    shell.classList.remove("no-anim");
+    requestAnimationFrame(() => shell.classList.remove("off-right"));
+  },
+  leave() {
+    const shell = document.querySelector(".app-shell");
+    if (!shell) return;
+    shell.classList.remove("no-anim");
+    shell.classList.add("off-right");
   }
 };
 

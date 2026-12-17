@@ -194,9 +194,9 @@ inline void apply_tab_icon_and_label(Obj main_panel) {
         Obj t = ui.find(root, icon_path);
         Obj go = t ? ui.go(t) : nullptr;
         if (go && ui.sprite_name(go, "jiangbei")) {
-            // jiangbei is 100x78 without outer padding; scale to 118x92 to match sibling tab icons.
+            // jiangbei is 100x78 without outer padding; scale to 136x106 to match sibling tab icons.
             Obj w = ui.comp(go, ui.widget);
-            if (w) ui.dimensions(w, 118, 92);
+            if (w) ui.dimensions(w, 136, 106);
         }
     }
     Obj lbl_t = ui.find(root, "Content/Tab/Bottom/TogLineup/tabActivity/Enable/txtFunc (1)");
@@ -240,12 +240,12 @@ inline int32_t compute_bottom_bar_px(Obj main_panel) {
             }
         }
     }
-    // Dark bottom tab bar sits at ~8.4% of screen height (~160 NGUI units on standard 1920/2340 roots).
+    // Dark bottom tab bar sits at ~7.8% of screen height (~145 NGUI units).
     int32_t margin_px = (root_h > 0)
-        ? static_cast<int32_t>((static_cast<int64_t>(160) * screen_h) / root_h)
-        : static_cast<int32_t>((static_cast<int64_t>(screen_h) * 84) / 1000);
-    const int32_t min_px = static_cast<int32_t>((static_cast<int64_t>(screen_h) * 78) / 1000);
-    const int32_t max_px = static_cast<int32_t>((static_cast<int64_t>(screen_h) * 98) / 1000);
+        ? static_cast<int32_t>((static_cast<int64_t>(145) * screen_h) / root_h)
+        : static_cast<int32_t>((static_cast<int64_t>(screen_h) * 78) / 1000);
+    const int32_t min_px = static_cast<int32_t>((static_cast<int64_t>(screen_h) * 70) / 1000);
+    const int32_t max_px = static_cast<int32_t>((static_cast<int64_t>(screen_h) * 92) / 1000);
     margin_px = std::max(min_px, std::min(margin_px, max_px));
     last_error = saved_error;
     return margin_px;

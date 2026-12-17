@@ -27,8 +27,8 @@ import com.unity3d.player.UnityPlayerActivity;
 
 /** Launcher subclass retaining all original Unity lifecycle behavior. */
 public final class OfflineActivity extends UnityPlayerActivity {
-    private static final int CURRENT_VERSION_CODE = 20201; // 2.2.1
-    private static final String CURRENT_DISPLAY_VERSION = "2.2.1";
+    private static final int CURRENT_VERSION_CODE = 20202; // 2.2.2
+    private static final String CURRENT_DISPLAY_VERSION = "2.2.2";
     private static final String GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/parrelladev/kinja-run-local/releases/latest";
     private static final String GITHUB_RELEASE_PREFIX = "https://github.com/parrelladev/kinja-run-local/";
     private static final long UPDATE_CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L;
@@ -41,6 +41,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
     private WebView challengesWebView;
     private String pendingChallengesState;
     private boolean challengesPageLoaded;
+    private Runnable pendingHideRunnable;
     private BackupStore backups;
     private byte[] snapshot, exporting;
     private String snapshotError;
@@ -156,9 +157,15 @@ public final class OfflineActivity extends UnityPlayerActivity {
     private void showChallengesOverlayUi(String stateJson, int bottomMarginPx) {
         pendingChallengesState = stateJson;
         int safeMargin = Math.max(0, bottomMarginPx);
+        boolean wasVisible = challengesOverlayVisible;
+        challengesOverlayVisible = true;
+        if (challengesWebView != null && pendingHideRunnable != null) {
+            challengesWebView.removeCallbacks(pendingHideRunnable);
+            pendingHideRunnable = null;
+        }
         if (challengesWebView == null) {
             WebView wv = new WebView(this);
-            wv.setBackgroundColor(0xFF657DE6);
+            wv.setBackgroundColor(0x00000000);
             WebSettings ws = wv.getSettings();
             ws.setJavaScriptEnabled(true);
             ws.setDomStorageEnabled(false);
@@ -173,6 +180,9 @@ public final class OfflineActivity extends UnityPlayerActivity {
                 @Override public void onPageFinished(WebView view, String url) {
                     challengesPageLoaded = true;
                     if (pendingChallengesState != null) evalChallengesStateUi(pendingChallengesState);
+                    if (challengesOverlayVisible) {
+                        view.evaluateJavascript("if(window.KinjaUI&&window.KinjaUI.enter){window.KinjaUI.enter();}", null);
+                    }
                 }
             });
             ViewGroup content = findViewById(android.R.id.content);
@@ -193,38 +203,17 @@ public final class OfflineActivity extends UnityPlayerActivity {
                     challengesWebView.setLayoutParams(lp);
                 }
             }
-            challengesWebView.animate().cancel();
-            challengesWebView.setVisibility(View.VISIBLE);
-            challengesWebView.bringToFront();
-            if (challengesPageLoaded && pendingChallengesState != null) {
-                evalChallengesStateUi(pendingChallengesState);
-            }
-        }
-        if (!challengesOverlayVisible && challengesWebView != null) {
-            final WebView wv = challengesWebView;
-            final float startX = Math.max(300f, getResources().getDisplayMetrics().widthPixels);
-            wv.setTranslationX(startX);
-            wv.setAlpha(1f);
-            wv.post(() -> {
-                if (!challengesOverlayVisible || wv != challengesWebView) return;
-                wv.animate().cancel();
-                wv.animate()
-                    .translationX(0f)
-                    .setDuration(240)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f))
-                    .withEndAction(() -> {
-                        if (challengesOverlayVisible && wv == challengesWebView) {
-                            wv.setTranslationX(0f);
-                            wv.setAlpha(1f);
-                        }
-                    })
-                    .start();
-            });
-        } else if (challengesWebView != null) {
             challengesWebView.setTranslationX(0f);
             challengesWebView.setAlpha(1f);
+            challengesWebView.setVisibility(View.VISIBLE);
+            challengesWebView.bringToFront();
+            if (challengesPageLoaded) {
+                if (pendingChallengesState != null) evalChallengesStateUi(pendingChallengesState);
+                if (!wasVisible) {
+                    challengesWebView.evaluateJavascript("if(window.KinjaUI&&window.KinjaUI.enter){window.KinjaUI.enter();}", null);
+                }
+            }
         }
-        challengesOverlayVisible = true;
     }
 
     private void closeChallengesOverlayUi(boolean animated) {
@@ -234,26 +223,22 @@ public final class OfflineActivity extends UnityPlayerActivity {
         challengesOverlayVisible = false;
         if (challengesWebView == null) return;
         final WebView wv = challengesWebView;
-        wv.animate().cancel();
-        if (!animated) {
+        if (pendingHideRunnable != null) {
+            wv.removeCallbacks(pendingHideRunnable);
+            pendingHideRunnable = null;
+        }
+        if (!animated || !challengesPageLoaded) {
             wv.setVisibility(View.GONE);
-            wv.setTranslationX(0f);
-            wv.setAlpha(1f);
             return;
         }
-        float endX = Math.max(300f, getResources().getDisplayMetrics().widthPixels);
-        wv.animate()
-            .translationX(endX)
-            .setDuration(200)
-            .setInterpolator(new android.view.animation.AccelerateInterpolator(1.4f))
-            .withEndAction(() -> {
-                if (!challengesOverlayVisible && wv == challengesWebView) {
-                    wv.setVisibility(View.GONE);
-                    wv.setTranslationX(0f);
-                    wv.setAlpha(1f);
-                }
-            })
-            .start();
+        wv.evaluateJavascript("if(window.KinjaUI&&window.KinjaUI.leave){window.KinjaUI.leave();}", null);
+        pendingHideRunnable = () -> {
+            pendingHideRunnable = null;
+            if (!challengesOverlayVisible && wv == challengesWebView) {
+                wv.setVisibility(View.GONE);
+            }
+        };
+        wv.postDelayed(pendingHideRunnable, 230);
     }
 
     private void closeChallengesAndReturnHome() {
