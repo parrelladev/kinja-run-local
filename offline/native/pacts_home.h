@@ -20,8 +20,9 @@ inline std::string build_ui_json() {
     uint32_t mask = 0;
     const std::string saved_error = last_error;
     if (!load_mask(mask)) LOGE("Pacts UI: %s", last_error.c_str());
+    const std::string json = kinja::pacts_ui_json(mask, current_game_language(), frontier_chapter(), selected_chapter());
     last_error = saved_error;
-    return kinja::pacts_ui_json(mask, current_game_language(), frontier_chapter(), selected_chapter());
+    return json;
 }
 
 inline void open_modal() {
@@ -79,13 +80,14 @@ inline void refresh_badge(backup_ui::Ui& ui, Obj button_go) {
     uint32_t mask = 0;
     const std::string saved_error = last_error;
     if (!load_mask(mask)) LOGE("Pacts badge: %s", last_error.c_str());
-    last_error = saved_error;
     Obj badge_t = ui.find(ui.trans(button_go), kHomeBadgeName);
     Obj badge_w = badge_t ? ui.comp(ui.go(badge_t), ui.label) : nullptr;
-    if (!badge_w) return;
-    const std::string text = badge_text(mask, current_game_language());
-    ui.text(badge_w, text.c_str(), 24);
-    ui.color(badge_w, mask != 0 ? backup_ui::Color{1.0f, 0.55f, 0.55f, 1.0f} : backup_ui::Color{1, 1, 1, 1});
+    if (badge_w) {
+        const std::string text = badge_text(mask, current_game_language());
+        ui.text(badge_w, text.c_str(), 24);
+        ui.color(badge_w, mask != 0 ? backup_ui::Color{1.0f, 0.55f, 0.55f, 1.0f} : backup_ui::Color{1, 1, 1, 1});
+    }
+    last_error = saved_error;
 }
 
 inline Obj home_button(backup_ui::Ui& ui, Obj home) {
@@ -103,6 +105,8 @@ inline void apply_home_button(Obj home) {
     if (home_handle) api.gchandle_free(home_handle);
     home_handle = api.gchandle_new(home, false);
     if (Obj existing = home_button(ui, home)) {
+        // A partial first creation left it inactive; show it again.
+        ui.active(existing, true);
         refresh_badge(ui, existing);
         last_error = saved_error;
         return;
@@ -165,10 +169,12 @@ inline bool block_fight_entry(const char* source) {
     const std::string saved_error = last_error;
     uint32_t mask = 0;
     if (!load_mask(mask)) LOGE("Pacts at Play: %s", last_error.c_str());
+    const int32_t frontier = frontier_chapter(), chapter = selected_chapter();
     last_error = saved_error;
     if (mask == 0) return false;
-    const int32_t frontier = frontier_chapter(), chapter = selected_chapter();
-    if (chapter <= 0 || frontier <= 0 || kinja::pact_chapter_allowed(chapter, frontier)) return false;
+    // Unreadable progress (frontier 0): no window to point to; EnterFight suspends the Pacts.
+    // An unreadable or pre-chapter selection (chapter 0) is outside the window: blocked.
+    if (frontier <= 0 || kinja::pact_chapter_allowed(chapter, frontier)) return false;
     const int32_t low = kinja::pact_window_low(frontier);
     LOGI("Pacts blocked %s: mask=%u chapter=%d window=%d..%d", source, mask, chapter, low, frontier);
     show_popup("[ff4040]" + kinja::pact_block_message(current_game_language(), low, frontier));
@@ -182,11 +188,8 @@ inline std::string handle_action(int32_t action, int32_t arg) {
     if (arg < 0 || arg >= kinja::kPactCount) return build_ui_json();
     const std::string saved_error = last_error;
     uint32_t mask = 0;
-    if (!load_mask(mask)) {
-        LOGE("Pacts toggle refused: %s", last_error.c_str());
-        last_error = saved_error;
-        return build_ui_json();
-    }
+    // A malformed file reads as no Pact; this toggle rewrites it with a valid state.
+    if (!load_mask(mask)) LOGE("Pacts toggle over a malformed save (rewritten): %s", last_error.c_str());
     const uint32_t next = mask ^ (1u << arg);
     if (!save_mask(next)) LOGE("Pacts toggle not saved: %s", last_error.c_str());
     else LOGI("Pacts toggled index=%d mask=%u->%u bonus=%d%%", arg, mask, next, kinja::pact_bonus_percent(next));

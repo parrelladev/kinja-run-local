@@ -147,6 +147,7 @@ Recomendação para Hardcore (no `resurgence_tips_do_open_hook`, quando o pacto 
 1. Esconder `btnAd` (e manter `btnBuy`/`btnResurgence` escondidos). Hoje o hook **reposiciona** `btnAd` para "Reviver"; no Hardcore, o caminho certo é **não exibir revive nenhum** (`SetActive(false)` em `btnAd`).
 2. Deixar `btnClose` visível como "desistir", e fazer ele chamar o `OnClickClose` original (não `CloseTween` isolado), para seguir o fluxo de morte original. Verificar em aparelho que a partida termina em derrota e que a tela de resultado aparece.
 3. Reforço obrigatório no servidor local: no `resurgence_hook` (`FightHelper.Resurgence`, `0x29c54c0`), recusar o revive quando o Hardcore estiver ativo, para que o bloqueio não dependa só da UI (`btnAd` escondido não impede outro caminho, como `OnClickAd` / `AdEndCallback`).
+   - **Decisão na implementação (v2.4.0):** o `resurgence_hook` **não recusa** o revive. Recusar uma resposta local de `FightHelper.Resurgence` sem conhecer o fluxo que a espera pode deixar a tela escura ou sem input (armadilha do guia sobre o revive). Com `btnBuy`, `btnResurgence` e `btnAd` escondidos, a UI não oferece revive; se algum caminho imprevisto ainda reviver, o revive é aceito e a partida **perde o Pacto Hardcore** (sem bônus e sem os +2 fragmentos). Ver [PACTS_V2_4](../../docs/testing/PACTS_V2_4.md).
 4. Não chamar `OnClickClose` direto sem entender o fluxo (ver hipótese acima); validar em aparelho antes.
 
 ---

@@ -40,7 +40,7 @@ Ligações no bridge:
 - `end_game_hook`: na vitória, as moedas do chão entram no ouro de combate e `top_up_pact_bonus("end_game")` acrescenta o bônus ao total da partida antes de montar a resposta. O cálculo é idempotente: guarda o bônus já somado e acrescenta só a diferença.
 - `plan_victory_hero_fragments`: 5 + `pact_extra_fragments` (7 com Hardcore).
 - `resurgence_tips_do_open_hook`: com Hardcore, esconde `btnBuy`, `btnResurgence` e `btnAd`; fica só o `btnClose` original (`OnClickClose`, fluxo original de desistência).
-- `resurgence_hook`: se um revive chegar mesmo assim numa partida Hardcore, ele é aceito (para não travar a tela), mas a partida perde o Pacto Hardcore e seu bônus.
+- `resurgence_hook`: se um revive chegar mesmo assim numa partida Hardcore, ele é aceito, mas a partida perde o Pacto Hardcore (bônus e +2 fragmentos). Decisão consciente: recusar a resposta local de revive sem conhecer o fluxo que a espera pode deixar a tela escura ou sem input (armadilha do guia). A UI não oferece revive no Hardcore, então esse caminho só existe se algo imprevisto reviver.
 - `main_panel_do_open_hook`: `pacts_rt::apply_home_button` cria uma vez o botão `OfflinePacts.Open` (`UITexture` com `icon_pacts.png`, 110×124, em `Content/Page/Main/Bottom/LevelHandle`, posição local `(-290, 270)`) e atualiza o selo: nome do sistema sem Pactos, "2 Pactos +55%" dentro da janela, "Pactos inativos neste capítulo" fora dela.
 - O clique do botão usa o mesmo binding do Backup (`UIMainPanel.OnClickStorageBg` → `backup_ui::click`, que despacha pelo nome do objeto). Nenhum hook novo para o botão.
 - `main_panel_on_click_fight_hook` (existente) e o **hook novo** `UIMainPanel.OnClickFightForBoss` (`0xfda1a0`, trampoline, prólogo `f44fbea9 fd7b01a9 fd430091 f30301aa` lido do `libil2cpp.stripes.so`, sem instrução PC-relative) chamam `block_fight_entry` e não chamam o original quando bloqueiam.
@@ -49,6 +49,21 @@ Ligações no bridge:
 Save: `offline_save/pacts_state.json` = `{"Version":1,"ActiveMask":N}`, N de 0 a 31 (bit = índice do Pacto). Arquivo ausente = nenhum Pacto. Save malformado desliga os Pactos e registra erro, sem travar o jogo. No Backup é opcional; APKs anteriores à v2.4.0 recusam backups que o tenham, como já acontece com `challenges_state.json`.
 
 Logs `KinjaOffline` úteis: `Pacts active for this run`, `Pacts suspended for this run`, `Pact victory bonus source=…`, `Pact Fury stacks=…`, `Pacts blocked …`, `Pacts toggled …`, `UIResurgenceTips: Hardcore Pact active`.
+
+## Revisão independente
+
+Dois revisores (combate/contas/threads e save/Backup/tela/Home) leram a mudança. Confirmaram idempotência do bônus (inclusive abate tardio e liquidação), ausência de bônus em derrota/boss, gemas e capítulo fora, aritmética de `pacts.h`, mutex da Fúria, prólogo do hook novo, contrato JSON entre `pacts.h`, Java e HTML, e restauração do Backup. Corrigido depois da revisão:
+
+- Bloqueio do Jogar também quando o capítulo selecionado não é lido (capítulo 0): antes deixava entrar e só suspendia os Pactos em silêncio. Progresso ilegível (`MaxRegion` ausente) continua sem bloqueio: os Pactos ficam suspensos na partida.
+- Botão da Home reativado na abertura seguinte se a primeira criação falhou no meio.
+- `pacts_state.json` malformado: o próximo toque num interruptor regrava o arquivo com estado válido (antes o modal ficava travado).
+- `last_error` restaurado em volta de todas as leituras auxiliares, para um erro de leitura não aparecer depois como causa de outra falha.
+
+Limites aceitos e conhecidos:
+
+- O selo da Home não muda ao trocar o capítulo selecionado sem sair da Home; o bloqueio no Jogar é a regra que vale e corrige o selo.
+- `OnClickHardModel` (modo difícil, `0xfc9390`) não é bloqueado: o modo difícil (`DifficultPass`) não tem rota offline. Se alguma partida começar por outro caminho fora da janela, os Pactos ficam suspensos nela.
+- `pacts_state.json` malformado também faz a exportação de Backup recusar o save até um toque num interruptor regravar o arquivo. O bridge só grava o arquivo de forma atômica, então isso exige edição externa.
 
 ## Testes
 

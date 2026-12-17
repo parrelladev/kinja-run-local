@@ -57,9 +57,9 @@ inline void begin_run(int32_t region_id) {
     const std::string saved_error = last_error;
     uint32_t mask = 0;
     if (!load_mask(mask)) LOGE("Pacts at EnterFight: %s", last_error.c_str());
-    last_error = saved_error;
     const int32_t chapter = region_id >= 2 ? region_id - 1 : 0;
     const int32_t frontier = frontier_chapter();
+    last_error = saved_error;
     if (mask != 0 && !kinja::pact_chapter_allowed(chapter, frontier)) {
         LOGI("Pacts suspended for this run: mask=%u chapter=%d window=%d..%d", mask, chapter,
              kinja::pact_window_low(frontier), frontier);
