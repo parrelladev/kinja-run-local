@@ -1,0 +1,73 @@
+# Pactos de Punição — Fase 1 (v2.4.0)
+
+Modificadores de partida que o jogador liga antes de entrar na fase, inspirados no Pacto de Punição de Hades. Cada Pacto deixa o combate mais difícil e soma bônus na vitória. Pedido e decisões do usuário em 17/12/2026.
+
+**Nível de evidência: compilação + testes de host.** Nada foi instalado nem jogado. Os pontos a validar no aparelho estão no fim.
+
+## Regras (decisões do usuário)
+
+| # | Pacto | Efeito em combate | Bônus na vitória |
+|---|---|---|---|
+| 0 | Hardcore | Sem renascimento na partida | +30% ouro/EXP e +2 fragmentos |
+| 1 | Canhão de Vidro | Dano causado ×1,75; dano recebido ×2 | +25% |
+| 2 | Inimigos Blindados | Dano causado ×0,70 | +35% |
+| 3 | Golpe Brutal | Dano recebido ×1,6 (inimigos e armadilhas) | +30% |
+| 4 | Fúria | +10% de dano a cada 10 abates sem levar dano (até +50%); o golpe que quebra um combo com bônus ativo causa +25% | +25% |
+
+- Os bônus somam, sem teto: os 5 juntos dão **+145%** (o Ritmo Turbo saiu do plano por decisão do usuário; `Time.timeScale` é global e arriscado).
+- O bônus vale **só em vitória**, sobre ouro e EXP **de combate** (abates + moedas do chão). Gemas e recompensas de capítulo não recebem bônus. Derrota no boss continua pagando os 100% da v164, sem bônus.
+- Os Pactos ficam travados ao entrar na fase (foto tirada em `EnterFight`).
+- **Janela de capítulos** (espaço de capítulo: capítulo = região − 1; fronteira = `MaxRegion − 1`, o capítulo mais alto liberado): os Pactos valem em `[max(1, fronteira − 1), fronteira]`. Vencer a fronteira libera o próximo e a janela anda junto.
+  - Fora da janela, com algum Pacto ligado, **Jogar e a entrada do chefe ficam bloqueados** com a mensagem "Você não pode iniciar este capítulo com Pactos ativos. Vá para o Capítulo A ou B, ou desative os Pactos." (`UIManager.ShowPopupTips`).
+  - Rede de segurança: se uma partida começar fora da janela por outro caminho, os Pactos ficam **suspensos** nela (sem efeito, sem bônus) e o log registra `Pacts suspended for this run`.
+
+## Implementação
+
+| Parte | Arquivo | Conteúdo |
+|---|---|---|
+| Regras puras | `offline/native/pacts.h`, `tests/pacts_test.cpp` | Definições, multiplicadores em aritmética inteira (milésimos, arredondamento ao mais próximo, mínimo 1, saturação), Fúria, janela, JSON do save e da tela, textos nativos em 16 idiomas |
+| Estado e combate | `offline/native/pacts_runtime.h` | `pacts_state.json` com readback, foto `run_mask` no `EnterFight`, ajuste de dano, contador da Fúria sob mutex |
+| Home e tela | `offline/native/pacts_home.h`, `offline/assets/ui/pacts.html`, `offline/assets/ui/icon_pacts.png` | Botão com o ícone ao lado do Jogar, selo, bloqueio, ação 401 |
+| Bridge | `offline/native/offline_bridge.cpp` | Ligações listadas abaixo |
+| Activity | `offline/java/local/kinja/OfflineActivity.java` | Modo `pacts` (modal) e `KinjaBridge.pactsToggle(index)` |
+| Backup | `offline/java/local/kinja/BackupStore.java` | `pacts_state.json` opcional, esquema estrito |
+
+Ligações no bridge:
+
+- `enter_fight_hook`: zera os contadores de combate e chama `pacts_rt::begin_run(region)`, que lê o save e suspende os Pactos fora da janela.
+- `deduct_enemy_hp_hook` / `deduct_player_hp_hook` (hooks existentes): `pacts_rt::outgoing_damage` / `incoming_damage`. `force_kill` (quedas, mortes roteirizadas) nunca é alterado.
+- `kill_enemy_hook`: soma ouro/EXP do abate em `run_combat_gold`/`run_combat_exp` e avança a Fúria. Um abate que chega depois de um `EndGame` vencido recebe sua parte do bônus antes de atualizar a resposta e liquidar.
+- `end_game_hook`: na vitória, as moedas do chão entram no ouro de combate e `top_up_pact_bonus("end_game")` acrescenta o bônus ao total da partida antes de montar a resposta. O cálculo é idempotente: guarda o bônus já somado e acrescenta só a diferença.
+- `plan_victory_hero_fragments`: 5 + `pact_extra_fragments` (7 com Hardcore).
+- `resurgence_tips_do_open_hook`: com Hardcore, esconde `btnBuy`, `btnResurgence` e `btnAd`; fica só o `btnClose` original (`OnClickClose`, fluxo original de desistência).
+- `resurgence_hook`: se um revive chegar mesmo assim numa partida Hardcore, ele é aceito (para não travar a tela), mas a partida perde o Pacto Hardcore e seu bônus.
+- `main_panel_do_open_hook`: `pacts_rt::apply_home_button` cria uma vez o botão `OfflinePacts.Open` (`UITexture` com `icon_pacts.png`, 110×124, em `Content/Page/Main/Bottom/LevelHandle`, posição local `(-290, 270)`) e atualiza o selo: nome do sistema sem Pactos, "2 Pactos +55%" dentro da janela, "Pactos inativos neste capítulo" fora dela.
+- O clique do botão usa o mesmo binding do Backup (`UIMainPanel.OnClickStorageBg` → `backup_ui::click`, que despacha pelo nome do objeto). Nenhum hook novo para o botão.
+- `main_panel_on_click_fight_hook` (existente) e o **hook novo** `UIMainPanel.OnClickFightForBoss` (`0xfda1a0`, trampoline, prólogo `f44fbea9 fd7b01a9 fd430091 f30301aa` lido do `libil2cpp.stripes.so`, sem instrução PC-relative) chamam `block_fight_entry` e não chamam o original quando bloqueiam.
+- JNI `handleChallengesAction`: ações 400–499 vão para `pacts_rt::handle_action` (401 = alternar o Pacto `arg`), na thread Unity.
+
+Save: `offline_save/pacts_state.json` = `{"Version":1,"ActiveMask":N}`, N de 0 a 31 (bit = índice do Pacto). Arquivo ausente = nenhum Pacto. Save malformado desliga os Pactos e registra erro, sem travar o jogo. No Backup é opcional; APKs anteriores à v2.4.0 recusam backups que o tenham, como já acontece com `challenges_state.json`.
+
+Logs `KinjaOffline` úteis: `Pacts active for this run`, `Pacts suspended for this run`, `Pact victory bonus source=…`, `Pact Fury stacks=…`, `Pacts blocked …`, `Pacts toggled …`, `UIResurgenceTips: Hardcore Pact active`.
+
+## Testes
+
+- `tests/pacts_test.cpp`: somas (145 e 55), fatores combinados, Fúria (10/20/50/60 abates e quebra), janela (fronteiras 1, 2 e 7), JSON de ida e volta e inválido, JSON da tela, textos nos 16 idiomas. **Só COMPILADO** (sem compilador de host nem `-Serial`).
+- `BackupStoreTest`: casos novos de `pacts_state.json` (ida e volta, ausente, 11 formas malformadas). **PASSOU**, 2.450 asserções.
+- `pacts.html`: conferida no navegador embutido em 1080×2400, em português e árabe (RTL), com bridge falso: interruptor → `pactsToggle` → novo estado, aviso fora da janela, console sem erros. Os outros 14 idiomas só foram conferidos no código.
+- Bridge: compilado com o clang do NDK, sem avisos novos.
+
+## A validar no aparelho
+
+1. Botão e selo ao lado do Jogar: posição `(-290, 270)` é estimativa estática; pode sobrepor outro elemento.
+2. Toque no botão abre o modal; alternar Pactos atualiza o selo ao fechar.
+3. Capítulo antigo com Pactos ligados: Jogar mostra a mensagem e não entra. O selo só muda ao reabrir a Home (trocar o capítulo selecionado não o atualiza na hora).
+4. Sensação de dano de cada Pacto; Fúria (log de stacks).
+5. Hardcore: o painel de revive só oferece fechar, e fechar encerra a partida em derrota sem travar (o corpo de `OnClickClose` não foi lido; ver [PACTS_HOME_V2_4](../../analysis/native/PACTS_HOME_V2_4.md)).
+6. Vitória com Pactos: ouro e EXP da tela de resultado incluem o bônus; +2 fragmentos com Hardcore; reiniciar e conferir saldos.
+7. Backup com `pacts_state.json`: exportar, importar, reiniciar.
+
+## Fases seguintes
+
+- Fase 2: lista dos Pactos ativos durante a partida, sob as moedas (`UIFightPanel`).
+- Fase 3: missões de Pactos na aba Desafios (categoria nova em `challenges.h`).

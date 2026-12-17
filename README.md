@@ -10,7 +10,7 @@ Combate, heróis, equipamentos e assets são os do cliente original 1.9.1. Uma b
 
 | Versão alvo | Build normal atual | Plataforma | Package do perfil |
 |:---:|:---:|:---:|:---:|
-| Kinja Run **1.9.1** | **v2.3.9** | Android · Unity IL2CPP ARM64 | `com.habby.kinjarun.offline.audit1` |
+| Kinja Run **1.9.1** | **v2.4.0** | Android · Unity IL2CPP ARM64 | `com.habby.kinjarun.offline.audit1` |
 
 <img src="docs/testing/images/backup-native-menu.png" alt="Menu do jogo com o botão Backup acima de Configurações" width="420">
 
@@ -18,10 +18,14 @@ Combate, heróis, equipamentos e assets são os do cliente original 1.9.1. Uma b
 
 ---
 
-## Expansões offline (série v2.1–v2.3)
+## Expansões offline (série v2.1–v2.4)
 
 Além de restaurar o jogo completo sem servidor, o projeto passou a evoluir o Kinja Run como uma edição offline autônoma, seguindo o [Design System oficial](docs/development/DESIGN_SYSTEM.md) nos **16 idiomas do jogo**:
 
+- **Pactos de Punição** (v2.4.0, botão com ícone próprio ao lado do Jogar, 16 idiomas):
+  - 5 Pactos para ligar antes da fase: **Hardcore** (sem renascimento, +30% e +2 fragmentos), **Canhão de Vidro** (+75% de dano causado e 2× de dano recebido, +25%), **Inimigos Blindados** (−30% de dano causado, +35%), **Golpe Brutal** (+60% de dano recebido, +30%) e **Fúria** (+10% de dano a cada 10 abates sem levar dano, até +50%, +25%);
+  - Bônus somado (até **+145%**) só em vitória, sobre ouro e EXP de combate; selo "2 Pactos +55%" sob o botão;
+  - Valem só no capítulo mais alto liberado e no anterior: em capítulos antigos, o Jogar fica bloqueado com aviso até desligar os Pactos.
 - **Desafios e Conquistas** (5ª aba da barra inferior, com ícone customizado de escudo-pergaminho e notificação vermelha `[!]`):
   - **39 desafios diários** (3 sorteados por dia + bônus de 3/3 com cronômetro local);
   - **220 conquistas permanentes** em 50 famílias e 6 categorias (*Combate, Habilidade, Maestria, Progresso, Forja e Carreira*), totalmente traduzidas nos **16 idiomas** (`challenges_i18n.js`, com suporte RTL para árabe) e com sprites originais 1.9.1 nos cartões;
@@ -43,6 +47,7 @@ Além de restaurar o jogo completo sem servidor, o projeto passou a evoluir o Ki
 
 | Área | O que funciona | Evidência |
 |---|---|---|
+| **Pactos de Punição** | 5 modificadores de partida com bônus somado na vitória (até +145%), janela de capítulos com bloqueio do Jogar, botão na Home e modal HTML nos 16 idiomas | sem jogo (v2.4.0) |
 | **Desafios e Conquistas** | 39 diárias + 220 conquistas nos 16 idiomas, sprites originais 1.9.1 nos cartões, ícone customizado, badge `[!]` e resgate transacional | jogo (v2.3.6); ícones PNG v2.3.7 sem jogo |
 | **Nova Loja** | Baú de Bronze (`×1` e `×10`), Diamante (`×1` e `×10`), Armas (`×1` e `×10`), "Usar novamente" consecutivo, retorno sem piscar, modal `(i)`, resgate diário (`60.000` ouro) com cronômetro e troca de gemas por ouro | jogo (v2.3.6) |
 | **Configurações** | Modal HTML nos 16 idiomas com som, música, sensibilidade (Padrão 33%), troca de idioma ao vivo em todo o jogo, atalho de Backup e Reportar Bug (Telegram) | jogo (v2.3.6) |
@@ -108,8 +113,8 @@ flowchart LR
 Gerar uma build normal:
 
 ```powershell
-./tools/workspace/new-normal-build.ps1 -BuildId v2.3.9 -DryRun   # só conferências e testes
-./tools/workspace/new-normal-build.ps1 -BuildId v2.3.9           # gera, confere e registra
+./tools/workspace/new-normal-build.ps1 -BuildId v2.4.0 -DryRun   # só conferências e testes
+./tools/workspace/new-normal-build.ps1 -BuildId v2.4.0           # gera, confere e registra
 ```
 
 Para atualizar no celular sem perder o progresso, instale por cima com o mesmo package (`com.habby.kinjarun.offline.audit1`) e o mesmo keystore de laboratório.
