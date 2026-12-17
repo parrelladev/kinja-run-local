@@ -253,7 +253,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.2.6 — compilada e assinada, não instalada
+### Build normal v2.3.0 — compilada e assinada, não instalada
+
+`v2.3.0`: unifica o overlay em **um único `WebView` compartilhado** (`OfflineActivity`, com `onPause()`/`onResume()`) servindo 3 telas 100% offline em 16 idiomas — **Desafios e Conquistas** (`challenges.html`), **Nova Loja** (`shop.html`, hook `UIMainPanel.OnClickShop` `0xFD36C8` + `UIOpenChest.DoClose` `0x10C3F38` para retorno automático após a animação de baú, com 3 cartões simétricos incluindo **Baú de Bronze ×10** id `1010` por `9.000` ouro ou 10 chaves `1001`, modal `(i)` com probabilidades v162, Resgate Diário e trocas de Gemas→Ouro) e **Backup reimaginado** (`backup.html`, resumo vivo do save, Exportar/Importar SAF, selo `v2.3.0` e banner de atualização GitHub) — e corrige a distorção do ícone flutuante da aba ativa usando `ImageView.ScaleType.FIT_CENTER` (`icon_cup.png` em Desafios, `icon_shop.png` na Loja), commit `f5c4322`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 16 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.3.0.apk`, SHA-256 `4769F427CB71A3BC438C046E10F33509CD6A4396C382ACE4540E3652D4DD9215`.
+- `libkinjaoffline.so` SHA-256 `E34430B59B49063B8E6A988F21A5AA66FCA0421854E0A284E31D9B93AA4AF65A`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.2.6 — instalada pelo usuário (relato/captura); substituída por v2.3.0
 
 `v2.2.6`: oculta o ícone ativo duplicado da Unity (`Enable/imgIcon (4)` via `SetActive(false)`) e centraliza o `X` da `ImageView` flutuante de `icon_cup.png` diretamente sobre o centro da placa ativa direita (`screenW - barW/2`), deixando um único troféu centralizado em cima de "Desafios" sobressaindo por cima da página HTML, commit `2a1dbf0`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 9 arquivos em `assets/ui/`, certificado conferido.
 
