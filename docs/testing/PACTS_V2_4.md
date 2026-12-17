@@ -239,6 +239,16 @@ Captura da v2.4.16 (Capítulo 3, duas fileiras): o nome "Pactos" na Home ficou c
 - A fileira agora é filha de `Centent` (centro da tela, mesmo referencial da faixa do capítulo). O topo do cartão de ouro (`(0, 69, 0)` no cartão) é levado para `Centent` com `Transform.TransformPoint` e `InverseTransformPoint`; `y = (topo + 143,8) / 2`, `x = 0`.
 - Estado: compilado; não visto no aparelho.
 
+## Altura da fileira (v2.4.18)
+
+Captura da v2.4.17 (Capítulo 4): fileira centralizada na horizontal e abaixo da faixa, mas encostando no topo dos cartões (centro por volta de 100 px; o meio do vão, entre ~47 px e ~108 px, seria ~78 px).
+
+- Hipótese mais provável: os cartões entram com animação de escala e a medida pegava o cartão ainda encolhido. O topo agora é `localPosition + (0, 69)` no pai do cartão, convertido para `Centent`, sem passar pela escala do próprio cartão.
+- A base da faixa é lida do próprio `imgSectionBg` (ponto `(0, -45)`) em vez do valor fixo 143,8 (que fica como reserva).
+- Folga mínima: a pílula não fica a menos de 6 unidades do topo dos cartões, se a faixa deixar espaço.
+- O log registra o topo dos cartões e a base da faixa usados.
+- Estado: compilado; não visto no aparelho.
+
 ## Fases seguintes
 
 - Fase 3: missões de Pactos na aba Desafios (categoria nova em `challenges.h`).

@@ -517,10 +517,28 @@ inline bool attach_result_pills(backup_ui::Ui& ui, Obj panel, const ResultGains&
     Obj centent_t = root ? ui.find(root, "Centent") : nullptr;
     if (!centent_t) return true;
     if (ui.find(centent_t, kResultRowName)) return true;
+    // Card top measured in the card's parent, not in the card itself: the cards pop in with a
+    // scale animation, and a half-scaled card made the row sit too low (device capture v2.4.17).
+    // The bar's bottom is read from the bar too (it may be anchored), falling back to 143.8.
+    Obj gold_t0 = ui.trans(gold);
+    Obj parent_t = ui.call(find_method(ui.transform, "get_parent", {}, true), gold_t0, nullptr, "Pacts result card parent");
+    Obj pos_box = ui.call(find_method(ui.transform, "get_localPosition", {}, true), gold_t0, nullptr, "Pacts result card position");
+    void* pos_raw = pos_box ? api.object_unbox(pos_box) : nullptr;
+    if (!parent_t || !pos_raw) return true;
+    UnityVector3 local_top = *static_cast<UnityVector3*>(pos_raw);
+    local_top.y += kResultCardHalf;
     UnityVector3 card_top{};
-    if (!point_in(ui, ui.trans(gold), UnityVector3{0.0f, kResultCardHalf, 0.0f}, centent_t, card_top)) return true;
+    if (!point_in(ui, parent_t, local_top, centent_t, card_top)) return true;
+    float bar_bottom = kResultBarBottom;
+    if (Obj bar_t = ui.find(centent_t, "imgSectionBg")) {
+        UnityVector3 bar_point{};
+        if (point_in(ui, bar_t, UnityVector3{0.0f, -45.0f, 0.0f}, centent_t, bar_point)) bar_bottom = bar_point.y;
+    }
     // Centre of the gap between the first card row's top and the chapter bar's bottom.
-    const float row_y = (card_top.y + kResultBarBottom) / 2.0f;
+    float row_y = (card_top.y + bar_bottom) / 2.0f;
+    // Never closer than 6 units to the card tops, as long as the bar leaves room.
+    const float half = kResultPillHeight / 2.0f, min_y = card_top.y + half + 6.0f, max_y = bar_bottom - half;
+    if (row_y < min_y) row_y = min_y < max_y ? min_y : max_y;
     Obj row = ui.child(ui.go(centent_t), kResultRowName);
     if (!row || !ui.position(row, 0.0f, row_y)) return true;
     Obj gold_t = ui.trans(gold);
@@ -546,7 +564,8 @@ inline bool attach_result_pills(backup_ui::Ui& ui, Obj panel, const ResultGains&
         ui.position(p.go, x + p.width / 2.0f, 0.0f);
         x += p.width + kResultPillGap;
     }
-    LOGI("Pacts result row: %zu pills at y=%.1f (gold card top y=%.1f in Centent)", pills.size(), row_y, card_top.y);
+    LOGI("Pacts result row: %zu pills at y=%.1f (card top %.1f, bar bottom %.1f in Centent)", pills.size(), row_y,
+         card_top.y, bar_bottom);
     return true;
 }
 
