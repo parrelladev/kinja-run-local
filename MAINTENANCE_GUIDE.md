@@ -251,7 +251,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.2.0 — compilada e assinada, não instalada
+### Build normal v2.2.1 — compilada e assinada, não instalada
+
+`v2.2.1`: corrige o layout e a animação da 5ª aba (**Desafios e Conquistas**) observados na `v2.2.0` — dispara o slide lateral (`widthPixels → 0`, `240ms`) após o layout (`wv.post`) garantindo `translationX = 0` sem travar no meio, reduz a margem inferior para `160` unidades NGUI (~`8,4%` da altura, rente à barra escura de abas sem fresta) e redimensiona `jiangbei` para `118×92` nos dois estados para alinhar aos outros 4 ícones da barra, commit `29de53d`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 8 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.2.1.apk`, SHA-256 `3AF0F1FDB25A59D10D20D7957FFDDFF286C16EAD4DFBB9D27DB03AD535BF6D39`.
+- `libkinjaoffline.so` SHA-256 `1655A556E593DC5708515B9B278043546D1BF9326BD1C0F6540F1C5CF2F6AC33`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.2.0 — instalada pelo usuário (relato/capturas); substituída por v2.2.1
 
 `v2.2.0`: polimento nativo da aba **Desafios e Conquistas** — troca o ícone da 5ª aba para `jiangbei` (`togActivity/imgIcon` e `Enable/imgIcon (4)`) com rótulo `"Desafios"` / `"Challenges"`, substitui os SVGs de recursos/recompensas no `challenges.html` pelos PNGs originais recortados dos atlases do jogo (`coin`, `diamond`, `endless_stone`, `jiangbei`, `1002`, `book_4`, `hero_exp`), remove o botão `✕`, mantém a barra inferior do jogo sempre visível/clicável (`bottomMargin` calculado dinamicamente por `UIRoot.activeHeight` × `Screen.height`) com transição deslizante (`220ms`) e fecha automaticamente ao trocar de aba via trampoline em `UIMainPanel.ResetTab` (`0xFDAA2C`), commit `1f72201`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 8 arquivos em `assets/ui/`, certificado conferido.
 
