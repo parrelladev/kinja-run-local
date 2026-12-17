@@ -73,7 +73,7 @@ Erros que já custaram crash ou conclusão errada. Detalhes em [MAINTENANCE_LOG.
 4. Os callbacks originais carregam itens, equipamento, talentos, heróis, regiões, tutorial, jogador e baús. Depois vêm UID/PID locais, relógio e status offline.
 5. `FuncManager.SetOpeningFunc` recebe a lista de menus local. O callback de jogador conclui o login original.
 
-## Hooks instalados (47)
+## Hooks instalados (48)
 
 Fonte: `install_hook()` em `offline_bridge.cpp`. Todos conferem o prólogo de 16 bytes. **Falha:** "aborta" significa que o bridge para (login offline não acontece); "segue" significa só `LOGE` e o jogo continua sem aquela função local. **Original** indica que o hook chama o método original por trampoline.
 
@@ -83,6 +83,7 @@ Fonte: `install_hook()` em `offline_bridge.cpp`. Todos conferem o prólogo de 16
 | `UIMainPanel.OnClickStorageBg` | `0xfca444` | `backup_ui::click` | aborta | não | Menu Backup acima de Configurações. | [MANUAL_BACKUP_V141](docs/testing/MANUAL_BACKUP_V141.md) |
 | `UIMainPanel.OnClickPet` | `0xfd3b8c` | `challenges_rt::on_tab_click` | segue | não | Aba mais à direita do menu inferior (usa `Func 125`): abre o overlay `WebView` local de Desafios e Conquistas (`assets/ui/challenges.html`). | este guia |
 | `UIMainPanel.OnClickUnion` | `0xfc9ef4` | `challenges_rt::on_tab_click` | segue | não | Redireciona clique de Guilda para o overlay local de Desafios e Conquistas. | este guia |
+| `UIMainPanel.ResetTab` | `0xfdaa2c` | `challenges_rt::on_reset_tab` | segue | sim | Fecha suavemente o overlay de Desafios ao trocar para outra aba da barra inferior. | este guia |
 | `UIMainPanel.DoOpen` | `0xfd1bb8` | `main_panel_do_open_hook` | segue | sim | Oculta `imgPower`, Correio e centraliza rótulo do capítulo. | log v44/v72/v73 |
 | `UIMainPanel.OnClickFight` | `0xfda1fc` | `main_panel_on_click_fight_hook` | segue | sim | Só instrumentação: loga energia antes/depois. | log v44 |
 | `UIUnionPanel.DontHaveUnionPartAwake` | `0x186c74c` | `skip_union_online_panel_awake` | segue | não | Ignora warmup de guilda online. | log |

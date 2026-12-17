@@ -148,7 +148,7 @@ inline std::string build_ui_json(const kinja::ChallengesState& state) {
     return kinja::build_challenges_ui_json(state, ctx);
 }
 
-inline void open_overlay_jni(const std::string& ui_json) {
+inline void open_overlay_jni(const std::string& ui_json, int32_t bottom_margin_px) {
     if (!backup_vm || !backup_activity || !challenges_open) {
         LOGE("Challenges WebView JNI contract unavailable");
         return;
@@ -161,15 +161,123 @@ inline void open_overlay_jni(const std::string& ui_json) {
     }
     jstring payload = env->NewStringUTF(ui_json.c_str());
     if (payload) {
-        env->CallStaticVoidMethod(backup_activity, challenges_open, payload);
+        env->CallStaticVoidMethod(backup_activity, challenges_open, payload, static_cast<jint>(bottom_margin_px));
         env->DeleteLocalRef(payload);
     }
     if (env->ExceptionCheck()) env->ExceptionClear();
     if (attached) backup_vm->DetachCurrentThread();
 }
 
-inline void on_tab_click(Obj /*self*/, Obj /*go*/, Method /*method*/) {
+inline void close_overlay_jni(bool animated) {
+    if (!backup_vm || !backup_activity || !challenges_close) return;
+    JNIEnv* env = nullptr;
+    bool attached = false;
+    if (backup_vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK || !env) {
+        if (backup_vm->AttachCurrentThread(&env, nullptr) != JNI_OK || !env) return;
+        attached = true;
+    }
+    env->CallStaticVoidMethod(backup_activity, challenges_close, static_cast<jboolean>(animated ? JNI_TRUE : JNI_FALSE));
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    if (attached) backup_vm->DetachCurrentThread();
+}
+
+inline void apply_tab_icon_and_label(Obj main_panel) {
+    if (!main_panel) return;
     const std::string saved_error = last_error;
+    backup_ui::Ui ui;
+    Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), main_panel, nullptr, "Challenges tab root");
+    if (!root) { last_error = saved_error; return; }
+    for (const char* icon_path : {
+        "Content/Tab/Bottom/TogLineup/tabActivity/togActivity/imgIcon",
+        "Content/Tab/Bottom/TogLineup/tabActivity/Enable/imgIcon (4)"
+    }) {
+        Obj t = ui.find(root, icon_path);
+        Obj go = t ? ui.go(t) : nullptr;
+        if (go) ui.sprite_name(go, "jiangbei");
+    }
+    Obj lbl_t = ui.find(root, "Content/Tab/Bottom/TogLineup/tabActivity/Enable/txtFunc (1)");
+    Obj lbl_go = lbl_t ? ui.go(lbl_t) : nullptr;
+    Obj lbl_w = lbl_go ? ui.comp(lbl_go, ui.label) : nullptr;
+    if (lbl_w) {
+        const char* title = (current_game_language() == 8) ? "Desafios" : "Challenges";
+        ui.text(lbl_w, title, 34);
+    }
+    last_error = saved_error;
+}
+
+inline int32_t compute_bottom_bar_px(Obj main_panel) {
+    const std::string saved_error = last_error;
+    Roots roots;
+    int32_t screen_h = 0;
+    Klass screen_cls = find_class("UnityEngine", "Screen");
+    Method get_h = screen_cls ? find_method(screen_cls, "get_height", {}) : nullptr;
+    Obj h_box = nullptr;
+    if (get_h && invoke(get_h, nullptr, nullptr, "Screen.get_height for bottom bar", &h_box) && h_box) {
+        roots.retain(h_box);
+        if (void* p = api.object_unbox(h_box)) screen_h = *static_cast<int32_t*>(p);
+    }
+    if (screen_h <= 0) { last_error = saved_error; return 0; }
+    int32_t root_h = 0;
+    Klass uiroot_cls = find_class("", "UIRoot");
+    Klass comp_cls = find_class("UnityEngine", "Component");
+    if (main_panel && uiroot_cls && comp_cls) {
+        Method get_parent_comp = find_method(comp_cls, "GetComponentInParent", {"System.Type"}, true);
+        Obj type_obj = roots.retain(api.type_get_object(api.class_get_type(uiroot_cls)));
+        Obj uiroot = nullptr;
+        void* args[] = {type_obj};
+        if (get_parent_comp && type_obj &&
+            invoke(get_parent_comp, main_panel, args, "UIMainPanel.GetComponentInParent UIRoot", &uiroot) && uiroot) {
+            roots.retain(uiroot);
+            Method get_ah = find_method(uiroot_cls, "get_activeHeight", {});
+            Obj ah_box = nullptr;
+            if (get_ah && invoke(get_ah, uiroot, nullptr, "UIRoot.get_activeHeight", &ah_box) && ah_box) {
+                roots.retain(ah_box);
+                if (void* p = api.object_unbox(ah_box)) root_h = *static_cast<int32_t*>(p);
+            }
+        }
+    }
+    // tabActivity/Enable height is 220 NGUI units; fallback is ~8.8% of screen height.
+    int32_t margin_px = (root_h > 0)
+        ? static_cast<int32_t>((static_cast<int64_t>(220) * screen_h) / root_h)
+        : static_cast<int32_t>((static_cast<int64_t>(screen_h) * 88) / 1000);
+    const int32_t min_px = static_cast<int32_t>((static_cast<int64_t>(screen_h) * 75) / 1000);
+    const int32_t max_px = static_cast<int32_t>((static_cast<int64_t>(screen_h) * 145) / 1000);
+    margin_px = std::max(min_px, std::min(margin_px, max_px));
+    last_error = saved_error;
+    return margin_px;
+}
+
+inline void return_to_main_tab() {
+    const std::string saved_error = last_error;
+    Roots roots;
+    Klass main_cls = find_class("", "UIMainPanel");
+    Method get_inst = main_cls ? find_method(main_cls, "get_Instance", {}) : nullptr;
+    Method on_main = main_cls ? find_method(main_cls, "OnClickMain", {"UnityEngine.GameObject"}) : nullptr;
+    Obj inst = nullptr;
+    if (get_inst && on_main && invoke(get_inst, nullptr, nullptr, "UIMainPanel.get_Instance", &inst) && inst) {
+        roots.retain(inst);
+        Obj null_go = nullptr;
+        void* args[] = {null_go};
+        invoke(on_main, inst, args, "UIMainPanel.OnClickMain from Challenges back");
+    }
+    last_error = saved_error;
+}
+
+inline void on_reset_tab(Obj self, Obj go, int32_t cur_tab_index, Method method) {
+    if (original_main_panel_reset_tab) {
+        original_main_panel_reset_tab(self, go, cur_tab_index, method);
+    }
+    if (cur_tab_index != 4) {
+        close_overlay_jni(true);
+    }
+}
+
+inline void on_tab_click(Obj self, Obj go, Method /*method*/) {
+    const std::string saved_error = last_error;
+    apply_tab_icon_and_label(self);
+    if (original_main_panel_reset_tab && self && go) {
+        original_main_panel_reset_tab(self, go, 4, nullptr);
+    }
     kinja::ChallengesState state;
     if (!load_state(state)) {
         LOGE("Challenges open failed: %s", last_error.c_str());
@@ -182,11 +290,15 @@ inline void on_tab_click(Obj /*self*/, Obj /*go*/, Method /*method*/) {
     if (kinja::serialize_challenges_state(state) != before) {
         if (!save_state(state)) LOGE("Challenges sync save failed: %s", last_error.c_str());
     }
-    open_overlay_jni(build_ui_json(state));
+    open_overlay_jni(build_ui_json(state), compute_bottom_bar_px(self));
     last_error = saved_error;
 }
 
 inline std::string handle_action_unity(int32_t action, int32_t arg) {
+    if (action == 99) {
+        return_to_main_tab();
+        return "";
+    }
     const std::string saved_error = last_error;
     kinja::ChallengesState state, previous;
     if (!load_state(state)) {

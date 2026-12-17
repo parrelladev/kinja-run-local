@@ -106,6 +106,7 @@ jclass backup_activity = nullptr;
 jmethodID backup_prepare = nullptr, backup_complete = nullptr, backup_failed = nullptr;
 jmethodID backup_action = nullptr;
 jmethodID challenges_open = nullptr;
+jmethodID challenges_close = nullptr;
 std::atomic<int64_t> run_best_single_hit{0};
 std::atomic<int> unity_callback_tid{0};
 AAssetManager* assets = nullptr;
@@ -182,6 +183,7 @@ using BuyTreasureChestOriginal = void (*)(Obj, int32_t, bool, Obj, Method);
 using TreasureBoxOnOpenByItemOriginal = void (*)(Obj, Obj, Method);
 using MainPanelDoOpenOriginal = void (*)(Obj, Method);
 using MainPanelOnClickFightOriginal = void (*)(Obj, Obj, Method);
+using MainPanelResetTabOriginal = void (*)(Obj, Obj, int32_t, Method);
 DeductEnemyHpOriginal original_deduct_enemy_hp = nullptr;
 DeductPlayerHpOriginal original_deduct_player_hp = nullptr;
 TreasurePageUpdateDiamondOriginal original_treasure_page_update_diamond = nullptr;
@@ -205,6 +207,7 @@ ProbabilityPanelUpdateOriginal original_probability_panel_update = nullptr;
 thread_local int32_t chest_payment_context = 0; // 0=unknown, 3=item, 4=currency (1.9.1 enum)
 MainPanelDoOpenOriginal original_main_panel_do_open = nullptr;
 MainPanelOnClickFightOriginal original_main_panel_on_click_fight = nullptr;
+MainPanelResetTabOriginal original_main_panel_reset_tab = nullptr;
 using ResurgenceTipsDoOpenOriginal = void (*)(Obj, Method);
 ResurgenceTipsDoOpenOriginal original_resurgence_tips_do_open = nullptr;
 std::atomic<unsigned> outgoing_damage_logs{0};
@@ -6885,6 +6888,7 @@ void main_panel_do_open_hook(Obj self, Method method) {
     set_infinite_power_cost_indicator(self);
     hide_offline_mail_entries(self);
     center_chapter_button_label(self);
+    challenges_rt::apply_tab_icon_and_label(self);
     if(!backup_ui::initialize(self))LOGE("Native backup UI initialization failed: %s",last_error.c_str());
 }
 
@@ -7206,6 +7210,15 @@ bool install_hook(void* library) {
     if (!patch_entry(base, 0xfc9ef4, union_click, "UIMainPanel.OnClickUnion offline challenges",
                      reinterpret_cast<uintptr_t>(&challenges_rt::on_tab_click)))
         LOGE("Could not hook UIMainPanel.OnClickUnion for Challenges: %s", last_error.c_str());
+    const std::array<uint8_t,16> reset_tab = {
+        0xf8,0x5f,0xbc,0xa9, 0xf6,0x57,0x01,0xa9, 0xf4,0x4f,0x02,0xa9, 0xfd,0x7b,0x03,0xa9};
+    void* reset_tab_trampoline = make_entry_trampoline(base, 0xfdaa2c, reset_tab);
+    if (reset_tab_trampoline) {
+        original_main_panel_reset_tab = reinterpret_cast<MainPanelResetTabOriginal>(reset_tab_trampoline);
+        if (!patch_entry(base, 0xfdaa2c, reset_tab, "UIMainPanel.ResetTab challenges sync",
+                         reinterpret_cast<uintptr_t>(&challenges_rt::on_reset_tab)))
+            original_main_panel_reset_tab = nullptr;
+    } else LOGE("Could not allocate UIMainPanel.ResetTab trampoline; tab sync unavailable");
     const std::array<uint8_t,16> main_panel_do_open = {
         0xfc,0x6f,0xba,0xa9, 0xfa,0x67,0x01,0xa9, 0xf8,0x5f,0x02,0xa9, 0xf6,0x57,0x03,0xa9
     };
@@ -7649,8 +7662,9 @@ Java_local_kinja_OfflineActivity_configure(JNIEnv* env, jclass activity, jstring
     backup_complete=env->GetStaticMethodID(activity,"bootstrapComplete","()V");
     backup_action=env->GetStaticMethodID(activity,"backupAction","(Ljava/lang/String;)V");
     backup_failed=env->GetStaticMethodID(activity,"bootstrapFailed","()V");
-    challenges_open=env->GetStaticMethodID(activity,"openChallengesOverlay","(Ljava/lang/String;)V");
-    if(env->ExceptionCheck() || !backup_activity || !backup_prepare || !backup_complete || !backup_failed || !backup_action || !challenges_open) {
+    challenges_open=env->GetStaticMethodID(activity,"openChallengesOverlay","(Ljava/lang/String;I)V");
+    challenges_close=env->GetStaticMethodID(activity,"closeChallengesOverlay","(Z)V");
+    if(env->ExceptionCheck() || !backup_activity || !backup_prepare || !backup_complete || !backup_failed || !backup_action || !challenges_open || !challenges_close) {
         env->ExceptionClear(); LOGE("Manual backup JNI contract unavailable; refusing bridge startup"); return;
     }
     const char* path = env->GetStringUTFChars(directory, nullptr);
