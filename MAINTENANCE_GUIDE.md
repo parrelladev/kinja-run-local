@@ -256,7 +256,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.3.5 — compilada e assinada, não instalada
+### Build normal v2.3.6 — compilada e assinada, não instalada
+
+`v2.3.6`: reverte a tela de carregamento customizada (`splash_offline.jpg`, commit `67cb340`) voltando ao loading original da 1.9.1, mantém a troca de idioma ao vivo em 100% da UI Unity nativa (`d8d45fa`), adiciona **tradução completa dos 16 idiomas em Desafios e Conquistas** (`assets/ui/challenges_i18n.js` cobrindo toda a interface + os 39 desafios diários + as 50 famílias de conquistas + RTL para árabe, alimentado por `langIdx` em `challenges.h` / `challenges_runtime.h`), e aplica **otimização de desempenho do `WebView`** sem reduzir qualidade visual (`OfflineActivity.java`: fundo opaco `#1E337A` nas abas de tela cheia Loja/Desafios, transparente apenas nos modais Backup/Configurações, `LAYER_TYPE_HARDWARE` e `FLAG_HARDWARE_ACCELERATED`), commits `67cb340`–`0b83aea`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 19 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.3.6.apk`, SHA-256 `9C62DAE6C2BB51C52885D308F8CFAFF6E66DC48B584BF6DAF95F4E06B1850049`.
+- `libkinjaoffline.so` SHA-256 `364061DF8167BF618F62A15A6A2FAC58320BAD5360F7DD51FF3B23AF69B3442D`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.3.5 — instalada pelo usuário (relato: troca de idioma ao vivo OK; splash customizada revertida em v2.3.6)
 
 `v2.3.5`: corrige a **troca de idioma ao vivo** em toda a interface Unity nativa (não apenas nas páginas HTML) reproduzindo o fluxo completo de `LanguageBtnItem.OnClickLanguage` (`0x280FBD4`) em `challenges_runtime.h` (`refresh_all_ui_labels_for_language` via `UnityEngine.Object.FindObjectsOfType(typeof(UILabel), true)` + `UIFontCarrier.UpdateFontWithLanguage` + `Util.ToTrans(mLanguageKey)` + eventos `ChangeLanguage`/`OnGetRandomShopList` + `backup_ui::initialize`), e substitui a **tela de carregamento inicial** pela arte customizada **Kinja Run Offline** (`assets/ui/splash_offline.jpg` exibida em `OfflineActivity.showStartupSplash()` com fade-out automático em `UIMainPanel.DoOpen` via JNI `dismissSplash()`, fallback pós-`bootstrapComplete` e reciclagem imediata do bitmap), commits `d8d45fa`–`a8bbcb2`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 19 arquivos em `assets/ui/`, certificado conferido.
 
