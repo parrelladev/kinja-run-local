@@ -251,7 +251,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.2.2 — compilada e assinada, não instalada
+### Build normal v2.2.3 — compilada e assinada, não instalada
+
+`v2.2.3`: medição universal e exata da altura da barra inferior para o overlay `WebView` de **Desafios e Conquistas** (projeta `tabActivity/Enable.worldCorners[1]` pela câmera NGUI via `Camera.WorldToScreenPoint` e converte para a altura real de `android.R.id.content` em `OfflineActivity`, eliminando a fresta em qualquer resolução/proporção de aparelho) e ajuste final do ícone `jiangbei` para `154×120` com `localPosition.y = 56.0` na aba inativa para alinhar à linha de base dos outros 4 ícones, commit `ea21462`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 8 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.2.3.apk`, SHA-256 `ACC9128644DB992268629CF36D5CC7C92FE73BE867D5B5C3F14DEF0873AB2260`.
+- `libkinjaoffline.so` SHA-256 `D1C7251285DBB76E96C81D48245C8D3888745CC9520AA09629325176A28F66E3`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.2.2 — instalada pelo usuário (relato/capturas); substituída por v2.2.3
 
 `v2.2.2`: remove a animação `ViewPropertyAnimator` do `WebView` Android (que congelava sobre o `SurfaceView` da Unity até minimizar/reabrir) e move o slide lateral (`translate3d(100% → 0%)`, `220ms`) para dentro do CSS do Chromium com `WebView` fixo em `translationX = 0` e fundo transparente; reduz a margem inferior para `145` unidades NGUI (~`7,8%`, fechando a última fresta sobre a barra escura) e ajusta `jiangbei` para `136×106`, commit `d944943`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 8 arquivos em `assets/ui/`, certificado conferido.
 
