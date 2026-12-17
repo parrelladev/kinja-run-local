@@ -9,7 +9,9 @@ Alterações solicitadas pelo usuário após validar em jogo as correções da v
 
 ## 2. Aviso de nova versão via GitHub Releases
 
-- `offline/java/local/kinja/OfflineActivity.java` executa em thread daemon (após `super.onCreate`) um `GET` leve (timeout 4 s, cache de 12 h em `SharedPreferences("kinja_update")`) para `https://api.github.com/repos/parrelladev/kinja-run-local/releases/latest`.
+- `offline/java/local/kinja/OfflineActivity.java` executa em thread daemon (após `super.onCreate`) um `GET` leve (timeout 4 s) para `https://api.github.com/repos/parrelladev/kinja-run-local/releases/latest`. Desde a **v2.3.9** a consulta ocorre **a cada início do processo do jogo** (guarda estática `updateCheckStarted`; voltar pelos apps recentes sem o Android ter encerrado o processo não consulta de novo). Até a v2.3.8 havia um cache de 12 h (`last_check_ms`) que pulava a consulta e, como efeito colateral, deixava o banner de atualização do Backup vazio nessas aberturas; o cache foi removido e a chave antiga fica sem uso.
+- Popup na v2.3.9: **Ignorar** grava `ignored_tag` e silencia aquela tag para sempre; **Depois** (ou fechar com Voltar) grava `later_tag` + `later_ms` e adia o popup **daquela tag** por 24 h (`UPDATE_PROMPT_SNOOZE_MS`); uma tag mais nova aparece na próxima abertura. Relógio voltado para trás anula o adiamento. O banner do Backup não é afetado pelo adiamento nem por Ignorar.
+- Limite da API do GitHub sem autenticação: 60 requisições/hora por IP; se excedido, a resposta não é 200 e a consulta falha em silêncio.
 - Sem internet, em timeout ou erro HTTP, falha silenciosamente sem nenhum impacto no jogo offline.
 - O parser `parseReleaseBuildNumber()` aceita tags nos formatos `v1.65`, `1.65`, `v165`, `v165-descricao` e `1.9.1-v165`. Se a release remota for maior que `CURRENT_BUILD_NUMBER` (`164`) e não estiver ignorada, abre um `AlertDialog` traduzido nos 16 idiomas (`BackupText.java`) com **Abrir no GitHub** (validado sob `https://github.com/parrelladev/kinja-run-local/`), **Ignorar** e **Depois**.
 

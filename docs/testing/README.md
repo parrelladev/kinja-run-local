@@ -7,7 +7,7 @@ Um relatório por sistema ou correção. O estado resumido de cada sistema fica 
 | Relatório | Sistema | Evidência mais alta |
 |---|---|---|
 | [EXPANSION_V2_3](EXPANSION_V2_3.md) | Expansão v2.3: Desafios & Conquistas (39 diárias + 220 conquistas + badge `[!]`), Nova Loja HTML (+ Bronze ×10), Backup HTML e `WebView` único | gameplay (v2.3.2, relato do usuário) |
-| [QOL_VERSION_REVIVE_BOSS_V164](QOL_VERSION_REVIVE_BOSS_V164.md) | Versão no Backup (`1.64`), verificador GitHub Releases, 100% ao chegar no boss e botão único Reviver | compilação + BackupStoreTest; sem jogo |
+| [QOL_VERSION_REVIVE_BOSS_V164](QOL_VERSION_REVIVE_BOSS_V164.md) | Versão no Backup (`1.64`), verificador GitHub Releases (a cada abertura desde v2.3.9), 100% ao chegar no boss e botão único Reviver | compilação + BackupStoreTest; sem jogo |
 | [BUGFIX_GOLD_V163](BUGFIX_GOLD_V163.md) | Combate (`fight_won`), baús (chaves no "Abrir de novo", guarda `UIOpenChest`) e ouro 3× / diário 60.000 | gameplay (relato do usuário) |
 | [PROGRESSION_V159](PROGRESSION_V159.md) | Builds 2–5 (P2, P3a+P4, P1, P5a) e backup em 16 idiomas; roteiro único no telefone | compilação + BackupStoreTest; sem jogo |
 | [ITEM_AVAILABILITY_V159](ITEM_AVAILABILITY_V159.md) | Auditoria: armas, equipamentos e itens que existem e os que são obteníveis offline | estática (tabelas + código) |

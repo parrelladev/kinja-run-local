@@ -31,11 +31,12 @@ import com.unity3d.player.UnityPlayerActivity;
 
 /** Launcher subclass retaining all original Unity lifecycle behavior. */
 public final class OfflineActivity extends UnityPlayerActivity {
-    private static final int CURRENT_VERSION_CODE = 20308; // 2.3.8
-    private static final String CURRENT_DISPLAY_VERSION = "2.3.8";
+    private static final int CURRENT_VERSION_CODE = 20309; // 2.3.9
+    private static final String CURRENT_DISPLAY_VERSION = "2.3.9";
     private static final String GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/parrelladev/kinja-run-local/releases/latest";
     private static final String GITHUB_RELEASE_PREFIX = "https://github.com/parrelladev/kinja-run-local/";
-    private static final long UPDATE_CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L;
+    /** Minimum gap between two "new version" popups for the same tag after "Later"/back. */
+    private static final long UPDATE_PROMPT_SNOOZE_MS = 24L * 60L * 60L * 1000L;
     private static boolean updateCheckStarted;
     private static volatile String latestReleaseTag;
     private static volatile String latestReleaseUrl;
@@ -589,11 +590,21 @@ public final class OfflineActivity extends UnityPlayerActivity {
         return null;
     }
 
+    /** True while "Later" for this exact tag was chosen less than 24 h ago. A newer tag is never snoozed. */
+    static boolean isUpdatePromptSnoozed(android.content.SharedPreferences prefs, String tag, long now) {
+        if (!tag.equals(prefs.getString("later_tag", ""))) return false;
+        long laterMs = prefs.getLong("later_ms", 0L);
+        return laterMs > 0L && now >= laterMs && now - laterMs < UPDATE_PROMPT_SNOOZE_MS;
+    }
+
+    private static void snoozeUpdatePrompt(android.content.SharedPreferences prefs, String tag) {
+        prefs.edit().putString("later_tag", tag).putLong("later_ms", System.currentTimeMillis()).apply();
+    }
+
     private void checkGithubUpdateAsync() {
+        // Queried once per process start (guarded by updateCheckStarted), so the Backup banner
+        // always reflects the latest release. Only the popup is snoozed after "Later".
         final android.content.SharedPreferences prefs = getSharedPreferences("kinja_update", MODE_PRIVATE);
-        final long now = System.currentTimeMillis();
-        final long last = prefs.getLong("last_check_ms", 0L);
-        if (last > 0L && now >= last && now - last < UPDATE_CHECK_INTERVAL_MS) return;
         Thread worker = new Thread(() -> {
             HttpURLConnection conn = null;
             try {
@@ -605,7 +616,6 @@ public final class OfflineActivity extends UnityPlayerActivity {
                 conn.setRequestProperty("User-Agent", "KinjaRunOffline/" + CURRENT_DISPLAY_VERSION);
                 if (conn.getResponseCode() != 200) return;
                 byte[] body = BackupStore.read(conn.getInputStream(), 65536);
-                prefs.edit().putLong("last_check_ms", System.currentTimeMillis()).apply();
                 String json = new String(body, StandardCharsets.UTF_8);
                 final String tag = extractJsonString(json, "tag_name");
                 final String htmlUrl = extractJsonString(json, "html_url");
@@ -615,6 +625,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
                 latestReleaseTag = tag;
                 latestReleaseUrl = htmlUrl;
                 if (tag.equals(prefs.getString("ignored_tag", ""))) return;
+                if (isUpdatePromptSnoozed(prefs, tag, System.currentTimeMillis())) return;
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     String text = String.format(BackupText.t(BackupText.UPDATE_TEXT), tag, CURRENT_DISPLAY_VERSION);
@@ -627,7 +638,9 @@ public final class OfflineActivity extends UnityPlayerActivity {
                         })
                         .setNeutralButton(BackupText.t(BackupText.UPDATE_IGNORE), (d, w) ->
                             prefs.edit().putString("ignored_tag", tag).apply())
-                        .setNegativeButton(BackupText.t(BackupText.UPDATE_LATER), null)
+                        .setNegativeButton(BackupText.t(BackupText.UPDATE_LATER), (d, w) ->
+                            snoozeUpdatePrompt(prefs, tag))
+                        .setOnCancelListener(d -> snoozeUpdatePrompt(prefs, tag))
                         .show();
                 });
             } catch (Exception ignored) {
