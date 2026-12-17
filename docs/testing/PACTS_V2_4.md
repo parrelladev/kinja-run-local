@@ -55,6 +55,7 @@ Logs `KinjaOffline` úteis: `Pacts active for this run`, `Pacts suspended for th
 - O cabeçalho do modal não tem mais o ícone; o subtítulo virou "Sele pactos e aumente os ganhos" (16 idiomas).
 - Cada linha de Pacto usa o ícone dos Pactos (`icon_pacts.png`) no lugar do losango vermelho provisório.
 - O que o jogador recebe aparece em lista: "+% Ouro/EXP" em cima e "+N fragmentos de herói" embaixo, no Bônus total e na linha do Hardcore.
+- O botão "Fechar" do rodapé saiu; o modal fecha pelo X do cabeçalho ou tocando fora dele.
 - O X do cabeçalho usa o sprite do jogo `new_guanbi` (`icon_close.png`, 77×77, extraído da galeria `Common_N`), o mesmo usado em Backup, Configurações e nas Probabilidades da Loja.
 
 Conferido só no navegador interno (420×900, português e árabe, sem erros no console). Desafios não tem botão de fechar no HTML (fecha pela aba).
