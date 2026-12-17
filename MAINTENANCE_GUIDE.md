@@ -179,7 +179,7 @@ Níveis de evidência: **estática** (tabelas/código), **log** (bridge chamado)
 | Telemetria de combate | Só leitura: uma linha `KINJA_TELEMETRY` por partida (abates por tipo, ouro de abate × chão × marco, sinais de fim, chaves de inatividade); `kEnableCombatTelemetry` em `combat_telemetry.h` (ligada; entra também nas próximas builds normais enquanto for `true`) | compilação (APK QA `qa.telemetry` v156); teste de host só compilado | Logs em jogo: vitória, derrota, abandono | [COMBAT_TELEMETRY_V156](docs/testing/COMBAT_TELEMETRY_V156.md) |
 | Revive | Callback local de anúncio + `OnResurgenceSucceed`; desde v164 `UIResurgenceTips.DoOpen` exibe botão único centralizado "Reviver" (sem gemas e sem ícone de anúncio) | gameplay (revive); **botão único v164 sem jogo** | Conferir layout do botão único v164; painel de pausa reaparece após o revive | log v51; [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md) |
 | Backup manual | Formato 2, exportação/importação SAF, recuperação transacional; `reward_ledger.json` e `challenges_state.json` opcionais. Textos do painel e dos diálogos nos 16 idiomas (`ConfigTool.CurrentLanguageIndex`, v159). Desde v2.0 exibe `Offline versão 2.0` no rodapé do painel e `OfflineActivity` verifica releases em `parrelladev/kinja-run-local` em segundo plano (silencioso offline, cache 12 h, semver `v2.x` / `v2.x.y`) | gameplay (QA); textos v159 e versão/update v2.0 sem jogo | Dois aparelhos físicos, run completa após restore; versão no painel e aviso de update GitHub | [MANUAL_BACKUP_V141](docs/testing/MANUAL_BACKUP_V141.md), [PROGRESSION_V159](docs/testing/PROGRESSION_V159.md), [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md) |
-| Desafios e Conquistas | Aba direita (`OnClickPet` `0xfd3b8c` / `OnClickUnion`, menu `125`) abre `WebView` 100% offline (`assets/ui/challenges.html`, Design System Kinja Run): 39 desafios diários (3/dia + bônus 3/3) e 220 conquistas permanentes em 6 categorias; persistência idempotente em `challenges_state.json` com resgate na thread Unity | sem jogo (compilado + `BackupStoreTest`) | Validar abertura na aba direita, visual no aparelho, contagem em combate/loja/forja, resgate e reinício | [DESIGN_SYSTEM.md](docs/development/DESIGN_SYSTEM.md) |
+| Desafios e Conquistas | Aba direita (`OnClickPet` `0xfd3b8c` / `OnClickUnion`, menu `125`) abre `WebView` 100% offline (`assets/ui/challenges.html`, Design System Kinja Run): 39 desafios diários (3/dia + bônus 3/3) e 220 conquistas permanentes em 6 categorias; persistência idempotente em `challenges_state.json` com gravação de itens em `seed_items.json` + `OnItemInit` e moedas na thread Unity | tela (v2.1.1 abriu, fechou e resgatou moedas); **v2.1.2 itens sem jogo** | Validar resgate de conquistas com Chave Divina (`1002`), Cristais (`40001`), progresso em combate/loja/forja e reinício | [DESIGN_SYSTEM.md](docs/development/DESIGN_SYSTEM.md) |
 | Serviços online | Compras bloqueadas; Correio oculto; guilda ignorada; SDKs ainda tentam rede | tela/log | Sem substituto local de correio/guilda | log v69–v73 |
 | Sem rota offline | `DifficultPass`, contagem de derrotas, dias de login, tutorial (`GuideIds`) | estática | Decisão do usuário | [CHAPTER_REWARDS_V151](docs/testing/CHAPTER_REWARDS_V151.md) |
 
@@ -250,7 +250,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.1.1 — compilada e assinada, não instalada
+### Build normal v2.1.2 — compilada e assinada, não instalada
+
+`v2.1.2`: corrige o resgate de itens em **Desafios e Conquistas** (`challenges_runtime.h` agora soma e persiste os itens em `seed_items.json` via `json_add_item` antes de chamar `apply_local_reward_items`, com rollback completo se falhar — desbloqueando conquistas com Chave Divina `1002` e creditando de fato Cristais/Livros/Manuais no inventário) e ajusta o espaçamento entre os filtros roláveis e o selo `X / 220` em `challenges.html`, commit `f7bcc7e`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, `assets/ui/challenges.html` empacotado, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.1.2.apk`, SHA-256 `4B31F8B38578A777275B3022B337DD3F6D16D66D9AC5237EEF1E4B9D00DE1BF8`.
+- `libkinjaoffline.so` SHA-256 `D5A6DDB9D11EBDB95C6E273E250247A7C0E4DAB851935031E4F64081492D1444`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.1.1 — instalada pelo usuário (relato/captura); substituída por v2.1.2
 
 `v2.1.1`: corrige o gatilho da aba mais à direita da barra inferior para **Desafios e Conquistas** (remove menu `104` que expunha Eventos Diários/Sushi de Baiacu; libera menu `125` e faz hook em `UIMainPanel.OnClickPet` `0xFD3B8C`, método real da 5ª aba comprovado por disassembly do `libil2cpp.stripes.so`), commit `b85931e`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, `assets/ui/challenges.html` empacotado, certificado conferido.
 
