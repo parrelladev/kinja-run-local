@@ -963,6 +963,9 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
                 apply_tab_icon_and_label(main_inst);
                 backup_ui::initialize(main_inst);
             }
+            // The Pacts label under the Home side icon is native text, not a language key:
+            // redraw it in the new language (refresh_all_ui_labels_for_language skips it).
+            pacts_rt::refresh_home_badge();
             const std::string lang_payload = "5\n" + std::to_string(lang);
             backup_java(backup_action, &lang_payload);
         }

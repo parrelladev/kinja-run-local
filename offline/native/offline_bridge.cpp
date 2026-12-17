@@ -5918,7 +5918,7 @@ int current_game_language() {
 }
 
 namespace challenges_rt { inline void open_backup_modal(); }
-namespace pacts_rt { inline void open_modal(); }
+namespace pacts_rt { inline void open_modal(); inline void refresh_home_badge(); }
 #include "backup_ui.h"
 #include "challenges_runtime.h"
 #include "pacts_home.h"
