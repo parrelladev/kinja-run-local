@@ -79,8 +79,11 @@ O segredo visual deste estilo é **não poluir superfícies estruturais**:
 
 ## 5. Tipografia e Hierarquia
 
+* **Fonte oficial do jogo (`assets/ui/kinja_ui.woff2`):**
+  * Extraída diretamente do bundle original `clientgameobjects0.ht` da 1.9.1 (`Alibaba PuHuiTi 2.0 95 ExtraBold`, `8,1 MB` no TTF completo) e otimizada para um subset **WOFF2 de 40,6 KB** cobrindo Latino + acentos + vietnamita, cirílico, dígitos, moedas e símbolos (`✓`, `×`, `·`, `—`), com fallback automático do sistema para CJK, coreano, tailandês e árabe.
+  * Carregada via `@font-face { font-family: 'KinjaUI'; src: url('kinja_ui.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }` em todas as telas HTML (`shop.html`, `challenges.html`, `backup.html`, `settings.html`).
 * **Display (Títulos, Botões, Abas, Números de Destaque):**
-  * Família: `'Lilita One', 'Arial Black', 'Impact', sans-serif`, `font-weight: 900`.
+  * Família: `'KinjaUI', 'Arial Black', 'Impact', system-ui, sans-serif`, `font-weight: 900`.
   * Estilo **Small-Caps** (`font-variant: small-caps`) — iniciais ligeiramente maiores e letras seguintes compactas em caixa alta (igual a *Ganhos parados*, *Volta Rápida*, *Receber*).
   * Contorno nítido e seco (sem blur):
     ```css
@@ -90,7 +93,7 @@ O segredo visual deste estilo é **não poluir superfícies estruturais**:
     text-shadow: 0 2px 0 #1a1626;
     ```
 * **Subtítulos e Descrições (ex.: *Hora de Desligar*, textos de missão):**
-  * Família: `'Nunito', sans-serif`, `font-weight: 800–900`.
+  * Família: `'KinjaUI', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`, `font-weight: 800–900`.
   * **SEM contorno preto!** Apenas branco limpo (`#fff` ou `#dce6ff`) com sombra suave (`0 1.5px 3px rgba(20, 10, 48, 0.55)`), garantindo leitura leve e sem ruído.
 * **Deltas e Alertas:** ganhos positivos em verde limão (`#7ef714`), recursos insuficientes em vermelho (`#ff3b30`).
 

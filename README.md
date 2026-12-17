@@ -10,7 +10,7 @@ Combate, heróis, equipamentos e assets são os do cliente original 1.9.1. Uma b
 
 | Versão alvo | Build normal atual | Plataforma | Package do perfil |
 |:---:|:---:|:---:|:---:|
-| Kinja Run **1.9.1** | **v2.3.7** | Android · Unity IL2CPP ARM64 | `com.habby.kinjarun.offline.audit1` |
+| Kinja Run **1.9.1** | **v2.3.8** | Android · Unity IL2CPP ARM64 | `com.habby.kinjarun.offline.audit1` |
 
 <img src="docs/testing/images/backup-native-menu.png" alt="Menu do jogo com o botão Backup acima de Configurações" width="420">
 
@@ -34,7 +34,7 @@ Além de restaurar o jogo completo sem servidor, o projeto passou a evoluir o Ki
   - Sliders `0–100%` e toggles `LIG/DES` para **Efeitos Sonoros** e **Música**, slider de **Sensibilidade** com botão **Padrão (33%)**, seletor dos **16 idiomas com atualização ao vivo em 100% do jogo** (menus nativos Unity + telas HTML, sem precisar reiniciar), atalho para Backup e botão **Reportar Bug** ligado ao [grupo da comunidade no Telegram](https://t.me/+qQOFTsU3Vyw0YWFh).
 - **Novo Modal de Backup em HTML** (menu Home → Backup, 16 idiomas):
   - Resumo vivo do progresso (Capítulo, Nível, Conquistas `X / 220`, Ouro e Gemas), exportação/importação `.kinjabak` via Android SAF, rodapé limpo com selo de versão centralizado e aviso opcional de atualização via GitHub Releases.
-- **Arquitetura leve de `WebView` único com som nativo:** todas as 4 telas HTML compartilham uma única instância de `WebView` (`onPause()`/`onResume()`, aceleração de hardware via `FLAG_HARDWARE_ACCELERATED` + `LAYER_TYPE_HARDWARE`, fundo opaco `#1E337A` nas abas cheias para fluidez em GPUs Mali), disparam os sons nativos do jogo nos cliques e resgates (`audio_button` / `audio_qianbi`) e mantêm a barra inferior nativa persistente com ícones ativos sobressaindo (`FIT_CENTER`).
+- **Arquitetura leve de `WebView` único com som e tipografia nativos:** todas as 4 telas HTML compartilham uma única instância de `WebView` (`onPause()`/`onResume()`, aceleração de hardware via `FLAG_HARDWARE_ACCELERATED` + `LAYER_TYPE_HARDWARE`, fundo opaco `#1E337A` nas abas cheias para fluidez em GPUs Mali), usam a **fonte original do jogo** (`Alibaba PuHuiTi 2.0 95 ExtraBold` em subset WOFF2 de 40,6 KB, `assets/ui/kinja_ui.woff2`), disparam os sons nativos do jogo nos cliques e resgates (`audio_button` / `audio_qianbi`) e mantêm a barra inferior nativa persistente com ícones ativos sobressaindo (`FIT_CENTER`).
 
 ---
 
@@ -107,8 +107,8 @@ flowchart LR
 Gerar uma build normal:
 
 ```powershell
-./tools/workspace/new-normal-build.ps1 -BuildId v2.3.7 -DryRun   # só conferências e testes
-./tools/workspace/new-normal-build.ps1 -BuildId v2.3.7           # gera, confere e registra
+./tools/workspace/new-normal-build.ps1 -BuildId v2.3.8 -DryRun   # só conferências e testes
+./tools/workspace/new-normal-build.ps1 -BuildId v2.3.8           # gera, confere e registra
 ```
 
 Para atualizar no celular sem perder o progresso, instale por cima com o mesmo package (`com.habby.kinjarun.offline.audit1`) e o mesmo keystore de laboratório.
