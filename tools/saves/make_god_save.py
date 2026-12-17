@@ -1,0 +1,111 @@
+"""Build the "Save God Mod" test backup (.kinjabak, format 2) for Kinja Run offline 1.9.1.
+
+Everything at the 1.9.1 maximum, still in Chapter 1, to test Punishment Pacts easily:
+- account level 200 (AccountLevelCfg max), level-up rewards 1..199 marked paid in the
+  reward ledger so the import does not pay them retroactively;
+- all 38 equipment ids at Quality 15 / Level 300 (EquipQualityCfg max), wearing the
+  legendary set 5 (1004, 2005, 3004, 4004, 5005, 6005: highest attribute growth);
+- talents 210 + 26 extra (BackupCatalog.TALENT_MAX / EXTRA_MAX);
+- heroes 1001, 4002, 4003 at 8 stars / level 100 (HeroStarCfg max); HeroTalent stays []
+  like every offline-created hero;
+- Chapter 1 only (SelectRegion = MaxRegion = 2, chapter = region - 1), every guide done.
+
+Limits come from offline/java/local/kinja/BackupCatalog.java (generated from the APK tables).
+The file layout mirrors BackupStore.encode: magic KINJABKP, version 2, CLIENT, files in
+BackupStore.FILES order, SHA-256 of the body appended. Validate with BackupStore.decode
+(tools/saves/validate.ps1) before using it.
+"""
+import argparse, hashlib, json, re, struct
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CATALOG = (ROOT / 'offline/java/local/kinja/BackupCatalog.java').read_text(encoding='utf-8')
+STORE = (ROOT / 'offline/java/local/kinja/BackupStore.java').read_text(encoding='utf-8')
+
+
+def int_list(name):
+    return [int(x) for x in re.search(r'static final int\[\] ' + name + r' = \{([^}]*)\}', CATALOG).group(1).split(',')]
+
+
+def pairs(name):
+    body = re.search(r'static final int\[\]\[\] ' + name + r' = \{(.*?)\};', CATALOG).group(1)
+    return [tuple(int(v) for v in m.split(',')) for m in re.findall(r'\{([0-9,]+)\}', body)]
+
+
+FILES = re.findall(r'"([a-z_]+\.json)"', re.search(r'FILES = \{(.*?)\};', STORE, re.S).group(1))
+CLIENT = re.search(r'CLIENT = "([^"]+)"', STORE).group(1)
+TALENT_MAX, EXTRA_MAX = (int(v) for v in re.search(r'TALENT_MAX = (\d+), EXTRA_MAX = (\d+)', CATALOG).groups())
+QUALITY_MAX, LEVEL_MAX = max(pairs('QUALITY'))
+EQUIPS = pairs('EQUIPS')
+HERO_STARS = pairs('HERO_STARS')
+GUIDES = int_list('GUIDES')
+REGION_IDS = int_list('REGIONS')
+WORN = {1004, 2005, 3004, 4004, 5005, 6005}
+ACCOUNT_LEVEL_MAX = 200
+
+
+def compact(value):
+    return json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+
+
+def float_bits(value):
+    return struct.unpack('<I', struct.pack('<f', value))[0]
+
+
+def files(language):
+    assert sorted(e for e, _ in EQUIPS) and {p for _, p in EQUIPS} == {1, 2, 3, 4, 5, 6}
+    worn_parts = [p for e, p in EQUIPS if e in WORN]
+    assert sorted(worn_parts) == [1, 2, 3, 4, 5, 6], 'one worn item per part'
+    equips = [{'EquipId': e, 'Uid': i + 1, 'Level': LEVEL_MAX, 'Quality': QUALITY_MAX, 'Part': p, 'IsWear': e in WORN}
+              for i, (e, p) in enumerate(EQUIPS)]
+    heroes = []
+    for hero in sorted({h for h, _, _ in HERO_STARS}):
+        star, level = max((s, lv) for h, s, lv in HERO_STARS if h == hero)
+        heroes.append({'HeroId': hero, 'Level': level, 'Star': star, 'HeroTalent': []})
+    prefs = [{'Key': k, 'Present': False, 'Value': 0} for k in ('1fight_fail_count', '1drop_die_hint', 'boxguide_close_1', '_manga_state')]
+    prefs.append({'Key': 'game_language', 'Present': True, 'Value': language})
+    for key, fallback in (('sound_volume', 1.0), ('music_volume', 1.0), ('operation_sensitivity', 0.33)):
+        prefs.append({'Key': key, 'Present': False, 'Type': 'float', 'Value': float_bits(fallback)})
+    prefs += [{'Key': 'fail_region_%d' % r, 'Present': False, 'Value': 0} for r in REGION_IDS]
+    out = {
+        'seed_player.json': {'PlayerName': 'Save God Mod', 'RegTime': 1, 'LastTime': 1, 'Lang': 'pt', 'Level': ACCOUNT_LEVEL_MAX,
+                             'Coin': 99999999, 'Diamond': 999999, 'Power': 30, 'Exp': 0, 'IsNewDay': False,
+                             'CumulativeLoginDays': 1, 'PlayerStatus': ['8', '9', '10'],
+                             'PlayerStatusTime': [4102444800, 4102444800, 4102444800], 'RenameCount': 0, 'Icon': 0,
+                             'IconFrame': 0, 'Union': 0, 'UnionHelpLastTime': 0},
+        'seed_regions.json': {'SelectRegion': 2, 'MaxRegion': 2, 'MaxRegionProgress': 0,
+                              'RegionsInfo': [{'RegionId': r, 'IsPass': False, 'MaxScore': 0, 'ConsecutiveLostCount': 0,
+                                               'DifficultPass': [False, False]} for r in (1, 2)],
+                              'SupportGifts': []},
+        'seed_items.json': {'ItemsInfo': []},
+        'seed_equipment.json': {'EquipsInfo': equips},
+        'seed_talents.json': {'TalentLevel': TALENT_MAX, 'ExtraTalentLevel': EXTRA_MAX},
+        'seed_heroes.json': {'EquipHeroId': 1001, 'HerosInfo': heroes},
+        'seed_guide.json': {'GuideIds': GUIDES},
+        'seed_shop_chests.json': json.loads((ROOT / 'offline/assets/seed_shop_chests.json').read_text(encoding='utf-8')),
+        'local_preferences.json': {'Values': prefs},
+        'reward_ledger.json': {'Version': 1, 'Paid': ['level_up:%d' % n for n in range(1, ACCOUNT_LEVEL_MAX)],
+                               'VictoryCrystalCounter': 0, 'DefeatPaidCount': 0, 'DefeatPaidDay': 0},
+    }
+    return {name: compact(out[name]) for name in FILES if name in out}
+
+
+def encode(data):
+    body = struct.pack('>q', 0x4b494e4a41424b50) + struct.pack('>i', 2)
+    client = CLIENT.encode('utf-8')
+    body += struct.pack('>H', len(client)) + client + struct.pack('>i', len(data))
+    for name, blob in data.items():  # already in FILES order
+        n = name.encode('utf-8')
+        body += struct.pack('>H', len(n)) + n + struct.pack('>i', len(blob)) + blob
+    return body + hashlib.sha256(body).digest()
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--output', type=Path, required=True)
+    ap.add_argument('--language', type=int, default=8, help='ConfigTool language index (8 = Portuguese)')
+    a = ap.parse_args()
+    blob = encode(files(a.language))
+    a.output.parent.mkdir(parents=True, exist_ok=True)
+    a.output.write_bytes(blob)
+    print('%s %d bytes sha256 %s' % (a.output, len(blob), hashlib.sha256(blob).hexdigest().upper()))

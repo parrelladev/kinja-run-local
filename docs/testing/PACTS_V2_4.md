@@ -109,6 +109,10 @@ Limites aceitos e conhecidos:
 - O usuário testou e aprovou: morte com Pactos (painel de revive e fim da partida), início de novas fases, troca de idioma (selo da Home acompanha) e a lista dentro da partida.
 - Não relatados explicitamente: bônus de ouro/EXP na tela de vitória (+2 fragmentos no Hardcore), bloqueio do Jogar num capítulo fora da janela e Backup com `pacts_state.json`.
 
+## Save de teste
+
+Para testar os Pactos sem dificuldade de combate: `saves/save-god-mod.kinjabak` (gerado por `tools/saves/make_god_save.py`, aceito pelo `BackupStore.decode` de produção via `tools/saves/validate.ps1`). Importar pela tela de Backup **substitui o progresso atual**: exporte antes um backup do save atual. Não importado no aparelho ainda.
+
 ## A validar no aparelho
 
 1. Botão na coluna lateral esquerda (filho de `Content/Page/Main/Top`, local `(-282, -408)`, 76×85, selo tamanho 20 com `ShrinkContent`): conferir altura, tamanho perto dos ícones originais e que nada do jogo aparece no mesmo lugar.
