@@ -368,6 +368,14 @@ inline const char* pact_name(int lang, int id) {
     return names[pact_language_index(lang)][id];
 }
 
+// In-run badge text: only the total bonus ("+145%"), in the coin counter's bitmap font
+// supercell_num, whose glyphs are " %+-.0123456789KSks". Empty when no Pact is active.
+inline std::string pact_hud_percent(uint32_t mask) {
+    const uint32_t m = mask & kPactMaskAll;
+    if (m == 0) return "";
+    return "+" + std::to_string(pact_bonus_percent(m)) + "%";
+}
+
 // Shown in the empty revive panel when the Hardcore Pact hides every revive button.
 inline const char* pact_hardcore_revive_note(int lang) {
     static const char* const notes[kPactLanguageCount] = {

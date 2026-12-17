@@ -179,6 +179,12 @@ int main() {
     assert(pact_block_message(8, 1, 2) ==
            "Você não pode iniciar este capítulo com Pactos ativos. Vá para o Capítulo 1 ou 2, ou desative os Pactos.");
 
+    // In-run badge: only characters of the supercell_num bitmap font.
+    assert(pact_hud_percent(0).empty());
+    assert(pact_hud_percent(1) == "+30%");
+    assert(pact_hud_percent(31) == "+145%");
+    for (uint32_t m = 1; m <= kPactMaskAll; ++m)
+        for (char c : pact_hud_percent(m)) assert(std::string(" %+-.0123456789KSks").find(c) != std::string::npos);
     // Pact names (16 languages, same as the modal).
     for (int lang = 0; lang < kPactLanguageCount; ++lang)
         for (int id = 0; id < kPactCount; ++id) assert(pact_name(lang, id)[0] != '\0');

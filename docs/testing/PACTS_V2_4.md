@@ -161,6 +161,15 @@ Captura do usuário na v2.4.6: o texto "5 Pactos +145%" apareceu, mas sem o fund
 - O número das moedas usa uma fonte bitmap de dígitos (`txtKillEnemyCount`, `mFont` 7175…), sem letras; o texto dos Pactos continua na fonte de contorno do jogo ("Fase 1/10").
 - Estado: compilado; não visto no aparelho.
 
+## Selo da partida só com o bônus (v2.4.8)
+
+Pedido do usuário: mostrar só a porcentagem, porque os Pactos já foram escolhidos antes da partida.
+
+- Texto `kinja::pact_hud_percent` ("+30%" a "+145%"), sem idioma.
+- Rótulo clonado de `ProgressPage/txtFeverTimePercent`, que usa a fonte bitmap das moedas `supercell_num` (`clientgameobjectsui1.ht`; caracteres ` %+-.0123456789KSks`), sem filhos. Tamanho 35 e borda direita em `293.8`, iguais ao número das moedas. O fundo fica no mínimo de 163, igual ao do contador.
+- `pacts_test.cpp` confere que todos os 31 textos possíveis só usam caracteres da fonte (só compilado).
+- Estado: compilado; não visto no aparelho.
+
 ## Fases seguintes
 
 - Fase 3: missões de Pactos na aba Desafios (categoria nova em `challenges.h`).

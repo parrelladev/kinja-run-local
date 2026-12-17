@@ -226,7 +226,8 @@ inline std::string handle_action(int32_t action, int32_t arg) {
 // from imgCoinBg), the Pacts icon where the coin is, and "2 Pacts +55%" right-aligned where
 // the number is. The space under the counter is free in a normal run (only inactive widgets).
 constexpr const char* kFightTopPath = "Centent/DynamicPanel2/Top";
-constexpr const char* kFightLabelTemplatePath = "Centent/DynamicPanel2/Top/txtWaveLevel/txtWaveLevelTips";
+// Label in the coin font supercell_num (bitmap, glyphs " %+-.0123456789KSks"), no children.
+constexpr const char* kFightLabelTemplatePath = "Centent/DynamicPanel2/Top/ProgressPage/txtFeverTimePercent";
 constexpr const char* kFightBgTemplatePath = "Centent/DynamicPanel2/Top/txtKillEnemyCount/imgCoinBg";
 constexpr const char* kFightHudName = "OfflinePacts.FightBadge";
 // imgCoinBg and imgCoin are drawn by a SpriteRenderer: their visible size comes from the
@@ -234,13 +235,13 @@ constexpr const char* kFightHudName = "OfflinePacts.FightBadge";
 // (NGUITools.AddChild resets the scale to 1) gets its scale back; device check v2.4.6 showed
 // the background missing without it.
 constexpr float kFightRowY = -204.0f;           // coin row y -140.4, one background height + gap lower
-constexpr float kFightTextRight = 289.0f;       // a little left of the coin number's edge (293.8)
+constexpr float kFightTextRight = 293.8f;       // the coin number's right edge
 constexpr float kFightIconX = 318.2f;           // the coin sprite's x
 constexpr float kFightBgRight = 342.7f;         // imgCoinBg right edge: 261.2 + 163 / 2
 constexpr float kFightBgScaleX = 75.0f, kFightBgScaleY = 54.0f, kFightBgUnits = 163.0f;
 constexpr int kFightBgMinWidth = 163;
 constexpr int kFightIconWidth = 46, kFightIconHeight = 52;  // coin-sized (v2.4.6 56x63 was too big)
-constexpr int kFightTextSize = 28;
+constexpr int kFightTextSize = 35;  // the coin number's size
 uint32_t fight_handle = 0;
 
 inline Obj fight_hud(backup_ui::Ui& ui, Obj panel) {
@@ -271,7 +272,8 @@ inline int widget_width(backup_ui::Ui& ui, Obj widget) {
 }
 
 inline void draw_fight_hud(backup_ui::Ui& ui, Obj hud_go) {
-    const std::string text = kinja::pact_badge_text(current_game_language(), run_mask.load());
+    // Only the bonus: the player chose the Pacts before the run (user request after v2.4.7).
+    const std::string text = kinja::pact_hud_percent(run_mask.load());
     if (text.empty()) {
         ui.active(hud_go, false);
         return;
@@ -285,7 +287,7 @@ inline void draw_fight_hud(backup_ui::Ui& ui, Obj hud_go) {
     if (!bg_t) return;
     // The background grows to the left with the text, like a wider coin counter.
     int text_width = widget_width(ui, lw);
-    if (text_width <= 0) text_width = static_cast<int>(text.size()) * 15;
+    if (text_width <= 0) text_width = static_cast<int>(text.size()) * 20;
     int bg_width = text_width + 90;
     if (bg_width < kFightBgMinWidth) bg_width = kFightBgMinWidth;
     place_fight_bg(ui, ui.go(bg_t), bg_width);
