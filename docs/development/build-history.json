@@ -400,5 +400,11 @@
     "package": "com.habby.kinjarun.offline.audit1",
     "apkSha256": "ACC9128644DB992268629CF36D5CC7C92FE73BE867D5B5C3F14DEF0873AB2260",
     "nativeSha256": "d1c7251285dbb76e96c81d48245c8d3888745cc9520aa09629325176a28f66e3"
+  },
+  {
+    "buildId": "v2.2.4",
+    "package": "com.habby.kinjarun.offline.audit1",
+    "apkSha256": "98A49A8A3E9D4D18514915FB47239ECCFF043F2B7726520C189FBEF535B1E5CF",
+    "nativeSha256": "f0dcba01078f4fef68557ed4a79e666f2e364207bc8b29dc3eef1a2e8fb1798f"
   }
 ]
