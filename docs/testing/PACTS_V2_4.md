@@ -232,6 +232,13 @@ Captura da v2.4.15 (Capítulo 2, duas fileiras de cartões): as pílulas sob o c
 - Nome encurtado a pedido do usuário ("Pactos de Punição" ficava grande sob o ícone da Home): `pact_home_label` e o título do modal passam a "Pactos" nos 16 idiomas, com a mesma palavra do selo da Home ("契约", "Pacts", "パクト", "Пакты", "العقود", "Paktlar" etc.). O aviso de bloqueio em turco deixou de citar "Ceza Paktları". Títulos conferidos no navegador interno (pt, en, ar, ja).
 - Estado: compilado; não visto no aparelho.
 
+## Fileira no referencial da tela (v2.4.17)
+
+Captura da v2.4.16 (Capítulo 3, duas fileiras): o nome "Pactos" na Home ficou certo; a fileira de pílulas apareceu na altura da segunda fileira de cartões e deslocada para a direita, saindo da tela. O valor do ouro (+4323) estava certo. Causa: a fileira era filha do pai dos cartões e usava a `localPosition` do cartão de ouro, mas esse pai tem origem e escala próprias em tempo de execução (o prefab não mostra isso).
+
+- A fileira agora é filha de `Centent` (centro da tela, mesmo referencial da faixa do capítulo). O topo do cartão de ouro (`(0, 69, 0)` no cartão) é levado para `Centent` com `Transform.TransformPoint` e `InverseTransformPoint`; `y = (topo + 143,8) / 2`, `x = 0`.
+- Estado: compilado; não visto no aparelho.
+
 ## Fases seguintes
 
 - Fase 3: missões de Pactos na aba Desafios (categoria nova em `challenges.h`).

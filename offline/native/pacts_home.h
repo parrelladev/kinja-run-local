@@ -379,12 +379,16 @@ inline void on_fight_panel_open(Obj panel) {
 // EXP item sprite "104" from the same atlas, run_pact_bonus_exp) and the Hardcore +2 hero
 // fragments (run_pact_fragment_item / run_pact_bonus_fragments).
 // The pills form one centred row in the gap between the chapter bar (Centent/imgSectionBg,
-// centre y 188.8, height 90: bottom 143.8, i.e. 113.8 in PageObj) and the top of the first card
-// row (device capture v2.4.15: pills under the cards overlapped a second row of cards).
+// centre y 188.8, height 90: bottom 143.8) and the top of the first card row (device capture
+// v2.4.15: pills under the cards overlapped a second row of cards). The row is a child of
+// Centent (screen centre, same frame as the bar); the gold card's top is converted into that
+// frame with Transform.TransformPoint / InverseTransformPoint, because the cards sit under an
+// intermediate parent with its own origin and scale (v2.4.16 used the card's localPosition and
+// the row landed on the second card row, shifted right).
 // RefreshPage builds the cards; DoUpdate retries a few frames in case they appear later.
 constexpr const char* kResultRowName = "OfflinePacts.ResultRow";
 constexpr int kResultRetryFrames = 180;
-constexpr float kResultBarBottomInPage = 113.8f;  // imgSectionBg bottom (143.8) - PageObj y (30)
+constexpr float kResultBarBottom = 143.8f;        // imgSectionBg bottom in Centent
 constexpr float kResultCardHalf = 69.0f;          // GoodsItem card 138x138
 constexpr int kResultPillHeight = 46, kResultPillGap = 16;
 uint32_t result_handle = 0;
@@ -434,12 +438,20 @@ inline Obj result_card(backup_ui::Ui& ui, Obj panel, int32_t item_id) {
     return nullptr;
 }
 
-inline bool local_position(backup_ui::Ui& ui, Obj go, UnityVector3& out) {
-    Obj boxed = ui.call(find_method(ui.transform, "get_localPosition", {}, true), ui.trans(go), nullptr,
-                        "Pacts result card position");
-    void* raw = boxed ? api.object_unbox(boxed) : nullptr;
-    if (!raw) return false;
-    out = *static_cast<UnityVector3*>(raw);
+// Point `local` of transform `from`, expressed in transform `to` (Unity's own math).
+inline bool point_in(backup_ui::Ui& ui, Obj from_t, UnityVector3 local, Obj to_t, UnityVector3& out) {
+    void* a1[] = {&local};
+    Obj world = ui.call(find_method(ui.transform, "TransformPoint", {"UnityEngine.Vector3"}, true), from_t, a1,
+                        "Pacts result TransformPoint");
+    void* w = world ? api.object_unbox(world) : nullptr;
+    if (!w) return false;
+    UnityVector3 world_point = *static_cast<UnityVector3*>(w);
+    void* a2[] = {&world_point};
+    Obj inside = ui.call(find_method(ui.transform, "InverseTransformPoint", {"UnityEngine.Vector3"}, true), to_t, a2,
+                         "Pacts result InverseTransformPoint");
+    void* r = inside ? api.object_unbox(inside) : nullptr;
+    if (!r) return false;
+    out = *static_cast<UnityVector3*>(r);
     return true;
 }
 
@@ -501,14 +513,15 @@ inline bool attach_result_pills(backup_ui::Ui& ui, Obj panel, const ResultGains&
     const bool want_fragments = g.fragment_item > 0 && g.fragments > 0;
     Obj frag = want_fragments ? result_card(ui, panel, g.fragment_item) : nullptr;
     if (!gold || (want_fragments && !frag)) return false;
-    Obj page_t = ui.call(find_method(ui.transform, "get_parent", {}, true), ui.trans(gold), nullptr, "Pacts result page");
-    if (!page_t) return true;
-    if (ui.find(page_t, kResultRowName)) return true;
-    UnityVector3 card{};
-    if (!local_position(ui, gold, card)) return true;
+    Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), panel, nullptr, "Pacts result transform");
+    Obj centent_t = root ? ui.find(root, "Centent") : nullptr;
+    if (!centent_t) return true;
+    if (ui.find(centent_t, kResultRowName)) return true;
+    UnityVector3 card_top{};
+    if (!point_in(ui, ui.trans(gold), UnityVector3{0.0f, kResultCardHalf, 0.0f}, centent_t, card_top)) return true;
     // Centre of the gap between the first card row's top and the chapter bar's bottom.
-    const float row_y = (card.y + kResultCardHalf + kResultBarBottomInPage) / 2.0f;
-    Obj row = ui.child(ui.go(page_t), kResultRowName);
+    const float row_y = (card_top.y + kResultBarBottom) / 2.0f;
+    Obj row = ui.child(ui.go(centent_t), kResultRowName);
     if (!row || !ui.position(row, 0.0f, row_y)) return true;
     Obj gold_t = ui.trans(gold);
     Obj gold_num = ui.find(gold_t, "imgIconBg/imgNumBg/txtNum");
@@ -533,7 +546,7 @@ inline bool attach_result_pills(backup_ui::Ui& ui, Obj panel, const ResultGains&
         ui.position(p.go, x + p.width / 2.0f, 0.0f);
         x += p.width + kResultPillGap;
     }
-    LOGI("Pacts result row: %zu pills at y=%.1f (gold card y=%.1f)", pills.size(), row_y, card.y);
+    LOGI("Pacts result row: %zu pills at y=%.1f (gold card top y=%.1f in Centent)", pills.size(), row_y, card_top.y);
     return true;
 }
 
