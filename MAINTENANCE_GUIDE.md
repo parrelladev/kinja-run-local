@@ -256,7 +256,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.3.8 — compilada e assinada, não instalada
+### Build normal v2.3.9 — compilada e assinada, não instalada
+
+`v2.3.9`: a verificação de atualização no GitHub (`OfflineActivity.checkGithubUpdateAsync`) passa a rodar **a cada início do processo do jogo**, sem o cache de 12 h que deixava o banner do Backup vazio; o popup "Nova versão" fica adiado 24 h por tag após **Depois**/Voltar (`later_tag`/`later_ms`), e **Ignorar** continua permanente, commit `6a7d043`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 24 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.3.9.apk`, SHA-256 `EAE5445845D20E894C9E18E27B60AB9A28BE4FB823FB38B20EE05087775A14A5`.
+- `libkinjaoffline.so` SHA-256 `249869D27FF77F643D68DA5D2EA0239EF99D504A4152C7050DE8D6C9F445BCDB`, igual à do APK.
+- Avisos habituais (mais `unused function` em `backup_ui.h`, arquivo não alterado); `BackupStoreTest` passou (2.342 asserções); 9 testes C++ só COMPILADOS. Sem instalação nem jogo: consulta, banner e adiamento do popup não observados em aparelho.
+
+### Build normal v2.3.8 — compilada e assinada, não instalada (substituída por v2.3.9)
 
 `v2.3.8`: incorpora a **fonte original da interface 1.9.1** (`Alibaba PuHuiTi 2.0 95 ExtraBold`, extraída de `clientgameobjects0.ht` e otimizada para um subset WOFF2 de 40,6 KB em `assets/ui/kinja_ui.woff2`) nas 4 telas HTML (`shop.html`, `challenges.html`, `backup.html`, `settings.html`) via `@font-face` (`'KinjaUI'`, com fallback nativo do sistema para CJK, coreano, tailandês e árabe) e atualiza a documentação em `DESIGN_SYSTEM.md` e `README.md`, commits `1acc064`–`658e71b`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 24 arquivos em `assets/ui/`, certificado conferido.
 
