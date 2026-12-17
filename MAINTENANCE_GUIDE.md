@@ -263,7 +263,11 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.4.13 — compilada e assinada com a chave original, não instalada
+### Build normal v2.4.14 — compilada e assinada, não instalada (substituída por v2.4.15 antes de ir ao aparelho)
+
+`v2.4.14`: pílulas de EXP e fragmentos do Hardcore na tela de resultado (`bd58b7a`). APK `DC6CAA600EE14DE012D2F8A31D772A225010A348376336D728CE62816881A8FB`, `.so` `36F203F631354C6295DE8026A5EB66C8E7E556AD20A3CF2515935D059EEDF401`, certificado original conferido.
+
+### Build normal v2.4.13 — instalada pelo usuário (pílula do ouro vista), substituída
 
 `v2.4.13`: ouro vindo dos Pactos na tela de resultado (hooks `UINewFightResult.RefreshPage` `0x10b0468` e `DoUpdate` `0x10b1b10`; pílula "[ícone] +N" sob o cartão de ouro). Commit `ed095b4`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado original conferido.
 
