@@ -49,7 +49,7 @@ Além de restaurar o jogo completo sem servidor, o projeto passou a evoluir o Ki
 
 | Área | O que funciona | Evidência |
 |---|---|---|
-| **Pactos** | 5 modificadores de partida com bônus somado na vitória (até +145%), janela de capítulos com bloqueio do Jogar, ícone na Home, modal HTML nos 16 idiomas, selo "+N%" na partida e marcação do que veio dos Pactos no resultado | jogo (até v2.4.17); altura da fileira do resultado da v2.4.18 sem jogo |
+| **Pactos** | 5 modificadores de partida com bônus somado na vitória (até +145%), janela de capítulos com bloqueio do Jogar, ícone na Home, modal HTML nos 16 idiomas, selo "+N%" na partida e marcação do que veio dos Pactos no resultado | jogo (v2.4.18) |
 | **Desafios e Conquistas** | 39 diárias + 220 conquistas nos 16 idiomas, sprites originais 1.9.1 nos cartões, ícone customizado, badge `[!]` e resgate transacional | jogo (v2.3.6); ícones PNG v2.3.7 sem jogo |
 | **Nova Loja** | Baú de Bronze (`×1` e `×10`), Diamante (`×1` e `×10`), Armas (`×1` e `×10`), "Usar novamente" consecutivo, retorno sem piscar, modal `(i)`, resgate diário (`60.000` ouro) com cronômetro e troca de gemas por ouro | jogo (v2.3.6) |
 | **Configurações** | Modal HTML nos 16 idiomas com som, música, sensibilidade (Padrão 33%), troca de idioma ao vivo em todo o jogo, atalho de Backup e Reportar Bug (Telegram) | jogo (v2.3.6) |

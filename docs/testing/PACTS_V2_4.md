@@ -125,11 +125,12 @@ O usuário conferiu e aprovou: vitória com Pactos traz ouro e EXP maiores na te
 
 Já passaram no aparelho (relatos e capturas do usuário): ícone, selo e nome "Pactos" na Home, troca de idioma, modal, bloqueio do Jogar fora da janela, revive no Hardcore (aviso, Pular e derrota sem travar), morte e novas fases, bônus de ouro/EXP e +2 fragmentos na vitória, Backup com `pacts_state.json`, selo "+145%" na partida igual ao das moedas, pílula do ouro no resultado e fileira centralizada (v2.4.17).
 
+Na v2.4.18 (captura do usuário, Capítulo 4, duas fileiras de cartões): fileira centralizada no vão entre a faixa e os cartões, sem encostar, com as pílulas de ouro (+3897, ícone de moeda) e de EXP (+1299, ícone de EXP). Aprovada ("ficou perfeito").
+
 Pendentes:
 
-1. Altura da fileira do resultado na v2.4.18 (meio do vão entre a faixa do capítulo e os cartões, folga mínima de 6).
-2. Pílulas de EXP (ícone de EXP) e de fragmentos do Hardcore (ícone do fragmento) com valores coerentes.
-3. Travamento no fim do Capítulo 1 com a primeira versão do Save God Mod (todos os tutoriais concluídos, conta nível 200): causa não rastreada, sem logcat; o save versionado hoje é a variante com tutoriais de perfil novo e nível 100.
+1. Pílula dos fragmentos do Hardcore (ícone do fragmento): ainda não vista numa vitória com Hardcore.
+2. Travamento no fim do Capítulo 1 com a primeira versão do Save God Mod (todos os tutoriais concluídos, conta nível 200): causa não rastreada, sem logcat; o save versionado hoje é a variante com tutoriais de perfil novo e nível 100.
 
 ## Fase 2: lista na partida (v2.4.4)
 
