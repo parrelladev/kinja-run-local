@@ -210,6 +210,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
         if ("shop".equals(mode)) targetUrl = "file:///android_asset/ui/shop.html";
         else if ("backup".equals(mode)) targetUrl = "file:///android_asset/ui/backup.html";
         else if ("settings".equals(mode)) targetUrl = "file:///android_asset/ui/settings.html";
+        else if ("pacts".equals(mode)) targetUrl = "file:///android_asset/ui/pacts.html";
         else targetUrl = "file:///android_asset/ui/challenges.html";
 
         String finalJson = "backup".equals(mode) ? enrichBackupStateJson(stateJson) : stateJson;
@@ -219,7 +220,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
         int viewH = (content != null) ? content.getHeight() : 0;
         float scaleX = (unityScreenW > 0 && viewW > 0) ? ((float) viewW / unityScreenW) : 1f;
         float scaleY = (unityScreenH > 0 && viewH > 0) ? ((float) viewH / unityScreenH) : 1f;
-        final boolean isModal = "backup".equals(mode) || "settings".equals(mode);
+        final boolean isModal = "backup".equals(mode) || "settings".equals(mode) || "pacts".equals(mode);
         final int bgColor = isModal ? 0x00000000 : 0xFF1E337A;
         int safeMargin = isModal ? 0 : Math.max(0, Math.round(bottomMarginPx * scaleY));
         boolean wasVisible = overlayVisible && mode.equals(activeOverlayMode);
@@ -356,7 +357,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
     }
 
     private void closeOverlayBack() {
-        boolean isModal = "backup".equals(activeOverlayMode) || "settings".equals(activeOverlayMode);
+        boolean isModal = "backup".equals(activeOverlayMode) || "settings".equals(activeOverlayMode) || "pacts".equals(activeOverlayMode);
         closeOverlayUi(true);
         if (!isModal) {
             dispatchOverlayAction(99, 0);
@@ -417,6 +418,9 @@ public final class OfflineActivity extends UnityPlayerActivity {
         }
         @JavascriptInterface public void settingsSetLanguage(int langIdx) {
             dispatchOverlayAction(304, langIdx);
+        }
+        @JavascriptInterface public void pactsToggle(int index) {
+            dispatchOverlayAction(401, index);
         }
         @JavascriptInterface public void settingsOpenBackup() {
             dispatchOverlayAction(305, 0);

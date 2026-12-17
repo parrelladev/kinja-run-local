@@ -1,0 +1,198 @@
+#pragma once
+// Punishment Pacts: Home entry (NGUI button next to Play), HTML modal, Play
+// blocking outside the chapter window and the modal actions. Unity thread only.
+// Included after backup_ui.h and challenges_runtime.h (uses backup_ui::Ui and
+// challenges_rt::open_overlay_jni). See analysis/native/PACTS_HOME_V2_4.md.
+
+namespace pacts_rt {
+
+constexpr const char* kHomeButtonName = "OfflinePacts.Open";
+constexpr const char* kHomeBadgeName = "OfflinePacts.Badge";
+// Play button: Content/Page/Main/Bottom/LevelHandle/Unclear/btnUnclearFight (local 0.1, 270).
+constexpr const char* kHomeParentPath = "Content/Page/Main/Bottom/LevelHandle";
+constexpr const char* kHomeLabelTemplatePath = "Content/Page/Main/Top/StoragePanel/imgStorageBg/btnSetting/txtSetting";
+constexpr float kHomeButtonX = -290.0f;
+constexpr float kHomeButtonY = 270.0f;
+uint32_t home_handle = 0;
+uint32_t icon_tex_handle = 0;
+
+inline std::string build_ui_json() {
+    uint32_t mask = 0;
+    const std::string saved_error = last_error;
+    if (!load_mask(mask)) LOGE("Pacts UI: %s", last_error.c_str());
+    last_error = saved_error;
+    return kinja::pacts_ui_json(mask, current_game_language(), frontier_chapter(), selected_chapter());
+}
+
+inline void open_modal() {
+    challenges_rt::open_overlay_jni("pacts", build_ui_json(), 0, 0, 0, 0, 0, 0, 0);
+    LOGI("HTML Pacts modal opened");
+}
+
+inline Obj load_icon_texture(Roots& roots) {
+    if (icon_tex_handle) {
+        Obj cached = api.gchandle_get_target(icon_tex_handle);
+        if (cached) return roots.retain(cached);
+        api.gchandle_free(icon_tex_handle);
+        icon_tex_handle = 0;
+    }
+    if (!api.object_new) return nullptr;
+    const std::string png = read_asset("ui/icon_pacts.png");
+    if (png.empty()) return nullptr;
+    const std::string b64 = challenges_rt::base64_encode(png);
+    Klass conv_cls = find_class("System", "Convert");
+    Method from_b64 = conv_cls ? find_method(conv_cls, "FromBase64String", {"System.String"}) : nullptr;
+    Klass tex2d_cls = find_class("UnityEngine", "Texture2D");
+    Method tex_ctor = tex2d_cls ? find_method(tex2d_cls, ".ctor", {"System.Int32", "System.Int32"}) : nullptr;
+    Klass img_conv_cls = find_class("UnityEngine", "ImageConversion");
+    Method load_img = img_conv_cls ? find_method(img_conv_cls, "LoadImage", {"UnityEngine.Texture2D", "System.Byte[]"}) : nullptr;
+    if (!from_b64 || !tex_ctor || !load_img) return nullptr;
+    Obj b64_str = roots.retain(api.string_new(b64.c_str()));
+    Obj bytes = nullptr;
+    void* b64_args[] = {b64_str};
+    if (!b64_str || !invoke(from_b64, nullptr, b64_args, "Convert.FromBase64String pacts icon", &bytes) || !bytes) return nullptr;
+    roots.retain(bytes);
+    Obj tex = roots.retain(api.object_new(tex2d_cls));
+    if (!tex) return nullptr;
+    int32_t w = 2, h = 2;
+    void* ctor_args[] = {&w, &h};
+    if (!invoke(tex_ctor, tex, ctor_args, "Texture2D.ctor pacts icon")) return nullptr;
+    void* load_args[] = {tex, bytes};
+    Obj ok_box = nullptr;
+    if (!invoke(load_img, nullptr, load_args, "ImageConversion.LoadImage pacts icon", &ok_box) || !ok_box) return nullptr;
+    roots.retain(ok_box);
+    if (!*static_cast<uint8_t*>(api.object_unbox(ok_box))) return nullptr;
+    icon_tex_handle = api.gchandle_new(tex, false);
+    LOGI("Loaded Punishment Pacts icon Texture2D (%zu PNG bytes)", png.size());
+    return tex;
+}
+
+// Label under the Home button: name when off, "2 Pacts +55%" inside the chapter
+// window, "Pacts inactive in this chapter" outside it.
+inline std::string badge_text(uint32_t mask, int lang) {
+    if (mask == 0) return kinja::pact_home_label(lang);
+    if (!kinja::pact_chapter_allowed(selected_chapter(), frontier_chapter())) return kinja::pact_inactive_badge(lang);
+    return kinja::pact_badge_text(lang, mask);
+}
+
+inline void refresh_badge(backup_ui::Ui& ui, Obj button_go) {
+    uint32_t mask = 0;
+    const std::string saved_error = last_error;
+    if (!load_mask(mask)) LOGE("Pacts badge: %s", last_error.c_str());
+    last_error = saved_error;
+    Obj badge_t = ui.find(ui.trans(button_go), kHomeBadgeName);
+    Obj badge_w = badge_t ? ui.comp(ui.go(badge_t), ui.label) : nullptr;
+    if (!badge_w) return;
+    const std::string text = badge_text(mask, current_game_language());
+    ui.text(badge_w, text.c_str(), 24);
+    ui.color(badge_w, mask != 0 ? backup_ui::Color{1.0f, 0.55f, 0.55f, 1.0f} : backup_ui::Color{1, 1, 1, 1});
+}
+
+inline Obj home_button(backup_ui::Ui& ui, Obj home) {
+    Obj root = home ? ui.call(find_method(ui.component, "get_transform", {}, true), home, nullptr, "Pacts home transform") : nullptr;
+    Obj parent_t = root ? ui.find(root, kHomeParentPath) : nullptr;
+    Obj button_t = parent_t ? ui.find(parent_t, kHomeButtonName) : nullptr;
+    return button_t ? ui.go(button_t) : nullptr;
+}
+
+// Called from UIMainPanel.DoOpen: creates the button once, then refreshes the label.
+inline void apply_home_button(Obj home) {
+    if (!home) return;
+    const std::string saved_error = last_error;
+    backup_ui::Ui ui;
+    if (home_handle) api.gchandle_free(home_handle);
+    home_handle = api.gchandle_new(home, false);
+    if (Obj existing = home_button(ui, home)) {
+        refresh_badge(ui, existing);
+        last_error = saved_error;
+        return;
+    }
+    Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), home, nullptr, "Pacts home transform");
+    Obj parent_t = root ? ui.find(root, kHomeParentPath) : nullptr;
+    Obj label_template_t = root ? ui.find(root, kHomeLabelTemplatePath) : nullptr;
+    Klass uitex_cls = find_class("", "UITexture");
+    Method set_tex = uitex_cls ? find_method(uitex_cls, "set_mainTexture", {"UnityEngine.Texture"}) : nullptr;
+    Roots roots;
+    Obj tex = load_icon_texture(roots);
+    if (!parent_t || !label_template_t || !uitex_cls || !set_tex || !tex) {
+        LOGE("Pacts Home button unavailable (parent=%d template=%d texture=%d)", parent_t ? 1 : 0,
+             label_template_t ? 1 : 0, tex ? 1 : 0);
+        last_error = saved_error;
+        return;
+    }
+    Obj button_go = ui.child(ui.go(parent_t), kHomeButtonName);
+    Obj uitex = button_go ? ui.add_component(button_go, uitex_cls) : nullptr;
+    void* t_args[] = {tex};
+    // 228x256 PNG: keep the aspect ratio.
+    if (!uitex || !ui.run(set_tex, uitex, t_args, "UITexture.set_mainTexture pacts icon") ||
+        !ui.dimensions(uitex, 110, 124) || !ui.depth(uitex, 40) ||
+        !ui.position(button_go, kHomeButtonX, kHomeButtonY) || !ui.collider(button_go) || !ui.bind(button_go, home)) {
+        LOGE("Pacts Home button creation failed: %s", last_error.c_str());
+        if (button_go) ui.active(button_go, false);
+        last_error = saved_error;
+        return;
+    }
+    Obj badge = ui.add_label(button_go, ui.go(label_template_t), kHomeBadgeName, "", 300, 40, 24, 41, 0, -82);
+    if (!badge) LOGE("Pacts Home badge creation failed: %s", last_error.c_str());
+    ui.active(button_go, true);
+    refresh_badge(ui, button_go);
+    LOGI("Punishment Pacts Home button created next to Play");
+    last_error = saved_error;
+}
+
+inline void refresh_home_badge() {
+    if (!home_handle) return;
+    backup_ui::Ui ui;
+    Obj home = ui.keep(api.gchandle_get_target(home_handle));
+    if (Obj button = home_button(ui, home)) refresh_badge(ui, button);
+}
+
+inline void show_popup(const std::string& text) {
+    Roots roots;
+    Klass ui_class = find_class("", "UIManager");
+    Obj ui = ui_class ? singleton(ui_class, roots) : nullptr;
+    Method show = ui_class ? find_method(ui_class, "ShowPopupTips",
+        {"System.String", "UnityEngine.Color", "System.Boolean"}) : nullptr;
+    Obj message = roots.retain(api.string_new(text.c_str()));
+    struct { float r, g, b, a; } white{1, 1, 1, 1};
+    uint8_t is_set = 0;
+    void* args[] = {message, &white, &is_set};
+    if (ui && show && message) invoke(show, ui, args, "UIManager.ShowPopupTips pacts");
+}
+
+// Play/boss entry from the Home: true = blocked (message shown, original not called).
+inline bool block_fight_entry(const char* source) {
+    const std::string saved_error = last_error;
+    uint32_t mask = 0;
+    if (!load_mask(mask)) LOGE("Pacts at Play: %s", last_error.c_str());
+    last_error = saved_error;
+    if (mask == 0) return false;
+    const int32_t frontier = frontier_chapter(), chapter = selected_chapter();
+    if (chapter <= 0 || frontier <= 0 || kinja::pact_chapter_allowed(chapter, frontier)) return false;
+    const int32_t low = kinja::pact_window_low(frontier);
+    LOGI("Pacts blocked %s: mask=%u chapter=%d window=%d..%d", source, mask, chapter, low, frontier);
+    show_popup("[ff4040]" + kinja::pact_block_message(current_game_language(), low, frontier));
+    refresh_home_badge();
+    return true;
+}
+
+// Native actions 401..499 from pacts.html (Unity thread).
+inline std::string handle_action(int32_t action, int32_t arg) {
+    if (action != 401) return "";
+    if (arg < 0 || arg >= kinja::kPactCount) return build_ui_json();
+    const std::string saved_error = last_error;
+    uint32_t mask = 0;
+    if (!load_mask(mask)) {
+        LOGE("Pacts toggle refused: %s", last_error.c_str());
+        last_error = saved_error;
+        return build_ui_json();
+    }
+    const uint32_t next = mask ^ (1u << arg);
+    if (!save_mask(next)) LOGE("Pacts toggle not saved: %s", last_error.c_str());
+    else LOGI("Pacts toggled index=%d mask=%u->%u bonus=%d%%", arg, mask, next, kinja::pact_bonus_percent(next));
+    last_error = saved_error;
+    refresh_home_badge();
+    return build_ui_json();
+}
+
+}  // namespace pacts_rt

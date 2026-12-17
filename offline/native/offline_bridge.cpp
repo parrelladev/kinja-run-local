@@ -36,6 +36,7 @@
 #include "combat_exp.h"
 #include "reward_ledger.h"
 #include "challenges.h"
+#include "pacts.h"
 #include "backup_text.h"
 #include "combat_telemetry.h"
 #include "chapter_rewards.h"
@@ -126,6 +127,12 @@ std::atomic<int64_t> run_diamond_credited{0};
 std::atomic<int64_t> run_exp_payout{0};
 std::atomic<int64_t> run_exp_credited{0};
 std::atomic<bool> run_success_confirmed{false};
+// Punishment Pacts: combat-only gold/EXP (kills + ground coins; no chapter rewards)
+// and the victory bonus already added to run_gold_payout/run_exp_payout.
+std::atomic<int64_t> run_combat_gold{0};
+std::atomic<int64_t> run_combat_exp{0};
+std::atomic<int64_t> run_pact_bonus_gold{0};
+std::atomic<int64_t> run_pact_bonus_exp{0};
 // Coins picked up from the ground during the run (FightDataManager.CoinCount).
 std::atomic<int64_t> run_pickup_coin_baseline{-1};
 std::atomic<bool> run_pickup_coins_added{false};
@@ -211,6 +218,7 @@ ProbabilityPanelUpdateOriginal original_probability_panel_update = nullptr;
 thread_local int32_t chest_payment_context = 0; // 0=unknown, 3=item, 4=currency (1.9.1 enum)
 MainPanelDoOpenOriginal original_main_panel_do_open = nullptr;
 MainPanelOnClickFightOriginal original_main_panel_on_click_fight = nullptr;
+MainPanelOnClickFightOriginal original_main_panel_on_click_fight_for_boss = nullptr;
 MainPanelResetTabOriginal original_main_panel_reset_tab = nullptr;
 using ResurgenceTipsDoOpenOriginal = void (*)(Obj, Method);
 ResurgenceTipsDoOpenOriginal original_resurgence_tips_do_open = nullptr;
@@ -1866,6 +1874,25 @@ bool level_reward_rows(int below_level, std::vector<kinja::LevelReward>& rows, R
 }
 
 bool grant_local_currency_reward(int gold, int exp, Roots& roots, int diamonds = 0);
+#include "pacts_runtime.h"
+
+// Victory only: tops run_gold_payout/run_exp_payout up to the Pact bonus over the
+// combat gold/EXP collected so far. Idempotent; a late kill adds only its share.
+void top_up_pact_bonus(const char* source) {
+    const uint32_t mask = pacts_rt::run_mask.load();
+    if (mask == 0) return;
+    const int64_t gold = run_combat_gold.load(), exp = run_combat_exp.load();
+    const int64_t gold_target = kinja::apply_pact_bonus(gold, mask) - std::max<int64_t>(0, gold);
+    const int64_t exp_target = kinja::apply_pact_bonus(exp, mask) - std::max<int64_t>(0, exp);
+    const int64_t gold_delta = gold_target - run_pact_bonus_gold.exchange(gold_target);
+    const int64_t exp_delta = exp_target - run_pact_bonus_exp.exchange(exp_target);
+    if (gold_delta) run_gold_payout.fetch_add(gold_delta);
+    if (exp_delta) run_exp_payout.fetch_add(exp_delta);
+    LOGI("Pact victory bonus source=%s mask=%u pct=%d combatGold=%lld bonusGold=%lld combatExp=%lld bonusExp=%lld",
+         source, mask, kinja::pact_bonus_percent(mask), static_cast<long long>(gold),
+         static_cast<long long>(gold_target), static_cast<long long>(exp), static_cast<long long>(exp_target));
+}
+
 namespace challenges_rt {
 void record_combat(int32_t region, int64_t score, bool passed, bool reached_boss, int64_t floor_gold);
 void record_chest(int32_t chest_id);
@@ -5072,6 +5099,11 @@ Obj enter_fight_hook(int32_t region_id, int32_t enemy_count, Method) {
     run_best_single_hit.store(0);
     run_success_confirmed.store(false);
     run_pickup_coins_added.store(false);
+    run_combat_gold.store(0);
+    run_combat_exp.store(0);
+    run_pact_bonus_gold.store(0);
+    run_pact_bonus_exp.store(0);
+    pacts_rt::begin_run(region_id);
     {
         int64_t coins = -1;
         run_pickup_coin_baseline.store(read_fight_coin_count(coins) ? coins : -1);
@@ -5095,6 +5127,12 @@ Obj enter_fight_hook(int32_t region_id, int32_t enemy_count, Method) {
 Obj resurgence_hook(bool is_ad, Method) {
     Roots roots;
     LOGI("FightHelper.Resurgence replaced with local response isAd=%d", is_ad ? 1 : 0);
+    if (pacts_rt::hardcore_active()) {
+        // The Hardcore panel hides the revive button; if a revive still arrives,
+        // it is honored (no stuck screen) but the run loses the Hardcore Pact.
+        pacts_rt::run_mask.fetch_and(~(1u << kinja::kPactHardcore));
+        LOGE("Revive during a Hardcore Pact run: Hardcore bonus removed for this run");
+    }
     if (kinja::kEnableCombatTelemetry) {
         std::lock_guard<std::mutex> lock(telemetry_mutex);
         ++run_telemetry.revives;
@@ -5235,6 +5273,7 @@ bool deduct_enemy_hp_hook(Obj self, int32_t enemy_id, int64_t damage, UnityVecto
             LOGI("QA heroes combat hit enemy=%d damage=%lld->%lld",enemy_id,
                 static_cast<long long>(original_damage),static_cast<long long>(damage));
     }
+    damage = pacts_rt::outgoing_damage(damage);
     // Build 1 (P8): the fixed Chapter 2 assist (minimum hit 9999) was removed.
     // The first hits stay logged to show the original damage passes through.
     unsigned log_index = outgoing_damage_logs.fetch_add(1);
@@ -5254,6 +5293,7 @@ void deduct_player_hp_hook(Obj self, int32_t damage, bool force_kill, UnityVecto
         std::lock_guard<std::mutex> lock(telemetry_mutex);
         kinja::telemetry_player_hit(run_telemetry, original_damage, force_kill);
     }
+    damage = pacts_rt::incoming_damage(damage, force_kill);
     if (qa_hero_combat_enabled() && damage > 0 && !force_kill) {
         damage = 0;
         if (incoming_damage_logs.load() < 8)
@@ -5295,9 +5335,17 @@ Obj kill_enemy_hook(int32_t enemy_id, int32_t enemy_instance_id, bool is_boss, b
     }
     LOGI("Local kill payout enemy=%d gold=%d exp=%d gems=%d hourExp=%lld", enemy_id, gold, exp, diamonds,
          static_cast<long long>(hour_exp));
-    const int64_t accumulated = run_gold_payout.fetch_add(gold) + gold;
-    const int64_t accumulated_diamonds = run_diamond_payout.fetch_add(diamonds) + diamonds;
-    const int64_t accumulated_exp = run_exp_payout.fetch_add(exp) + exp;
+    run_combat_gold.fetch_add(gold);
+    run_combat_exp.fetch_add(exp);
+    pacts_rt::on_kill();
+    // A kill that arrives after a won EndGame also earns its Pact bonus share.
+    if (run_success_confirmed.load()) top_up_pact_bonus("late_kill");
+    run_gold_payout.fetch_add(gold);
+    run_diamond_payout.fetch_add(diamonds);
+    run_exp_payout.fetch_add(exp);
+    const int64_t accumulated = run_gold_payout.load();
+    const int64_t accumulated_diamonds = run_diamond_payout.load();
+    const int64_t accumulated_exp = run_exp_payout.load();
     if (kinja::kEnableCombatTelemetry) {
         std::lock_guard<std::mutex> lock(telemetry_mutex);
         kinja::telemetry_kill(run_telemetry, is_boss, is_elite, gold, exp, diamonds);
@@ -5411,9 +5459,13 @@ Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfe
     const bool boss_partial_payout = !passed && hero_reached_boss(roots);
     if (passed) {
         const int64_t pickups = victory_pickup_coins(bud_count);
-        if (pickups > 0) run_gold_payout.fetch_add(pickups);
+        if (pickups > 0) {
+            run_gold_payout.fetch_add(pickups);
+            run_combat_gold.fetch_add(pickups);
+        }
     }
     telemetry.end.floor_gold = run_gold_payout.load() - gold_after_clear;
+    if (passed) top_up_pact_bonus("end_game");
     int gold_reward = 0, diamond_reward = 0, exp_reward = 0;
     if (passed) {
         const int64_t accumulated = run_gold_payout.load();
@@ -5672,13 +5724,15 @@ void plan_victory_hero_fragments(std::vector<std::pair<int, int>>& rewards) {
     const auto& target = candidates[static_cast<size_t>(index)];
     auto existing = std::find_if(rewards.begin(), rewards.end(),
         [&target](const auto& row) { return row.first == target.fragment_id; });
-    if (existing == rewards.end()) rewards.emplace_back(target.fragment_id, kinja::kVictoryHeroFragments);
-    else if (existing->second <= INT32_MAX - kinja::kVictoryHeroFragments) existing->second += kinja::kVictoryHeroFragments;
+    // Hardcore Pact: +2 fragments on top of the normal victory fragments.
+    const int fragments = kinja::kVictoryHeroFragments + kinja::pact_extra_fragments(pacts_rt::run_mask.load());
+    if (existing == rewards.end()) rewards.emplace_back(target.fragment_id, fragments);
+    else if (existing->second <= INT32_MAX - fragments) existing->second += fragments;
     else return skip("reward overflow");
     LOGI("Victory hero fragments hero=%d item=%d count=%d owned=%d menuOpen=%d selected=%d",
-         target.hero_id, target.fragment_id, kinja::kVictoryHeroFragments, target.owned ? 1 : 0,
+         target.hero_id, target.fragment_id, fragments, target.owned ? 1 : 0,
          menu_open ? 1 : 0, selected);
-    telemetry_victory_fragments.store(kinja::kVictoryHeroFragments);
+    telemetry_victory_fragments.store(fragments);
     last_error = saved_error;
 }
 
@@ -5856,8 +5910,10 @@ int current_game_language() {
 }
 
 namespace challenges_rt { inline void open_backup_modal(); }
+namespace pacts_rt { inline void open_modal(); }
 #include "backup_ui.h"
 #include "challenges_runtime.h"
+#include "pacts_home.h"
 
 bool initialize_original_player(Obj pdm) {
     last_error.clear();
@@ -7021,6 +7077,7 @@ void main_panel_do_open_hook(Obj self, Method method) {
     hide_offline_mail_entries(self);
     center_chapter_button_label(self);
     challenges_rt::apply_tab_icon_and_label(self);
+    pacts_rt::apply_home_button(self);
     {
         Roots roots;
         sync_shop_daily_red_point(roots);
@@ -7032,6 +7089,7 @@ void main_panel_do_open_hook(Obj self, Method method) {
 }
 
 void main_panel_on_click_fight_hook(Obj self, Obj go, Method method) {
+    if (pacts_rt::block_fight_entry("OnClickFight")) return;
     int32_t before = 0;
     bool have_before = read_player_power(before);
     if (original_main_panel_on_click_fight) original_main_panel_on_click_fight(self, go, method);
@@ -7041,6 +7099,12 @@ void main_panel_on_click_fight_hook(Obj self, Obj go, Method method) {
         LOGI("QA energy entry measurement: PlayerPower before=%d after=%d delta=%d", before, after, after - before);
     else
         LOGE("QA energy entry measurement unavailable: PlayerDataManager getter/conversion failed");
+}
+
+// Boss entry from the Home: same Punishment Pact chapter rule as Play.
+void main_panel_on_click_fight_for_boss_hook(Obj self, Obj go, Method method) {
+    if (pacts_rt::block_fight_entry("OnClickFightForBoss")) return;
+    if (original_main_panel_on_click_fight_for_boss) original_main_panel_on_click_fight_for_boss(self, go, method);
 }
 
 void block_offline_purchase(Obj /*self*/, int32_t iap_id, Method /*original_method*/) {
@@ -7212,6 +7276,14 @@ void resurgence_tips_do_open_hook(Obj self, Method method) {
     backup_ui::Ui ui;
     Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), self, nullptr,
                        "UIResurgenceTips transform");
+    if (root && pacts_rt::hardcore_active()) {
+        // Hardcore Pact: no revive at all; only the original btnClose (OnClickClose) stays.
+        for (const char* path : {"Centent/Obj/btnBuy", "Centent/Obj/btnResurgence", "Centent/Obj/btnAd"})
+            if (Obj btn = ui.find(root, path)) ui.active(ui.go(btn), false);
+        LOGI("UIResurgenceTips: Hardcore Pact active, revive buttons hidden");
+        last_error = saved_error;
+        return;
+    }
     if (root) {
         if (Obj btn_buy = ui.find(root, "Centent/Obj/btnBuy"))
             ui.active(ui.go(btn_buy), false);
@@ -7457,6 +7529,17 @@ bool install_hook(void* library) {
                          reinterpret_cast<uintptr_t>(&main_panel_on_click_fight_hook)))
             original_main_panel_on_click_fight = nullptr;
     } else LOGE("Could not allocate UIMainPanel.OnClickFight trampoline; QA energy readback unavailable");
+    // Prologue read from libil2cpp.stripes.so (analysis/native/PACTS_HOME_V2_4.md): no PC-relative words.
+    const std::array<uint8_t,16> main_panel_fight_boss = {
+        0xf4,0x4f,0xbe,0xa9, 0xfd,0x7b,0x01,0xa9, 0xfd,0x43,0x00,0x91, 0xf3,0x03,0x01,0xaa
+    };
+    void* main_fight_boss_trampoline = make_entry_trampoline(base, 0xfda1a0, main_panel_fight_boss);
+    if (main_fight_boss_trampoline) {
+        original_main_panel_on_click_fight_for_boss = reinterpret_cast<MainPanelOnClickFightOriginal>(main_fight_boss_trampoline);
+        if (!patch_entry(base, 0xfda1a0, main_panel_fight_boss, "UIMainPanel.OnClickFightForBoss",
+                         reinterpret_cast<uintptr_t>(&main_panel_on_click_fight_for_boss_hook)))
+            original_main_panel_on_click_fight_for_boss = nullptr;
+    } else LOGE("Could not allocate UIMainPanel.OnClickFightForBoss trampoline; Pact chapter rule not enforced on boss entry");
     const std::array<uint8_t,16> union_awake = {0xfa,0x67,0xbb,0xa9,0xf8,0x5f,0x01,0xa9,0xf6,0x57,0x02,0xa9,0xf4,0x4f,0x03,0xa9};
     if (!patch_entry(base, 0x186c74c, union_awake, "UIUnionPanel.DontHaveUnionPartAwake", reinterpret_cast<uintptr_t>(&skip_union_online_panel_awake)))
         LOGE("Could not disable optional online union-panel warmup: %s", last_error.c_str());
@@ -7939,6 +8022,8 @@ Java_local_kinja_OfflineActivity_handleChallengesAction(JNIEnv* env, jclass, jin
         LOGE("Challenges action %d/%d rejected off UnityMain", static_cast<int>(action), static_cast<int>(arg));
         return env->NewStringUTF("");
     }
-    const std::string updated = challenges_rt::handle_action_unity(static_cast<int32_t>(action), static_cast<int32_t>(arg));
+    const std::string updated = (action >= 400 && action < 500)
+        ? pacts_rt::handle_action(static_cast<int32_t>(action), static_cast<int32_t>(arg))
+        : challenges_rt::handle_action_unity(static_cast<int32_t>(action), static_cast<int32_t>(arg));
     return env->NewStringUTF(updated.c_str());
 }

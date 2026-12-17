@@ -196,6 +196,9 @@ void click(Obj home,Obj go,Method /*method*/){
         send_language(language);
         challenges_rt::open_backup_modal();
         LOGI("HTML Backup modal opened");
+    }else if(action=="OfflinePacts.Open"){
+        // Punishment Pacts Home button (pacts_home.h) shares this original click binding.
+        pacts_rt::open_modal();
     }else if(action=="OfflineBackup.Close")close();
     else if(action=="OfflineBackup.Export"){
         std::string prefs;if(logical_backup_preferences(prefs)){const std::string payload="2\n"+prefs;backup_java(backup_action,&payload);}
