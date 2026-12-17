@@ -283,6 +283,86 @@ inline std::string build_settings_ui_json() {
     return o.str();
 }
 
+inline void refresh_all_ui_labels_for_language(Roots& roots) {
+    Klass obj_cls = find_class("UnityEngine", "Object");
+    Klass label_cls = find_class("", "UILabel");
+    Klass arr_cls = find_class("System", "Array");
+    Klass str_cls = find_class("System", "String");
+    Klass font_cls = find_class("", "UIFontCarrier");
+    Klass lang_mgr_cls = find_class("", "LanguageManager");
+    Klass util_cls = find_class("", "Util");
+    if (!obj_cls || !label_cls || !arr_cls || !str_cls || !util_cls) return;
+
+    Method find_objs = find_method(obj_cls, "FindObjectsOfType", {"System.Type", "System.Boolean"}, true);
+    Method arr_len = find_method(arr_cls, "get_Length", {});
+    Method arr_get = find_method(arr_cls, "GetValue", {"System.Int32"});
+    Method is_null_empty = find_method(str_cls, "IsNullOrEmpty", {"System.String"}, true);
+    Method to_trans = find_method(util_cls, "ToTrans", {"System.String"}, true);
+    Method set_text = find_method(label_cls, "set_text", {"System.String"});
+    Field lang_key_field = api.class_get_field_from_name(label_cls, "mLanguageKey");
+    if (!find_objs || !arr_len || !arr_get || !is_null_empty || !to_trans || !set_text || !lang_key_field) return;
+
+    Obj font_carrier = nullptr;
+    Method update_font = nullptr;
+    if (font_cls) {
+        Method get_font = find_method(font_cls, "get_Instance", {}, true);
+        update_font = find_method(font_cls, "UpdateFontWithLanguage", {"UILabel"});
+        if (get_font && invoke(get_font, nullptr, nullptr, "UIFontCarrier.get_Instance", &font_carrier) && font_carrier) {
+            roots.retain(font_carrier);
+        }
+    }
+    Obj lang_mgr = lang_mgr_cls ? singleton(lang_mgr_cls, roots) : nullptr;
+    Method has_pattern = lang_mgr_cls ? find_method(lang_mgr_cls, "HasPattern", {"System.String"}) : nullptr;
+
+    Obj label_type = roots.retain(api.type_get_object(api.class_get_type(label_cls)));
+    if (!label_type) return;
+    bool include_inactive = true;
+    void* find_args[] = {label_type, &include_inactive};
+    Obj labels_arr = nullptr;
+    if (!invoke(find_objs, nullptr, find_args, "Object.FindObjectsOfType UILabel", &labels_arr) || !labels_arr) return;
+    roots.retain(labels_arr);
+
+    Obj len_box = nullptr;
+    if (!invoke(arr_len, labels_arr, nullptr, "UILabel[].get_Length", &len_box) || !len_box) return;
+    roots.retain(len_box);
+    int32_t count = *static_cast<int32_t*>(api.object_unbox(len_box));
+    int32_t updated = 0;
+    for (int32_t i = 0; i < count; ++i) {
+        Roots iter_roots;
+        void* idx_args[] = {&i};
+        Obj label = nullptr;
+        if (!invoke(arr_get, labels_arr, idx_args, "UILabel[].GetValue", &label) || !label) continue;
+        iter_roots.retain(label);
+        if (font_carrier && update_font) {
+            void* f_args[] = {label};
+            invoke(update_font, font_carrier, f_args, "UIFontCarrier.UpdateFontWithLanguage");
+        }
+        Obj key_str = nullptr;
+        api.field_get_value(label, lang_key_field, &key_str);
+        if (!key_str) continue;
+        iter_roots.retain(key_str);
+        void* k_args[] = {key_str};
+        Obj empty_box = nullptr;
+        if (!invoke(is_null_empty, nullptr, k_args, "String.IsNullOrEmpty", &empty_box) || !empty_box) continue;
+        iter_roots.retain(empty_box);
+        if (*static_cast<uint8_t*>(api.object_unbox(empty_box))) continue;
+        if (lang_mgr && has_pattern) {
+            Obj pat_box = nullptr;
+            if (invoke(has_pattern, lang_mgr, k_args, "LanguageManager.HasPattern", &pat_box) && pat_box) {
+                iter_roots.retain(pat_box);
+                if (*static_cast<uint8_t*>(api.object_unbox(pat_box))) continue;
+            }
+        }
+        Obj translated = nullptr;
+        if (invoke(to_trans, nullptr, k_args, "Util.ToTrans", &translated) && translated) {
+            iter_roots.retain(translated);
+            void* t_args[] = {translated};
+            if (invoke(set_text, label, t_args, "UILabel.set_text")) ++updated;
+        }
+    }
+    LOGI("Settings language refresh updated %d/%d UILabels", updated, count);
+}
+
 inline void open_settings_modal() {
     open_overlay_jni("settings", build_settings_ui_json(), 0, 0, 0, 0, 0, 0, 0);
 }
@@ -854,6 +934,11 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
         if (arg >= 0 && arg < 16) {
             int32_t lang = arg;
             Roots roots;
+            Klass cfg_cls = find_class("", "ConfigTool");
+            Field lang_field = cfg_cls ? api.class_get_field_from_name(cfg_cls, "CurrentLanguageIndex") : nullptr;
+            if (lang_field && api.field_static_set_value && type_name(api.field_get_type(lang_field)) == "System.Int32") {
+                api.field_static_set_value(lang_field, &lang);
+            }
             Klass prefs_cls = find_class("UnityEngine", "PlayerPrefs");
             Method set_int = prefs_cls ? find_method(prefs_cls, "SetInt", {"System.String", "System.Int32"}, true) : nullptr;
             Method save_prefs = prefs_cls ? find_method(prefs_cls, "Save", {}, true) : nullptr;
@@ -865,18 +950,16 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
                     if (save_prefs) invoke(save_prefs, nullptr, nullptr, "PlayerPrefs.Save game_language");
                 }
             }
-            Klass cfg_cls = find_class("", "ConfigTool");
-            Field lang_field = cfg_cls ? api.class_get_field_from_name(cfg_cls, "CurrentLanguageIndex") : nullptr;
-            if (lang_field && api.field_static_set_value && type_name(api.field_get_type(lang_field)) == "System.Int32") {
-                api.field_static_set_value(lang_field, &lang);
-            }
+            refresh_all_ui_labels_for_language(roots);
             trigger_game_event("ChangeLanguage", roots);
+            trigger_game_event("OnGetRandomShopList", roots);
             Klass main_cls = find_class("", "UIMainPanel");
             Method get_inst = main_cls ? find_method(main_cls, "get_Instance", {}) : nullptr;
             Obj main_inst = nullptr;
             if (get_inst && invoke(get_inst, nullptr, nullptr, "UIMainPanel.get_Instance lang refresh", &main_inst) && main_inst) {
                 roots.retain(main_inst);
                 apply_tab_icon_and_label(main_inst);
+                backup_ui::initialize(main_inst);
             }
             const std::string lang_payload = "5\n" + std::to_string(lang);
             backup_java(backup_action, &lang_payload);
