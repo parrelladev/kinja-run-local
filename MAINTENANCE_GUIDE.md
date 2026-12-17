@@ -54,13 +54,13 @@ Erros que já custaram crash ou conclusão errada. Detalhes em [MAINTENANCE_LOG.
 | `AGENTS.md` | Regras de trabalho para agentes. |
 | `MAINTENANCE_GUIDE.md` | Este guia: estado atual. |
 | `offline/native/offline_bridge.cpp` | Bridge principal (~6.200 linhas): API IL2CPP, JSON dos saves, todos os sistemas e `install_hook`. |
-| `offline/native/*.h` | Lógica separada. Puros e testáveis no host: `chapter_rewards.h`, `hero_fragments.h`, `weapon_chest.h`, `chest_rules.h`, `combat_exp.h`, `combat_telemetry.h`, `reward_ledger.h`, `backup_text.h`, `account_progression.h`, `fusion_batch_plan.h`. Ligados ao runtime: `hero_offline.h` (heróis), `backup_ui.h`, `backup_items.h`, `backup_regions.h`, `backup_preferences_v2.h`. |
-| `offline/java/local/kinja/` | `OfflineActivity` (configura o bridge antes da Unity e cuida do backup/SAF), `BackupStore`, `BackupCatalog` e `BackupText` (textos dos diálogos de backup em 16 idiomas). |
-| `offline/assets/seed_*.json` | Estado inicial de um perfil novo e modelos de resposta ET. |
+| `offline/native/*.h` | Lógica separada. Puros e testáveis no host: `chapter_rewards.h`, `hero_fragments.h`, `weapon_chest.h`, `chest_rules.h`, `combat_exp.h`, `combat_telemetry.h`, `reward_ledger.h`, `challenges.h`, `backup_text.h`, `account_progression.h`, `fusion_batch_plan.h`. Ligados ao runtime: `hero_offline.h` (heróis), `challenges_runtime.h` (desafios/WebView), `backup_ui.h`, `backup_items.h`, `backup_regions.h`, `backup_preferences_v2.h`. |
+| `offline/java/local/kinja/` | `OfflineActivity` (configura o bridge antes da Unity, cuida do backup/SAF e hospeda o overlay `WebView` local de UI), `BackupStore`, `BackupCatalog` e `BackupText` (textos dos diálogos de backup em 16 idiomas). |
+| `offline/assets/seed_*.json` e `offline/assets/ui/` | Estado inicial de um perfil novo, modelos de resposta ET e páginas HTML/CSS/JS offline (empacotadas em `assets/ui/`). |
 | `offline/build.ps1`, `offline/native/build-native.ps1` | Empacotamento/assinatura e compilação ARM64. Ver [offline/BUILDING.md](offline/BUILDING.md) para o contrato do wrapper. |
 | `tests/` | Testes de host e o runner único `run-host-tests.ps1` ([tests/README.md](tests/README.md)). |
 | `tools/workspace/` | `new-normal-build.ps1` (build normal com conferências), `clean-builds.ps1`, `build-history.ps1`, `paths.ps1` e `check-doc-links.py`. Índice de todas as ferramentas: [tools/README.md](tools/README.md). |
-| `docs/` | Índice em [docs/README.md](docs/README.md): `development/` (setup, [RELEASE.md](docs/development/RELEASE.md), `build-history.json`), `testing/` (relatórios, [índice](docs/testing/README.md)), `decisions/`, `history/`. |
+| `docs/` | Índice em [docs/README.md](docs/README.md): `development/` (setup, [RELEASE.md](docs/development/RELEASE.md), [DESIGN_SYSTEM.md](docs/development/DESIGN_SYSTEM.md), `build-history.json`), `testing/` (relatórios, [índice](docs/testing/README.md)), `decisions/`, `history/`. |
 | `analysis/` | Relatórios de análise estática ([índice](analysis/README.md)). As extrações grandes (dump, tabelas, `.so` de análise) ficam no acervo. |
 | `project-atlas/` | Painel local de exploração (somente leitura). Regenerar com `python project-atlas/build_inventory.py`. |
 | `build/` | Saídas geradas. Não editar; usar sempre um BuildId novo. |
@@ -73,7 +73,7 @@ Erros que já custaram crash ou conclusão errada. Detalhes em [MAINTENANCE_LOG.
 4. Os callbacks originais carregam itens, equipamento, talentos, heróis, regiões, tutorial, jogador e baús. Depois vêm UID/PID locais, relógio e status offline.
 5. `FuncManager.SetOpeningFunc` recebe a lista de menus local. O callback de jogador conclui o login original.
 
-## Hooks instalados (45)
+## Hooks instalados (50)
 
 Fonte: `install_hook()` em `offline_bridge.cpp`. Todos conferem o prólogo de 16 bytes. **Falha:** "aborta" significa que o bridge para (login offline não acontece); "segue" significa só `LOGE` e o jogo continua sem aquela função local. **Original** indica que o hook chama o método original por trampoline.
 
@@ -81,6 +81,11 @@ Fonte: `install_hook()` em `offline_bridge.cpp`. Todos conferem o prólogo de 16
 |---|---:|---|---|---|---|---|
 | `AccountInit` | `0x27972e0` | `account_init_hook` | aborta | não | Login local, bootstrap dos managers, migrações. | este guia |
 | `UIMainPanel.OnClickStorageBg` | `0xfca444` | `backup_ui::click` | aborta | não | Menu Backup acima de Configurações. | [MANUAL_BACKUP_V141](docs/testing/MANUAL_BACKUP_V141.md) |
+| `UIMainPanel.OnClickPet` | `0xfd3b8c` | `challenges_rt::on_tab_click` | segue | não | Aba mais à direita do menu inferior (usa `Func 125`): abre o overlay `WebView` local de Desafios e Conquistas (`assets/ui/challenges.html`). | este guia |
+| `UIMainPanel.OnClickShop` | `0xfd36c8` | `challenges_rt::on_shop_tab_click` | segue | não | Aba mais à esquerda do menu inferior: abre a Nova Loja em `WebView` local (`assets/ui/shop.html`) com `ImageView` flutuante de `icon_shop.png`. | este guia |
+| `UIMainPanel.OnClickUnion` | `0xfc9ef4` | `challenges_rt::on_tab_click` | segue | não | Redireciona clique de Guilda para o overlay local de Desafios e Conquistas. | este guia |
+| `UIMainPanel.ResetTab` | `0xfdaa2c` | `challenges_rt::on_reset_tab` | segue | sim | Fecha suavemente os overlays de Desafios ou Loja ao trocar para outra aba da barra inferior. | este guia |
+| `UIOpenChest.DoClose` | `0x10c3f38` | `open_chest_do_close_hook` | segue | sim | Reabre automaticamente a Nova Loja HTML com saldos atualizados ao fechar `UIOpenChest`. | este guia |
 | `UIMainPanel.DoOpen` | `0xfd1bb8` | `main_panel_do_open_hook` | segue | sim | Oculta `imgPower`, Correio e centraliza rótulo do capítulo. | log v44/v72/v73 |
 | `UIMainPanel.OnClickFight` | `0xfda1fc` | `main_panel_on_click_fight_hook` | segue | sim | Só instrumentação: loga energia antes/depois. | log v44 |
 | `UIUnionPanel.DontHaveUnionPartAwake` | `0x186c74c` | `skip_union_online_panel_awake` | segue | não | Ignora warmup de guilda online. | log |
@@ -140,6 +145,7 @@ Tudo fica no `filesDir` do package, que não é debuggable: `run-as` não lê. D
 | `seed_shop_chests.json` | Estado dos baús da Loja. Os registros 102/116 dos baús de armas são acrescentados só em memória no login, nunca gravados | sim |
 | `chapter_rewards.json` | Ledger das recompensas de capítulo já pagas | sim, se existir |
 | `reward_ledger.json` | Ledger de recompensas de nível (`level_up:<n>`) e contador de cristais (v159) | sim, se existir; APKs anteriores recusam backups que o tenham |
+| `challenges_state.json` | Estado de Desafios Diários (39 no pool) e Conquistas Permanentes (50 famílias / 220 tiers) | sim, se existir; APKs anteriores recusam backups que o tenham |
 | `hangup_local_state.json` | Último resgate de inatividade e Volta Rápida | sim, se existir |
 | `shop_daily_claim.json` | Data do último resgate diário | sim, se existir |
 | `local_preferences.json` | Som, música, sensibilidade, idioma | sim |
@@ -168,14 +174,15 @@ Níveis de evidência: **estática** (tabelas/código), **log** (bridge chamado)
 | Talentos | Comuns gastam 101; azuis gastam 40001 | gameplay | Efeito em combate, saldo insuficiente | log v56/v74/v75 |
 | Equipamento | Vestir, melhoria unitária, OneKey, reciclagem individual | gameplay (exceto OneKey) | Semântica exata do OneKey original | [EQUIPMENT_RECYCLE_V120](docs/testing/EQUIPMENT_RECYCLE_V120.md), log v72 |
 | Fusão | Individual com receitas `EquipQualityCfg.cost`; "Unir tudo" com política local autorizada | gameplay (individual); log (coletiva) | Coletiva consumindo itens; materiais equipados | [FUSION_1_9_1_V102](analysis/native/FUSION_1_9_1_V102.md), [ONEKEY_OFFLINE_V107](analysis/native/ONEKEY_OFFLINE_V107.md) |
-| Loja — baús | 101 bronze: **1.000 ouro** (`kBronzeChestGold`; era 10.000 até v151); 115 diamante e 108 (x10): gemas; Divino 2%; rota por chave (Item) implementada tanto pela Loja quanto pelo "Abrir de novo" (`UIOpenChest.OnClickAgain`, v163); guarda contra travamento da tela de resultado após Skip (`_complete`, v163). Desde v160: Sanguis em 3% dos sorteios; desde v161: 5% dos sorteios dão um item de `chest_item_table` (chaves 1001/1002/1004 e Pedra da Alma por linhas originais; 3002, 5001, 6001, 7001, 30001, 50001 e 60001–60004 por linhas clonadas em memória 992001–992010). Item que falhar na conferência fica fora da compra, com log. Painel de regras (v162): Divino 2%, Épico 4,56%, Raro 20,67%, Bom 68,02% (Sanguis nas qualidades) e itens 4,75% no texto; textos de Divino por período e de garantia substituídos por regras locais. **Sem jogo** | gameplay (QA, saldo exato) com 10.000; **sem jogo com 1.000 e v163** | Compra a 1.000; saldo abaixo/acima, x10, rota por chave no "Abrir de novo", tela de resultado sem raro (v163), recorte visual do x10; painel de regras v162 | [CHESTS_V148](docs/testing/CHESTS_V148.md), [SHOP_PRICES_V152](docs/testing/SHOP_PRICES_V152.md), [CHEST_RULES_V162](docs/testing/CHEST_RULES_V162.md), [BUGFIX_GOLD_V163](docs/testing/BUGFIX_GOLD_V163.md) |
+| Loja — baús | Desde **v2.3.0** (corrigido em **v2.3.2**), a aba Loja (`OnClickShop` `0xfd36c8`) abre a **Nova Loja em HTML** (`assets/ui/shop.html`, 16 idiomas, Design System Kinja Run) no `WebView` único compartilhado com 3 cartões largos simétricos — **Bronze** (×1 `1.000` ouro / 1 chave `1001`; ×10 `9.000` ouro / 10 chaves `1001`, linha `TreasureBoxCfg 1010` em memória), **Diamante** (×1 `250` gemas / 1 chave `1002`; ×10 `2.200` gemas / 10 chaves `1002`), **Armas** (×1 `250` gemas / 1 chave `1002`; ×10 `2.200` gemas / 10 chaves `1002`), modal `(i)` com probabilidades reais v162, Resgate Diário (`60.000` ouro) e trocas de Gemas→Ouro; abrir qualquer baú oculta o `WebView` para a animação nativa `UIOpenChest` e `UIOpenChest.DoClose` (`0x10c3f38`) reabre a Loja HTML com saldos atualizados. Regras de sorteio (Divino 2%, Sanguis 3%, 14 itens 5%, 8 armas) preservadas no `local_chest_purchase` | gameplay (v2.3.2 validado pelo usuário no aparelho) | Pequenos polimentos futuros de UI e testes nos demais idiomas além de PT | [EXPANSION_V2_3](docs/testing/EXPANSION_V2_3.md), [CHESTS_V148](docs/testing/CHESTS_V148.md), [CHEST_RULES_V162](docs/testing/CHEST_RULES_V162.md) |
 | Loja — baú de armas | Dois cartões largos (clones do x10 de diamante) com cfg 102/116: 250 💎 por 1 e 2.200 💎 por 10; só armas; divinas 2% (as 5 desde v160; a 1008 por linha `TBContentCfg` 991008 em memória); chave do diamante também abre; título no idioma do jogo (`ConfigTool.CurrentLanguageIndex`, 16 nomes, v158), atualizado ao abrir a Loja. Desde v160 a 1008 também sai (linha `TBContentCfg` 991008 em memória, clone da 3804) e os baús de diamante dão Sanguis em 3% dos sorteios (linhas originais 5111–5130). Desde v162 o botão de regras aparece: Divino 2%, Épico 4,94%, Raro 21,67%, Bom 71,39% e textos locais | tela: v154 funcionou (relato do usuário); imagens fixas da v155 **sem jogo** | Imagem dourada nos cartões de armas e `box2` no diamante x1 (v155); título por idioma (v158, sem jogo); compra e reinício; botão e painel de regras (v162, sem jogo) | [WEAPON_CHEST_V153](docs/testing/WEAPON_CHEST_V153.md), [CHEST_RULES_V162](docs/testing/CHEST_RULES_V162.md) |
 | Loja — resgate diário | **60.000 ouro** por dia (`kShopDailyGold`, v163; era 30.000 v151–v162 e 4.000 até v150); o cartão também alinha para mostrar 60.000 | gameplay com 4.000; **sem jogo com 30.000/60.000** | Conferir texto e crédito de 60.000 no aparelho; mudança de relógio | log v67; [SHOP_PRICES_V152](docs/testing/SHOP_PRICES_V152.md), [BUGFIX_GOLD_V163](docs/testing/BUGFIX_GOLD_V163.md) |
 | Loja — troca de gemas | 100 → 20.000 e 500 → 118.888 ouro | gameplay | Saldo insuficiente, toque duplo | log v77 |
 | Inatividade (HangUp) | `TimeGainCfg` pela chave `CurSelectRegion` (linha do próprio capítulo; a anterior só como fallback no fim da tabela), até 6 h; ouro de inatividade **3×** (`kHangUpGoldMultiplier`, v163); Volta Rápida grátis 3/dia. Até v158 usava `CurSelectRegion − 1` (Cap. 11 = 420); desde v159 Cap. 11 = 450 (decisão do usuário) | gameplay (coleta) até v158; v159/v163 sem jogo | Feedback dos tipos pagos; taxa v159 e ouro 3× v163 na tela | log v51; [PROGRESSION_V159](docs/testing/PROGRESSION_V159.md), [BUGFIX_GOLD_V163](docs/testing/BUGFIX_GOLD_V163.md) |
 | Telemetria de combate | Só leitura: uma linha `KINJA_TELEMETRY` por partida (abates por tipo, ouro de abate × chão × marco, sinais de fim, chaves de inatividade); `kEnableCombatTelemetry` em `combat_telemetry.h` (ligada; entra também nas próximas builds normais enquanto for `true`) | compilação (APK QA `qa.telemetry` v156); teste de host só compilado | Logs em jogo: vitória, derrota, abandono | [COMBAT_TELEMETRY_V156](docs/testing/COMBAT_TELEMETRY_V156.md) |
 | Revive | Callback local de anúncio + `OnResurgenceSucceed`; desde v164 `UIResurgenceTips.DoOpen` exibe botão único centralizado "Reviver" (sem gemas e sem ícone de anúncio) | gameplay (revive); **botão único v164 sem jogo** | Conferir layout do botão único v164; painel de pausa reaparece após o revive | log v51; [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md) |
-| Backup manual | Formato 2, exportação/importação SAF, recuperação transacional; `reward_ledger.json` opcional (v159). Textos do painel e dos diálogos nos 16 idiomas (`ConfigTool.CurrentLanguageIndex`, v159). Desde v2.0 exibe `Offline versão 2.0` no rodapé do painel e `OfflineActivity` verifica releases em `parrelladev/kinja-run-local` em segundo plano (silencioso offline, cache 12 h, semver `v2.x` / `v2.x.y`) | gameplay (QA); textos v159 e versão/update v2.0 sem jogo | Dois aparelhos físicos, run completa após restore; versão no painel e aviso de update GitHub | [MANUAL_BACKUP_V141](docs/testing/MANUAL_BACKUP_V141.md), [PROGRESSION_V159](docs/testing/PROGRESSION_V159.md), [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md) |
+| Backup manual | Formato 2, exportação/importação SAF, recuperação transacional; `reward_ledger.json` e `challenges_state.json` opcionais. Desde **v2.3.0**, clicar em Backup no menu da Home abre o **modal HTML reimaginado** (`assets/ui/backup.html`, 16 idiomas, Design System Kinja Run) no `WebView` único compartilhado com resumo vivo do save (Capítulo, Nível, Conquistas `X/220`, Ouro, Gemas), botões 3D de Exportar/Importar, nota SHA-256, selo `Offline v2.3.2` e banner de atualização do GitHub (`parrelladev/kinja-run-local`, silencioso offline, cache 12 h) | gameplay (v2.3.2 validado pelo usuário no aparelho) | Testar restore completo entre dois aparelhos com `challenges_state.json` | [EXPANSION_V2_3](docs/testing/EXPANSION_V2_3.md), [MANUAL_BACKUP_V141](docs/testing/MANUAL_BACKUP_V141.md), [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md) |
+| Desafios e Conquistas | Aba direita (`OnClickPet` `0xfd3b8c` / `OnClickUnion`, menu `125`, ícone customizado `icon_challenges.png` em `UITexture` inativo + `ImageView` flutuante `FIT_CENTER` ativo, badge vermelho `[!]` `red_point`, rótulo nos 16 idiomas) abre `WebView` único compartilhado 100% offline (`assets/ui/challenges.html`, Design System Kinja Run + ícones PNG originais, `onPause`/`onResume`) acima da barra inferior persistente com transição CSS deslizante e fechamento automático em `UIMainPanel.ResetTab` (`0xfdaa2c`): 39 desafios diários (3/dia + bônus 3/3) e 220 conquistas permanentes em 6 categorias; persistência idempotente em `challenges_state.json` | gameplay (v2.3.2 validado pelo usuário no aparelho) | Pequenos polimentos futuros de UI | [EXPANSION_V2_3](docs/testing/EXPANSION_V2_3.md), [DESIGN_SYSTEM.md](docs/development/DESIGN_SYSTEM.md) |
 | Serviços online | Compras bloqueadas; Correio oculto; guilda ignorada; SDKs ainda tentam rede | tela/log | Sem substituto local de correio/guilda | log v69–v73 |
 | Sem rota offline | `DifficultPass`, contagem de derrotas, dias de login, tutorial (`GuideIds`) | estática | Decisão do usuário | [CHAPTER_REWARDS_V151](docs/testing/CHAPTER_REWARDS_V151.md) |
 
@@ -217,6 +224,7 @@ Configuração da máquina: [docs/development/SETUP.md](docs/development/SETUP.m
 | `tests/combat_exp_test.cpp` | EXP de combate; escala P4 por capítulo e gemas = ouro/2 |
 | `tests/combat_telemetry_test.cpp` | Telemetria de combate (acumuladores e linhas) |
 | `tests/reward_ledger_test.cpp` | Ledger de recompensas, retroativo de nível (P1) e janela de cristais (P5a) |
+| `tests/challenges_test.cpp` | Catálogo de 220 conquistas e 39 diárias, eventos, resgates idempotentes e JSON |
 | `tests/account_progression_test.cpp` | Conversão EXP → nível (fixture gerada da tabela do acervo) |
 
 **Limite conhecido:** esta máquina não tem compilador C++ de host e o usuário preferiu não instalar. Sem `-Serial`, os testes C++ ficam COMPILADOS (clang do NDK), não executados. Com `-Serial <BlueStacks>`, rodam no emulador sem instalar APK. Registrar o resultado real ao validar uma build. O bridge em si (hooks, JSON dos saves) não tem teste de host.
@@ -244,6 +252,110 @@ Configuração da máquina: [docs/development/SETUP.md](docs/development/SETUP.m
 Quando faltar informação, fazer uma pergunta curta e específica e continuar o que não depende dela.
 
 ## Build normal atual
+
+### Build normal v2.3.2 — validada pelo usuário no aparelho (relato)
+
+`v2.3.2`: corrige os 4 pontos observados na `v2.3.1` — (1) **Baú de Bronze ×10 (`1010`)**: substitui as 4 verificações remanescentes de `chest_id != 101` por `!bronze_chest` em `local_chest_purchase` (que antes reprovavam o pool `1010` esperando `divine_weight == 32`) e adiciona restauração automática da Loja HTML se qualquer compra de baú falhar antes de abrir `UIOpenChest`, impedindo travamentos; (2) **centralização exata dos ícones ativos (Loja e Desafios)**: usa o centro final exato da placa ativa 1.9.1 (`13,15%` à esquerda na Loja, `86,85%` à direita em Desafios), imune à largura pré-tween do `ResetTab`; (3) **alinhamento do escudo-pergaminho inativo**: ajusta `localPosition.y` de `60.0` para `6.0` (`136×136`) para não cortar no topo da barra; (4) **notificação vermelha `[!]` (`red_point`) na aba de Desafios**: cria `OfflineChallengesRed` sob `tabActivity/togActivity` e atualiza automaticamente via `claimable_daily_count + claimable_achievement_count > 0` ao abrir a Home, trocar de aba, resgatar recompensas ou registrar combate/baú, commits `fbeec6f` / `a423dc2`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 17 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.3.2.apk`, SHA-256 `FF2761883556F0B847102ADFAABD3288D05E0BBD4CBCA4CEFFAFCCA114C7DE9B`.
+- `libkinjaoffline.so` SHA-256 `BE09DC3658CDE4A21603E5ECE0DF535D6E2FBE3AC66EFE8BFA8672956DA15F89`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.3.1 — instalada pelo usuário (relato/captura: tamanho dos ícones e escudo OK; centralização, red-dot e Bronze x10 corrigidos em v2.3.2)
+
+`v2.3.1`: corrige os dois bugs encontrados na `v2.3.0` e aplica o ícone customizado de escudo-pergaminho na aba de Desafios — (1) **Baú de Bronze ×10 (`1010`)**: registra uma linha `TreasureBoxCfg` `1010` em memória (`ensure_cloned_bronze_ten_box`, clone da `101` com `item_nums = 10`, `cost_coin = 9000`, `open_item_id = 1001`) para que `UIOpenChest` renderize a grade nativa de 10 itens corretamente; (2) **tamanho dos ícones ativos (Loja e Desafios)**: calcula o retângulo da `ImageView` flutuante diretamente a partir da altura estática da placa da barra (`bar_h × 0,68`, sobressaindo `0,14 × bar_h` acima do topo da barra), ficando imune ao `TweenScale` inicial do `ResetTab`; (3) **ícone customizado de Desafios (`assets/ui/icon_challenges.png`)**: carregado em runtime na barra inativa da Unity via `UITexture` + `Texture2D` + `ImageConversion.LoadImage` e exibido na `ImageView` flutuante quando ativo, commit `e31d927`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 17 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.3.1.apk`, SHA-256 `9D95A866FD8B62E66B03215ACCFEDCA214D98ABE3A75EB8DA40F667788B6507E`.
+- `libkinjaoffline.so` SHA-256 `5763FE88BFE1C48ECAB59A65F73D31B3BAEA09E4795F2E496053218B7B0D8F8F`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.3.0 — instalada pelo usuário (relato/captura: Loja HTML, Backup HTML e baús OK; Bronze x10 e tamanho dos ícones ativos corrigidos em v2.3.1)
+
+`v2.3.0`: unifica o overlay em **um único `WebView` compartilhado** (`OfflineActivity`, com `onPause()`/`onResume()`) servindo 3 telas 100% offline em 16 idiomas — **Desafios e Conquistas** (`challenges.html`), **Nova Loja** (`shop.html`, hook `UIMainPanel.OnClickShop` `0xFD36C8` + `UIOpenChest.DoClose` `0x10C3F38` para retorno automático após a animação de baú, com 3 cartões simétricos incluindo **Baú de Bronze ×10** id `1010` por `9.000` ouro ou 10 chaves `1001`, modal `(i)` com probabilidades v162, Resgate Diário e trocas de Gemas→Ouro) e **Backup reimaginado** (`backup.html`, resumo vivo do save, Exportar/Importar SAF, selo `v2.3.0` e banner de atualização GitHub) — e corrige a distorção do ícone flutuante da aba ativa usando `ImageView.ScaleType.FIT_CENTER` (`icon_cup.png` em Desafios, `icon_shop.png` na Loja), commit `f5c4322`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 16 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.3.0.apk`, SHA-256 `4769F427CB71A3BC438C046E10F33509CD6A4396C382ACE4540E3652D4DD9215`.
+- `libkinjaoffline.so` SHA-256 `E34430B59B49063B8E6A988F21A5AA66FCA0421854E0A284E31D9B93AA4AF65A`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.2.6 — instalada pelo usuário (relato/captura); substituída por v2.3.0
+
+`v2.2.6`: oculta o ícone ativo duplicado da Unity (`Enable/imgIcon (4)` via `SetActive(false)`) e centraliza o `X` da `ImageView` flutuante de `icon_cup.png` diretamente sobre o centro da placa ativa direita (`screenW - barW/2`), deixando um único troféu centralizado em cima de "Desafios" sobressaindo por cima da página HTML, commit `2a1dbf0`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 9 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.2.6.apk`, SHA-256 `9581881F0756364067BF50A9CC35471D379FAE3F0EF250F342F4350AE8DAABD9`.
+- `libkinjaoffline.so` SHA-256 `5E46EEDCF2B53982698F89AE8B814E427BE9D7484750F819FE2B68934F7F4F80`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.2.5 — instalada pelo usuário (relato/captura); substituída por v2.2.6
+
+`v2.2.5`: corrige a resolução de `get_worldCorners` de `UIRect` (método abstrato que falhava no `il2cpp_runtime_invoke`) para `UIWidget.get_worldCorners` (override concreto) e adiciona `setElevation(100f)` na `ImageView` flutuante de `icon_cup.png`, fazendo a medição real da barra e do ícone ativo funcionar para o troféu sobressair por cima da página HTML de Desafios, commit `05f0e8a`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 9 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.2.5.apk`, SHA-256 `D4EE8DF7BAF059A01519D392E643A0ECE0A7AF4F4B3EE3A7C6703F0F93FDDF2A`.
+- `libkinjaoffline.so` SHA-256 `FE1A90CC2B4D59CF6B6D562846ADFCF41A7B3C2113558D2D844D173A9CFDB6A5`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.2.4 — instalada pelo usuário (relato/captura); substituída por v2.2.5
+
+`v2.2.4`: troca o ícone da 5ª aba (**Desafios e Conquistas**) para `cup` (`60×67` escalado para `124×138`, rótulo traduzido nos 16 idiomas), adiciona `ImageView` flutuante não-clicável (`assets/ui/icon_cup.png`) projetada pelos `worldCorners` de `Enable/imgIcon (4)` para o troféu sobressair por cima da página HTML igual às abas nativas, e adiciona `onPause()`/`onResume()` no `WebView` para zero custo em segundo plano, commit `3c7374e`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 9 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.2.4.apk`, SHA-256 `98A49A8A3E9D4D18514915FB47239ECCFF043F2B7726520C189FBEF535B1E5CF`.
+- `libkinjaoffline.so` SHA-256 `F0DCBA01078F4FEF68557ED4A79E666F2E364207BC8B29DC3EEF1A2E8FB1798F`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.2.3 — instalada e validada pelo usuário (relato/captura); substituída por v2.2.4
+
+`v2.2.3`: medição universal e exata da altura da barra inferior para o overlay `WebView` de **Desafios e Conquistas** (projeta `tabActivity/Enable.worldCorners[1]` pela câmera NGUI via `Camera.WorldToScreenPoint` e converte para a altura real de `android.R.id.content` em `OfflineActivity`, eliminando a fresta em qualquer resolução/proporção de aparelho) e ajuste final do ícone `jiangbei` para `154×120` com `localPosition.y = 56.0` na aba inativa para alinhar à linha de base dos outros 4 ícones, commit `ea21462`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 8 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.2.3.apk`, SHA-256 `ACC9128644DB992268629CF36D5CC7C92FE73BE867D5B5C3F14DEF0873AB2260`.
+- `libkinjaoffline.so` SHA-256 `D1C7251285DBB76E96C81D48245C8D3888745CC9520AA09629325176A28F66E3`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.2.2 — instalada pelo usuário (relato/capturas); substituída por v2.2.3
+
+`v2.2.2`: remove a animação `ViewPropertyAnimator` do `WebView` Android (que congelava sobre o `SurfaceView` da Unity até minimizar/reabrir) e move o slide lateral (`translate3d(100% → 0%)`, `220ms`) para dentro do CSS do Chromium com `WebView` fixo em `translationX = 0` e fundo transparente; reduz a margem inferior para `145` unidades NGUI (~`7,8%`, fechando a última fresta sobre a barra escura) e ajusta `jiangbei` para `136×106`, commit `d944943`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 8 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.2.2.apk`, SHA-256 `2DEFD67B25B9BC7C8EF745608DC0D3C3843CF6C787824FF2E1349BC16B90A87B`.
+- `libkinjaoffline.so` SHA-256 `7C255CDED4CF2521B2B0F8276BD598A815ED735C95377A1AB81F3E9B1C192CFD`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.2.1 — instalada pelo usuário (relato/capturas); substituída por v2.2.2
+
+`v2.2.1`: corrige o layout e a animação da 5ª aba (**Desafios e Conquistas**) observados na `v2.2.0` — dispara o slide lateral (`widthPixels → 0`, `240ms`) após o layout (`wv.post`) garantindo `translationX = 0` sem travar no meio, reduz a margem inferior para `160` unidades NGUI (~`8,4%` da altura, rente à barra escura de abas sem fresta) e redimensiona `jiangbei` para `118×92` nos dois estados para alinhar aos outros 4 ícones da barra, commit `29de53d`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 8 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.2.1.apk`, SHA-256 `3AF0F1FDB25A59D10D20D7957FFDDFF286C16EAD4DFBB9D27DB03AD535BF6D39`.
+- `libkinjaoffline.so` SHA-256 `1655A556E593DC5708515B9B278043546D1BF9326BD1C0F6540F1C5CF2F6AC33`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.2.0 — instalada pelo usuário (relato/capturas); substituída por v2.2.1
+
+`v2.2.0`: polimento nativo da aba **Desafios e Conquistas** — troca o ícone da 5ª aba para `jiangbei` (`togActivity/imgIcon` e `Enable/imgIcon (4)`) com rótulo `"Desafios"` / `"Challenges"`, substitui os SVGs de recursos/recompensas no `challenges.html` pelos PNGs originais recortados dos atlases do jogo (`coin`, `diamond`, `endless_stone`, `jiangbei`, `1002`, `book_4`, `hero_exp`), remove o botão `✕`, mantém a barra inferior do jogo sempre visível/clicável (`bottomMargin` calculado dinamicamente por `UIRoot.activeHeight` × `Screen.height`) com transição deslizante (`220ms`) e fecha automaticamente ao trocar de aba via trampoline em `UIMainPanel.ResetTab` (`0xFDAA2C`), commit `1f72201`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 8 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.2.0.apk`, SHA-256 `8CEA7B300E8594B50D29FEB8E9F41EEC86C47B6A7385253C82DD65EDD4F0C2FD`.
+- `libkinjaoffline.so` SHA-256 `5FBECB7909ED72E5FF999553D1B76496642CC4E82F22117398E4222FF12005F8`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.1.2 — instalada e validada pelo usuário (relato); substituída por v2.2.0
+
+`v2.1.2`: corrige o resgate de itens em **Desafios e Conquistas** (`challenges_runtime.h` agora soma e persiste os itens em `seed_items.json` via `json_add_item` antes de chamar `apply_local_reward_items`, com rollback completo se falhar — desbloqueando conquistas com Chave Divina `1002` e creditando de fato Cristais/Livros/Manuais no inventário) e ajusta o espaçamento entre os filtros roláveis e o selo `X / 220` em `challenges.html`, commit `f7bcc7e`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, `assets/ui/challenges.html` empacotado, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.1.2.apk`, SHA-256 `4B31F8B38578A777275B3022B337DD3F6D16D66D9AC5237EEF1E4B9D00DE1BF8`.
+- `libkinjaoffline.so` SHA-256 `D5A6DDB9D11EBDB95C6E273E250247A7C0E4DAB851935031E4F64081492D1444`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.1.1 — instalada pelo usuário (relato/captura); substituída por v2.1.2
+
+`v2.1.1`: corrige o gatilho da aba mais à direita da barra inferior para **Desafios e Conquistas** (remove menu `104` que expunha Eventos Diários/Sushi de Baiacu; libera menu `125` e faz hook em `UIMainPanel.OnClickPet` `0xFD3B8C`, método real da 5ª aba comprovado por disassembly do `libil2cpp.stripes.so`), commit `b85931e`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, `assets/ui/challenges.html` empacotado, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.1.1.apk`, SHA-256 `97D0E985A5495640728ED35C9F4C40BAEFE5C8EE84A8CF00D4F15693EE0D4044`.
+- `libkinjaoffline.so` SHA-256 `70F6F66A11D738B265FDE7E895E6C8ECADC7AFD17C52FC7A5CCFB0A1CE84F970`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.1.0 — instalada pelo usuário (relato); substituída por v2.1.1
+
+`v2.1.0`: v2.0.5 mais sistema offline completo de **Desafios e Conquistas** na aba direita (`UIMainPanel.OnClickToActivity` `0xFCC5AC` e `UIMainPanel.OnClickUnion` `0xFC9EF4`, menu `104` liberado) abrindo overlay `WebView` 100% offline (`assets/ui/challenges.html`, Design System oficial em [DESIGN_SYSTEM.md](docs/development/DESIGN_SYSTEM.md)): **39 desafios diários** (3/dia + bônus 3/3) e **220 conquistas permanentes** (50 famílias em 6 categorias), persistência idempotente em `challenges_state.json` (opcional no Backup), rastreamento em combate/loja/forja/talentos/HangUp e resgate transacional na thread Unity, commits `0b86849` / `4f6d66a`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, `assets/ui/challenges.html` empacotado, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.1.0.apk`, SHA-256 `C5E2A4F3B5134EDA9A59A8E70A25AAF9BEEA3C46D6EF533B8CDD7FF63100A6C7`.
+- `libkinjaoffline.so` SHA-256 `467F843D0C2C8E2346468465A7D083228EFB5C67055EBFB1B0A6E7108361CCEF`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
 
 ### Build normal v2.0.5 — instalada e validada pelo usuário (relato); `build/` limpo
 

@@ -35,6 +35,7 @@
 #include "account_progression.h"
 #include "combat_exp.h"
 #include "reward_ledger.h"
+#include "challenges.h"
 #include "backup_text.h"
 #include "combat_telemetry.h"
 #include "chapter_rewards.h"
@@ -95,6 +96,7 @@ struct Api {
     // Optional, diagnostic only: schema logging of configuration rows.
     Field (*class_get_fields)(Klass, void**) = nullptr;
     const char* (*field_get_name)(Field) = nullptr;
+    Obj (*object_new)(Klass) = nullptr;
 } api;
 
 std::mutex config_mutex;
@@ -104,6 +106,9 @@ JavaVM* backup_vm = nullptr;
 jclass backup_activity = nullptr;
 jmethodID backup_prepare = nullptr, backup_complete = nullptr, backup_failed = nullptr;
 jmethodID backup_action = nullptr;
+jmethodID challenges_open = nullptr;
+jmethodID challenges_close = nullptr;
+std::atomic<int64_t> run_best_single_hit{0};
 std::atomic<int> unity_callback_tid{0};
 AAssetManager* assets = nullptr;
 jobject asset_owner = nullptr; // Global Java reference keeps AAssetManager alive.
@@ -162,6 +167,7 @@ std::atomic<bool> equip_compound_in_progress{false};
 std::atomic<bool> chest_purchase_in_progress{false};
 std::atomic<bool> shop_coin_exchange_in_progress{false};
 std::atomic<int64_t> last_chest_purchase_ms{0};
+std::atomic<bool> last_chest_purchase_succeeded{false};
 std::atomic<int32_t> last_chest_purchase_id{0};
 struct UnityVector3 { float x, y, z; };
 struct UnityVector4 { float x, y, z, w; };
@@ -179,6 +185,7 @@ using BuyTreasureChestOriginal = void (*)(Obj, int32_t, bool, Obj, Method);
 using TreasureBoxOnOpenByItemOriginal = void (*)(Obj, Obj, Method);
 using MainPanelDoOpenOriginal = void (*)(Obj, Method);
 using MainPanelOnClickFightOriginal = void (*)(Obj, Obj, Method);
+using MainPanelResetTabOriginal = void (*)(Obj, Obj, int32_t, Method);
 DeductEnemyHpOriginal original_deduct_enemy_hp = nullptr;
 DeductPlayerHpOriginal original_deduct_player_hp = nullptr;
 TreasurePageUpdateDiamondOriginal original_treasure_page_update_diamond = nullptr;
@@ -195,6 +202,7 @@ using OpenChestShowAnimOriginal = void (*)(Obj, int32_t, Method);
 OpenChestShowAnimOriginal original_open_chest_show_anim = nullptr;
 using OpenChestMaskClickOriginal = void (*)(Obj, Obj, Method);
 OpenChestMaskClickOriginal original_open_chest_mask_click = nullptr;
+OpenChestCallbackOriginal original_open_chest_do_close = nullptr;
 using FusionSelectionOriginal = void (*)(Obj, Method);
 FusionSelectionOriginal original_fusion_selection_update = nullptr;
 using ProbabilityPanelUpdateOriginal = void (*)(Obj, Obj, Method);
@@ -202,6 +210,7 @@ ProbabilityPanelUpdateOriginal original_probability_panel_update = nullptr;
 thread_local int32_t chest_payment_context = 0; // 0=unknown, 3=item, 4=currency (1.9.1 enum)
 MainPanelDoOpenOriginal original_main_panel_do_open = nullptr;
 MainPanelOnClickFightOriginal original_main_panel_on_click_fight = nullptr;
+MainPanelResetTabOriginal original_main_panel_reset_tab = nullptr;
 using ResurgenceTipsDoOpenOriginal = void (*)(Obj, Method);
 ResurgenceTipsDoOpenOriginal original_resurgence_tips_do_open = nullptr;
 std::atomic<unsigned> outgoing_damage_logs{0};
@@ -274,6 +283,7 @@ bool load_api(void* library) {
     api.format_stack_trace = reinterpret_cast<decltype(api.format_stack_trace)>(dlsym(library, "il2cpp_format_stack_trace"));
     api.class_get_fields = reinterpret_cast<decltype(api.class_get_fields)>(dlsym(library, "il2cpp_class_get_fields"));
     api.field_get_name = reinterpret_cast<decltype(api.field_get_name)>(dlsym(library, "il2cpp_field_get_name"));
+    api.object_new = reinterpret_cast<decltype(api.object_new)>(dlsym(library, "il2cpp_object_new"));
     return ok;
 }
 
@@ -1855,6 +1865,16 @@ bool level_reward_rows(int below_level, std::vector<kinja::LevelReward>& rows, R
 }
 
 bool grant_local_currency_reward(int gold, int exp, Roots& roots, int diamonds = 0);
+namespace challenges_rt {
+void record_combat(int32_t region, int64_t score, bool passed, bool reached_boss, int64_t floor_gold);
+void record_chest(int32_t chest_id);
+void record_upgrade();
+void record_fusion();
+void record_recycle();
+void record_talent();
+void record_hangup();
+void record_shop_daily();
+}
 
 // P1 after a live level-up: ledger first, then the original PlayerDataManager
 // setters with exp=0 (no re-entry into leveling). Never fails the caller.
@@ -3233,18 +3253,71 @@ bool ensure_cloned_content(Klass content_class, Method get_content, Roots& roots
     return true;
 }
 
+bool ensure_cloned_bronze_ten_box(Klass box_class, Method get_box, Roots& roots) {
+    const std::string saved_error = last_error;
+    int32_t new_id = 1010, template_id = 101;
+    void* id_args[] = {&new_id};
+    Obj existing = nullptr;
+    if (invoke(get_box, nullptr, id_args, "TreasureBoxCfg.GetCfg 1010", &existing) && existing) {
+        last_error = saved_error;
+        return true;
+    }
+    last_error = saved_error;
+    void* tpl_args[] = {&template_id};
+    Obj source = nullptr, copy = nullptr, table = nullptr;
+    Method clone = find_method(box_class, "Clone", {});
+    Method all = find_method(box_class, "GetAllCfg", {});
+    if (!clone || !all ||
+        !invoke(get_box, nullptr, tpl_args, "TreasureBoxCfg.GetCfg 101 template", &source) || !source ||
+        !invoke(clone, roots.retain(source), nullptr, "TreasureBoxCfg.Clone 1010", &copy) || !copy ||
+        !invoke(all, nullptr, nullptr, "TreasureBoxCfg.GetAllCfg 1010", &table) || !table)
+        return fail("Cannot prepare in-memory TreasureBoxCfg 1010");
+    roots.retain(copy);
+    roots.retain(table);
+    Klass actual = api.object_get_class(copy);
+    Field id_f = api.class_get_field_from_name(actual, "id");
+    Field nums_f = api.class_get_field_from_name(actual, "item_nums");
+    Field coin_f = api.class_get_field_from_name(actual, "cost_coin");
+    Field dia_f = api.class_get_field_from_name(actual, "cost_diamond");
+    Field item_f = api.class_get_field_from_name(actual, "open_item_id");
+    if (!id_f || !nums_f || !coin_f || !dia_f || !item_f)
+        return fail("Missing TreasureBoxCfg fields for 1010");
+    int32_t ten = 10, cost_gold = 9000, zero = 0, bronze_key = 1001;
+    api.field_set_value(copy, id_f, &new_id);
+    api.field_set_value(copy, nums_f, &ten);
+    api.field_set_value(copy, coin_f, &cost_gold);
+    api.field_set_value(copy, dia_f, &zero);
+    api.field_set_value(copy, item_f, &bronze_key);
+    Method set_item = nullptr;
+    void* it = nullptr;
+    while (Method m = api.class_get_methods(api.object_get_class(table), &it))
+        if (std::strcmp(api.method_get_name(m), "set_Item") == 0 && api.method_get_param_count(m) == 2)
+            set_item = m;
+    void* set_args[] = {&new_id, copy};
+    Obj check = nullptr;
+    if (!set_item || !invoke(set_item, table, set_args, "TreasureBoxCfg.set_Item 1010") ||
+        !invoke(get_box, nullptr, id_args, "TreasureBoxCfg.GetCfg 1010 check", &check) || !check)
+        return fail("Cannot register in-memory TreasureBoxCfg 1010");
+    LOGI("Registered in-memory TreasureBoxCfg 1010 (Bronze x10 clone of 101)");
+    return true;
+}
+
 bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, Method original_method,
                           int payment_state, Roots& roots) {
     // Verified 1.9.1 local gem offers: bronze single (101), diamond ten-draw (108),
     // and the alternate diamond single (115). The ten-draw count and 2200-gem
     // price are read from TreasureBoxCfg below; rewards still use its original pool.
     const bool weapon_chest = kinja::is_weapon_chest(chest_id);
-    if (free || (chest_id != 101 && chest_id != 108 && chest_id != 115 && !weapon_chest)) {
+    const bool bronze_ten = (chest_id == 1010);
+    const bool bronze_chest = (chest_id == 101 || bronze_ten);
+    if (free || (!bronze_chest && chest_id != 108 && chest_id != 115 && !weapon_chest)) {
         LOGI("Refused unsupported or ad chest request id=%d free=%d", chest_id, free ? 1 : 0);
         return false;
     }
     Klass box_class = find_class("", "TreasureBoxCfg");
     Method get_box = box_class ? find_method(box_class, "GetCfg", {"System.Int32"}) : nullptr;
+    if (bronze_ten && (!box_class || !get_box || !ensure_cloned_bronze_ten_box(box_class, get_box, roots)))
+        return false;
     int32_t requested_id = chest_id;
     void* cfg_args[] = {&requested_id};
     Obj box = nullptr;
@@ -3261,6 +3334,7 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
     api.field_get_value(box, diamond_field, &cost);
     api.field_get_value(box, open_item_field, &open_item_id);
     api.field_get_value(box, draws_field, &draw_count);
+    if (bronze_ten) draw_count = 10;
     bool pay_with_item = payment_state == 3;
     const int payment_item_cost = draw_count;
     if (draw_count <= 0 || draw_count > 10 || (pay_with_item && open_item_id <= 0))
@@ -3280,27 +3354,27 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
         LOGI("Local chest purchase auto-selected key route chest=%d item=%d balance=%d cost=%d",
              chest_id, open_item_id, payment_item_balance, payment_item_cost);
     }
-    if (chest_id == 101 && !pay_with_item) cost = kBronzeChestGold;
+    if (bronze_chest && !pay_with_item) cost = bronze_ten ? 9000 : kBronzeChestGold;
     if (!pay_with_item && cost <= 0) return fail("Local chest has invalid configured price");
     if (weapon_chest && (draw_count != (chest_id == kinja::kWeaponChestTen ? 10 : 1) ||
                          (!pay_with_item && cost != (chest_id == kinja::kWeaponChestTen ? 2200 : 250))))
         return fail("Weapon chest config differs from the verified 1.9.1 rows 102/116");
-    if (chest_id == 101 && !pay_with_item &&
+    if (bronze_chest && !pay_with_item &&
         !read_original_item_count(items_manager, item_class, 101, gold, roots)) return false;
     if (pay_with_item && payment_item_balance < 0 &&
         !read_original_item_count(items_manager, item_class, open_item_id, payment_item_balance, roots))
         return false;
-    if ((!pay_with_item && (chest_id == 101 ? gold : diamonds) < cost) ||
+    if ((!pay_with_item && (bronze_chest ? gold : diamonds) < cost) ||
         (pay_with_item && payment_item_balance < payment_item_cost)) {
         if (pay_with_item) {
             LOGI("Local chest insufficient key count chest=%d item=%d balance=%d cost=%d; forwarding original insufficient-item UI",
                  chest_id, open_item_id, payment_item_balance, payment_item_cost);
-            if (original_buy_treasure_chest) original_buy_treasure_chest(shop, chest_id, false, effect_point, original_method);
+            if (original_buy_treasure_chest) original_buy_treasure_chest(shop, requested_id, false, effect_point, original_method);
             return false;
         }
         LOGI("Local chest purchase insufficient %s chest=%d balance=%d cost=%d",
-             chest_id == 101 ? "coins" : "gems", chest_id, chest_id == 101 ? gold : diamonds, cost);
-        if (chest_id == 101) {
+             bronze_chest ? "coins" : "gems", chest_id, bronze_chest ? gold : diamonds, cost);
+        if (bronze_chest) {
             Klass ui_class = find_class("", "UIManager");
             Obj ui = ui_class ? singleton(ui_class, roots) : nullptr;
             Method show = ui_class ? find_method(ui_class, "ShowPopupTips",
@@ -3311,8 +3385,8 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
             void* args[] = {message, &white, &is_set};
             if (ui && show && message) invoke(show, ui, args, "UIManager.ShowPopupTips insufficient coins");
         }
-        if (chest_id != 101 && original_buy_treasure_chest)
-            original_buy_treasure_chest(shop, chest_id, false, effect_point, original_method);
+        if (!bronze_chest && original_buy_treasure_chest)
+            original_buy_treasure_chest(shop, requested_id, false, effect_point, original_method);
         return false;
     }
     const std::string player_before = load_seed("seed_player.json");
@@ -3321,7 +3395,7 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
     int64_t saved_diamonds = -1, saved_gold = -1, saved_payment_item = -1;
     if (player_before.empty() || items_before.empty() || equips_before.empty() ||
         !json_read_int(player_before, "Diamond", saved_diamonds) || saved_diamonds != diamonds ||
-        (chest_id == 101 && !pay_with_item &&
+        (bronze_chest && !pay_with_item &&
          (!json_read_int(player_before, "Coin", saved_gold) || saved_gold != gold)) ||
         (pay_with_item && (!json_get_item_count(items_before, open_item_id, saved_payment_item) ||
                            saved_payment_item != payment_item_balance)))
@@ -3332,9 +3406,9 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
     Klass equip_class = find_class("", "EquipCfg");
     Method get_equip = equip_class ? find_method(equip_class, "GetCfg", {"System.Int32"}) : nullptr;
     if (!get_content || !get_equip) return false;
-    const int first_cfg = chest_id == 101 ? 1001 : 1175;
-    const int last_cfg = chest_id == 101 ? 1036 : 1240;
-    const int expected_box_id = chest_id == 101 ? 1011 : 1021;
+    const int first_cfg = bronze_chest ? 1001 : 1175;
+    const int last_cfg = bronze_chest ? 1036 : 1240;
+    const int expected_box_id = bronze_chest ? 1011 : 1021;
     Field box_id_field = api.class_get_field_from_name(content_class, "box_id");
     Field weight_field = api.class_get_field_from_name(content_class, "base_weight");
     if (!box_id_field || !weight_field) return false;
@@ -3387,7 +3461,7 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
         if (pool_id != expected_box_id || weight < 0) return fail("TBContentCfg differs from the verified 1.9.1 chest pool");
         if (weight > 0) {
             bool divine = false;
-            if (chest_id != 101) {
+            if (!bronze_chest) {
                 Field item_field = api.class_get_field_from_name(content_class, "item_id");
                 int32_t item_id = 0, special = 0;
                 if (!item_field) return false;
@@ -3405,9 +3479,9 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
             else { weighted_content.emplace_back(cfg_id, weight); total_weight += weight; }
         }
     }
-    if (!weapon_chest && (weighted_content.empty() || total_weight <= 0 || (chest_id != 101 && divine_weight != 32)))
+    if (!weapon_chest && (weighted_content.empty() || total_weight <= 0 || (!bronze_chest && divine_weight != 32)))
         return fail("Configured local chest reward pool differs from verified 1.9.1 weights");
-    if (!weapon_chest && chest_id != 101) {
+    if (!weapon_chest && !bronze_chest) {
         // Sanguis set (online-only boxes in 1.9.1): validate the original rows; if any
         // differs, the diamond chest keeps its original pool and logs why.
         Field item_field = api.class_get_field_from_name(content_class, "item_id");
@@ -3438,7 +3512,7 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
     // Any entry that fails is left out of this purchase (logged); the rest still drop.
     std::vector<std::pair<int32_t, int32_t>> item_content;
     int64_t item_weight = 0;
-    if (!weapon_chest && chest_id != 101) {
+    if (!weapon_chest && !bronze_chest) {
         Field item_field = api.class_get_field_from_name(content_class, "item_id");
         Field type_field = api.class_get_field_from_name(content_class, "type");
         Field count_field = api.class_get_field_from_name(content_class, "count");
@@ -3486,7 +3560,7 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
         content_ids.push_back(content_id);
     }
     for (int32_t draw = 0; draw < draw_count && !weapon_chest; ++draw) {
-        const bool divine_draw = chest_id != 101 && std::uniform_int_distribution<int>(0, 99)(rng) < 2;
+        const bool divine_draw = !bronze_chest && std::uniform_int_distribution<int>(0, 99)(rng) < 2;
         if (!divine_draw && have_sanguis && std::uniform_int_distribution<int>(0, 99)(rng) < kinja::kSanguisPercent) {
             const int sanguis = kinja::pick_sanguis_content(
                 std::uniform_int_distribution<int64_t>(0, kinja::sanguis_total_weight() - 1)(rng));
@@ -3560,7 +3634,7 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
     const std::string equips_path = files_dir + "/offline_save/seed_equipment.json";
     const int32_t reported_cost = pay_with_item ? payment_item_cost : cost;
     const std::string response_json = "{\"Way\":" + std::to_string(way) + ",\"ChestId\":" +
-        std::to_string(chest_id) + ",\"Cost\":" + std::to_string(reported_cost) + ",\"ContentIds\":" +
+        std::to_string(requested_id) + ",\"Cost\":" + std::to_string(reported_cost) + ",\"ContentIds\":" +
         content_json + ",\"ExtraReward\":[],\"ServerPackItem\":[]}";
     Klass response_class = find_class("ET", "G2C_BuyChestMsg");
     Klass json_class = find_class("Newtonsoft.Json", "JsonConvert");
@@ -3589,14 +3663,14 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
             finish_chest_purchase_journal();
             return fail("Could not commit chest-key debit; restored saved inventory");
         }
-    } else if (!(chest_id == 101 ? grant_local_currency_reward(-cost, 0, roots) :
+    } else if (!(bronze_chest ? grant_local_currency_reward(-cost, 0, roots) :
                  grant_local_currency_reward(0, 0, roots, -cost))) return false;
     if (!pay_with_item) {
         // Write full item rewards below after the currency debit.
     }
     if (!write_file(items_path, items_after) || !write_file(equips_path, equips_after)) {
         if (pay_with_item) refresh_local_chest_inventory(roots);
-        else if (chest_id == 101) grant_local_currency_reward(cost, 0, roots);
+        else if (bronze_chest) grant_local_currency_reward(cost, 0, roots);
         else grant_local_currency_reward(0, 0, roots, cost);
         write_file(player_path, player_before);
         write_file(items_path, items_before);
@@ -3609,7 +3683,7 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
     if (!invoke(on_bought, shop, callback_args, "ShopManager.OnBuyTreasureChestSucceed local purchase") ||
         !refresh_local_chest_inventory(roots)) {
         if (pay_with_item) refresh_local_chest_inventory(roots);
-        else if (chest_id == 101) grant_local_currency_reward(cost, 0, roots);
+        else if (bronze_chest) grant_local_currency_reward(cost, 0, roots);
         else grant_local_currency_reward(0, 0, roots, cost);
         write_file(player_path, player_before);
         write_file(items_path, items_before);
@@ -3624,8 +3698,8 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
              chest_id, open_item_id, payment_item_balance, payment_item_balance - payment_item_cost, content_json.c_str());
     else
         LOGI("Local chest purchase committed route=currency chest=%d currency=%s balance=%d->%d contentIds=%s",
-             chest_id, chest_id == 101 ? "coins" : "gems", chest_id == 101 ? gold : diamonds,
-             (chest_id == 101 ? gold : diamonds) - cost, content_json.c_str());
+             chest_id, bronze_chest ? "coins" : "gems", bronze_chest ? gold : diamonds,
+             (bronze_chest ? gold : diamonds) - cost, content_json.c_str());
     return true;
 }
 
@@ -3648,7 +3722,10 @@ void local_buy_treasure_chest_hook(Obj shop, int32_t chest_id, bool free, Obj ef
     last_chest_purchase_id.store(chest_id);
     last_chest_purchase_ms.store(now_ms);
     Roots roots;
-    local_chest_purchase(shop, chest_id, free, effect_point, original_method, chest_payment_context, roots);
+    if (local_chest_purchase(shop, chest_id, free, effect_point, original_method, chest_payment_context, roots)) {
+        last_chest_purchase_succeeded.store(true);
+        challenges_rt::record_chest(chest_id);
+    }
     chest_purchase_in_progress.store(false);
 }
 
@@ -3661,6 +3738,7 @@ Obj local_talent_upgrade_hook(int32_t talent_id, Method /*original_method*/) {
         return complete_local_task(talent_upgrade_task, nullptr, false, roots);
     }
     auto finish = [&](bool success) -> Obj {
+        if (success) challenges_rt::record_talent();
         talent_upgrade_in_progress.store(false);
         return complete_local_task(talent_upgrade_task, nullptr, success, roots);
     };
@@ -3839,6 +3917,7 @@ Obj local_equip_upgrade_hook(int32_t uid, Method /*original_method*/) {
         return complete_local_task(local_equip_upgrade_task, nullptr, false, roots);
     }
     const bool success = apply_local_equip_upgrade(uid, false, roots);
+    if (success) challenges_rt::record_upgrade();
     equip_upgrade_in_progress.store(false);
     return complete_local_task(local_equip_upgrade_task, nullptr, success, roots);
 }
@@ -3851,6 +3930,7 @@ Obj local_equip_onekey_upgrade_hook(int32_t uid, Method /*original_method*/) {
         return complete_local_task(local_equip_onekey_upgrade_task, nullptr, false, roots);
     }
     const bool success = apply_local_equip_upgrade(uid, true, roots);
+    if (success) challenges_rt::record_upgrade();
     equip_upgrade_in_progress.store(false);
     return complete_local_task(local_equip_onekey_upgrade_task, nullptr, success, roots);
 }
@@ -4163,6 +4243,7 @@ Obj local_equip_compound_hook(int32_t equip_uid, int32_t cost_uid1, int32_t cost
         return complete_local_task(local_equip_compound_task, nullptr, false, roots);
     }
     const bool success = local_compound_equip(equip_uid, cost_uid1, cost_uid2, roots);
+    if (success) challenges_rt::record_fusion();
     equip_compound_in_progress.store(false);
     return complete_local_task(local_equip_compound_task, nullptr, success, roots);
 }
@@ -4353,6 +4434,7 @@ Obj local_equip_break_hook(int32_t uid, Method) {
     if (equip_upgrade_in_progress.exchange(true))
         return complete_local_task(local_equip_break_task,nullptr,false,roots);
     const bool success = local_break_equip(uid,roots);
+    if (success) challenges_rt::record_recycle();
     if (!success) LOGE("Local recycle refused uid=%d: %s",uid,last_error.c_str());
     equip_upgrade_in_progress.store(false);
     return complete_local_task(local_equip_break_task,nullptr,success,roots);
@@ -4631,6 +4713,7 @@ Obj local_equip_onekey_compound_hook(Method) {
         return complete_local_task(local_equip_onekey_compound_task, nullptr, false, roots);
     }
     const bool success = local_onekey_compound(roots, false);
+    if (success) challenges_rt::record_fusion();
     equip_compound_in_progress.store(false);
     return complete_local_task(local_equip_onekey_compound_task, nullptr, success, roots);
 }
@@ -4915,6 +4998,7 @@ Obj enter_fight_hook(int32_t region_id, int32_t enemy_count, Method) {
     run_diamond_credited.store(0);
     run_exp_payout.store(0);
     run_exp_credited.store(0);
+    run_best_single_hit.store(0);
     run_success_confirmed.store(false);
     run_pickup_coins_added.store(false);
     {
@@ -5043,6 +5127,7 @@ Obj reward_hangup_hook(int16_t reward_type, Method) {
         items, rewards, state, now, update_period);
     LOGI("Local HangUp reward type=%d chapter=%d error=%d gold=%d exp=%d quickReturns=%d/3",
          reward_type, chapter, error, gold, exp, state.quick_return_count);
+    if (error == 0) challenges_rt::record_hangup();
     Obj response = deserialize_local_payload(reward_hangup_task.json_method,
                                              reward_hangup_task.response_class, json, roots);
     if (!response) { status("offline_feature_failed", last_error); return nullptr; }
@@ -5068,6 +5153,11 @@ bool deduct_enemy_hp_hook(Obj self, int32_t enemy_id, int64_t damage, UnityVecto
                           int32_t attack_element, Obj enemy_buff_ids, bool force_crit,
                           bool disabled_emit, bool main_attack, bool without_anything, Method method) {
     const int64_t original_damage = damage;
+    if (original_damage > 0) {
+        int64_t prev_best = run_best_single_hit.load();
+        while (original_damage > prev_best &&
+               !run_best_single_hit.compare_exchange_weak(prev_best, original_damage)) {}
+    }
     if (qa_hero_combat_enabled() && damage > 0) {
         damage = std::max<int64_t>(damage,1000000);
         if (outgoing_damage_logs.load() < 8)
@@ -5314,6 +5404,7 @@ Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfe
                ",\"stage\":" + std::to_string(stage) + ",\"score\":" + std::to_string(score) +
                ",\"passed\":" + (passed ? "true" : "false") + ",\"first_win\":" + (first_win ? "true" : "false") +
                ",\"milestone_100\":" + (milestone ? "true" : "false") + "}\n");
+    challenges_rt::record_combat(region, score, passed, boss_partial_payout, telemetry.end.floor_gold);
     Obj task = complete_local_task(end_task, response, false, roots);
     if (task) {
         std::string detail = "Original EndGame completed offline; passed=" + std::to_string(passed) +
@@ -5555,6 +5646,7 @@ bool set_local_opening_functions(Method json_method, Roots& roots) {
     bool hero_open = false;
     if (!local_hero_function_open(hero_open,roots)) return false;
     if (hero_open) opened.push_back(107);
+    opened.push_back(125); // Rightmost bottom tab (OnClickPet checks Func 125) -> Offline Challenges & Achievements.
     // Server-only and purchase-driven entries (guild, first charge, cards,
     // funds, chapter gifts and hero offers) stay out of the offline menu list.
 
@@ -5692,7 +5784,9 @@ int current_game_language() {
     return language >= 0 && language < 16 ? language : 2;
 }
 
+namespace challenges_rt { inline void open_backup_modal(); }
 #include "backup_ui.h"
+#include "challenges_runtime.h"
 
 bool initialize_original_player(Obj pdm) {
     last_error.clear();
@@ -6855,6 +6949,7 @@ void main_panel_do_open_hook(Obj self, Method method) {
     set_infinite_power_cost_indicator(self);
     hide_offline_mail_entries(self);
     center_chapter_button_label(self);
+    challenges_rt::apply_tab_icon_and_label(self);
     if(!backup_ui::initialize(self))LOGE("Native backup UI initialization failed: %s",last_error.c_str());
 }
 
@@ -6958,6 +7053,11 @@ void open_chest_mask_click_hook(Obj self, Obj go, Method method) {
     if (original_open_chest_mask_click) original_open_chest_mask_click(self, go, method);
 }
 
+void open_chest_do_close_hook(Obj self, Method method) {
+    if (original_open_chest_do_close) original_open_chest_do_close(self, method);
+    challenges_rt::reopen_shop_if_pending();
+}
+
 void resurgence_tips_do_open_hook(Obj self, Method method) {
     if (!original_resurgence_tips_do_open) return;
     original_resurgence_tips_do_open(self, method);
@@ -7036,6 +7136,7 @@ void block_shop_ad_coin(Obj self, Obj /*button*/, Method /*original_method*/) {
     }
     const bool ok = perform_shop_daily_claim(self, roots);
     if (ok) {
+        challenges_rt::record_shop_daily();
         if (original_treasure_page_update_coin) original_treasure_page_update_coin(self, nullptr);
     } else {
         LOGE("Local Shop daily claim failed: %s", last_error.c_str());
@@ -7165,6 +7266,28 @@ bool install_hook(void* library) {
         0xf5,0x0f,0x1d,0xf8,0xf4,0x4f,0x01,0xa9,0xfd,0x7b,0x02,0xa9,0xfd,0x83,0x00,0x91};
     if(!patch_entry(base,0xfca444,backup_click,"UIMainPanel.OnClickStorageBg backup actions",
         reinterpret_cast<uintptr_t>(&backup_ui::click)))return false;
+    const std::array<uint8_t,16> pet_tab_click = {
+        0xf7,0x0f,0x1c,0xf8, 0xf6,0x57,0x01,0xa9, 0xf4,0x4f,0x02,0xa9, 0xfd,0x7b,0x03,0xa9};
+    if (!patch_entry(base, 0xfd3b8c, pet_tab_click, "UIMainPanel.OnClickPet offline challenges",
+                     reinterpret_cast<uintptr_t>(&challenges_rt::on_tab_click)))
+        LOGE("Could not hook UIMainPanel.OnClickPet for Challenges: %s", last_error.c_str());
+    if (!patch_entry(base, 0xfd36c8, pet_tab_click, "UIMainPanel.OnClickShop offline html shop",
+                     reinterpret_cast<uintptr_t>(&challenges_rt::on_shop_tab_click)))
+        LOGE("Could not hook UIMainPanel.OnClickShop for HTML Shop: %s", last_error.c_str());
+    const std::array<uint8_t,16> union_click = {
+        0xf6,0x57,0xbd,0xa9, 0xf4,0x4f,0x01,0xa9, 0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91};
+    if (!patch_entry(base, 0xfc9ef4, union_click, "UIMainPanel.OnClickUnion offline challenges",
+                     reinterpret_cast<uintptr_t>(&challenges_rt::on_tab_click)))
+        LOGE("Could not hook UIMainPanel.OnClickUnion for Challenges: %s", last_error.c_str());
+    const std::array<uint8_t,16> reset_tab = {
+        0xf8,0x5f,0xbc,0xa9, 0xf6,0x57,0x01,0xa9, 0xf4,0x4f,0x02,0xa9, 0xfd,0x7b,0x03,0xa9};
+    void* reset_tab_trampoline = make_entry_trampoline(base, 0xfdaa2c, reset_tab);
+    if (reset_tab_trampoline) {
+        original_main_panel_reset_tab = reinterpret_cast<MainPanelResetTabOriginal>(reset_tab_trampoline);
+        if (!patch_entry(base, 0xfdaa2c, reset_tab, "UIMainPanel.ResetTab challenges sync",
+                         reinterpret_cast<uintptr_t>(&challenges_rt::on_reset_tab)))
+            original_main_panel_reset_tab = nullptr;
+    } else LOGE("Could not allocate UIMainPanel.ResetTab trampoline; tab sync unavailable");
     const std::array<uint8_t,16> main_panel_do_open = {
         0xfc,0x6f,0xba,0xa9, 0xfa,0x67,0x01,0xa9, 0xf8,0x5f,0x02,0xa9, 0xf6,0x57,0x03,0xa9
     };
@@ -7359,6 +7482,16 @@ bool install_hook(void* library) {
             LOGE("Could not install UIOpenChest.OnClickChestReusltMask fallback: %s", last_error.c_str());
         }
     } else LOGE("Could not allocate UIOpenChest.OnClickChestReusltMask trampoline");
+    const std::array<uint8_t,16> open_chest_do_close = {
+        0xff,0xc3,0x02,0xd1, 0xf9,0x33,0x00,0xf9, 0xf8,0x5f,0x07,0xa9, 0xf6,0x57,0x08,0xa9
+    };
+    void* open_chest_do_close_trampoline = make_entry_trampoline(base, 0x10c3f38, open_chest_do_close);
+    if (open_chest_do_close_trampoline) {
+        original_open_chest_do_close = reinterpret_cast<OpenChestCallbackOriginal>(open_chest_do_close_trampoline);
+        if (!patch_entry(base, 0x10c3f38, open_chest_do_close, "UIOpenChest.DoClose shop return",
+                         reinterpret_cast<uintptr_t>(&open_chest_do_close_hook)))
+            original_open_chest_do_close = nullptr;
+    } else LOGE("Could not allocate UIOpenChest.DoClose trampoline");
     const std::array<uint8_t,16> shop_ad_coin = {
         0xf7,0x0f,0x1c,0xf8, 0xf6,0x57,0x01,0xa9,
         0xf4,0x4f,0x02,0xa9, 0xfd,0x7b,0x03,0xa9
@@ -7608,7 +7741,9 @@ Java_local_kinja_OfflineActivity_configure(JNIEnv* env, jclass activity, jstring
     backup_complete=env->GetStaticMethodID(activity,"bootstrapComplete","()V");
     backup_action=env->GetStaticMethodID(activity,"backupAction","(Ljava/lang/String;)V");
     backup_failed=env->GetStaticMethodID(activity,"bootstrapFailed","()V");
-    if(env->ExceptionCheck() || !backup_activity || !backup_prepare || !backup_complete || !backup_failed || !backup_action) {
+    challenges_open=env->GetStaticMethodID(activity,"openOverlay","(Ljava/lang/String;Ljava/lang/String;IIIIIII)V");
+    challenges_close=env->GetStaticMethodID(activity,"closeOverlay","(Z)V");
+    if(env->ExceptionCheck() || !backup_activity || !backup_prepare || !backup_complete || !backup_failed || !backup_action || !challenges_open || !challenges_close) {
         env->ExceptionClear(); LOGE("Manual backup JNI contract unavailable; refusing bridge startup"); return;
     }
     const char* path = env->GetStringUTFChars(directory, nullptr);
@@ -7635,4 +7770,14 @@ Java_local_kinja_OfflineActivity_closeBackupWindow(JNIEnv* env,jclass) {
         env->ThrowNew(env->FindClass("java/io/IOException"),"Backup close must run on UnityMain");return;
     }
     backup_ui::close();
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_local_kinja_OfflineActivity_handleChallengesAction(JNIEnv* env, jclass, jint action, jint arg) {
+    if (!unity_callback_tid.load() || gettid() != unity_callback_tid.load()) {
+        LOGE("Challenges action %d/%d rejected off UnityMain", static_cast<int>(action), static_cast<int>(arg));
+        return env->NewStringUTF("");
+    }
+    const std::string updated = challenges_rt::handle_action_unity(static_cast<int32_t>(action), static_cast<int32_t>(arg));
+    return env->NewStringUTF(updated.c_str());
 }

@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Kinja Run Offline — Shop</title>
+<style>
+  :root {
+    --shop-bg-top: #121c69;
+    --shop-bg-bot: #1655cc;
+    --ribbon-top: #c259ff;
+    --ribbon-bot: #9b2de0;
+    --ribbon-lip: #6f17ab;
+
+    --card-bronze-top: #5eb8ff;
+    --card-bronze-bot: #3783e6;
+    --card-diamond-top: #c57dff;
+    --card-diamond-bot: #8a42e6;
+    --card-gold-top: #ffd259;
+    --card-gold-bot: #ffa81a;
+    --card-navy: #243b85;
+
+    --surface-hud: rgba(20, 25, 44, 0.9);
+    --btn-yellow-top: #ffe71a; --btn-yellow-bot: #ffc500; --btn-yellow-lip: #d98b00; --btn-yellow-border: #4a2e00;
+    --btn-green-top: #62eb21; --btn-green-bot: #39cc14; --btn-green-lip: #1d8f09; --btn-green-border: #114a06;
+    --btn-blue-top: #69aaff; --btn-blue-bot: #3879eb; --btn-blue-lip: #1f4da8; --btn-blue-border: #152f6b;
+    --btn-red-top: #ff5454; --btn-red-bot: #e32b2b; --btn-red-lip: #b31919;
+
+    --font-display: 'Arial Black', 'Impact', system-ui, sans-serif;
+    --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --stroke-ink: #1a1626;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --ease-pop: cubic-bezier(0.22, 1.2, 0.36, 1);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    font-family: var(--font-body); background: transparent; color: #fff; overflow: hidden;
+  }
+
+  .app-shell {
+    position: relative; width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    background: linear-gradient(180deg, var(--shop-bg-top) 0%, #14369e 55%, var(--shop-bg-bot) 100%);
+    overflow: hidden;
+    will-change: transform;
+    transform: translate3d(0, 0, 0);
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .app-shell.off-left { transform: translate3d(-100%, 0, 0); }
+  .app-shell.no-anim { transition: none !important; }
+
+  .display-txt {
+    font-family: var(--font-display); font-weight: 900; font-variant: small-caps;
+    color: #fff; -webkit-text-stroke: 1.2px var(--stroke-ink); paint-order: stroke fill;
+    text-shadow: 0 2px 0 rgba(20, 14, 38, 0.9); letter-spacing: 0.3px;
+  }
+
+  .hud {
+    padding: calc(14px + var(--safe-top)) 14px 10px;
+    background: linear-gradient(180deg, rgba(12, 18, 54, 0.85) 0%, rgba(18, 28, 105, 0.25) 100%);
+    flex-shrink: 0;
+  }
+  .resources { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .res-pill {
+    position: relative; height: 26px; background: var(--surface-hud);
+    border: 1.5px solid #0d111f; border-radius: 5px; padding: 0 22px 0 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-size: 12px; font-weight: 900;
+    text-shadow: 0 1.4px 0 #0b0e1a; transition: transform 0.18s var(--ease-pop);
+  }
+  .res-pill.pulse { transform: scale(1.09); border-color: #ffd92e; }
+  .res-icon {
+    position: absolute; right: -6px; top: 50%; transform: translateY(-50%);
+    width: 26px; height: 26px; object-fit: contain;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,0.45));
+  }
+
+  .content {
+    flex: 1; overflow-y: auto; padding: 6px 14px calc(24px + var(--safe-bottom));
+    display: flex; flex-direction: column; gap: 11px; -webkit-overflow-scrolling: touch;
+  }
+  .content::-webkit-scrollbar { width: 4px; }
+  .content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 999px; }
+
+  .ribbon {
+    align-self: center; min-width: 72%; text-align: center;
+    padding: 7px 24px 9px; border-radius: 12px;
+    background: linear-gradient(180deg, var(--ribbon-top) 0%, var(--ribbon-bot) 100%);
+    box-shadow: inset 0 -4px 0 var(--ribbon-lip), 0 4px 12px rgba(8, 10, 36, 0.35);
+    font-size: 18px; margin-top: 2px;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .chest-card {
+    position: relative; border-radius: 14px;
+    display: flex; flex-direction: row; align-items: center; justify-content: space-between;
+    padding: 12px 13px; gap: 11px;
+    box-shadow: 0 6px 16px rgba(7, 12, 42, 0.35), inset 0 -4px 0 rgba(14, 18, 56, 0.25);
+  }
+  .chest-card.bronze { background: linear-gradient(180deg, var(--card-bronze-top) 0%, var(--card-bronze-bot) 100%); }
+  .chest-card.diamond { background: linear-gradient(180deg, var(--card-diamond-top) 0%, var(--card-diamond-bot) 100%); }
+  .chest-card.gold { background: linear-gradient(180deg, var(--card-gold-top) 0%, var(--card-gold-bot) 100%); }
+
+  .info-btn {
+    position: absolute; top: 8px; right: 8px; width: 23px; height: 23px;
+    border-radius: 50%; border: 1.6px solid #1a1626; background: #fff; color: #1b2852;
+    font-family: var(--font-display); font-size: 13px; font-weight: 900;
+    display: grid; place-items: center; cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.28);
+  }
+
+  .card-title { font-size: 17px; text-align: left; padding-right: 26px; }
+  .chest-art {
+    width: 84px; height: 80px; object-fit: contain; flex-shrink: 0;
+    filter: drop-shadow(0 5px 8px rgba(10, 14, 42, 0.42));
+  }
+  .wide-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+  .wide-desc {
+    font-size: 11.5px; font-weight: 800; color: #fff; line-height: 1.3;
+    text-shadow: 0 1.5px 3px rgba(26, 12, 48, 0.55);
+  }
+  .tag-pill {
+    display: inline-block; padding: 2px 7px; border-radius: 999px;
+    background: rgba(18, 22, 52, 0.45); font-size: 10px; font-weight: 900; color: #ffe766;
+    margin-right: 4px;
+  }
+
+  .btn-row { display: flex; gap: 8px; }
+
+  .btn {
+    border-radius: 10px; padding: 8px 12px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    font-family: var(--font-display); font-size: 14.5px; font-weight: 900; font-variant: small-caps;
+    color: #fff; -webkit-text-stroke: 1.1px var(--stroke-ink); paint-order: stroke fill;
+    text-shadow: 0 2px 0 rgba(20, 14, 38, 0.9);
+    transition: transform 0.08s var(--ease-pop);
+  }
+  .btn:active { transform: translateY(2px) scale(0.97); }
+  .btn img { width: 17px; height: 17px; object-fit: contain; }
+  .btn.full { width: 100%; }
+  .btn.flex1 { flex: 1; min-width: 0; }
+  .btn.stack {
+    flex-direction: column; gap: 2px; padding: 6px 6px 9px; line-height: 1.05;
+  }
+  .btn-qty {
+    font-family: var(--font-body); font-size: 10px; font-weight: 900;
+    letter-spacing: 0.4px; text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.94); -webkit-text-stroke: 0;
+    text-shadow: 0 1px 2px rgba(15, 10, 30, 0.65);
+    white-space: nowrap;
+  }
+  .btn-price {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    white-space: nowrap; font-size: 14.5px;
+  }
+
+  .btn-yellow {
+    background: linear-gradient(180deg, var(--btn-yellow-top) 0%, var(--btn-yellow-bot) 100%);
+    border: 1.6px solid var(--btn-yellow-border);
+    box-shadow: inset 0 -4.5px 0 var(--btn-yellow-lip), 0 3px 8px rgba(0,0,0,0.28);
+  }
+  .btn-green {
+    background: linear-gradient(180deg, var(--btn-green-top) 0%, var(--btn-green-bot) 100%);
+    border: 1.6px solid var(--btn-green-border);
+    box-shadow: inset 0 -4.5px 0 var(--btn-green-lip), 0 3px 8px rgba(0,0,0,0.28);
+  }
+  .btn-blue {
+    background: linear-gradient(180deg, var(--btn-blue-top) 0%, var(--btn-blue-bot) 100%);
+    border: 1.5px solid var(--btn-blue-border);
+    box-shadow: inset 0 -4.5px 0 var(--btn-blue-lip), 0 3px 8px rgba(0,0,0,0.28);
+  }
+  .btn-muted {
+    background: rgba(20, 30, 70, 0.65); border: 1.5px solid rgba(150, 180, 255, 0.2);
+    color: #a9bce6; -webkit-text-stroke: 0; text-shadow: none; cursor: default;
+    box-shadow: none; font-family: var(--font-body); font-size: 12.5px; font-weight: 800;
+  }
+
+  .bank-card {
+    background: var(--card-navy); border-radius: 13px; padding: 12px;
+    display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px;
+    background: linear-gradient(135deg, #27489e 0%, #1f3475 100%);
+    box-shadow: inset 0 0 0 2px rgba(126, 247, 20, 0.45);
+  }
+  .bank-card.claimed { box-shadow: none; opacity: 0.72; }
+  .bank-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .bank-coin { width: 40px; height: 40px; object-fit: contain; flex-shrink: 0; }
+  .bank-amount { font-size: 19px; }
+  .bank-sub { font-size: 11.5px; font-weight: 800; color: #cfe0ff; }
+
+  .exchange-card {
+    background: var(--card-navy); border-radius: 13px; padding: 12px 10px;
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+  }
+  .bonus-badge {
+    background: #39cc14; color: #fff; font-size: 10px; font-weight: 900;
+    padding: 2px 8px; border-radius: 999px; letter-spacing: 0.3px;
+  }
+
+  .modal-backdrop {
+    position: absolute; inset: 0; background: rgba(6, 8, 16, 0.72);
+    display: none; align-items: center; justify-content: center; padding: 18px; z-index: 40;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 360px; border-radius: 18px; overflow: hidden;
+    background: linear-gradient(180deg, #657de6 0%, #5c74de 100%);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+  }
+  .modal-hdr {
+    position: relative; padding: 14px 44px; text-align: center;
+    background: linear-gradient(180deg, #7e2ae6 0%, #8e42f5 72%, #9b5cff 100%);
+    border-bottom: 2px solid #593aa6; font-size: 19px;
+  }
+  .modal-close {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    width: 34px; height: 34px; border-radius: 9px; border: none; cursor: pointer;
+    background: linear-gradient(180deg, var(--btn-red-top) 0%, var(--btn-red-bot) 100%);
+    box-shadow: inset 0 -3px 0 var(--btn-red-lip); color: #fff; font-size: 17px; font-weight: 900;
+  }
+  .modal-body { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .rate-row {
+    background: #405196; border-radius: 9px; padding: 9px 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; font-weight: 800;
+  }
+  .modal-note { font-size: 12px; font-weight: 800; color: #e2ecff; line-height: 1.4; padding: 4px 2px; }
+
+  .toast {
+    position: absolute; left: 50%; bottom: 18px; transform: translate(-50%, 20px);
+    background: rgba(15, 22, 48, 0.96); border: 1.5px solid #ffd92e; color: #fff;
+    padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 800;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 50;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <header class="hud">
+      <div class="resources">
+        <div class="res-pill" id="pGold"><span id="vGold">0</span><img class="res-icon" src="icon_coin.png" alt=""></div>
+        <div class="res-pill" id="pGem"><span id="vGem">0</span><img class="res-icon" src="icon_diamond.png" alt=""></div>
+        <div class="res-pill" id="pBKey"><span id="vBKey">0</span><img class="res-icon" src="icon_key_bronze.png" alt=""></div>
+        <div class="res-pill" id="pDKey"><span id="vDKey">0</span><img class="res-icon" src="icon_key.png" alt=""></div>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="ribbon display-txt" id="rChests">Buy Chest</div>
+
+      <article class="chest-card bronze">
+        <button class="info-btn" onclick="Shop.openRules('bronze')">i</button>
+        <img class="chest-art" src="chest_bronze.png" alt="">
+        <div class="wide-body">
+          <div class="card-title display-txt" id="tBronze">Bronze Chest</div>
+          <div class="wide-desc"><span class="tag-pill" id="tagGold">Gold</span><span id="dBronze">Good 75% · Rare 25%</span></div>
+          <div class="btn-row">
+            <button class="btn btn-blue flex1 stack" id="btnBronze1" onclick="Shop.buyChest(101)"></button>
+            <button class="btn btn-green flex1 stack" id="btnBronze10" onclick="Shop.buyChest(1010)"></button>
+          </div>
+        </div>
+      </article>
+
+      <article class="chest-card diamond">
+        <button class="info-btn" onclick="Shop.openRules('diamond')">i</button>
+        <img class="chest-art" src="chest_diamond.png" alt="">
+        <div class="wide-body">
+          <div class="card-title display-txt" id="tDiamond">Diamond Chest</div>
+          <div class="wide-desc"><span class="tag-pill" id="tagOff">−12% on ×10</span><span id="dDiamond">Divine 2% · Sanguis 3% · Items 5%</span></div>
+          <div class="btn-row">
+            <button class="btn btn-yellow flex1 stack" id="btnDiamond1" onclick="Shop.buyChest(115)"></button>
+            <button class="btn btn-green flex1 stack" id="btnDiamond10" onclick="Shop.buyChest(108)"></button>
+          </div>
+        </div>
+      </article>
+
+      <article class="chest-card gold">
+        <button class="info-btn" onclick="Shop.openRules('weapon')">i</button>
+        <img class="chest-art" src="chest_weapon.png" alt="">
+        <div class="wide-body">
+          <div class="card-title display-txt" id="tWeapon">Weapon Chest</div>
+          <div class="wide-desc"><span class="tag-pill" id="tagWep">Weapons Only</span><span id="dWeapon">All 8 weapons · Divine 2%</span></div>
+          <div class="btn-row">
+            <button class="btn btn-yellow flex1 stack" id="btnWeapon1" onclick="Shop.buyChest(102)"></button>
+            <button class="btn btn-green flex1 stack" id="btnWeapon10" onclick="Shop.buyChest(116)"></button>
+          </div>
+        </div>
+      </article>
+
+      <div class="ribbon display-txt" id="rGold">Gold</div>
+
+      <article class="bank-card" id="dailyCard">
+        <div class="bank-left">
+          <img class="bank-coin" src="icon_coin.png" alt="">
+          <div>
+            <div class="bank-amount display-txt" id="tDailyAmt">60,000 Gold</div>
+            <div class="bank-sub" id="tDailySub">Free Daily Claim</div>
+          </div>
+        </div>
+        <button class="btn btn-green" id="btnDailyGold" onclick="Shop.claimDailyGold()">Claim</button>
+      </article>
+
+      <div class="grid-2">
+        <article class="exchange-card">
+          <img class="bank-coin" src="icon_coin.png" alt="">
+          <div class="bank-amount display-txt">20,000</div>
+          <button class="btn btn-yellow full" onclick="Shop.exchangeGold(1)">
+            <img src="icon_diamond.png"> 100
+          </button>
+        </article>
+
+        <article class="exchange-card">
+          <span class="bonus-badge" id="tBonus">+19% BONUS</span>
+          <img class="bank-coin" src="icon_coin.png" alt="">
+          <div class="bank-amount display-txt">118,888</div>
+          <button class="btn btn-yellow full" onclick="Shop.exchangeGold(2)">
+            <img src="icon_diamond.png"> 500
+          </button>
+        </article>
+      </div>
+    </main>
+
+    <div class="modal-backdrop" id="rulesBackdrop" onclick="if(event.target===this)Shop.closeRules()">
+      <div class="modal">
+        <div class="modal-hdr display-txt">
+          <span id="rulesTitle">Rates</span>
+          <button class="modal-close" onclick="Shop.closeRules()">✕</button>
+        </div>
+        <div class="modal-body" id="rulesBody"></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+<script>
+// ConfigTool.CurrentLanguageIndex 0..15:
+// 0:zh-CN, 1:zh-TW, 2:en, 3:ko, 4:ja, 5:de, 6:fr, 7:es, 8:pt, 9:ru, 10:it, 11:id, 12:th, 13:vi, 14:ar, 15:tr
+const I18N = [
+  {rChests:"购买宝箱",rGold:"金币",open:"开启",tBronze:"青铜宝箱",tagGold:"金币",dBronze:"精良 75% · 稀有 25%",tDiamond:"钻石宝箱",tagOff:"十连 -12%",dDiamond:"神圣 2% · 血裔 3% · 道具 5%",tWeapon:"武器宝箱",tagWep:"仅限武器",dWeapon:"全8种武器 · 神圣 2%",dailyAmt:"60,000 金币",dailySub:"每日免费领取",claim:"领取",claimed:"✓ 已领取",bonus:"+19% 额外",noGold:"金币不足！",noGem:"钻石不足！",dailyOk:"+60,000 金币！",exOk:"兑换成功！",good:"精良",rare:"稀有",epic:"史诗",divine:"神圣",items:"特殊道具",divWep:"神圣武器 (5)",nBronze:"消耗 1,000 金币(×1) 或 9,000 金币(×10)，有钥匙时优先消耗钥匙。",nDiamond:"包含血裔套装 (3%) 与 14 种实用道具。有神圣钥匙时优先消耗。",nWeapon:"仅掉落武器（含全部 8 种武器）。优先消耗神圣钥匙。"},
+  {rChests:"購買寶箱",rGold:"金幣",open:"開啟",tBronze:"青銅寶箱",tagGold:"金幣",dBronze:"精良 75% · 稀有 25%",tDiamond:"鑽石寶箱",tagOff:"十連 -12%",dDiamond:"神聖 2% · 血裔 3% · 道具 5%",tWeapon:"武器寶箱",tagWep:"僅限武器",dWeapon:"全8種武器 · 神聖 2%",dailyAmt:"60,000 金幣",dailySub:"每日免費領取",claim:"領取",claimed:"✓ 已領取",bonus:"+19% 額外",noGold:"金幣不足！",noGem:"鑽石不足！",dailyOk:"+60,000 金幣！",exOk:"兌換成功！",good:"精良",rare:"稀有",epic:"史詩",divine:"神聖",items:"特殊道具",divWep:"神聖武器 (5)",nBronze:"消耗 1,000 金幣(×1) 或 9,000 金幣(×10)，優先消耗鑰匙。",nDiamond:"包含血裔套裝 (3%) 與 14 種實用道具。優先消耗神聖鑰匙。",nWeapon:"僅掉落武器（含全部 8 種武器）。優先消耗神聖鑰匙。"},
+  {rChests:"Buy Chest",rGold:"Gold",open:"Open",tBronze:"Bronze Chest",tagGold:"Gold",dBronze:"Good 75% · Rare 25%",tDiamond:"Diamond Chest",tagOff:"−12% on ×10",dDiamond:"Divine 2% · Sanguis 3% · Items 5%",tWeapon:"Weapon Chest",tagWep:"Weapons Only",dWeapon:"All 8 weapons · Divine 2%",dailyAmt:"60,000 Gold",dailySub:"Free Daily Claim",claim:"Claim",claimed:"✓ Claimed",bonus:"+19% BONUS",noGold:"Not enough Gold!",noGem:"Not enough Gems!",dailyOk:"+60,000 Gold claimed!",exOk:"Gold exchanged!",good:"Good",rare:"Rare",epic:"Epic",divine:"Divine",items:"Special Items",divWep:"Divine Weapons (5)",nBronze:"Costs 1,000 Gold (×1) or 9,000 Gold (×10), or Common Keys (keys used first).",nDiamond:"Includes Sanguis set (3% of draws) and 14 utility items. Uses Divine Keys first.",nWeapon:"Weapons only (all 8 weapons included). Accepts Divine Keys or Gems."},
+  {rChests:"상자 구매",rGold:"골드",open:"열기",tBronze:"브론즈 상자",tagGold:"골드",dBronze:"고급 75% · 희귀 25%",tDiamond:"다이아 상자",tagOff:"×10 -12%",dDiamond:"신성 2% · 생귀스 3% · 아이템 5%",tWeapon:"무기 상자",tagWep:"무기 전용",dWeapon:"8종 전체 무기 · 신성 2%",dailyAmt:"60,000 골드",dailySub:"일일 무료 수령",claim:"수령",claimed:"✓ 수령됨",bonus:"+19% 보너스",noGold:"골드가 부족합니다!",noGem:"보석이 부족합니다!",dailyOk:"+60,000 골드 수령!",exOk:"골드 교환 완료!",good:"고급",rare:"희귀",epic:"영웅",divine:"신성",items:"특수 아이템",divWep:"신성 무기 (5)",nBronze:"1,000 골드(×1) 또는 9,000 골드(×10), 일반 열쇠 우선 사용.",nDiamond:"생귀스 세트(3%) 및 유용한 아이템 14종 포함. 신성 열쇠 우선 사용.",nWeapon:"무기 전용(8종 모두 포함). 신성 열쇠 또는 보석 사용."},
+  {rChests:"宝箱を購入",rGold:"ゴールド",open:"開く",tBronze:"ブロンズ宝箱",tagGold:"ゴールド",dBronze:"良質 75%・レア 25%",tDiamond:"ダイヤ宝箱",tagOff:"10連 -12%",dDiamond:"神聖 2%・サングイス 3%・アイテム 5%",tWeapon:"武器宝箱",tagWep:"武器のみ",dWeapon:"全8種武器・神聖 2%",dailyAmt:"60,000 ゴールド",dailySub:"毎日無料受取",claim:"受取",claimed:"✓ 受取済",bonus:"+19% ボーナス",noGold:"ゴールド不足！",noGem:"ジェム不足！",dailyOk:"+60,000 ゴールド獲得！",exOk:"ゴールド交換完了！",good:"良質",rare:"レア",epic:"エピック",divine:"神聖",items:"特別アイテム",divWep:"神聖武器 (5)",nBronze:"1,000G(×1) / 9,000G(×10)、鍵がある場合は鍵を優先消費します。",nDiamond:"サングイス装備(3%)と14種のアイテムを含みます。神聖の鍵を優先消費。",nWeapon:"武器のみ排出（全8種）。神聖の鍵またはジェムで開封できます。"},
+  {rChests:"Truhe kaufen",rGold:"Gold",open:"Öffnen",tBronze:"Bronzetruhe",tagGold:"Gold",dBronze:"Gut 75% · Selten 25%",tDiamond:"Diamanttruhe",tagOff:"−12% bei ×10",dDiamond:"Göttlich 2% · Sanguis 3% · Items 5%",tWeapon:"Waffentruhe",tagWep:"Nur Waffen",dWeapon:"Alle 8 Waffen · Göttlich 2%",dailyAmt:"60.000 Gold",dailySub:"Gratis täglich",claim:"Abholen",claimed:"✓ Abgeholt",bonus:"+19% BONUS",noGold:"Nicht genug Gold!",noGem:"Nicht genug Juwelen!",dailyOk:"+60.000 Gold erhalten!",exOk:"Gold getauscht!",good:"Gut",rare:"Selten",epic:"Episch",divine:"Göttlich",items:"Spezialitems",divWep:"Göttliche Waffen (5)",nBronze:"Kostet 1.000 Gold (×1) oder 9.000 Gold (×10) bzw. Schlüssel.",nDiamond:"Enthält Sanguis-Set (3%) und 14 Items. Göttliche Schlüssel zuerst.",nWeapon:"Nur Waffen (alle 8 enthalten). Akzeptiert Göttliche Schlüssel oder Juwelen."},
+  {rChests:"Acheter Coffre",rGold:"Or",open:"Ouvrir",tBronze:"Coffre Bronze",tagGold:"Or",dBronze:"Bon 75% · Rare 25%",tDiamond:"Coffre Diamant",tagOff:"−12% sur ×10",dDiamond:"Divin 2% · Sanguis 3% · Objets 5%",tWeapon:"Coffre Armes",tagWep:"Armes seules",dWeapon:"8 armes · Divin 2%",dailyAmt:"60 000 Or",dailySub:"Cadeau quotidien",claim:"Prendre",claimed:"✓ Pris",bonus:"+19% BONUS",noGold:"Or insuffisant !",noGem:"Gemmes insuffisantes !",dailyOk:"+60 000 Or !",exOk:"Or échangé !",good:"Bon",rare:"Rare",epic:"Épique",divine:"Divin",items:"Objets spéciaux",divWep:"Armes Divines (5)",nBronze:"1 000 Or (×1) ou 9 000 Or (×10), ou Clés Communes en priorité.",nDiamond:"Inclut le set Sanguis (3%) et 14 objets utiles. Clés Divines en priorité.",nWeapon:"Armes uniquement (toutes les 8). Clés Divines ou Gemmes."},
+  {rChests:"Comprar Cofre",rGold:"Oro",open:"Abrir",tBronze:"Cofre de Bronce",tagGold:"Oro",dBronze:"Bueno 75% · Raro 25%",tDiamond:"Cofre de Diamante",tagOff:"−12% en ×10",dDiamond:"Divino 2% · Sanguis 3% · Ítems 5%",tWeapon:"Cofre de Armas",tagWep:"Solo Armas",dWeapon:"8 armas · Divino 2%",dailyAmt:"60.000 Oro",dailySub:"Reclamo Diario Gratis",claim:"Reclamar",claimed:"✓ Listo",bonus:"+19% EXTRA",noGold:"¡Oro insuficiente!",noGem:"¡Gemas insuficientes!",dailyOk:"+60.000 Oro reclamados!",exOk:"¡Oro canjeado!",good:"Bueno",rare:"Raro",epic:"Épico",divine:"Divino",items:"Objetos Especiales",divWep:"Armas Divinas (5)",nBronze:"Cuesta 1.000 Oro (×1) o 9.000 Oro (×10), o Llaves Comunes.",nDiamond:"Incluye el set Sanguis (3%) y 14 objetos útiles. Prioriza Llave Divina.",nWeapon:"Exclusivo de armas (todas las 8). Acepta Llave Divina o Gemas."},
+  {rChests:"Comprar Baú",rGold:"Ouro",open:"Abrir",tBronze:"Baú de Bronze",tagGold:"Ouro",dBronze:"Bom 75% · Raro 25%",tDiamond:"Baú de Diamante",tagOff:"−12% no ×10",dDiamond:"Divino 2% · Sanguis 3% · Itens 5%",tWeapon:"Baú de Armas",tagWep:"Só Armas",dWeapon:"Todas as 8 armas · Divinas 2%",dailyAmt:"60.000 Ouro",dailySub:"Resgate Diário Grátis",claim:"Resgatar",claimed:"✓ Resgatado",bonus:"+19% BÔNUS",noGold:"Ouro insuficiente!",noGem:"Gemas insuficientes!",dailyOk:"+60.000 Ouro resgatado!",exOk:"Ouro trocado!",good:"Bom",rare:"Raro",epic:"Épico",divine:"Divino",items:"Itens Especiais",divWep:"Armas Divinas (5)",nBronze:"Custa 1.000 Ouro (×1) ou 9.000 Ouro (×10), ou Chaves Comuns (prioriza chave).",nDiamond:"Inclui o conjunto Sanguis (3%) e 14 itens úteis. Prioriza Chave Divina.",nWeapon:"Exclusivo de armas (todas as 8, inclusive Abate Cinzento). Aceita Chave Divina ou Gemas."},
+  {rChests:"Купить сундук",rGold:"Золото",open:"Открыть",tBronze:"Бронзовый сундук",tagGold:"Золото",dBronze:"Хорошее 75% · Редкое 25%",tDiamond:"Алмазный сундук",tagOff:"−12% за ×10",dDiamond:"Бож. 2% · Сангвис 3% · Предм. 5%",tWeapon:"Сундук оружия",tagWep:"Только оружие",dWeapon:"Все 8 видов · Бож. 2%",dailyAmt:"60 000 золота",dailySub:"Бесплатно каждый день",claim:"Забрать",claimed:"✓ Забрано",bonus:"+19% БОНУС",noGold:"Недостаточно золота!",noGem:"Недостаточно самоцветов!",dailyOk:"+60 000 золота!",exOk:"Обмен выполнен!",good:"Хорошее",rare:"Редкое",epic:"Эпическое",divine:"Божественное",items:"Особые предметы",divWep:"Бож. оружие (5)",nBronze:"1 000 золота (×1) или 9 000 (×10), либо обычные ключи.",nDiamond:"Включает сет Сангвис (3%) и 14 предметов. Приоритет у Бож. ключей.",nWeapon:"Только оружие (все 8 видов). Божественные ключи или самоцветы."},
+  {rChests:"Compra Baule",rGold:"Oro",open:"Apri",tBronze:"Baule di Bronzo",tagGold:"Oro",dBronze:"Buono 75% · Raro 25%",tDiamond:"Baule di Diamante",tagOff:"−12% su ×10",dDiamond:"Divino 2% · Sanguis 3% · Oggetti 5%",tWeapon:"Baule Armi",tagWep:"Solo Armi",dWeapon:"Tutte le 8 armi · Divino 2%",dailyAmt:"60.000 Oro",dailySub:"Riscatto Giornaliero",claim:"Riscatta",claimed:"✓ Preso",bonus:"+19% BONUS",noGold:"Oro insufficiente!",noGem:"Gemme insufficienti!",dailyOk:"+60.000 Oro!",exOk:"Oro scambiato!",good:"Buono",rare:"Raro",epic:"Epico",divine:"Divino",items:"Oggetti Speciali",divWep:"Armi Divine (5)",nBronze:"Costa 1.000 Oro (×1) o 9.000 Oro (×10), o Chiavi Comuni.",nDiamond:"Include il set Sanguis (3%) e 14 oggetti utili. Usa prima le Chiavi Divine.",nWeapon:"Solo armi (tutte le 8). Accetta Chiavi Divine o Gemme."},
+  {rChests:"Beli Peti",rGold:"Emas",open:"Buka",tBronze:"Peti Perunggu",tagGold:"Emas",dBronze:"Bagus 75% · Langka 25%",tDiamond:"Peti Berlian",tagOff:"−12% ×10",dDiamond:"Ilahi 2% · Sanguis 3% · Item 5%",tWeapon:"Peti Senjata",tagWep:"Khusus Senjata",dWeapon:"Semua 8 senjata · Ilahi 2%",dailyAmt:"60.000 Emas",dailySub:"Klaim Harian Gratis",claim:"Klaim",claimed:"✓ Diklaim",bonus:"+19% BONUS",noGold:"Emas tidak cukup!",noGem:"Permata tidak cukup!",dailyOk:"+60.000 Emas!",exOk:"Emas ditukar!",good:"Bagus",rare:"Langka",epic:"Epik",divine:"Ilahi",items:"Item Khusus",divWep:"Senjata Ilahi (5)",nBronze:"1.000 Emas (×1) atau 9.000 Emas (×10), atau Kunci Biasa.",nDiamond:"Termasuk set Sanguis (3%) & 14 item berguna. Prioritas Kunci Ilahi.",nWeapon:"Khusus senjata (semua 8 senjata). Gunakan Kunci Ilahi atau Permata."},
+  {rChests:"ซื้อหีบสมบัติ",rGold:"ทอง",open:"เปิด",tBronze:"หีบบรอนซ์",tagGold:"ทอง",dBronze:"ดี 75% · หายาก 25%",tDiamond:"หีบเพชร",tagOff:"ลด 12% ×10",dDiamond:"เทพ 2% · ซังกิส 3% · ไอเทม 5%",tWeapon:"หีบอาวุธ",tagWep:"เฉพาะอาวุธ",dWeapon:"อาวุธทั้ง 8 ชนิด · เทพ 2%",dailyAmt:"60,000 ทอง",dailySub:"รับฟรีประจำวัน",claim:"รับ",claimed:"✓ รับแล้ว",bonus:"+19% โบนัส",noGold:"ทองไม่พอ!",noGem:"เพชรไม่พอ!",dailyOk:"รับ +60,000 ทองแล้ว!",exOk:"แลกทองสำเร็จ!",good:"ดี",rare:"หายาก",epic:"มหากาพย์",divine:"เทพ",items:"ไอเทมพิเศษ",divWep:"อาวุธเทพ (5)",nBronze:"ใช้ 1,000 ทอง (×1) หรือ 9,000 ทอง (×10) หรือกุญแจธรรมดา",nDiamond:"รวมชุดซังกิส (3%) และไอเทม 14 ชนิด ใช้กุญแจเทพก่อน",nWeapon:"เฉพาะอาวุธทั้ง 8 ชนิด ใช้กุญแจเทพหรือเพชร"},
+  {rChests:"Mua Rương",rGold:"Vàng",open:"Mở",tBronze:"Rương Đồng",tagGold:"Vàng",dBronze:"Tốt 75% · Hiếm 25%",tDiamond:"Rương Kim Cương",tagOff:"−12% ×10",dDiamond:"Thần 2% · Sanguis 3% · Vật phẩm 5%",tWeapon:"Rương Vũ Khí",tagWep:"Chỉ Vũ Khí",dWeapon:"Cả 8 vũ khí · Thần 2%",dailyAmt:"60.000 Vàng",dailySub:"Nhận Miễn Phí Mỗi Ngày",claim:"Nhận",claimed:"✓ Đã nhận",bonus:"+19% THƯỞNG",noGold:"Không đủ Vàng!",noGem:"Không đủ Kim cương!",dailyOk:"Đã nhận +60.000 Vàng!",exOk:"Đổi Vàng thành công!",good:"Tốt",rare:"Hiếm",epic:"Sử thi",divine:"Thần",items:"Vật phẩm đặc biệt",divWep:"Vũ khí Thần (5)",nBronze:"1.000 Vàng (×1) hoặc 9.000 Vàng (×10), ưu tiên Chìa Thường.",nDiamond:"Gồm bộ Sanguis (3%) và 14 vật phẩm. Ưu tiên Chìa Thần.",nWeapon:"Chỉ rơi vũ khí (đủ 8 loại). Dùng Chìa Thần hoặc Kim cương."},
+  {rChests:"شراء صندوق",rGold:"ذهب",open:"فتح",tBronze:"صندوق برونزي",tagGold:"ذهب",dBronze:"جيد 75% · نادر 25%",tDiamond:"صندوق ألماس",tagOff:"خصم 12% ×10",dDiamond:"إلهي 2% · سانغويس 3% · عناصر 5%",tWeapon:"صندوق الأسلحة",tagWep:"أسلحة فقط",dWeapon:"كل 8 أسلحة · إلهي 2%",dailyAmt:"60,000 ذهب",dailySub:"مطالبة يومية مجانية",claim:"استلام",claimed:"✓ تم",bonus:"+19% مكافأة",noGold:"الذهب غير كافٍ!",noGem:"الجواهر غير كافية!",dailyOk:"+60,000 ذهب!",exOk:"تم تبديل الذهب!",good:"جيد",rare:"نادر",epic:"ملحمي",divine:"إلهي",items:"عناصر خاصة",divWep:"أسلحة إلهية (5)",nBronze:"يكلف 1,000 ذهب (×1) أو 9,000 (×10) أو المفاتيح العادية أولاً.",nDiamond:"يشمل طقم سانغويس (3%) و14 عنصراً مفيداً. أولوية لمفتاح إلهي.",nWeapon:"أسلحة فقط (جميع الأسلحة الـ8). يقبل مفتاح إلهي أو جواهر."},
+  {rChests:"Sandık Al",rGold:"Altın",open:"Aç",tBronze:"Bronz Sandık",tagGold:"Altın",dBronze:"İyi %75 · Nadir %25",tDiamond:"Elmas Sandık",tagOff:"×10 -%12",dDiamond:"İlahi %2 · Sanguis %3 · Eşya %5",tWeapon:"Silah Sandığı",tagWep:"Sadece Silah",dWeapon:"8 silahın tümü · İlahi %2",dailyAmt:"60.000 Altın",dailySub:"Ücretsiz Günlük Ödül",claim:"Al",claimed:"✓ Alındı",bonus:"+%19 BONUS",noGold:"Yetersiz Altın!",noGem:"Yetersiz Elmas!",dailyOk:"+60.000 Altın alındı!",exOk:"Altın takas edildi!",good:"İyi",rare:"Nadir",epic:"Destansı",divine:"İlahi",items:"Özel Eşyalar",divWep:"İlahi Silahlar (5)",nBronze:"1.000 Altın (×1) veya 9.000 Altın (×10) ya da Normal Anahtar.",nDiamond:"Sanguis seti (%3) ve 14 eşya içerir. Önce İlahi Anahtar kullanılır.",nWeapon:"Sadece silah (8 silahın tümü). İlahi Anahtar veya Elmas."}
+];
+
+function fmt(n) {
+  n = Number(n) || 0;
+  if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + "M";
+  if (n >= 10000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + "K";
+  return n.toLocaleString();
+}
+
+const Shop = {
+  state: { langIdx: 2, gold: 0, gem: 0, bkey: 0, dkey: 0, dailyClaimed: false, toast: "" },
+  toastTimer: null,
+  t() {
+    const idx = (this.state.langIdx >= 0 && this.state.langIdx < I18N.length) ? this.state.langIdx : 2;
+    return I18N[idx];
+  },
+  showToast(msg) {
+    if (!msg) return;
+    const el = document.getElementById("toast");
+    el.textContent = msg; el.classList.add("show");
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+  },
+  render() {
+    const s = this.state;
+    const t = this.t();
+    document.documentElement.dir = (s.langIdx === 14) ? "rtl" : "ltr";
+    document.getElementById("vGold").textContent = fmt(s.gold);
+    document.getElementById("vGem").textContent = fmt(s.gem);
+    document.getElementById("vBKey").textContent = s.bkey;
+    document.getElementById("vDKey").textContent = s.dkey;
+
+    document.getElementById("rChests").textContent = t.rChests;
+    document.getElementById("rGold").textContent = t.rGold;
+    document.getElementById("tBronze").textContent = t.tBronze;
+    document.getElementById("tagGold").textContent = t.tagGold;
+    document.getElementById("dBronze").textContent = t.dBronze;
+    document.getElementById("tDiamond").textContent = t.tDiamond;
+    document.getElementById("tagOff").textContent = t.tagOff;
+    document.getElementById("dDiamond").textContent = t.dDiamond;
+    document.getElementById("tWeapon").textContent = t.tWeapon;
+    document.getElementById("tagWep").textContent = t.tagWep;
+    document.getElementById("dWeapon").textContent = t.dWeapon;
+    document.getElementById("tDailyAmt").textContent = t.dailyAmt;
+    document.getElementById("tDailySub").textContent = t.dailySub;
+    document.getElementById("tBonus").textContent = t.bonus;
+
+    const mkBtn = (qty, icon, cost) =>
+      `<span class="btn-qty">${t.open} ${qty}</span><span class="btn-price"><img src="${icon}"> ${cost}</span>`;
+
+    document.getElementById("btnBronze1").innerHTML = s.bkey > 0
+      ? mkBtn("×1", "icon_key_bronze.png", "1") : mkBtn("×1", "icon_coin.png", "1,000");
+    document.getElementById("btnBronze10").innerHTML = s.bkey >= 10
+      ? mkBtn("×10", "icon_key_bronze.png", "10") : mkBtn("×10", "icon_coin.png", "9,000");
+    document.getElementById("btnDiamond1").innerHTML = s.dkey > 0
+      ? mkBtn("×1", "icon_key.png", "1") : mkBtn("×1", "icon_diamond.png", "250");
+    document.getElementById("btnDiamond10").innerHTML = s.dkey >= 10
+      ? mkBtn("×10", "icon_key.png", "10") : mkBtn("×10", "icon_diamond.png", "2,200");
+    document.getElementById("btnWeapon1").innerHTML = s.dkey > 0
+      ? mkBtn("×1", "icon_key.png", "1") : mkBtn("×1", "icon_diamond.png", "250");
+    document.getElementById("btnWeapon10").innerHTML = s.dkey >= 10
+      ? mkBtn("×10", "icon_key.png", "10") : mkBtn("×10", "icon_diamond.png", "2,200");
+
+    const dc = document.getElementById("dailyCard");
+    const db = document.getElementById("btnDailyGold");
+    dc.classList.toggle("claimed", !!s.dailyClaimed);
+    db.className = s.dailyClaimed ? "btn btn-muted" : "btn btn-green";
+    db.disabled = !!s.dailyClaimed;
+    db.textContent = s.dailyClaimed ? t.claimed : t.claim;
+
+    if (s.toast) {
+      const map = { no_gold: t.noGold, no_gem: t.noGem, daily_ok: t.dailyOk, ex_ok: t.exOk };
+      this.showToast(map[s.toast] || s.toast);
+      s.toast = "";
+    }
+  },
+  buyChest(id) {
+    if (window.KinjaBridge && window.KinjaBridge.shopBuyChest) window.KinjaBridge.shopBuyChest(id);
+  },
+  claimDailyGold() {
+    if (this.state.dailyClaimed) return;
+    if (window.KinjaBridge && window.KinjaBridge.shopClaimDaily) window.KinjaBridge.shopClaimDaily();
+  },
+  exchangeGold(pack) {
+    if (window.KinjaBridge && window.KinjaBridge.shopExchangeGold) window.KinjaBridge.shopExchangeGold(pack);
+  },
+  openRules(kind) {
+    const t = this.t();
+    let title = "", rows = [], note = "";
+    if (kind === "bronze") {
+      title = t.tBronze; rows = [[t.good, "75%"], [t.rare, "25%"]]; note = t.nBronze;
+    } else if (kind === "diamond") {
+      title = t.tDiamond;
+      rows = [[t.divine, "2.00%"], [t.epic, "4.56%"], [t.rare, "20.67%"], [t.good, "68.02%"], [t.items, "4.75%"]];
+      note = t.nDiamond;
+    } else {
+      title = t.tWeapon;
+      rows = [[t.divWep, "2.00%"], [t.epic, "4.94%"], [t.rare, "21.67%"], [t.good, "71.39%"]];
+      note = t.nWeapon;
+    }
+    document.getElementById("rulesTitle").textContent = title;
+    document.getElementById("rulesBody").innerHTML =
+      rows.map(([k, v]) => `<div class="rate-row"><span>${k}</span><span style="color:#ffe766">${v}</span></div>`).join("") +
+      `<div class="modal-note">${note}</div>`;
+    document.getElementById("rulesBackdrop").classList.add("open");
+  },
+  closeRules() { document.getElementById("rulesBackdrop").classList.remove("open"); }
+};
+
+window.KinjaUI = {
+  setState(jsonStr) {
+    try {
+      const data = (typeof jsonStr === "string") ? JSON.parse(jsonStr) : jsonStr;
+      if (data && typeof data === "object") {
+        Shop.state = Object.assign({}, Shop.state, data);
+        Shop.render();
+      }
+    } catch (e) {}
+  },
+  enter() {
+    const s = document.getElementById("appShell");
+    if (!s) return;
+    s.classList.add("no-anim", "off-left");
+    void s.offsetWidth;
+    s.classList.remove("no-anim");
+    requestAnimationFrame(() => s.classList.remove("off-left"));
+  },
+  leave() {
+    const s = document.getElementById("appShell");
+    if (!s) return;
+    s.classList.remove("no-anim");
+    s.classList.add("off-left");
+  }
+};
+Shop.render();
+</script>
+</body>
+</html>

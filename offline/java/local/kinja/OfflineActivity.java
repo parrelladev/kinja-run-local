@@ -9,6 +9,18 @@ import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract;
 import android.system.Os;
 import android.system.OsConstants;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -19,16 +31,27 @@ import com.unity3d.player.UnityPlayerActivity;
 
 /** Launcher subclass retaining all original Unity lifecycle behavior. */
 public final class OfflineActivity extends UnityPlayerActivity {
-    private static final int CURRENT_VERSION_CODE = 20005; // 2.0.5
-    private static final String CURRENT_DISPLAY_VERSION = "2.0.5";
+    private static final int CURRENT_VERSION_CODE = 20302; // 2.3.2
+    private static final String CURRENT_DISPLAY_VERSION = "2.3.2";
     private static final String GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/parrelladev/kinja-run-local/releases/latest";
     private static final String GITHUB_RELEASE_PREFIX = "https://github.com/parrelladev/kinja-run-local/";
     private static final long UPDATE_CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L;
     private static boolean updateCheckStarted;
+    private static volatile String latestReleaseTag;
+    private static volatile String latestReleaseUrl;
     private static AssetManager assetManager;
     private static OfflineActivity current;
     private static boolean processBootChecked;
     private static volatile boolean nativeBackupVisible;
+    private static volatile boolean overlayVisible;
+    private static volatile String activeOverlayMode = "";
+    private WebView overlayWebView;
+    private ImageView tabIconView;
+    private Bitmap cupIconBitmap, shopIconBitmap;
+    private String pendingOverlayState;
+    private String loadedOverlayUrl;
+    private boolean overlayPageLoaded;
+    private Runnable pendingHideRunnable;
     private BackupStore backups;
     private byte[] snapshot, exporting;
     private String snapshotError;
@@ -41,6 +64,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
 
     private static native void configure(String filesDirectory, AssetManager manager);
     private static native void closeBackupWindow() throws IOException;
+    private static native String handleChallengesAction(int action, int arg);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -101,23 +125,300 @@ public final class OfflineActivity extends UnityPlayerActivity {
         }else if(action==3)a.runOnUiThread(()->a.startImport());
         else a.busy=false;
     }
-    private void closeNativeBackup(){
-        try{
-            java.lang.reflect.Field field=UnityPlayerActivity.class.getDeclaredField("mUnityPlayer");field.setAccessible(true);
-            Object player=field.get(this);
-            java.lang.reflect.Method queue=player.getClass().getDeclaredMethod("queueGLThreadEvent",Runnable.class);queue.setAccessible(true);
-            queue.invoke(player,(Runnable)()->{try{closeBackupWindow();}catch(IOException e){message(BackupText.t(BackupText.BACKUP),BackupText.error(e.getMessage()));}});
-        }catch(Exception e){message(BackupText.t(BackupText.BACKUP),BackupText.t(BackupText.CLOSE_HINT));}
+    private boolean queueOnUnityThread(Runnable task) {
+        try {
+            java.lang.reflect.Field field = UnityPlayerActivity.class.getDeclaredField("mUnityPlayer");
+            field.setAccessible(true);
+            Object player = field.get(this);
+            java.lang.reflect.Method queue = player.getClass().getDeclaredMethod("queueGLThreadEvent", Runnable.class);
+            queue.setAccessible(true);
+            queue.invoke(player, task);
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
     }
+
+    private void closeNativeBackup(){
+        if (!queueOnUnityThread(()->{try{closeBackupWindow();}catch(IOException e){message(BackupText.t(BackupText.BACKUP),BackupText.error(e.getMessage()));}})) {
+            message(BackupText.t(BackupText.BACKUP),BackupText.t(BackupText.CLOSE_HINT));
+        }
+    }
+
+    /** Unified single-WebView overlay serving Challenges, Shop, and Backup HTML screens. */
+    public static void openOverlay(String mode, String stateJson, int bottomMarginPx, int unityScreenW, int unityScreenH,
+                                   int iconX, int iconY, int iconW, int iconH) {
+        OfflineActivity a = current;
+        if (a == null || a.isFinishing() || a.isDestroyed()) return;
+        a.runOnUiThread(() -> a.showOverlayUi(mode, stateJson, bottomMarginPx, unityScreenW, unityScreenH, iconX, iconY, iconW, iconH));
+    }
+
+    public static void closeOverlay(boolean animated) {
+        OfflineActivity a = current;
+        if (a == null || a.isFinishing() || a.isDestroyed()) return;
+        a.runOnUiThread(() -> a.closeOverlayUi(animated));
+    }
+
+    public static void pushOverlayState(String stateJson) {
+        OfflineActivity a = current;
+        if (a == null || a.isFinishing() || a.isDestroyed() || stateJson == null) return;
+        a.runOnUiThread(() -> a.evalOverlayStateUi(stateJson));
+    }
+
+    private Bitmap loadTabIconBitmap(String mode) {
+        if ("shop".equals(mode)) {
+            if (shopIconBitmap == null) {
+                try (InputStream is = getAssets().open("ui/icon_shop.png")) { shopIconBitmap = BitmapFactory.decodeStream(is); }
+                catch (Exception ignored) {}
+            }
+            return shopIconBitmap;
+        }
+        if ("challenges".equals(mode)) {
+            if (cupIconBitmap == null) {
+                try (InputStream is = getAssets().open("ui/icon_challenges.png")) { cupIconBitmap = BitmapFactory.decodeStream(is); }
+                catch (Exception ignored) {}
+            }
+            return cupIconBitmap;
+        }
+        return null;
+    }
+
+    private String enrichBackupStateJson(String stateJson) {
+        if (stateJson == null || latestReleaseTag == null || latestReleaseUrl == null) return stateJson;
+        int end = stateJson.lastIndexOf('}');
+        if (end < 0) return stateJson;
+        String escTag = latestReleaseTag.replace("\\", "\\\\").replace("\"", "\\\"");
+        String escUrl = latestReleaseUrl.replace("\\", "\\\\").replace("\"", "\\\"");
+        return stateJson.substring(0, end) + ",\"hasUpdate\":true,\"updateTag\":\"" + escTag + "\",\"updateUrl\":\"" + escUrl + "\"}";
+    }
+
+    private void showOverlayUi(String mode, String stateJson, int bottomMarginPx, int unityScreenW, int unityScreenH,
+                               int iconX, int iconY, int iconW, int iconH) {
+        if (mode == null) mode = "challenges";
+        String targetUrl;
+        if ("shop".equals(mode)) targetUrl = "file:///android_asset/ui/shop.html";
+        else if ("backup".equals(mode)) targetUrl = "file:///android_asset/ui/backup.html";
+        else targetUrl = "file:///android_asset/ui/challenges.html";
+
+        String finalJson = "backup".equals(mode) ? enrichBackupStateJson(stateJson) : stateJson;
+        pendingOverlayState = finalJson;
+        ViewGroup content = findViewById(android.R.id.content);
+        int viewW = (content != null) ? content.getWidth() : 0;
+        int viewH = (content != null) ? content.getHeight() : 0;
+        float scaleX = (unityScreenW > 0 && viewW > 0) ? ((float) viewW / unityScreenW) : 1f;
+        float scaleY = (unityScreenH > 0 && viewH > 0) ? ((float) viewH / unityScreenH) : 1f;
+        int safeMargin = "backup".equals(mode) ? 0 : Math.max(0, Math.round(bottomMarginPx * scaleY));
+        boolean wasVisible = overlayVisible && mode.equals(activeOverlayMode);
+        activeOverlayMode = mode;
+        overlayVisible = true;
+        if (overlayWebView != null && pendingHideRunnable != null) {
+            overlayWebView.removeCallbacks(pendingHideRunnable);
+            pendingHideRunnable = null;
+        }
+        if (overlayWebView == null) {
+            WebView wv = new WebView(this);
+            wv.setBackgroundColor(0x00000000);
+            WebSettings ws = wv.getSettings();
+            ws.setJavaScriptEnabled(true);
+            ws.setDomStorageEnabled(false);
+            ws.setAllowFileAccess(true);
+            ws.setAllowContentAccess(false);
+            ws.setBlockNetworkLoads(true);
+            wv.addJavascriptInterface(new OverlayJsBridge(), "KinjaBridge");
+            wv.setWebViewClient(new WebViewClient() {
+                @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    return true;
+                }
+                @Override public void onPageFinished(WebView view, String url) {
+                    overlayPageLoaded = true;
+                    if (pendingOverlayState != null) evalOverlayStateUi(pendingOverlayState);
+                    if (overlayVisible) {
+                        view.evaluateJavascript("if(window.KinjaUI&&window.KinjaUI.enter){window.KinjaUI.enter();}", null);
+                    }
+                }
+            });
+            if (content == null) return;
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            lp.bottomMargin = safeMargin;
+            content.addView(wv, lp);
+            overlayWebView = wv;
+            loadedOverlayUrl = targetUrl;
+            overlayPageLoaded = false;
+            wv.loadUrl(targetUrl);
+        } else {
+            ViewGroup.LayoutParams raw = overlayWebView.getLayoutParams();
+            if (raw instanceof FrameLayout.LayoutParams) {
+                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) raw;
+                if (lp.bottomMargin != safeMargin) {
+                    lp.bottomMargin = safeMargin;
+                    overlayWebView.setLayoutParams(lp);
+                }
+            }
+            overlayWebView.onResume();
+            overlayWebView.setTranslationX(0f);
+            overlayWebView.setAlpha(1f);
+            overlayWebView.setVisibility(View.VISIBLE);
+            overlayWebView.bringToFront();
+            if (!targetUrl.equals(loadedOverlayUrl)) {
+                loadedOverlayUrl = targetUrl;
+                overlayPageLoaded = false;
+                overlayWebView.loadUrl(targetUrl);
+            } else if (overlayPageLoaded) {
+                if (pendingOverlayState != null) evalOverlayStateUi(pendingOverlayState);
+                if (!wasVisible) {
+                    overlayWebView.evaluateJavascript("if(window.KinjaUI&&window.KinjaUI.enter){window.KinjaUI.enter();}", null);
+                }
+            }
+        }
+        // Floating non-clickable active tab icon above the WebView with FIT_CENTER (zero distortion).
+        Bitmap iconBmp = loadTabIconBitmap(mode);
+        if (content != null && iconBmp != null && iconW > 0 && iconH > 0) {
+            int fx = Math.round(iconX * scaleX);
+            int fy = Math.round(iconY * scaleY);
+            int fw = Math.round(iconW * scaleX);
+            int fh = Math.round(iconH * scaleY);
+            if (tabIconView == null) {
+                ImageView iv = new ImageView(this);
+                iv.setImageBitmap(iconBmp);
+                iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                iv.setClickable(false);
+                iv.setFocusable(false);
+                iv.setElevation(100f);
+                FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(fw, fh, Gravity.TOP | Gravity.START);
+                ilp.leftMargin = fx;
+                ilp.topMargin = fy;
+                content.addView(iv, ilp);
+                tabIconView = iv;
+            } else {
+                tabIconView.setImageBitmap(iconBmp);
+                tabIconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                FrameLayout.LayoutParams ilp = (FrameLayout.LayoutParams) tabIconView.getLayoutParams();
+                if (ilp.leftMargin != fx || ilp.topMargin != fy || ilp.width != fw || ilp.height != fh) {
+                    ilp.leftMargin = fx; ilp.topMargin = fy; ilp.width = fw; ilp.height = fh;
+                    tabIconView.setLayoutParams(ilp);
+                }
+                tabIconView.setVisibility(View.VISIBLE);
+                tabIconView.bringToFront();
+            }
+        } else if (tabIconView != null) {
+            tabIconView.setVisibility(View.GONE);
+        }
+    }
+
+    private void closeOverlayUi(boolean animated) {
+        if (!overlayVisible && (overlayWebView == null || overlayWebView.getVisibility() != View.VISIBLE)) {
+            return;
+        }
+        overlayVisible = false;
+        activeOverlayMode = "";
+        if (tabIconView != null) {
+            tabIconView.setVisibility(View.GONE);
+        }
+        if (overlayWebView == null) return;
+        final WebView wv = overlayWebView;
+        if (pendingHideRunnable != null) {
+            wv.removeCallbacks(pendingHideRunnable);
+            pendingHideRunnable = null;
+        }
+        if (!animated || !overlayPageLoaded) {
+            wv.setVisibility(View.GONE);
+            wv.onPause();
+            return;
+        }
+        wv.evaluateJavascript("if(window.KinjaUI&&window.KinjaUI.leave){window.KinjaUI.leave();}", null);
+        pendingHideRunnable = () -> {
+            pendingHideRunnable = null;
+            if (!overlayVisible && wv == overlayWebView) {
+                wv.setVisibility(View.GONE);
+                wv.onPause();
+            }
+        };
+        wv.postDelayed(pendingHideRunnable, 230);
+    }
+
+    private void closeOverlayBack() {
+        boolean isBackup = "backup".equals(activeOverlayMode);
+        closeOverlayUi(true);
+        if (!isBackup) {
+            dispatchOverlayAction(99, 0);
+        }
+    }
+
+    private void evalOverlayStateUi(String stateJson) {
+        pendingOverlayState = stateJson;
+        if (overlayWebView == null || !overlayPageLoaded || stateJson == null) return;
+        String escaped = stateJson.replace("\\", "\\\\").replace("'", "\\'")
+            .replace("\n", "\\n").replace("\r", "");
+        overlayWebView.evaluateJavascript(
+            "if(window.KinjaUI&&window.KinjaUI.setState){window.KinjaUI.setState('" + escaped + "');}", null);
+    }
+
+    private final class OverlayJsBridge {
+        @JavascriptInterface public void close() {
+            runOnUiThread(() -> closeOverlayBack());
+        }
+        @JavascriptInterface public void claimDaily(int slot) {
+            dispatchOverlayAction(1, slot);
+        }
+        @JavascriptInterface public void claimDailyBonus() {
+            dispatchOverlayAction(2, 0);
+        }
+        @JavascriptInterface public void claimAchievement(int index) {
+            dispatchOverlayAction(3, index);
+        }
+        @JavascriptInterface public void claimAll(String scope) {
+            dispatchOverlayAction("achievements".equals(scope) ? 5 : 4, 0);
+        }
+        @JavascriptInterface public void shopBuyChest(int chestId) {
+            dispatchOverlayAction(101, chestId);
+        }
+        @JavascriptInterface public void shopClaimDaily() {
+            dispatchOverlayAction(102, 0);
+        }
+        @JavascriptInterface public void shopExchangeGold(int pack) {
+            dispatchOverlayAction(103, pack);
+        }
+        @JavascriptInterface public void backupExport() {
+            dispatchOverlayAction(201, 0);
+        }
+        @JavascriptInterface public void backupImport() {
+            backupAction("3\n");
+        }
+        @JavascriptInterface public void openUpdateUrl(String url) {
+            if (url == null || !url.startsWith(GITHUB_RELEASE_PREFIX)) return;
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+                catch (Exception ignored) {}
+            });
+        }
+    }
+
+    private void dispatchOverlayAction(final int action, final int arg) {
+        queueOnUnityThread(() -> {
+            String updated = handleChallengesAction(action, arg);
+            if (updated != null && !updated.isEmpty()) {
+                pushOverlayState(updated);
+            }
+        });
+    }
+
     @Override public boolean onKeyDown(int key,android.view.KeyEvent event){
-        if(key==android.view.KeyEvent.KEYCODE_BACK && nativeBackupVisible)return true;
+        if(key==android.view.KeyEvent.KEYCODE_BACK && (overlayVisible || nativeBackupVisible))return true;
         return super.onKeyDown(key,event);
     }
     @Override public boolean onKeyUp(int key,android.view.KeyEvent event){
-        if(key==android.view.KeyEvent.KEYCODE_BACK && nativeBackupVisible){closeNativeBackup();return true;}
+        if(key==android.view.KeyEvent.KEYCODE_BACK){
+            if(overlayVisible){runOnUiThread(()->closeOverlayBack());return true;}
+            if(nativeBackupVisible){closeNativeBackup();return true;}
+        }
         return super.onKeyUp(key,event);
     }
-    @Override public void onBackPressed(){if(nativeBackupVisible)closeNativeBackup();else super.onBackPressed();}
+    @Override public void onBackPressed(){
+        if(overlayVisible)runOnUiThread(()->closeOverlayBack());
+        else if(nativeBackupVisible)closeNativeBackup();
+        else super.onBackPressed();
+    }
     /** Original preference APIs are invoked by C++ on Unity thread, never by the UI worker. */
     public static String preparePreferences(String currentPreferences) throws IOException {
         if(current==null)throw new IOException("Activity indisponível.");
@@ -166,13 +467,13 @@ public final class OfflineActivity extends UnityPlayerActivity {
                             try(ParcelFileDescriptor.AutoCloseOutputStream out=new ParcelFileDescriptor.AutoCloseOutputStream(fd)){out.write(bytes);out.flush();out.getFD().sync();}
                         }
                         public byte[] readBack()throws IOException{
-                            try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException("Não foi possível conferir o destino.");return BackupStore.read(in,BackupStore.LIMIT*12);}
+                            try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new IOException("Não foi possível conferir o destino.");return BackupStore.read(in,BackupStore.LIMIT*BackupStore.FILES.length);}
                         }
                     });
                     message(BackupText.t(BackupText.EXPORTED),BackupText.t(BackupText.EXPORTED_TEXT));
                 }else{
                     byte[] bytes;
-                    try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw BackupStore.invalid();bytes=BackupStore.read(in,BackupStore.LIMIT*12);}
+                    try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw BackupStore.invalid();bytes=BackupStore.read(in,BackupStore.LIMIT*BackupStore.FILES.length);}
                     BackupStore.decode(bytes);
                     final byte[] validated=bytes;
                     runOnUiThread(()->new AlertDialog.Builder(this).setTitle(BackupText.t(BackupText.REPLACE_TITLE))
@@ -269,6 +570,8 @@ public final class OfflineActivity extends UnityPlayerActivity {
                 if (tag == null || htmlUrl == null || !htmlUrl.startsWith(GITHUB_RELEASE_PREFIX)) return;
                 int remoteVersion = parseReleaseVersionCode(tag);
                 if (remoteVersion <= CURRENT_VERSION_CODE) return;
+                latestReleaseTag = tag;
+                latestReleaseUrl = htmlUrl;
                 if (tag.equals(prefs.getString("ignored_tag", ""))) return;
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;

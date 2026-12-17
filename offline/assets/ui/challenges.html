@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Kinja Run Offline — Desafios e Conquistas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Exact sampled palette from Kinja Run ("Ganhos parados" modal & HUD) */
+    --bg-backdrop: #121524;
+    --header-purple-top: #7e2ae6;
+    --header-purple-mid: #8e42f5;
+    --header-purple-lip: #9b5cff;
+    --header-divider: #593aa6;
+
+    /* Clean matte periwinkle & recessed indigo surfaces (NO heavy black borders) */
+    --surface-shell: #657de6;
+    --surface-shell-bot: #5c74de;
+    --surface-tray: #405196;
+    --surface-card: #4d60ad;
+    --surface-card-ready: #5268bd;
+    --surface-card-claimed: #374685;
+
+    /* HUD & Reward Tiles */
+    --surface-hud: rgba(20, 25, 44, 0.9);
+    --tile-bg-top: #5a72ab;
+    --tile-bg-bot: #3c4f80;
+    --tile-border: #1d2642;
+
+    /* 3D Buttons — color-matched dark edges (NOT harsh black) */
+    --btn-yellow-top: #ffe71a;
+    --btn-yellow-bot: #ffc500;
+    --btn-yellow-lip: #d98b00;
+    --btn-yellow-border: #4a2e00;
+
+    --btn-green-top: #62eb21;
+    --btn-green-bot: #39cc14;
+    --btn-green-lip: #1d8f09;
+    --btn-green-border: #114a06;
+
+    --btn-blue-top: #69aaff;
+    --btn-blue-bot: #3879eb;
+    --btn-blue-lip: #1f4da8;
+    --btn-blue-border: #152f6b;
+
+    --btn-red-top: #ff5454;
+    --btn-red-bot: #e32b2b;
+    --btn-red-lip: #b31919;
+
+    /* Accents & Rarities */
+    --accent-lime: #7ef714;
+    --accent-gold: #ffd92e;
+    --accent-cyan: #38d6ff;
+    --accent-pink: #ff47d1;
+    --stroke-ink: #1a1626;
+
+    /* Typography */
+    --font-display: 'Lilita One', 'Arial Black', 'Impact', system-ui, sans-serif;
+    --font-body: 'Nunito', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --ease-pop: cubic-bezier(0.22, 1.2, 0.36, 1);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    font-family: var(--font-body);
+    background: transparent;
+    color: #fff;
+    overflow: hidden;
+  }
+
+  /* Crisp Game Display Text (Small-Caps silhouette like "Ganhos parados" / "Volta Rápida") */
+  .game-title-txt {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-variant: small-caps;
+    color: #fff;
+    -webkit-text-stroke: 1.3px var(--stroke-ink);
+    paint-order: stroke fill;
+    text-shadow: 0 2.2px 0 rgba(20, 14, 38, 0.92);
+    letter-spacing: 0.4px;
+  }
+
+  /* Desktop preview wrapper (disabled automatically inside Android WebView) */
+  body.preview-mode {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 25%, #232a47 0%, #0d101c 75%);
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .preview-bar {
+    display: none;
+    width: 100%;
+    max-width: 420px;
+    background: rgba(24, 30, 54, 0.92);
+    border: 1px solid rgba(160, 185, 255, 0.2);
+    border-radius: 12px;
+    padding: 7px 11px;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #b7c8f2;
+  }
+
+  body.preview-mode .preview-bar {
+    display: flex;
+  }
+
+  .preview-bar-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .preview-btn {
+    background: linear-gradient(180deg, #5479d4 0%, #3b5cb0 100%);
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: inset 0 -2px 0 #263d7a;
+  }
+
+  .preview-btn:hover {
+    filter: brightness(1.08);
+  }
+
+  .preview-btn:active {
+    transform: translateY(1px);
+  }
+
+  /* Main App Shell — Clean Matte Periwinkle Card (NO heavy black border!) */
+  .app-shell {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(180deg, var(--surface-shell) 0%, var(--surface-shell-bot) 100%);
+    overflow: hidden;
+    transform: translate3d(0, 0, 0);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  .app-shell.off-right {
+    transform: translate3d(100%, 0, 0);
+  }
+
+  .app-shell.no-anim {
+    transition: none;
+  }
+
+  body.preview-mode .app-shell {
+    width: 100%;
+    max-width: 420px;
+    height: min(840px, calc(100vh - 76px));
+    border-radius: 20px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  }
+
+  /* =========================================================================
+     Header — Purple Illustrated-Style Top Band with Soft Curved Lip + Red X
+     ========================================================================= */
+  .header {
+    position: relative;
+    padding: calc(12px + var(--safe-top)) 16px 14px;
+    background: linear-gradient(180deg, var(--header-purple-top) 0%, var(--header-purple-mid) 72%, var(--header-purple-lip) 100%);
+    border-bottom: 2px solid var(--header-divider);
+    flex-shrink: 0;
+    z-index: 10;
+    overflow: hidden;
+  }
+
+  /* Subtle curved lighter-purple shelf at bottom of header (exact match to Ganhos parados) */
+  .header::after {
+    content: '';
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    bottom: -14px;
+    height: 36px;
+    background: rgba(173, 120, 255, 0.34);
+    border-radius: 50% 50% 0 0;
+    pointer-events: none;
+  }
+
+  /* Top Resource HUD — Dark Navy Pills with Floating Glossy Icon on the RIGHT */
+  .resources {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+    z-index: 2;
+  }
+
+  .res-pill {
+    position: relative;
+    height: 26px;
+    background: var(--surface-hud);
+    border: 1.5px solid #0d111f;
+    border-radius: 5px;
+    padding: 0 22px 0 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-size: 12.5px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 1.4px 0 #0b0e1a;
+    transition: transform 0.18s var(--ease-pop), border-color 0.18s ease;
+  }
+
+  .res-pill.pulse {
+    transform: scale(1.09);
+    border-color: var(--accent-gold);
+  }
+
+  .res-icon {
+    position: absolute;
+    right: -6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+  }
+
+  #resGemPill .res-icon {
+    filter: drop-shadow(0 0 6px rgba(255, 62, 200, 0.55));
+  }
+
+  /* Title Block (Centered like "Ganhos parados / Hora de Desligar") */
+  .header-top {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    z-index: 2;
+    padding: 0 36px;
+  }
+
+  .title-text {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 900;
+    font-variant: small-caps;
+    line-height: 1.05;
+    letter-spacing: 0.5px;
+    color: #fff;
+    -webkit-text-stroke: 1.5px #1e0d38;
+    paint-order: stroke fill;
+    text-shadow: 0 2.6px 0 #1e0d38;
+  }
+
+  .subtitle-text {
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    font-weight: 900;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 3px;
+    /* Clean white with soft shadow, NO heavy black stroke — matching "Hora de Desligar" */
+    text-shadow: 0 1.5px 3px rgba(26, 10, 56, 0.65);
+  }
+
+  .reset-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #ffe74d;
+    display: inline-block;
+    box-shadow: 0 0 6px rgba(255, 231, 77, 0.8);
+  }
+
+  /* Close Button — Soft-Rounded Coral-Red Pill, NO black border, Chunky Pure-White X */
+  .close-btn {
+    position: absolute;
+    right: 0;
+    top: 2px;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(180deg, var(--btn-red-top) 0%, var(--btn-red-bot) 100%);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow:
+      inset 0 -3.5px 0 var(--btn-red-lip),
+      0 3px 8px rgba(20, 6, 36, 0.38);
+    transition: transform 0.08s var(--ease-pop), filter 0.12s ease;
+  }
+
+  .close-btn:hover {
+    filter: brightness(1.06);
+  }
+
+  .close-btn:active {
+    transform: translateY(2px) scale(0.95);
+  }
+
+  /* =========================================================================
+     Main Tabs — Recessed Matte Indigo Tray + Clean Raised Active Tab
+     ========================================================================= */
+  .tabs-wrap {
+    padding: 12px 16px 4px;
+    flex-shrink: 0;
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--surface-tray);
+    border-radius: 10px;
+    padding: 4px;
+    gap: 6px;
+  }
+
+  .tab-btn {
+    position: relative;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 8px;
+    background: transparent;
+    color: #c5d4ff;
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 900;
+    font-variant: small-caps;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.14s ease, transform 0.08s var(--ease-pop);
+  }
+
+  .tab-btn.active {
+    background: linear-gradient(180deg, var(--btn-blue-top) 0%, var(--btn-blue-bot) 100%);
+    border: 1.5px solid var(--btn-blue-border);
+    color: #fff;
+    -webkit-text-stroke: 1px var(--stroke-ink);
+    paint-order: stroke fill;
+    text-shadow: 0 1.8px 0 var(--stroke-ink);
+    box-shadow: inset 0 -3.5px 0 var(--btn-blue-lip);
+  }
+
+  .tab-badge {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 6px;
+    background: linear-gradient(180deg, var(--btn-red-top) 0%, var(--btn-red-bot) 100%);
+    border: 1.5px solid #3a0909;
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 900;
+    -webkit-text-stroke: 0;
+    text-shadow: 0 1px 0 #3a0909;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .tab-badge.hidden {
+    display: none;
+  }
+
+  /* =========================================================================
+     Scrollable Content — Recessed Matte Trays (Clean & Uncluttered)
+     ========================================================================= */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 16px calc(20px + var(--safe-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .content::-webkit-scrollbar {
+    width: 0;
+  }
+
+  /* Daily Bonus 3/3 Banner — Clean Matte Tray (NO thick black borders) */
+  .bonus-banner {
+    background: var(--surface-tray);
+    border-radius: 10px;
+    padding: 12px 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .bonus-banner.ready {
+    background: linear-gradient(180deg, #5f3dc4 0%, #482ba6 100%);
+    box-shadow: inset 0 0 0 2px rgba(255, 224, 71, 0.7);
+  }
+
+  .bonus-banner.claimed {
+    opacity: 0.72;
+  }
+
+  .bonus-left {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .bonus-kicker {
+    font-family: var(--font-display);
+    font-size: 12.5px;
+    font-weight: 900;
+    font-variant: small-caps;
+    letter-spacing: 0.5px;
+    color: #ffe359;
+    text-shadow: 0 1.4px 0 rgba(20, 14, 42, 0.85);
+    margin-bottom: 1px;
+  }
+
+  .bonus-title {
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(14, 18, 46, 0.55);
+    margin-bottom: 8px;
+    line-height: 1.2;
+  }
+
+  .step-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 9px;
+  }
+
+  .step-seg {
+    height: 9px;
+    border-radius: 5px;
+    background: rgba(16, 22, 54, 0.65);
+    overflow: hidden;
+  }
+
+  .step-seg.filled {
+    background: linear-gradient(180deg, #7ef714 0%, #39cc14 100%);
+  }
+
+  /* =========================================================================
+     Reward Tiles — Exact Match to "1043" & "347" Square Metallic Tiles!
+     ========================================================================= */
+  .reward-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .reward-tile {
+    width: 48px;
+    height: 50px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, var(--tile-bg-top) 0%, var(--tile-bg-bot) 100%);
+    border: 1.8px solid var(--tile-border);
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.25), 0 2px 4px rgba(10, 14, 34, 0.35);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 2px 2px;
+    position: relative;
+  }
+
+  .reward-tile.gold { border-color: #6b4b12; }
+  .reward-tile.gem { border-color: #5b1d70; }
+  .reward-tile.crystal { border-color: #164f78; }
+  .reward-tile.key { border-color: #70490f; }
+  .reward-tile.book { border-color: #4b237a; }
+  .reward-tile.frag { border-color: #5d2485; }
+
+  .reward-tile-ico {
+    width: 26px;
+    height: 26px;
+    filter: drop-shadow(0 1.5px 2px rgba(0, 0, 0, 0.4));
+  }
+
+  .reward-tile-val {
+    font-family: var(--font-display);
+    font-size: 11.5px;
+    font-weight: 900;
+    line-height: 1;
+    margin-top: -2px;
+    color: #fff;
+    -webkit-text-stroke: 0.9px var(--stroke-ink);
+    paint-order: stroke fill;
+    text-shadow: 0 1.2px 0 var(--stroke-ink);
+  }
+
+  /* Filter Pills (Achievements Tab) */
+  .subbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .filters {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filter-pill {
+    border: none;
+    background: var(--surface-tray);
+    color: #c5d4ff;
+    border-radius: 8px;
+    padding: 6px 13px;
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 900;
+    font-variant: small-caps;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 0.08s var(--ease-pop);
+  }
+
+  .filter-pill.active {
+    background: linear-gradient(180deg, var(--btn-blue-top) 0%, var(--btn-blue-bot) 100%);
+    border: 1.5px solid var(--btn-blue-border);
+    color: #fff;
+    -webkit-text-stroke: 0.85px var(--stroke-ink);
+    paint-order: stroke fill;
+    text-shadow: 0 1.4px 0 var(--stroke-ink);
+    box-shadow: inset 0 -2.5px 0 var(--btn-blue-lip);
+  }
+
+  /* Claim All Strip */
+  .claim-all-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--surface-tray);
+    border-radius: 10px;
+    padding: 8px 12px;
+  }
+
+  .claim-all-text {
+    font-family: var(--font-display);
+    font-size: 13.5px;
+    font-weight: 900;
+    font-variant: small-caps;
+    color: #fff;
+    -webkit-text-stroke: 0.9px var(--stroke-ink);
+    paint-order: stroke fill;
+    text-shadow: 0 1.4px 0 var(--stroke-ink);
+  }
+
+  /* =========================================================================
+     Challenge / Achievement Cards — Clean Matte Indigo Panels (Zero Noise!)
+     ========================================================================= */
+  .card {
+    background: var(--surface-tray);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    transition: opacity 0.2s ease;
+  }
+
+  .card.ready {
+    background: var(--surface-card-ready);
+    box-shadow: inset 0 0 0 2px rgba(126, 247, 20, 0.55);
+  }
+
+  .card.claimed {
+    background: var(--surface-card-claimed);
+    opacity: 0.7;
+  }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+
+  /* Compact Metallic Slot Icon (matches 1043/347 tile aesthetic) */
+  .card-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 9px;
+    background: linear-gradient(180deg, var(--tile-bg-top) 0%, var(--tile-bg-bot) 100%);
+    border: 1.8px solid var(--tile-border);
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.24);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .card.ready .card-icon {
+    background: linear-gradient(180deg, #b852ff 0%, #7d22d6 100%);
+    border-color: #3a0d69;
+  }
+
+  .card.claimed .card-icon {
+    background: linear-gradient(180deg, #3c9c56 0%, #266b3a 100%);
+    border-color: #143d20;
+  }
+
+  .card-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .card-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 2px;
+  }
+
+  .card-title {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 900;
+    font-variant: small-caps;
+    color: #fff;
+    -webkit-text-stroke: 1px var(--stroke-ink);
+    paint-order: stroke fill;
+    text-shadow: 0 1.8px 0 var(--stroke-ink);
+    line-height: 1.1;
+  }
+
+  .tier-tag {
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 900;
+    font-variant: small-caps;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: #2b3870;
+    color: #ffe359;
+    text-shadow: 0 1px 0 #141936;
+    white-space: nowrap;
+  }
+
+  .tier-tag.master {
+    background: #1f5c35;
+    color: #8eff6b;
+  }
+
+  .card-desc {
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 800;
+    color: #dce6ff;
+    line-height: 1.25;
+  }
+
+  .tier-pips {
+    display: flex;
+    gap: 4px;
+    margin-top: 5px;
+  }
+
+  .pip {
+    width: 16px;
+    height: 5px;
+    border-radius: 3px;
+    background: rgba(16, 22, 54, 0.65);
+  }
+
+  .pip.done {
+    background: #ffe359;
+  }
+
+  /* Progress Bar — Clean Recessed Track */
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .progress-track {
+    flex: 1;
+    height: 12px;
+    border-radius: 6px;
+    background: rgba(16, 22, 54, 0.72);
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #56d9ff 0%, #2492eb 100%);
+    transition: width 0.26s ease;
+  }
+
+  .card.ready .progress-fill,
+  .card.claimed .progress-fill {
+    background: linear-gradient(180deg, #7ef714 0%, #39cc14 100%);
+  }
+
+  .progress-label {
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 900;
+    color: #fff;
+    -webkit-text-stroke: 0.9px var(--stroke-ink);
+    paint-order: stroke fill;
+    text-shadow: 0 1.4px 0 var(--stroke-ink);
+    min-width: 66px;
+    text-align: right;
+  }
+
+  /* Card Footer */
+  .card-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  /* =========================================================================
+     3D Buttons — Exact "Volta Rápida" (Yellow) & "Receber" (Green) Craft!
+     Thin color-matched border, smooth 5px bottom lip, clean crisp outline text
+     ========================================================================= */
+  .btn {
+    border-radius: 10px;
+    padding: 10px 16px 13px;
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 900;
+    font-variant: small-caps;
+    letter-spacing: 0.4px;
+    color: #fff;
+    -webkit-text-stroke: 1.1px var(--stroke-ink);
+    paint-order: stroke fill;
+    text-shadow: 0 2px 0 var(--stroke-ink);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.08s var(--ease-pop), filter 0.12s ease;
+  }
+
+  .btn:hover:not(:disabled) {
+    filter: brightness(1.05);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: translateY(2px) scale(0.97);
+  }
+
+  /* Exact "Receber" Green Button */
+  .btn-claim {
+    border: 1.6px solid var(--btn-green-border);
+    background: linear-gradient(180deg, var(--btn-green-top) 0%, var(--btn-green-bot) 100%);
+    box-shadow:
+      inset 0 -5px 0 var(--btn-green-lip),
+      0 3px 6px rgba(12, 18, 44, 0.32);
+  }
+
+  /* Exact "Volta Rápida" Yellow Button */
+  .btn-gold {
+    border: 1.6px solid var(--btn-yellow-border);
+    background: linear-gradient(180deg, var(--btn-yellow-top) 0%, var(--btn-yellow-bot) 100%);
+    box-shadow:
+      inset 0 -5px 0 var(--btn-yellow-lip),
+      0 3px 6px rgba(12, 18, 44, 0.32);
+  }
+
+  .btn-progress {
+    border: none;
+    background: rgba(22, 31, 70, 0.65);
+    color: #a8bcf0;
+    -webkit-text-stroke: 0;
+    text-shadow: none;
+    font-family: var(--font-body);
+    font-variant: normal;
+    cursor: default;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .btn-done {
+    border: none;
+    background: rgba(38, 128, 68, 0.32);
+    color: #8eff6b;
+    -webkit-text-stroke: 0;
+    text-shadow: 0 1px 0 rgba(10, 36, 18, 0.8);
+    font-family: var(--font-body);
+    font-variant: normal;
+    cursor: default;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    font-weight: 900;
+  }
+
+  /* Toast Feedback */
+  .toast {
+    position: absolute;
+    left: 50%;
+    bottom: calc(18px + var(--safe-bottom));
+    transform: translate(-50%, 24px);
+    background: rgba(20, 25, 48, 0.95);
+    border: 1.5px solid rgba(255, 224, 71, 0.75);
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 10px;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 900;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s var(--ease-pop);
+    white-space: nowrap;
+    z-index: 30;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+</style>
+</head>
+<body>
+
+  <!-- Visível somente ao abrir no navegador do PC para testes rápidos -->
+  <div class="preview-bar">
+    <span><strong>Modo Preview (PC)</strong></span>
+    <div class="preview-bar-actions">
+      <button class="preview-btn" onclick="Preview.simulateRun()">+ Simular Vitória</button>
+      <button class="preview-btn" onclick="Preview.toggleLang()">Idioma: <span id="previewLang">PT</span></button>
+      <button class="preview-btn" onclick="Preview.reset()">Resetar</button>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <header class="header">
+      <div class="resources">
+        <div class="res-pill" id="resGoldPill" title="Ouro">
+          <span id="resGold">0</span>
+          <img class="res-icon" src="icon_coin.png" alt="Ouro">
+        </div>
+        <div class="res-pill" id="resGemPill" title="Gemas">
+          <span id="resGem">0</span>
+          <img class="res-icon" src="icon_diamond.png" alt="Gemas">
+        </div>
+        <div class="res-pill" id="resCrystalPill" title="Cristais Azuis">
+          <span id="resCrystal">0</span>
+          <img class="res-icon" src="icon_crystal.png" alt="Cristais Azuis">
+        </div>
+        <div class="res-pill" id="resKeyPill" title="Chaves Divinas">
+          <span id="resKey">0</span>
+          <img class="res-icon" src="icon_key.png" alt="Chaves Divinas">
+        </div>
+      </div>
+
+      <div class="header-top">
+        <span class="title-text" id="uiTitle">Desafios</span>
+        <div class="subtitle-text">
+          <span class="reset-dot"></span>
+          <span id="uiResetText">Diárias resetam em 05h 42m</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="tabs-wrap">
+      <div class="tabs">
+        <button class="tab-btn active" id="tabDaily" onclick="App.setTab('daily')">
+          <span id="tabDailyLabel">Diárias</span>
+          <span class="tab-badge hidden" id="badgeDaily">0</span>
+        </button>
+        <button class="tab-btn" id="tabAch" onclick="App.setTab('achievements')">
+          <span id="tabAchLabel">Conquistas</span>
+          <span class="tab-badge hidden" id="badgeAch">0</span>
+        </button>
+      </div>
+    </div>
+
+    <main class="content" id="content"></main>
+    <div class="toast" id="toast"></div>
+  </div>
+
+<script>
+const I18N = {
+  pt: {
+    title: "Desafios",
+    resetPrefix: "Diárias resetam em",
+    tabDaily: "Diárias",
+    tabAch: "Conquistas",
+    bonusKicker: "Bônus do Dia",
+    bonusTitle: "Complete os 3 desafios diários",
+    claim: "Resgatar",
+    claimAll: "Resgatar Tudo",
+    readyCount: (n) => `${n} recompensa${n > 1 ? 's' : ''} pronta${n > 1 ? 's' : ''}`,
+    inProgress: "Em andamento",
+    claimed: "✓ Resgatado",
+    master: "Mestre ✓",
+    tier: (n) => `Nível ${["I","II","III","IV","V"][n-1] || n}`,
+    filters: { all: "Todas", combat: "Combate", skill: "Habilidade", mastery: "Armas/Heróis", progress: "Capítulos", forge: "Forja/Loja", career: "Carreira" },
+    rewards: { gold: "Ouro", gem: "Gemas", crystal: "Cristal", key: "Chave Divina", book: "Livros", manual: "Manuais", frag: "Frag. Herói" },
+    toastClaimed: "Recompensa resgatada!",
+    toastSimRun: "+1 Vitória simulada (85 abates, 1 chefe)",
+    toastClosed: "No jogo, fecha a tela de Desafios."
+  },
+  en: {
+    title: "Challenges",
+    resetPrefix: "Dailies reset in",
+    tabDaily: "Daily",
+    tabAch: "Achievements",
+    bonusKicker: "Daily Bonus",
+    bonusTitle: "Complete all 3 daily challenges",
+    claim: "Claim",
+    claimAll: "Claim All",
+    readyCount: (n) => `${n} reward${n > 1 ? 's' : ''} ready`,
+    inProgress: "In progress",
+    claimed: "✓ Claimed",
+    master: "Master ✓",
+    tier: (n) => `Tier ${["I","II","III","IV","V"][n-1] || n}`,
+    filters: { all: "All", combat: "Combat", skill: "Skill", mastery: "Mastery", progress: "Chapters", forge: "Forge/Shop", career: "Career" },
+    rewards: { gold: "Gold", gem: "Gems", crystal: "Crystal", key: "Divine Key", book: "Books", manual: "Manuals", frag: "Hero Frag." },
+    toastClaimed: "Reward claimed!",
+    toastSimRun: "+1 Simulated Victory (85 kills, 1 boss)",
+    toastClosed: "In-game, this closes the Challenges screen."
+  }
+};
+
+const ICONS = {
+  sword: `<svg width="28" height="28" viewBox="0 0 36 36"><path d="M18 4l6 6v14H12V10z" fill="#eef4ff" stroke="#1b1829" stroke-width="2.4" stroke-linejoin="round"/><rect x="9" y="23" width="18" height="4.5" rx="2" fill="#ffb82e" stroke="#1b1829" stroke-width="2.2"/><rect x="15" y="27.5" width="6" height="5.5" rx="1.5" fill="#d97706" stroke="#1b1829" stroke-width="2.2"/></svg>`,
+  boss: `<svg width="28" height="28" viewBox="0 0 36 36"><path d="M5 24l3.5-14 9.5 7 9.5-7L31 24H5z" fill="#ffd92e" stroke="#1b1829" stroke-width="2.4" stroke-linejoin="round"/><rect x="6" y="24" width="24" height="5" rx="2" fill="#f59e0b" stroke="#1b1829" stroke-width="2.2"/><circle cx="18" cy="18" r="2.8" fill="#ff3b30" stroke="#1b1829" stroke-width="1.6"/></svg>`,
+  shield: `<svg width="28" height="28" viewBox="0 0 36 36"><path d="M18 4l12 4.5v8.5c0 7.2-5 12.2-12 15-7-2.8-12-7.8-12-15V8.5L18 4z" fill="#47d1ff" stroke="#1b1829" stroke-width="2.4" stroke-linejoin="round"/><path d="M18 9l7 2.8v5.2c0 4.2-2.8 7.5-7 9.5V9z" fill="#a6ecff"/></svg>`,
+  pact: `<svg width="28" height="28" viewBox="0 0 36 36"><path d="M18 4c4.5 5 9.5 9.2 9.5 16a9.5 9.5 0 11-19 0c0-3.8 1.8-6.8 4.2-9.5.4 2.8 1.8 4.4 3.5 5C15.5 11.2 16.5 7.2 18 4z" fill="#ff5e3a" stroke="#1b1829" stroke-width="2.4" stroke-linejoin="round"/><path d="M18 16c2 2.4 4.2 4.4 4.2 7.2a4.2 4.2 0 11-8.4 0c0-2.8 2.2-4.8 4.2-7.2z" fill="#ffe14d"/></svg>`,
+  star: `<svg width="28" height="28" viewBox="0 0 36 36"><polygon points="18,4 22.4,13 32,14.4 25,21.2 26.6,31 18,26.2 9.4,31 11,21.2 4,14.4 13.6,13" fill="#ffd92e" stroke="#1b1829" stroke-width="2.4" stroke-linejoin="round"/></svg>`
+};
+
+const REWARD_ICONS = {
+  gold: `<img class="reward-tile-ico" src="icon_coin.png" alt="Gold" style="object-fit:contain">`,
+  gem: `<img class="reward-tile-ico" src="icon_diamond.png" alt="Gems" style="object-fit:contain">`,
+  crystal: `<img class="reward-tile-ico" src="icon_crystal.png" alt="Crystal" style="object-fit:contain">`,
+  key: `<img class="reward-tile-ico" src="icon_key.png" alt="Key" style="object-fit:contain">`,
+  book: `<img class="reward-tile-ico" src="icon_book.png" alt="Book" style="object-fit:contain">`,
+  manual: `<img class="reward-tile-ico" src="icon_manual.png" alt="Manual" style="object-fit:contain">`,
+  frag: `<img class="reward-tile-ico" src="icon_trophy.png" alt="Reward" style="object-fit:contain">`
+};
+
+function fmtNum(n) {
+  if (n >= 1000000) return (n / 1000000).toFixed(1).replace('.0', '') + "M";
+  if (n >= 10000) return (n / 1000).toFixed(1).replace('.0', '') + "K";
+  return n.toLocaleString("pt-BR");
+}
+
+function defaultMockState() {
+  return {
+    lang: "pt",
+    resetIn: "05h 42m",
+    wallet: { gold: 184500, gem: 1420, crystal: 9, key: 2 },
+    dailyBonus: {
+      claimed: false,
+      rewards: [{ type: "key", amount: 1 }, { type: "crystal", amount: 2 }]
+    },
+    dailies: [
+      {
+        id: "d_kills",
+        icon: "sword",
+        title: { pt: "Caçador do Dia", en: "Daily Hunter" },
+        desc: { pt: "Abata 150 inimigos em partidas válidas", en: "Defeat 150 enemies in valid runs" },
+        progress: 150,
+        target: 150,
+        claimed: false,
+        rewards: [{ type: "gold", amount: 45000 }, { type: "book", amount: 4 }]
+      },
+      {
+        id: "d_norevive",
+        icon: "shield",
+        title: { pt: "Sem Queda", en: "No Fall" },
+        desc: { pt: "Vença 1 capítulo sem usar renascimento", en: "Clear 1 chapter without reviving" },
+        progress: 1,
+        target: 1,
+        claimed: false,
+        rewards: [{ type: "gem", amount: 80 }, { type: "crystal", amount: 1 }]
+      },
+      {
+        id: "d_boss",
+        icon: "boss",
+        title: { pt: "Exterminador de Chefes", en: "Boss Slayer" },
+        desc: { pt: "Derrote 2 chefes de capítulo", en: "Defeat 2 chapter bosses" },
+        progress: 1,
+        target: 2,
+        claimed: false,
+        rewards: [{ type: "gold", amount: 60000 }, { type: "gem", amount: 60 }]
+      }
+    ],
+    achievements: [
+      {
+        id: "a_kills",
+        category: "combat",
+        icon: "sword",
+        title: { pt: "Lenda da Lâmina", en: "Blade Legend" },
+        desc: { pt: "Inimigos abatidos no total", en: "Total enemies defeated" },
+        value: 2640,
+        claimedTier: 1,
+        tiers: [
+          { target: 500, rewards: [{ type: "gem", amount: 100 }] },
+          { target: 2500, rewards: [{ type: "crystal", amount: 3 }, { type: "gem", amount: 200 }] },
+          { target: 10000, rewards: [{ type: "key", amount: 2 }, { type: "crystal", amount: 5 }] },
+          { target: 25000, rewards: [{ type: "key", amount: 5 }, { type: "crystal", amount: 10 }] }
+        ]
+      },
+      {
+        id: "a_norevive",
+        category: "combat",
+        icon: "shield",
+        title: { pt: "Intocável", en: "Untouchable" },
+        desc: { pt: "Vitórias sem usar renascimento", en: "Chapter clears without reviving" },
+        value: 6,
+        claimedTier: 1,
+        tiers: [
+          { target: 1, rewards: [{ type: "crystal", amount: 2 }] },
+          { target: 5, rewards: [{ type: "crystal", amount: 4 }, { type: "key", amount: 1 }] },
+          { target: 20, rewards: [{ type: "crystal", amount: 8 }, { type: "key", amount: 3 }] }
+        ]
+      },
+      {
+        id: "a_lowhit",
+        category: "combat",
+        icon: "shield",
+        title: { pt: "Sombra Ágil", en: "Agile Shadow" },
+        desc: { pt: "Vitórias levando até 5 golpes", en: "Clears taking at most 5 hits" },
+        value: 2,
+        claimedTier: 0,
+        tiers: [
+          { target: 1, rewards: [{ type: "gem", amount: 120 }, { type: "crystal", amount: 1 }] },
+          { target: 5, rewards: [{ type: "crystal", amount: 4 }, { type: "key", amount: 1 }] },
+          { target: 15, rewards: [{ type: "crystal", amount: 8 }, { type: "key", amount: 3 }] }
+        ]
+      },
+      {
+        id: "a_chapters",
+        category: "progress",
+        icon: "star",
+        title: { pt: "Conquistador", en: "Conqueror" },
+        desc: { pt: "Alcance capítulos mais altos", en: "Reach higher chapters" },
+        value: 14,
+        claimedTier: 1,
+        tiers: [
+          { target: 10, rewards: [{ type: "frag", amount: 15 }, { type: "gem", amount: 200 }] },
+          { target: 25, rewards: [{ type: "frag", amount: 25 }, { type: "key", amount: 2 }] },
+          { target: 50, rewards: [{ type: "frag", amount: 40 }, { type: "crystal", amount: 10 }] }
+        ]
+      },
+      {
+        id: "a_bosses",
+        category: "combat",
+        icon: "boss",
+        title: { pt: "Algoz de Chefes", en: "Boss Executioner" },
+        desc: { pt: "Chefes derrotados no total", en: "Total bosses defeated" },
+        value: 12,
+        claimedTier: 1,
+        tiers: [
+          { target: 10, rewards: [{ type: "gem", amount: 150 }] },
+          { target: 50, rewards: [{ type: "crystal", amount: 5 }, { type: "key", amount: 1 }] },
+          { target: 150, rewards: [{ type: "crystal", amount: 12 }, { type: "key", amount: 3 }] }
+        ]
+      }
+    ]
+  };
+}
+
+const isAndroid = typeof window.KinjaBridge !== "undefined";
+if (!isAndroid) document.body.classList.add("preview-mode");
+
+const App = {
+  state: defaultMockState(),
+  tab: "daily",
+  filter: "all",
+  toastTimer: null,
+
+  t() {
+    return I18N[this.state.lang] || I18N.pt;
+  },
+
+  loc(obj) {
+    if (typeof obj === "string") return obj;
+    return obj[this.state.lang] || obj.pt || obj.en || "";
+  },
+
+  setTab(tab) {
+    this.tab = tab;
+    this.render();
+  },
+
+  setFilter(f) {
+    this.filter = f;
+    this.render();
+  },
+
+  close() {
+    if (isAndroid && window.KinjaBridge.close) {
+      window.KinjaBridge.close();
+    } else {
+      this.showToast(this.t().toastClosed);
+    }
+  },
+
+  applyRewardsLocal(rewards) {
+    const pills = { gold: "resGoldPill", gem: "resGemPill", crystal: "resCrystalPill", key: "resKeyPill" };
+    rewards.forEach(r => {
+      if (r.type in this.state.wallet) {
+        this.state.wallet[r.type] += r.amount;
+        const el = document.getElementById(pills[r.type]);
+        if (el) {
+          el.classList.remove("pulse");
+          void el.offsetWidth;
+          el.classList.add("pulse");
+          setTimeout(() => el.classList.remove("pulse"), 350);
+        }
+      }
+    });
+  },
+
+  claimDaily(id, slot) {
+    if (isAndroid && window.KinjaBridge.claimDaily) {
+      window.KinjaBridge.claimDaily(typeof slot === "number" ? slot : 0);
+      return;
+    }
+    const item = this.state.dailies.find(d => d.id === id);
+    if (!item || item.claimed || item.progress < item.target) return;
+    item.claimed = true;
+    this.applyRewardsLocal(item.rewards);
+    this.showToast(this.t().toastClaimed);
+    this.render();
+  },
+
+  claimDailyBonus() {
+    if (isAndroid && window.KinjaBridge.claimDailyBonus) {
+      window.KinjaBridge.claimDailyBonus();
+      return;
+    }
+    const completed = this.state.dailies.filter(d => d.progress >= d.target).length;
+    if (this.state.dailyBonus.claimed || completed < 3) return;
+    this.state.dailyBonus.claimed = true;
+    this.applyRewardsLocal(this.state.dailyBonus.rewards);
+    this.showToast(this.t().toastClaimed);
+    this.render();
+  },
+
+  claimAchievement(id, index) {
+    if (isAndroid && window.KinjaBridge.claimAchievement) {
+      window.KinjaBridge.claimAchievement(typeof index === "number" ? index : 0);
+      return;
+    }
+    const ach = this.state.achievements.find(a => a.id === id);
+    if (!ach || ach.claimedTier >= ach.tiers.length) return;
+    const tier = ach.tiers[ach.claimedTier];
+    if (ach.value < tier.target) return;
+    ach.claimedTier += 1;
+    this.applyRewardsLocal(tier.rewards);
+    this.showToast(this.t().toastClaimed);
+    this.render();
+  },
+
+  claimAll(scope) {
+    if (isAndroid && window.KinjaBridge.claimAll) {
+      window.KinjaBridge.claimAll(scope);
+      return;
+    }
+    if (scope === "daily") {
+      this.state.dailies.forEach(d => {
+        if (!d.claimed && d.progress >= d.target) {
+          d.claimed = true;
+          this.applyRewardsLocal(d.rewards);
+        }
+      });
+      const done = this.state.dailies.filter(d => d.progress >= d.target).length;
+      if (!this.state.dailyBonus.claimed && done >= 3) {
+        this.state.dailyBonus.claimed = true;
+        this.applyRewardsLocal(this.state.dailyBonus.rewards);
+      }
+    } else {
+      this.state.achievements.forEach(a => {
+        while (a.claimedTier < a.tiers.length && a.value >= a.tiers[a.claimedTier].target) {
+          this.applyRewardsLocal(a.tiers[a.claimedTier].rewards);
+          a.claimedTier += 1;
+        }
+      });
+    }
+    this.showToast(this.t().toastClaimed);
+    this.render();
+  },
+
+  showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => el.classList.remove("show"), 2100);
+  },
+
+  renderChips(rewards) {
+    const labels = this.t().rewards;
+    return `<div class="reward-chips">${rewards.map(r =>
+      `<div class="reward-tile ${r.type}" title="${fmtNum(r.amount)} ${labels[r.type] || ""}">
+        ${REWARD_ICONS[r.type] || REWARD_ICONS.gold}
+        <span class="reward-tile-val">${fmtNum(r.amount)}</span>
+      </div>`
+    ).join("")}</div>`;
+  },
+
+  render() {
+    const t = this.t();
+    document.getElementById("uiTitle").textContent = t.title;
+    document.getElementById("uiResetText").textContent = `${t.resetPrefix} ${this.state.resetIn}`;
+    document.getElementById("tabDailyLabel").textContent = t.tabDaily;
+    document.getElementById("tabAchLabel").textContent = t.tabAch;
+    document.getElementById("resGold").textContent = fmtNum(this.state.wallet.gold);
+    document.getElementById("resGem").textContent = fmtNum(this.state.wallet.gem);
+    document.getElementById("resCrystal").textContent = fmtNum(this.state.wallet.crystal);
+    document.getElementById("resKey").textContent = fmtNum(this.state.wallet.key);
+
+    const completedDailies = this.state.dailies.filter(d => d.progress >= d.target).length;
+    const dailyReadyCount =
+      this.state.dailies.filter(d => !d.claimed && d.progress >= d.target).length +
+      (!this.state.dailyBonus.claimed && completedDailies >= 3 ? 1 : 0);
+
+    const achReadyCount = this.state.achievements.filter(a =>
+      a.claimedTier < a.tiers.length && a.value >= a.tiers[a.claimedTier].target
+    ).length;
+
+    const bDaily = document.getElementById("badgeDaily");
+    bDaily.textContent = dailyReadyCount;
+    bDaily.classList.toggle("hidden", dailyReadyCount === 0);
+
+    const bAch = document.getElementById("badgeAch");
+    bAch.textContent = achReadyCount;
+    bAch.classList.toggle("hidden", achReadyCount === 0);
+
+    document.getElementById("tabDaily").classList.toggle("active", this.tab === "daily");
+    document.getElementById("tabAch").classList.toggle("active", this.tab === "achievements");
+
+    const content = document.getElementById("content");
+    if (this.tab === "daily") {
+      this.renderDailyTab(content, completedDailies, dailyReadyCount);
+    } else {
+      this.renderAchievementsTab(content, achReadyCount);
+    }
+  },
+
+  renderDailyTab(container, completedDailies, readyCount) {
+    const t = this.t();
+    const bonusReady = !this.state.dailyBonus.claimed && completedDailies >= 3;
+    const bonusClass = this.state.dailyBonus.claimed ? "claimed" : (bonusReady ? "ready" : "");
+
+    let bonusAction = `<button class="btn btn-progress" disabled>${completedDailies} / 3</button>`;
+    if (this.state.dailyBonus.claimed) {
+      bonusAction = `<button class="btn btn-done" disabled>${t.claimed}</button>`;
+    } else if (bonusReady) {
+      bonusAction = `<button class="btn btn-gold" onclick="App.claimDailyBonus()">${t.claim}</button>`;
+    }
+
+    const sorted = [...this.state.dailies].sort((a, b) => {
+      const score = x => x.claimed ? 2 : (x.progress >= x.target ? 0 : 1);
+      return score(a) - score(b);
+    });
+
+    container.innerHTML = `
+      <section class="bonus-banner ${bonusClass}">
+        <div class="bonus-left">
+          <div class="bonus-kicker">${t.bonusKicker} (${completedDailies}/3)</div>
+          <div class="bonus-title">${t.bonusTitle}</div>
+          <div class="step-bar">
+            <div class="step-seg ${completedDailies >= 1 ? 'filled' : ''}"></div>
+            <div class="step-seg ${completedDailies >= 2 ? 'filled' : ''}"></div>
+            <div class="step-seg ${completedDailies >= 3 ? 'filled' : ''}"></div>
+          </div>
+          ${this.renderChips(this.state.dailyBonus.rewards)}
+        </div>
+        <div>${bonusAction}</div>
+      </section>
+
+      ${readyCount >= 2 ? `
+        <div class="claim-all-row">
+          <span class="claim-all-text">${t.readyCount(readyCount)}</span>
+          <button class="btn btn-claim" onclick="App.claimAll('daily')">${t.claimAll}</button>
+        </div>
+      ` : ""}
+
+      ${sorted.map((d, idx) => {
+        const slot = typeof d.slot === "number" ? d.slot : idx;
+        const done = d.progress >= d.target;
+        const pct = Math.min(100, Math.round((d.progress / d.target) * 100));
+        const stateCls = d.claimed ? "claimed" : (done ? "ready" : "");
+        const btn = d.claimed
+          ? `<button class="btn btn-done" disabled>${t.claimed}</button>`
+          : (done
+            ? `<button class="btn btn-claim" onclick="App.claimDaily('${d.id}', ${slot})">${t.claim}</button>`
+            : `<button class="btn btn-progress" disabled>${t.inProgress}</button>`);
+
+        return `
+          <article class="card ${stateCls}">
+            <div class="card-top">
+              <div class="card-icon">${ICONS[d.icon] || ICONS.star}</div>
+              <div class="card-info">
+                <div class="card-title-row">
+                  <span class="card-title">${this.loc(d.title)}</span>
+                </div>
+                <div class="card-desc">${this.loc(d.desc)}</div>
+              </div>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+              <span class="progress-label">${fmtNum(Math.min(d.progress, d.target))} / ${fmtNum(d.target)}</span>
+            </div>
+            <div class="card-bottom">
+              ${this.renderChips(d.rewards)}
+              ${btn}
+            </div>
+          </article>
+        `;
+      }).join("")}
+    `;
+  },
+
+  renderAchievementsTab(container, readyCount) {
+    const t = this.t();
+    const categories = ["all", "combat", "skill", "mastery", "progress", "forge", "career"];
+    const sumDone = this.state.summary ? this.state.summary.completedTiers : this.state.achievements.reduce((acc, a) => acc + a.claimedTier, 0);
+    const sumTotal = this.state.summary ? this.state.summary.totalTiers : this.state.achievements.reduce((acc, a) => acc + a.tiers.length, 0);
+
+    const list = this.state.achievements
+      .filter(a => this.filter === "all" || a.category === this.filter)
+      .sort((a, b) => {
+        const rank = x => {
+          if (x.claimedTier >= x.tiers.length) return 2;
+          return x.value >= x.tiers[x.claimedTier].target ? 0 : 1;
+        };
+        return rank(a) - rank(b);
+      });
+
+    container.innerHTML = `
+      <div class="subbar">
+        <div class="filters">
+          ${categories.map(c => `
+            <button class="filter-pill ${this.filter === c ? 'active' : ''}" onclick="App.setFilter('${c}')">
+              ${t.filters[c]}
+            </button>
+          `).join("")}
+        </div>
+        <span class="tier-tag" style="flex-shrink:0">${sumDone} / ${sumTotal}</span>
+      </div>
+
+      ${readyCount >= 2 ? `
+        <div class="claim-all-row">
+          <span class="claim-all-text">${t.readyCount(readyCount)}</span>
+          <button class="btn btn-claim" onclick="App.claimAll('achievements')">${t.claimAll}</button>
+        </div>
+      ` : ""}
+
+      ${list.map((a, idx) => {
+        const achIndex = typeof a.index === "number" ? a.index : idx;
+        const isMax = a.claimedTier >= a.tiers.length;
+        const activeTier = isMax ? a.tiers[a.tiers.length - 1] : a.tiers[a.claimedTier];
+        const ready = !isMax && a.value >= activeTier.target;
+        const pct = Math.min(100, Math.round((a.value / activeTier.target) * 100));
+        const stateCls = isMax ? "claimed" : (ready ? "ready" : "");
+
+        const pips = a.tiers.map((_, pIdx) =>
+          `<span class="pip ${pIdx < a.claimedTier ? 'done' : ''}"></span>`
+        ).join("");
+
+        const btn = isMax
+          ? `<button class="btn btn-done" disabled>${t.master}</button>`
+          : (ready
+            ? `<button class="btn btn-claim" onclick="App.claimAchievement('${a.id}', ${achIndex})">${t.claim}</button>`
+            : `<button class="btn btn-progress" disabled>${t.inProgress}</button>`);
+
+        return `
+          <article class="card ${stateCls}">
+            <div class="card-top">
+              <div class="card-icon">${ICONS[a.icon] || ICONS.star}</div>
+              <div class="card-info">
+                <div class="card-title-row">
+                  <span class="card-title">${this.loc(a.title)}</span>
+                  <span class="tier-tag ${isMax ? 'master' : ''}">${isMax ? t.master : t.tier(a.claimedTier + 1)}</span>
+                </div>
+                <div class="card-desc">${this.loc(a.desc)}</div>
+                <div class="tier-pips">${pips}</div>
+              </div>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+              <span class="progress-label">${fmtNum(Math.min(a.value, activeTier.target))} / ${fmtNum(activeTier.target)}</span>
+            </div>
+            <div class="card-bottom">
+              ${this.renderChips(activeTier.rewards)}
+              ${btn}
+            </div>
+          </article>
+        `;
+      }).join("")}
+    `;
+  }
+};
+
+/* Contrato para o bridge Android (OfflineActivity / C++) */
+window.KinjaUI = {
+  setState(jsonOrObj) {
+    App.state = typeof jsonOrObj === "string" ? JSON.parse(jsonOrObj) : jsonOrObj;
+    App.render();
+  },
+  enter() {
+    const shell = document.querySelector(".app-shell");
+    if (!shell) return;
+    shell.classList.add("no-anim", "off-right");
+    void shell.offsetWidth;
+    shell.classList.remove("no-anim");
+    requestAnimationFrame(() => shell.classList.remove("off-right"));
+  },
+  leave() {
+    const shell = document.querySelector(".app-shell");
+    if (!shell) return;
+    shell.classList.remove("no-anim");
+    shell.classList.add("off-right");
+  }
+};
+
+/* Controles exclusivos do Modo Preview no navegador do PC */
+const Preview = {
+  simulateRun() {
+    const s = App.state;
+    const bossDaily = s.dailies.find(d => d.id === "d_boss");
+    if (bossDaily && bossDaily.progress < bossDaily.target) bossDaily.progress += 1;
+    const kills = s.achievements.find(a => a.id === "a_kills");
+    if (kills) kills.value += 85;
+    const bosses = s.achievements.find(a => a.id === "a_bosses");
+    if (bosses) bosses.value += 1;
+    const lowhit = s.achievements.find(a => a.id === "a_lowhit");
+    if (lowhit) lowhit.value += 1;
+    App.showToast(App.t().toastSimRun);
+    App.render();
+  },
+  toggleLang() {
+    App.state.lang = App.state.lang === "pt" ? "en" : "pt";
+    document.getElementById("previewLang").textContent = App.state.lang.toUpperCase();
+    App.render();
+  },
+  reset() {
+    App.state = defaultMockState();
+    document.getElementById("previewLang").textContent = "PT";
+    App.render();
+  }
+};
+
+App.render();
+</script>
+</body>
+</html>
