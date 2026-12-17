@@ -261,7 +261,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.4.6 — compilada e assinada, não instalada
+### Build normal v2.4.7 — compilada e assinada, não instalada
+
+`v2.4.7`: v2.4.6 mais a correção visual do selo dos Pactos na partida: o fundo `tips_bg3` clonado recebe de volta a escala do `SpriteRenderer` (75×54, x proporcional à largura do texto), ícone do tamanho da moeda (46×52) e texto 28 afastado do ícone. Commit `d1c90c6`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.4.7.apk`, SHA-256 `29CDBF69B458C943DF944D6C14D3FFEB9D99E6C96A847C9B033320CD443A7F2F`.
+- `libkinjaoffline.so` SHA-256 `73B3FB66B3DFE82C5ABD6E8FABDFB45C0FAEA3F8139C759DFB9441F65AFBB0EF`, igual à do APK.
+- Avisos habituais; testes de host sem falha (`BackupStoreTest` passou; testes C++ só COMPILADOS). Sem instalação.
+
+### Build normal v2.4.6 — instalada pelo usuário (selo sem fundo), substituída por v2.4.7
 
 `v2.4.6`: v2.4.5 mais o selo dos Pactos na partida no desenho do contador de moedas (`OfflinePacts.FightBadge`: fundo `tips_bg3` clonado de `imgCoinBg`, ícone dos Pactos no lugar da moeda, texto "2 Pactos +55%"), no lugar da lista de nomes. Commit `f1e39f0`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
 
