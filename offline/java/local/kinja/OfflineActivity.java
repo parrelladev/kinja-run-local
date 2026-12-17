@@ -27,8 +27,8 @@ import com.unity3d.player.UnityPlayerActivity;
 
 /** Launcher subclass retaining all original Unity lifecycle behavior. */
 public final class OfflineActivity extends UnityPlayerActivity {
-    private static final int CURRENT_VERSION_CODE = 20200; // 2.2.0
-    private static final String CURRENT_DISPLAY_VERSION = "2.2.0";
+    private static final int CURRENT_VERSION_CODE = 20201; // 2.2.1
+    private static final String CURRENT_DISPLAY_VERSION = "2.2.1";
     private static final String GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/parrelladev/kinja-run-local/releases/latest";
     private static final String GITHUB_RELEASE_PREFIX = "https://github.com/parrelladev/kinja-run-local/";
     private static final long UPDATE_CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L;
@@ -201,16 +201,28 @@ public final class OfflineActivity extends UnityPlayerActivity {
             }
         }
         if (!challengesOverlayVisible && challengesWebView != null) {
-            float startX = Math.max(120f, getResources().getDisplayMetrics().widthPixels * 0.25f);
-            challengesWebView.setTranslationX(startX);
-            challengesWebView.setAlpha(0f);
-            challengesWebView.animate()
-                .translationX(0f)
-                .alpha(1f)
-                .setDuration(220)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                .withEndAction(null)
-                .start();
+            final WebView wv = challengesWebView;
+            final float startX = Math.max(300f, getResources().getDisplayMetrics().widthPixels);
+            wv.setTranslationX(startX);
+            wv.setAlpha(1f);
+            wv.post(() -> {
+                if (!challengesOverlayVisible || wv != challengesWebView) return;
+                wv.animate().cancel();
+                wv.animate()
+                    .translationX(0f)
+                    .setDuration(240)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f))
+                    .withEndAction(() -> {
+                        if (challengesOverlayVisible && wv == challengesWebView) {
+                            wv.setTranslationX(0f);
+                            wv.setAlpha(1f);
+                        }
+                    })
+                    .start();
+            });
+        } else if (challengesWebView != null) {
+            challengesWebView.setTranslationX(0f);
+            challengesWebView.setAlpha(1f);
         }
         challengesOverlayVisible = true;
     }
@@ -221,24 +233,24 @@ public final class OfflineActivity extends UnityPlayerActivity {
         }
         challengesOverlayVisible = false;
         if (challengesWebView == null) return;
-        challengesWebView.animate().cancel();
+        final WebView wv = challengesWebView;
+        wv.animate().cancel();
         if (!animated) {
-            challengesWebView.setVisibility(View.GONE);
-            challengesWebView.setTranslationX(0f);
-            challengesWebView.setAlpha(1f);
+            wv.setVisibility(View.GONE);
+            wv.setTranslationX(0f);
+            wv.setAlpha(1f);
             return;
         }
-        float endX = Math.max(120f, getResources().getDisplayMetrics().widthPixels * 0.22f);
-        challengesWebView.animate()
+        float endX = Math.max(300f, getResources().getDisplayMetrics().widthPixels);
+        wv.animate()
             .translationX(endX)
-            .alpha(0f)
-            .setDuration(170)
-            .setInterpolator(new android.view.animation.AccelerateInterpolator())
+            .setDuration(200)
+            .setInterpolator(new android.view.animation.AccelerateInterpolator(1.4f))
             .withEndAction(() -> {
-                if (!challengesOverlayVisible && challengesWebView != null) {
-                    challengesWebView.setVisibility(View.GONE);
-                    challengesWebView.setTranslationX(0f);
-                    challengesWebView.setAlpha(1f);
+                if (!challengesOverlayVisible && wv == challengesWebView) {
+                    wv.setVisibility(View.GONE);
+                    wv.setTranslationX(0f);
+                    wv.setAlpha(1f);
                 }
             })
             .start();
