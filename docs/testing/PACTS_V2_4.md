@@ -104,7 +104,15 @@ Limites aceitos e conhecidos:
 6. Vitória com Pactos: ouro e EXP da tela de resultado incluem o bônus; +2 fragmentos com Hardcore; reiniciar e conferir saldos.
 7. Backup com `pacts_state.json`: exportar, importar, reiniciar.
 
+## Fase 2: lista na partida (v2.4.4)
+
+- Hook novo `UIFightPanel.DoOpen` (`0x27b1594`, `protected override void DoOpen()`; prólogo `ff0303d1 e82b00fd fc6f06a9 fa6707a9` lido do `libil2cpp.so` do APK 1.9.1, sem instrução relativa ao PC).
+- Layout lido do prefab `UIFightPanel` (`clientgameobjectsui2.ht`, UnityPy): o contador de moedas é `Centent/DynamicPanel2/Top/txtKillEnemyCount` em `(293.8, -140.4)`, ícone da moeda em x +24.4, fundo 163×53. Abaixo dele, à direita, só há widgets inativos numa partida normal.
+- A lista é o objeto `OfflinePacts.FightHud`, filho desse `Top`: estrela (`icon_pacts.png`, 36×40) em `(318, -200)`, embaixo da moeda, e rótulo `Text` clonado de `txtWaveLevelTips` (sem âncora, pivô TopRight, alinhado à direita, `ResizeFreely`, tamanho 24) com canto superior direito em `(294, -182)`.
+- Conteúdo (`kinja::pact_hud_text`): título dourado "2 Pactos +55%" e um Pacto por linha em vermelho, na ordem dos Pactos, com os mesmos nomes do modal; a Fúria mostra "+20%" quando tem stacks. Sem Pactos na partida (nenhum ligado ou suspensos pela janela), a lista some.
+- Redesenho por `hud_dirty`: `EnterFight` (o painel pode abrir antes ou depois dele; a lista é criada no que vier por último), mudança de stacks da Fúria, golpe que quebra o combo e revive que tira o Hardcore. Tudo na thread Unity.
+- Estado: compilado; `pact_hud_text` coberto em `pacts_test.cpp` (só compilado). Não visto no aparelho: posição real sob a moeda, legibilidade, fonte nos 16 idiomas e se `DoOpen` roda a cada partida.
+
 ## Fases seguintes
 
-- Fase 2: lista dos Pactos ativos durante a partida, sob as moedas (`UIFightPanel`).
 - Fase 3: missões de Pactos na aba Desafios (categoria nova em `challenges.h`).
