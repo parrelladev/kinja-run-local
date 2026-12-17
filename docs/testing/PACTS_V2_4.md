@@ -151,6 +151,16 @@ Pedido do usuário: a lista de nomes ficava feia; o indicador deve copiar o cont
 - Conteúdo: `kinja::pact_badge_text` ("1 Pacto +30%", "5 Pactos +145%"), o mesmo do selo da Home. Os nomes por linha e o bônus vivo da Fúria saíram; `pact_hud_text` foi removido (`pact_name` fica, com teste).
 - Estado: compilado; não visto no aparelho.
 
+## Selo da partida: correção do visual (v2.4.7)
+
+Captura do usuário na v2.4.6: o texto "5 Pactos +145%" apareceu, mas sem o fundo escuro, e o ícone (56×63) ficou grande e encostado no texto.
+
+- Causa do fundo: `imgCoinBg` e `imgCoin` não são desenhados pela geometria do NGUI, e sim por `SpriteRenderer` (componentes lidos do prefab). O tamanho visível vem da escala do transform (fundo 75×54 para 163×53 unidades, moeda 60×60), não de `SetDimensions`. `NGUITools.AddChild` zera a escala do clone para 1, e o fundo ficou microscópico.
+- Correção: o clone recebe de volta a escala do original; para alargar, a escala x é `75 × largura / 163`, com a borda direita fixa em `342.7`.
+- Ícone do tamanho da moeda (46×52); texto tamanho 28 com borda direita em `289`, para não encostar no ícone.
+- O número das moedas usa uma fonte bitmap de dígitos (`txtKillEnemyCount`, `mFont` 7175…), sem letras; o texto dos Pactos continua na fonte de contorno do jogo ("Fase 1/10").
+- Estado: compilado; não visto no aparelho.
+
 ## Fases seguintes
 
 - Fase 3: missões de Pactos na aba Desafios (categoria nova em `challenges.h`).

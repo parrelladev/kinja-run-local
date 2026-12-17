@@ -229,12 +229,18 @@ constexpr const char* kFightTopPath = "Centent/DynamicPanel2/Top";
 constexpr const char* kFightLabelTemplatePath = "Centent/DynamicPanel2/Top/txtWaveLevel/txtWaveLevelTips";
 constexpr const char* kFightBgTemplatePath = "Centent/DynamicPanel2/Top/txtKillEnemyCount/imgCoinBg";
 constexpr const char* kFightHudName = "OfflinePacts.FightBadge";
+// imgCoinBg and imgCoin are drawn by a SpriteRenderer: their visible size comes from the
+// transform scale (bg 75x54 for 163x53 units, coin 60x60), not from the widget size. The clone
+// (NGUITools.AddChild resets the scale to 1) gets its scale back; device check v2.4.6 showed
+// the background missing without it.
 constexpr float kFightRowY = -204.0f;           // coin row y -140.4, one background height + gap lower
-constexpr float kFightTextRight = 293.8f;       // the coin number's right edge
+constexpr float kFightTextRight = 289.0f;       // a little left of the coin number's edge (293.8)
 constexpr float kFightIconX = 318.2f;           // the coin sprite's x
 constexpr float kFightBgRight = 342.7f;         // imgCoinBg right edge: 261.2 + 163 / 2
-constexpr int kFightBgHeight = 53, kFightBgMinWidth = 163;
-constexpr int kFightTextSize = 30;
+constexpr float kFightBgScaleX = 75.0f, kFightBgScaleY = 54.0f, kFightBgUnits = 163.0f;
+constexpr int kFightBgMinWidth = 163;
+constexpr int kFightIconWidth = 46, kFightIconHeight = 52;  // coin-sized (v2.4.6 56x63 was too big)
+constexpr int kFightTextSize = 28;
 uint32_t fight_handle = 0;
 
 inline Obj fight_hud(backup_ui::Ui& ui, Obj panel) {
@@ -243,6 +249,19 @@ inline Obj fight_hud(backup_ui::Ui& ui, Obj panel) {
     Obj top_t = root ? ui.find(root, kFightTopPath) : nullptr;
     Obj hud_t = top_t ? ui.find(top_t, kFightHudName) : nullptr;
     return hud_t ? ui.go(hud_t) : nullptr;
+}
+
+inline bool set_scale(backup_ui::Ui& ui, Obj go, float x, float y) {
+    UnityVector3 v{x, y, 1.0f};
+    void* args[] = {&v};
+    return ui.run(find_method(ui.transform, "set_localScale", {"UnityEngine.Vector3"}), ui.trans(go), args,
+                  "Pacts fight badge background scale");
+}
+
+// Background width in units -> the SpriteRenderer scale/position used by the coin counter.
+inline void place_fight_bg(backup_ui::Ui& ui, Obj bg_go, int width) {
+    set_scale(ui, bg_go, kFightBgScaleX * width / kFightBgUnits, kFightBgScaleY);
+    ui.position(bg_go, kFightBgRight - width / 2.0f, kFightRowY);
 }
 
 inline int widget_width(backup_ui::Ui& ui, Obj widget) {
@@ -261,17 +280,15 @@ inline void draw_fight_hud(backup_ui::Ui& ui, Obj hud_go) {
     Obj text_t = ui.find(ui.trans(hud_go), "Text");
     Obj bg_t = ui.find(ui.trans(hud_go), "Bg");
     Obj lw = text_t ? ui.comp(ui.go(text_t), ui.label) : nullptr;
-    Obj bw = bg_t ? ui.comp(ui.go(bg_t), ui.widget) : nullptr;
     if (!lw) return;
     ui.text(lw, text.c_str(), kFightTextSize);
-    if (!bw) return;
+    if (!bg_t) return;
     // The background grows to the left with the text, like a wider coin counter.
     int text_width = widget_width(ui, lw);
-    if (text_width <= 0) text_width = static_cast<int>(text.size()) * 16;
-    int bg_width = text_width + 110;
+    if (text_width <= 0) text_width = static_cast<int>(text.size()) * 15;
+    int bg_width = text_width + 90;
     if (bg_width < kFightBgMinWidth) bg_width = kFightBgMinWidth;
-    ui.dimensions(bw, bg_width, kFightBgHeight);
-    ui.position(ui.go(bg_t), kFightBgRight - bg_width / 2.0f, kFightRowY);
+    place_fight_bg(ui, ui.go(bg_t), bg_width);
 }
 
 // Created once per panel instance (Unity thread).
@@ -293,19 +310,18 @@ inline Obj create_fight_hud(backup_ui::Ui& ui, Obj panel) {
     if (!hud_go || !ui.position(hud_go, 0.0f, 0.0f)) return nullptr;
     // Background: the coin counter's own tips_bg3 sprite.
     Obj bg_go = ui.clone(hud_go, ui.go(bg_template_t), "Bg");
-    Obj bw = bg_go ? ui.comp(bg_go, ui.widget) : nullptr;
-    if (!bw || !ui.depth(bw, 100) || !ui.dimensions(bw, kFightBgMinWidth, kFightBgHeight) ||
-        !ui.position(bg_go, kFightBgRight - kFightBgMinWidth / 2.0f, kFightRowY)) {
+    if (!bg_go) {
         ui.active(hud_go, false);
         return nullptr;
     }
+    place_fight_bg(ui, bg_go, kFightBgMinWidth);
     ui.active(bg_go, true);
     // Icon where the coin is (228x256 PNG aspect).
     Obj icon_go = ui.child(hud_go, "Icon");
     Obj uitex = icon_go ? ui.add_component(icon_go, uitex_cls) : nullptr;
     void* t_args[] = {tex};
     if (!uitex || !ui.run(set_tex, uitex, t_args, "UITexture.set_mainTexture pacts fight icon") ||
-        !ui.dimensions(uitex, 56, 63) || !ui.depth(uitex, 101) || !ui.position(icon_go, kFightIconX, kFightRowY)) {
+        !ui.dimensions(uitex, kFightIconWidth, kFightIconHeight) || !ui.depth(uitex, 101) || !ui.position(icon_go, kFightIconX, kFightRowY)) {
         ui.active(hud_go, false);
         return nullptr;
     }

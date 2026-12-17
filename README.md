@@ -10,7 +10,7 @@ Combate, heróis, equipamentos e assets são os do cliente original 1.9.1. Uma b
 
 | Versão alvo | Build normal atual | Plataforma | Package do perfil |
 |:---:|:---:|:---:|:---:|
-| Kinja Run **1.9.1** | **v2.4.6** | Android · Unity IL2CPP ARM64 | `com.habby.kinjarun.offline.audit1` |
+| Kinja Run **1.9.1** | **v2.4.7** | Android · Unity IL2CPP ARM64 | `com.habby.kinjarun.offline.audit1` |
 
 <img src="docs/testing/images/backup-native-menu.png" alt="Menu do jogo com o botão Backup acima de Configurações" width="420">
 
@@ -114,8 +114,8 @@ flowchart LR
 Gerar uma build normal:
 
 ```powershell
-./tools/workspace/new-normal-build.ps1 -BuildId v2.4.6 -DryRun   # só conferências e testes
-./tools/workspace/new-normal-build.ps1 -BuildId v2.4.6           # gera, confere e registra
+./tools/workspace/new-normal-build.ps1 -BuildId v2.4.7 -DryRun   # só conferências e testes
+./tools/workspace/new-normal-build.ps1 -BuildId v2.4.7           # gera, confere e registra
 ```
 
 Para atualizar no celular sem perder o progresso, instale por cima com o mesmo package (`com.habby.kinjarun.offline.audit1`) e o mesmo keystore de laboratório.
