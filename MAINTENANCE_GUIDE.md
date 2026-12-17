@@ -261,7 +261,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.4.9 — compilada e assinada com a chave nova, não instalada
+### Build normal v2.4.10 — compilada e assinada, não instalada
+
+`v2.4.10`: selo dos Pactos na partida só com widgets NGUI (fundo `ui/pacts_hud_bg.png` gerado do sprite `tips_bg3`, ícone dos Pactos e "+145%" na fonte das moedas). Primeira build com o checkout autossuficiente (toolchain, NDK, APK original e chave dentro do repositório). Commit `eff12aa`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 28 arquivos em `assets/ui/` (com `pacts_hud_bg.png`), certificado novo conferido.
+
+- APK `build/kinja-run-offline-v2.4.10.apk`, SHA-256 `E5E55C4AC63C0AF575DEF6C15814771D0EEA16C2830A472402CE208F42F91123`.
+- `libkinjaoffline.so` SHA-256 `05F9E02E4E6921F7F4A832567FE08124F92058C7A085EF3D0134BF52063410C4`, igual à do APK.
+- Avisos habituais; testes de host sem falha. Sem instalação. Atualiza por cima da v2.4.9 (mesma chave).
+
+### Build normal v2.4.9 — instalada pelo usuário (chave nova; selo só com o ícone), substituída por v2.4.10
 
 `v2.4.9`: selo dos Pactos na partida como clone do contador de moedas (`94c247e`) e **chave de laboratório nova** (`03eecf1`, certificado `94a7c2c0…338cdc`). Quem tem uma build anterior precisa exportar o Backup, desinstalar, instalar a v2.4.9 e importar; as seguintes voltam a atualizar por cima. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado novo conferido.
 
