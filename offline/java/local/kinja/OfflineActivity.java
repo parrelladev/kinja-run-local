@@ -96,6 +96,11 @@ public final class OfflineActivity extends UnityPlayerActivity {
         assetManager = getAssets();
         configure(getFilesDir().getAbsolutePath(), assetManager);
         super.onCreate(savedInstanceState);
+        if (getWindow() != null) {
+            getWindow().setFlags(
+                android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
+        }
         if (notice != null) message(BackupText.t(BackupText.NOTICE_TITLE), BackupText.error(notice));
         if (!updateCheckStarted) {
             updateCheckStarted = true;
@@ -213,7 +218,9 @@ public final class OfflineActivity extends UnityPlayerActivity {
         int viewH = (content != null) ? content.getHeight() : 0;
         float scaleX = (unityScreenW > 0 && viewW > 0) ? ((float) viewW / unityScreenW) : 1f;
         float scaleY = (unityScreenH > 0 && viewH > 0) ? ((float) viewH / unityScreenH) : 1f;
-        int safeMargin = ("backup".equals(mode) || "settings".equals(mode)) ? 0 : Math.max(0, Math.round(bottomMarginPx * scaleY));
+        final boolean isModal = "backup".equals(mode) || "settings".equals(mode);
+        final int bgColor = isModal ? 0x00000000 : 0xFF1E337A;
+        int safeMargin = isModal ? 0 : Math.max(0, Math.round(bottomMarginPx * scaleY));
         boolean wasVisible = overlayVisible && mode.equals(activeOverlayMode);
         activeOverlayMode = mode;
         overlayVisible = true;
@@ -223,7 +230,8 @@ public final class OfflineActivity extends UnityPlayerActivity {
         }
         if (overlayWebView == null) {
             WebView wv = new WebView(this);
-            wv.setBackgroundColor(0x00000000);
+            wv.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+            wv.setBackgroundColor(bgColor);
             WebSettings ws = wv.getSettings();
             ws.setJavaScriptEnabled(true);
             ws.setDomStorageEnabled(false);
@@ -261,6 +269,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
                     overlayWebView.setLayoutParams(lp);
                 }
             }
+            overlayWebView.setBackgroundColor(bgColor);
             overlayWebView.onResume();
             overlayWebView.setTranslationX(0f);
             overlayWebView.setAlpha(1f);

@@ -927,6 +927,7 @@
     <div class="toast" id="toast"></div>
   </div>
 
+<script src="challenges_i18n.js"></script>
 <script>
 const I18N = {
   pt: {
@@ -1121,13 +1122,35 @@ const App = {
   filter: "all",
   toastTimer: null,
 
-  t() {
-    return I18N[this.state.lang] || I18N.pt;
+  langIdx() {
+    if (typeof this.state.langIdx === "number" && this.state.langIdx >= 0 && this.state.langIdx < 16) {
+      return this.state.langIdx;
+    }
+    return this.state.lang === "pt" ? 8 : 2;
   },
 
-  loc(obj) {
+  t() {
+    const idx = this.langIdx();
+    if (window.CHALLENGES_UI_I18N && window.CHALLENGES_UI_I18N[idx]) {
+      const u = window.CHALLENGES_UI_I18N[idx];
+      if (!u.readyCount) {
+        u.readyCount = (n) => (n === 1 ? (u.readyOne || "{n}") : (u.readyMany || "{n}")).replace("{n}", String(n));
+      }
+      if (!u.tier) {
+        u.tier = (n) => `${u.tierPrefix || "Tier"} ${["I","II","III","IV","V"][n-1] || n}`;
+      }
+      return u;
+    }
+    return I18N[this.state.lang] || I18N.en;
+  },
+
+  loc(obj, itemId, partIdx) {
+    if (itemId && window.CHALLENGES_ITEMS_I18N && window.CHALLENGES_ITEMS_I18N[itemId]) {
+      const pair = window.CHALLENGES_ITEMS_I18N[itemId][this.langIdx()];
+      if (pair && pair[partIdx]) return pair[partIdx];
+    }
     if (typeof obj === "string") return obj;
-    return obj[this.state.lang] || obj.pt || obj.en || "";
+    return obj[this.state.lang] || obj.en || obj.pt || "";
   },
 
   setTab(tab) {
@@ -1254,6 +1277,7 @@ const App = {
 
   render() {
     const t = this.t();
+    document.documentElement.dir = (this.langIdx() === 14) ? "rtl" : "ltr";
     document.getElementById("uiTitle").textContent = t.title;
     document.getElementById("uiResetText").textContent = `${t.resetPrefix} ${this.state.resetIn}`;
     document.getElementById("tabDailyLabel").textContent = t.tabDaily;
@@ -1347,9 +1371,9 @@ const App = {
               <div class="card-icon">${ICONS[d.icon] || ICONS.star}</div>
               <div class="card-info">
                 <div class="card-title-row">
-                  <span class="card-title">${this.loc(d.title)}</span>
+                  <span class="card-title">${this.loc(d.title, d.id, 0)}</span>
                 </div>
-                <div class="card-desc">${this.loc(d.desc)}</div>
+                <div class="card-desc">${this.loc(d.desc, d.id, 1)}</div>
               </div>
             </div>
             <div class="progress-wrap">
@@ -1425,10 +1449,10 @@ const App = {
               <div class="card-icon">${ICONS[a.icon] || ICONS.star}</div>
               <div class="card-info">
                 <div class="card-title-row">
-                  <span class="card-title">${this.loc(a.title)}</span>
+                  <span class="card-title">${this.loc(a.title, a.id, 0)}</span>
                   <span class="tier-tag ${isMax ? 'master' : ''}">${isMax ? t.master : t.tier(a.claimedTier + 1)}</span>
                 </div>
-                <div class="card-desc">${this.loc(a.desc)}</div>
+                <div class="card-desc">${this.loc(a.desc, a.id, 1)}</div>
                 <div class="tier-pips">${pips}</div>
               </div>
             </div>

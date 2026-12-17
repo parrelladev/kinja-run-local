@@ -922,6 +922,7 @@ inline bool parse_challenges_state(const std::string& json, ChallengesState& out
 // ---- UI payload builder for window.KinjaUI.setState(...) ------------------------
 struct ChallengeUiContext {
     const char* lang = "pt";
+    int32_t lang_idx = 2;
     std::string reset_in = "00h 00m";
     int64_t gold = 0;
     int64_t gems = 0;
@@ -968,7 +969,8 @@ inline std::string build_challenges_ui_json(const ChallengesState& state, const 
     const auto& cat = achievement_catalog();
     const int32_t max_ch = static_cast<int32_t>(state.stat(ChallengeStat::MaxChapter));
 
-    std::string out = "{\"lang\":\"" + std::string(lang) + "\",\"resetIn\":\"" + ctx.reset_in +
+    std::string out = "{\"lang\":\"" + std::string(lang) + "\",\"langIdx\":" + std::to_string(ctx.lang_idx) +
+        ",\"resetIn\":\"" + ctx.reset_in +
         "\",\"summary\":{\"completedTiers\":" + std::to_string(completed_achievement_tiers(state)) +
         ",\"totalTiers\":" + std::to_string(total_achievement_tiers()) +
         "},\"wallet\":{\"gold\":" + std::to_string(ctx.gold) +

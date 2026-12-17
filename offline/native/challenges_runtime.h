@@ -133,8 +133,10 @@ inline void sync_from_saves(kinja::ChallengesState& state) {
 
 inline std::string build_ui_json(const kinja::ChallengesState& state) {
     kinja::ChallengeUiContext ctx;
-    // LanguageType index 8 is Portuguese in ConfigTool.CurrentLanguageIndex.
-    ctx.lang = (current_game_language() == 8) ? "pt" : "en";
+    // LanguageType index 0..15 from ConfigTool.CurrentLanguageIndex (8 = Portuguese).
+    const int lang_idx = current_game_language();
+    ctx.lang = (lang_idx == 8) ? "pt" : "en";
+    ctx.lang_idx = lang_idx;
     ctx.reset_in = local_reset_countdown();
     const std::string player = load_seed("seed_player.json");
     const std::string items = load_seed("seed_items.json");
