@@ -310,6 +310,13 @@ window.KinjaUI = {
     document.getElementById("backdrop").classList.remove("in");
   }
 };
+document.addEventListener("click", (e) => {
+  const btn = e.target && e.target.closest ? e.target.closest("button:not(:disabled)") : null;
+  if (btn && window.KinjaBridge && window.KinjaBridge.playClick) {
+    window.KinjaBridge.playClick();
+  }
+}, true);
+
 BackupUI.render();
 </script>
 </body>

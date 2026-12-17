@@ -633,7 +633,29 @@ inline void on_tab_click(Obj self, Obj go, Method /*method*/) {
     last_error = saved_error;
 }
 
+inline void play_ui_sound(const char* sound_name) {
+    if (!sound_name || !*sound_name) return;
+    const std::string saved_error = last_error;
+    Roots roots;
+    Klass audio_cls = find_class("", "AudioManager");
+    Obj audio = audio_cls ? singleton(audio_cls, roots) : nullptr;
+    Method play = audio_cls ? find_method(audio_cls, "PlaySound", {"System.String", "System.Boolean"}) : nullptr;
+    if (audio && play) {
+        Obj name_str = roots.retain(api.string_new(sound_name));
+        bool same_replay = true;
+        if (name_str) {
+            void* args[] = {name_str, &same_replay};
+            invoke(play, audio, args, "AudioManager.PlaySound UI");
+        }
+    }
+    last_error = saved_error;
+}
+
 inline std::string handle_action_unity(int32_t action, int32_t arg) {
+    if (action == 98) {
+        play_ui_sound("audio_button");
+        return "";
+    }
     if (action == 99) {
         active_overlay_tab = -1;
         shop_reopen_after_chest = false;
@@ -693,7 +715,10 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
         const std::string saved_error = last_error;
         Roots roots;
         const bool ok = perform_shop_daily_claim(nullptr, roots);
-        if (ok) record_shop_daily();
+        if (ok) {
+            record_shop_daily();
+            play_ui_sound("audio_qianbi");
+        }
         last_error = saved_error;
         return build_shop_ui_json(ok ? "daily_ok" : "");
     }
@@ -710,6 +735,7 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
         }
         Roots roots;
         const bool ok = perform_shop_coin_exchange(cfg_key, reward, cost, roots);
+        if (ok) play_ui_sound("audio_qianbi");
         last_error = saved_error;
         return build_shop_ui_json(ok ? "ex_ok" : "");
     }
@@ -809,6 +835,7 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
     LOGI("Challenges claim committed action=%d arg=%d gold=%lld gems=%lld items=%zu",
          action, arg, static_cast<long long>(bundle.gold),
          static_cast<long long>(bundle.gems), bundle.items.size());
+    play_ui_sound("audio_qianbi");
     update_challenges_red_dot(nullptr, &state);
     last_error = saved_error;
     return build_ui_json(state);

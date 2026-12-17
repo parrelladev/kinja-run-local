@@ -365,6 +365,9 @@ public final class OfflineActivity extends UnityPlayerActivity {
         @JavascriptInterface public void close() {
             runOnUiThread(() -> closeOverlayBack());
         }
+        @JavascriptInterface public void playClick() {
+            dispatchOverlayAction(98, 0);
+        }
         @JavascriptInterface public void claimDaily(int slot) {
             dispatchOverlayAction(1, slot);
         }

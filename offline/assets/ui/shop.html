@@ -189,15 +189,19 @@
   .bank-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .bank-coin { width: 40px; height: 40px; object-fit: contain; flex-shrink: 0; }
   .bank-amount { font-size: 19px; }
+  .bank-sub-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
   .bank-sub { font-size: 11.5px; font-weight: 800; color: #cfe0ff; }
+  .daily-timer {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 1.5px 7px; border-radius: 999px;
+    background: rgba(12, 18, 48, 0.58); border: 1px solid rgba(150, 185, 255, 0.28);
+    font-size: 10.5px; font-weight: 900; color: #ffe766;
+    font-variant-numeric: tabular-nums; letter-spacing: 0.3px;
+  }
 
   .exchange-card {
     background: var(--card-navy); border-radius: 13px; padding: 12px 10px;
     display: flex; flex-direction: column; align-items: center; gap: 7px;
-  }
-  .bonus-badge {
-    background: #39cc14; color: #fff; font-size: 10px; font-weight: 900;
-    padding: 2px 8px; border-radius: 999px; letter-spacing: 0.3px;
   }
 
   .modal-backdrop {
@@ -299,7 +303,10 @@
           <img class="bank-coin" src="icon_coin.png" alt="">
           <div>
             <div class="bank-amount display-txt" id="tDailyAmt">60,000 Gold</div>
-            <div class="bank-sub" id="tDailySub">Free Daily Claim</div>
+            <div class="bank-sub-row">
+              <span class="bank-sub" id="tDailySub">Free Daily Claim</span>
+              <span class="daily-timer" id="tDailyTimer">⏱ 00:00:00</span>
+            </div>
           </div>
         </div>
         <button class="btn btn-green" id="btnDailyGold" onclick="Shop.claimDailyGold()">Claim</button>
@@ -315,7 +322,6 @@
         </article>
 
         <article class="exchange-card">
-          <span class="bonus-badge" id="tBonus">+19% BONUS</span>
           <img class="bank-coin" src="icon_coin.png" alt="">
           <div class="bank-amount display-txt">118,888</div>
           <button class="btn btn-yellow full" onclick="Shop.exchangeGold(2)">
@@ -403,7 +409,7 @@ const Shop = {
     document.getElementById("dWeapon").textContent = t.dWeapon;
     document.getElementById("tDailyAmt").textContent = t.dailyAmt;
     document.getElementById("tDailySub").textContent = t.dailySub;
-    document.getElementById("tBonus").textContent = t.bonus;
+    this.updateDailyTimer();
 
     const mkBtn = (qty, icon, cost) =>
       `<span class="btn-qty">${t.open} ${qty}</span><span class="btn-price"><img src="${icon}"> ${cost}</span>`;
@@ -464,8 +470,37 @@ const Shop = {
       `<div class="modal-note">${note}</div>`;
     document.getElementById("rulesBackdrop").classList.add("open");
   },
-  closeRules() { document.getElementById("rulesBackdrop").classList.remove("open"); }
+  closeRules() { document.getElementById("rulesBackdrop").classList.remove("open"); },
+  lastDayKey: null,
+  updateDailyTimer() {
+    const el = document.getElementById("tDailyTimer");
+    if (!el) return;
+    const now = new Date();
+    const dayKey = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+    if (this.lastDayKey !== null && this.lastDayKey !== dayKey && this.state.dailyClaimed) {
+      this.state.dailyClaimed = false;
+      this.lastDayKey = dayKey;
+      this.render();
+      return;
+    }
+    this.lastDayKey = dayKey;
+    const secsToday = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+    const remain = Math.max(0, 86400 - secsToday);
+    const h = String(Math.floor(remain / 3600)).padStart(2, "0");
+    const m = String(Math.floor((remain % 3600) / 60)).padStart(2, "0");
+    const s = String(remain % 60).padStart(2, "0");
+    el.textContent = "⏱ " + h + ":" + m + ":" + s;
+  }
 };
+
+document.addEventListener("click", (e) => {
+  const btn = e.target && e.target.closest ? e.target.closest("button:not(:disabled)") : null;
+  if (btn && window.KinjaBridge && window.KinjaBridge.playClick) {
+    window.KinjaBridge.playClick();
+  }
+}, true);
+
+setInterval(() => Shop.updateDailyTimer(), 1000);
 
 window.KinjaUI = {
   setState(jsonStr) {
