@@ -20,6 +20,18 @@ Scripts próprios do projeto. Binários de terceiros (JDK, build-tools, NDK, ADB
 | `android/repack_apk.py` | Reempacota o APK original com substituições e adições explícitas, conferindo hash e CRC. |
 | `android/sign_apk.ps1` | Alinha, assina com o keystore de laboratório e grava o relatório de verificação. |
 
+## Assets gerados
+
+| Script | O que faz |
+|---|---|
+| `assets/make_pacts_hud_numbers.py` | Gera o bônus dos Pactos na partida no estilo do contador de moedas: `offline/assets/ui/pacts_pct_<N>.png` para os 15 bônus possíveis (somas lidas de `pacts.h`) com os sprites de dígitos `InGameNumbers_0..9` do jogo, "+" e "%" da fonte `supercell_num` com o mesmo contorno; e `pacts_hud_bg.png` (sprite `tips_bg3` em 9 fatias, 195×53). Fontes em `docs/development/source-art/`. Uso: `python tools/assets/make_pacts_hud_numbers.py`. |
+
+## Conferência do checkout
+
+| Script | O que faz |
+|---|---|
+| `workspace/check-workspace.ps1` | Confere que o checkout é autossuficiente: caminhos de `config/local.json` dentro dele, APK original (hash), NDK, toolchain, extrações de `analysis/`, UnityPy, certificado da chave de laboratório e que nada disso está no Git. |
+
 ## Saves de teste
 
 | Script | O que faz |

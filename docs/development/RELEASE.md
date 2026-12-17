@@ -50,7 +50,7 @@ Somente quando o usuário disser que terminou de testar:
 ./tools/workspace/clean-builds.ps1 -KeepBuildId v152-descricao-curta
 ```
 
-Mantém em `build/` só o APK e o relatório de assinatura da build indicada. O script exige o nome original `kinja-run-offline-lab-<BuildId>.apk`: se o arquivo tiver sido renomeado, volte o nome antes.
+Mantém em `build/` só o APK e o relatório de assinatura da build indicada. O script exige o nome original `kinja-run-offline-<BuildId>.apk` (ou o antigo `kinja-run-offline-lab-<BuildId>.apk`): se o arquivo tiver sido renomeado, volte o nome antes.
 
 ## Sem o script
 

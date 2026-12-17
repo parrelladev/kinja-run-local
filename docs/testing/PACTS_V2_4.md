@@ -123,13 +123,13 @@ O usuário conferiu e aprovou: vitória com Pactos traz ouro e EXP maiores na te
 
 ## A validar no aparelho
 
-1. Botão na coluna lateral esquerda (filho de `Content/Page/Main/Top`, local `(-282, -408)`, 76×85, selo tamanho 20 com `ShrinkContent`): conferir altura, tamanho perto dos ícones originais e que nada do jogo aparece no mesmo lugar.
-2. Toque no botão abre o modal; alternar Pactos atualiza o selo ao fechar.
-3. Capítulo antigo com Pactos ligados: Jogar mostra a mensagem e não entra. O selo só muda ao reabrir a Home (trocar o capítulo selecionado não o atualiza na hora).
-4. Sensação de dano de cada Pacto; Fúria (log de stacks).
-5. Hardcore: o painel de revive mostra o aviso vermelho "Pacto Hardcore: sem renascimento nesta partida" no lugar dos botões e só oferece Pular, e fechar encerra a partida em derrota sem travar (o corpo de `OnClickClose` não foi lido; ver [PACTS_HOME_V2_4](../../analysis/native/PACTS_HOME_V2_4.md)).
-6. Vitória com Pactos: ouro e EXP da tela de resultado incluem o bônus; +2 fragmentos com Hardcore; reiniciar e conferir saldos.
-7. Backup com `pacts_state.json`: exportar, importar, reiniciar.
+Já passaram no aparelho (relatos e capturas do usuário): ícone, selo e nome "Pactos" na Home, troca de idioma, modal, bloqueio do Jogar fora da janela, revive no Hardcore (aviso, Pular e derrota sem travar), morte e novas fases, bônus de ouro/EXP e +2 fragmentos na vitória, Backup com `pacts_state.json`, selo "+145%" na partida igual ao das moedas, pílula do ouro no resultado e fileira centralizada (v2.4.17).
+
+Pendentes:
+
+1. Altura da fileira do resultado na v2.4.18 (meio do vão entre a faixa do capítulo e os cartões, folga mínima de 6).
+2. Pílulas de EXP (ícone de EXP) e de fragmentos do Hardcore (ícone do fragmento) com valores coerentes.
+3. Travamento no fim do Capítulo 1 com a primeira versão do Save God Mod (todos os tutoriais concluídos, conta nível 200): causa não rastreada, sem logcat; o save versionado hoje é a variante com tutoriais de perfil novo e nível 100.
 
 ## Fase 2: lista na partida (v2.4.4)
 
