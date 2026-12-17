@@ -12,7 +12,7 @@ final class BackupStore {
     static final String[] FILES = {"seed_player.json", "seed_regions.json", "seed_items.json",
         "seed_equipment.json", "seed_talents.json", "seed_heroes.json", "seed_guide.json",
         "seed_shop_chests.json", "hangup_local_state.json", "shop_daily_claim.json", "local_preferences.json",
-        "chapter_rewards.json", "reward_ledger.json", "challenges_state.json"};
+        "chapter_rewards.json", "reward_ledger.json", "challenges_state.json", "pacts_state.json"};
     static final String[] JOURNALS = {"talent_purchase_pending.json", "equip_upgrade_pending",
         "chest_purchase_pending", "hero_pending", "shop_daily_claim_pending.json"};
     interface Disk {
@@ -325,6 +325,12 @@ final class BackupStore {
             int[] maxTiers={5,5,5,5,5,5,5,5, 5,4,4,4,4,4,5,5, 4,4,4,4,4,4,4,4, 4,4,4, 3,3,3, 5,5,3,5,5,4,3, 5,5,4,5,5,5,5,4,4, 5,5,5,5};
             if(ach.size()!=maxTiers.length)throw invalid();
             for(int k=0;k<maxTiers.length;k++){ if(!(ach.get(k) instanceof Long))throw invalid(); long tval=(Long)ach.get(k); if(tval<0 || tval>maxTiers[k])throw invalid(); }
+        }
+        if (models.containsKey(FILES[14])) {
+            // Pactos de Punição: {"Version":1,"ActiveMask":0..31}. Optional: older backups lack it.
+            Map<String,Object> v=models.get(FILES[14]);
+            if(v.size()!=2 || num(v,"Version",1,1)!=1)throw invalid();
+            num(v,"ActiveMask",0,31);
         }
         Set<String> keys=new HashSet<>();
         for(Object entry:list(models.get(FILES[10]),"Values")) {

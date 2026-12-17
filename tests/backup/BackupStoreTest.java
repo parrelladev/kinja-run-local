@@ -133,6 +133,18 @@ public final class BackupStoreTest {
             Map<String,byte[]> malformed=copy(incoming);malformed.put("challenges_state.json",bad.getBytes(StandardCharsets.UTF_8));rejects(()->BackupStore.encode(malformed),"challenges state schema "+bad);
         }
         check(!incoming.containsKey("challenges_state.json") && BackupStore.decode(encoded).keySet().equals(incoming.keySet()),"backup without challenges state still decodes");
+        String pacts="{\"Version\":1,\"ActiveMask\":21}";
+        Map<String,byte[]> withPacts=copy(incoming);withPacts.put("pacts_state.json",pacts.getBytes(StandardCharsets.UTF_8));
+        check(Arrays.equals(BackupStore.decode(BackupStore.encode(withPacts)).get("pacts_state.json"),withPacts.get("pacts_state.json")),"pacts state round trip");
+        for(String mask:new String[]{"0","31"}){Map<String,byte[]> edge=copy(incoming);edge.put("pacts_state.json",("{\"Version\":1,\"ActiveMask\":"+mask+"}").getBytes(StandardCharsets.UTF_8));BackupStore.encode(edge);check(true,"pacts mask "+mask+" accepted");}
+        Map<String,byte[]> reordered=copy(incoming);reordered.put("pacts_state.json","{ \"ActiveMask\" : 4 ,\n \"Version\" : 1 }".getBytes(StandardCharsets.UTF_8));
+        BackupStore.encode(reordered);check(true,"pacts whitespace and key order accepted");
+        check(!incoming.containsKey("pacts_state.json") && BackupStore.decode(encoded).keySet().equals(incoming.keySet()),"backup without pacts state still decodes");
+        for(String bad:new String[]{"{\"Version\":1,\"ActiveMask\":3","{\"Version\":2,\"ActiveMask\":3}","{\"Version\":0,\"ActiveMask\":3}",
+                "{\"Version\":1,\"ActiveMask\":-1}","{\"Version\":1,\"ActiveMask\":32}","{\"Version\":1}","{\"ActiveMask\":3}","{}",
+                "{\"Version\":1,\"ActiveMask\":\"3\"}","{\"Version\":1,\"ActiveMask\":1.5}","{\"Version\":1,\"ActiveMask\":3,\"X\":1}"}){
+            Map<String,byte[]> malformed=copy(incoming);malformed.put("pacts_state.json",bad.getBytes(StandardCharsets.UTF_8));rejects(()->BackupStore.encode(malformed),"pacts state schema "+bad);
+        }
         Map<String,byte[]> noLedger=copy(incoming);noLedger.remove("chapter_rewards.json");BackupStore.validate(noLedger);
         check(BackupStore.decode(BackupStore.encode(noLedger)).keySet().equals(noLedger.keySet()),"chapter ledger stays optional");
         Map<String,byte[]> missing=copy(incoming);missing.remove("seed_heroes.json");rejects(()->BackupStore.encode(missing),"missing required model");
