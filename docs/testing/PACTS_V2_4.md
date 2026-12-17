@@ -213,6 +213,15 @@ Pedido do usuário: no resultado, mostrar quanto do ouro ganho veio dos Pactos, 
 - `DoUpdate` tenta de novo por até 180 quadros se o cartão ainda não existir.
 - Estado: compilado; não visto no aparelho.
 
+## Tudo o que vem dos Pactos marcado no resultado (v2.4.14)
+
+Captura da v2.4.13: a pílula "+2675" apareceu sob o cartão de ouro (4.520 = 1.845 de base + 2.675 dos 5 Pactos). Pedido do usuário: tudo o que vem dos Pactos precisa de sinalização. Os Pactos dão ouro e EXP de combate na vitória e +2 fragmentos com Hardcore; gemas e cristais azuis (a cada 3 vitórias e prêmios de capítulo) não recebem bônus.
+
+- Cartões identificados pela propriedade pública `GoodsItem.Cfg` (linha `Item` da `ItemCfg`) e seu campo público `id`, no lugar do nome do sprite.
+- Ouro: como na v2.4.13. EXP: não tem cartão nessa tela (vai para a barra da conta); uma segunda pílula sob o cartão de ouro, 52 unidades abaixo da primeira, com o ícone de EXP: clone do `imgIcon` do cartão com o sprite "104" (o atlas `ItemIcon` tem 101 e 104). Valor `run_pact_bonus_exp`.
+- Fragmentos: `plan_victory_hero_fragments` grava `run_pact_fragment_item` (o `fragment_id` do herói) e `run_pact_bonus_fragments` (2 com Hardcore, 0 se o Hardcore caiu por revive); pílula "+2" sob esse cartão. Zerados em `EnterFight`.
+- Estado: compilado; não visto no aparelho.
+
 ## Fases seguintes
 
 - Fase 3: missões de Pactos na aba Desafios (categoria nova em `challenges.h`).

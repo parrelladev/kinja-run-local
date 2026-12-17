@@ -133,6 +133,9 @@ std::atomic<int64_t> run_combat_gold{0};
 std::atomic<int64_t> run_combat_exp{0};
 std::atomic<int64_t> run_pact_bonus_gold{0};
 std::atomic<int64_t> run_pact_bonus_exp{0};
+// Hardcore Pact fragments of this victory (item id and count), for the result screen.
+std::atomic<int32_t> run_pact_fragment_item{0};
+std::atomic<int32_t> run_pact_bonus_fragments{0};
 // Coins picked up from the ground during the run (FightDataManager.CoinCount).
 std::atomic<int64_t> run_pickup_coin_baseline{-1};
 std::atomic<bool> run_pickup_coins_added{false};
@@ -5110,6 +5113,8 @@ Obj enter_fight_hook(int32_t region_id, int32_t enemy_count, Method) {
     run_combat_exp.store(0);
     run_pact_bonus_gold.store(0);
     run_pact_bonus_exp.store(0);
+    run_pact_fragment_item.store(0);
+    run_pact_bonus_fragments.store(0);
     pacts_rt::begin_run(region_id);
     pacts_rt::refresh_fight_hud(false);
     {
@@ -5737,7 +5742,10 @@ void plan_victory_hero_fragments(std::vector<std::pair<int, int>>& rewards) {
     auto existing = std::find_if(rewards.begin(), rewards.end(),
         [&target](const auto& row) { return row.first == target.fragment_id; });
     // Hardcore Pact: +2 fragments on top of the normal victory fragments.
-    const int fragments = kinja::kVictoryHeroFragments + kinja::pact_extra_fragments(pacts_rt::run_mask.load());
+    const int pact_fragments = kinja::pact_extra_fragments(pacts_rt::run_mask.load());
+    const int fragments = kinja::kVictoryHeroFragments + pact_fragments;
+    run_pact_fragment_item.store(pact_fragments > 0 ? target.fragment_id : 0);
+    run_pact_bonus_fragments.store(pact_fragments);
     if (existing == rewards.end()) rewards.emplace_back(target.fragment_id, fragments);
     else if (existing->second <= INT32_MAX - fragments) existing->second += fragments;
     else return skip("reward overflow");

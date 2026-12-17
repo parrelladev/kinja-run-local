@@ -10,7 +10,7 @@ Combate, heróis, equipamentos e assets são os do cliente original 1.9.1. Uma b
 
 | Versão alvo | Build normal atual | Plataforma | Package do perfil |
 |:---:|:---:|:---:|:---:|
-| Kinja Run **1.9.1** | **v2.4.13** | Android · Unity IL2CPP ARM64 | `com.habby.kinjarun.offline.audit1` |
+| Kinja Run **1.9.1** | **v2.4.14** | Android · Unity IL2CPP ARM64 | `com.habby.kinjarun.offline.audit1` |
 
 <img src="docs/testing/images/backup-native-menu.png" alt="Menu do jogo com o botão Backup acima de Configurações" width="420">
 
@@ -27,7 +27,7 @@ Além de restaurar o jogo completo sem servidor, o projeto passou a evoluir o Ki
   - Bônus somado (até **+145%**) só em vitória, sobre ouro e EXP de combate; selo "2 Pactos +55%" sob o botão;
   - Valem só no capítulo mais alto liberado e no anterior: em capítulos antigos, o Jogar fica bloqueado com aviso até desligar os Pactos.
   - Durante a partida, um selo com o bônus total ("+55%"), no mesmo estilo e fonte do contador de moedas, aparece logo abaixo dele (v2.4.11).
-  - Na tela de resultado da vitória, o ouro que veio dos Pactos aparece sob o cartão de moedas, com o ícone dos Pactos (v2.4.13).
+  - Na tela de resultado da vitória, tudo o que veio dos Pactos é marcado com o ícone deles: ouro e EXP sob o cartão de moedas e, com Hardcore, os +2 fragmentos sob o cartão do herói (v2.4.14).
 - **Desafios e Conquistas** (5ª aba da barra inferior, com ícone customizado de escudo-pergaminho e notificação vermelha `[!]`):
   - **39 desafios diários** (3 sorteados por dia + bônus de 3/3 com cronômetro local);
   - **220 conquistas permanentes** em 50 famílias e 6 categorias (*Combate, Habilidade, Maestria, Progresso, Forja e Carreira*), totalmente traduzidas nos **16 idiomas** (`challenges_i18n.js`, com suporte RTL para árabe) e com sprites originais 1.9.1 nos cartões;
@@ -115,8 +115,8 @@ flowchart LR
 Gerar uma build normal:
 
 ```powershell
-./tools/workspace/new-normal-build.ps1 -BuildId v2.4.13 -DryRun   # só conferências e testes
-./tools/workspace/new-normal-build.ps1 -BuildId v2.4.13           # gera, confere e registra
+./tools/workspace/new-normal-build.ps1 -BuildId v2.4.14 -DryRun   # só conferências e testes
+./tools/workspace/new-normal-build.ps1 -BuildId v2.4.14           # gera, confere e registra
 ```
 
 Para atualizar no celular sem perder o progresso, instale por cima com o mesmo package (`com.habby.kinjarun.offline.audit1`) e o mesmo keystore de laboratório.
