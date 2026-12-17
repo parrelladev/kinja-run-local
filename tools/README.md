@@ -24,7 +24,7 @@ Scripts próprios do projeto. Binários de terceiros (JDK, build-tools, NDK, ADB
 
 | Script | O que faz |
 |---|---|
-| `saves/make_god_save.py` | Gera o backup **Save God Mod** (`saves/save-god-mod.kinjabak`): conta nível 200, os 38 equipamentos em qualidade 15 / nível 300 com o conjunto lendário 5 equipado, talentos 210 + 26, os 3 heróis com 8 estrelas / nível 100, ainda no Capítulo 1 e com tutoriais concluídos. Recompensas de nível 1..199 marcadas como pagas no `reward_ledger.json`. Limites lidos de `BackupCatalog.java`. Uso: `python tools/saves/make_god_save.py --output saves/save-god-mod.kinjabak`. |
+| `saves/make_god_save.py` | Gera o backup **Save God Mod** (`saves/save-god-mod.kinjabak`): conta nível 200, os 38 equipamentos em qualidade 15 / nível 300 com o conjunto lendário 5 equipado, talentos 210 + 26, os 3 heróis com 8 estrelas / nível 100, ainda no Capítulo 1 e com tutoriais concluídos. Recompensas de nível 1..199 marcadas como pagas no `reward_ledger.json`. Limites lidos de `BackupCatalog.java`. Uso: `python tools/saves/make_god_save.py --output saves/save-god-mod.kinjabak`. Variante de isolamento: `--guides fresh --account-level 100` (`saves/save-god-mod-v2.kinjabak`). |
 | `saves/validate.ps1` | Roda o `BackupStore.decode` de produção (formato, hash e todas as regras de validação) sobre um `.kinjabak`. Uso: `./tools/saves/validate.ps1 -Backup saves/save-god-mod.kinjabak`. |
 
 ## Análise estática (histórico, uso pontual)

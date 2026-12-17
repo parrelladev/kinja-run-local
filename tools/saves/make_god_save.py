@@ -10,6 +10,11 @@ Everything at the 1.9.1 maximum, still in Chapter 1, to test Punishment Pacts ea
   like every offline-created hero;
 - Chapter 1 only (SelectRegion = MaxRegion = 2, chapter = region - 1), every guide done.
 
+Device report 2026-12-17 (v2.4.5, all Pacts on): after the Chapter 1 boss died the hero kept
+falling, and ending the run froze on the Chapter 1 reward screen. Cause not traced yet (no
+logcat). Suspects in this save: every guide marked done and account level 200. The "safe"
+variant (--guides fresh --account-level 100) removes both to isolate the cause.
+
 Limits come from offline/java/local/kinja/BackupCatalog.java (generated from the APK tables).
 The file layout mirrors BackupStore.encode: magic KINJABKP, version 2, CLIENT, files in
 BackupStore.FILES order, SHA-256 of the body appended. Validate with BackupStore.decode
@@ -52,7 +57,7 @@ def float_bits(value):
     return struct.unpack('<I', struct.pack('<f', value))[0]
 
 
-def files(language):
+def files(language, account_level, guides):
     assert sorted(e for e, _ in EQUIPS) and {p for _, p in EQUIPS} == {1, 2, 3, 4, 5, 6}
     worn_parts = [p for e, p in EQUIPS if e in WORN]
     assert sorted(worn_parts) == [1, 2, 3, 4, 5, 6], 'one worn item per part'
@@ -68,7 +73,7 @@ def files(language):
         prefs.append({'Key': key, 'Present': False, 'Type': 'float', 'Value': float_bits(fallback)})
     prefs += [{'Key': 'fail_region_%d' % r, 'Present': False, 'Value': 0} for r in REGION_IDS]
     out = {
-        'seed_player.json': {'PlayerName': 'Save God Mod', 'RegTime': 1, 'LastTime': 1, 'Lang': 'pt', 'Level': ACCOUNT_LEVEL_MAX,
+        'seed_player.json': {'PlayerName': 'Save God Mod', 'RegTime': 1, 'LastTime': 1, 'Lang': 'pt', 'Level': account_level,
                              'Coin': 99999999, 'Diamond': 999999, 'Power': 30, 'Exp': 0, 'IsNewDay': False,
                              'CumulativeLoginDays': 1, 'PlayerStatus': ['8', '9', '10'],
                              'PlayerStatusTime': [4102444800, 4102444800, 4102444800], 'RenameCount': 0, 'Icon': 0,
@@ -81,10 +86,10 @@ def files(language):
         'seed_equipment.json': {'EquipsInfo': equips},
         'seed_talents.json': {'TalentLevel': TALENT_MAX, 'ExtraTalentLevel': EXTRA_MAX},
         'seed_heroes.json': {'EquipHeroId': 1001, 'HerosInfo': heroes},
-        'seed_guide.json': {'GuideIds': GUIDES},
+        'seed_guide.json': {'GuideIds': GUIDES if guides == 'all' else []},
         'seed_shop_chests.json': json.loads((ROOT / 'offline/assets/seed_shop_chests.json').read_text(encoding='utf-8')),
         'local_preferences.json': {'Values': prefs},
-        'reward_ledger.json': {'Version': 1, 'Paid': ['level_up:%d' % n for n in range(1, ACCOUNT_LEVEL_MAX)],
+        'reward_ledger.json': {'Version': 1, 'Paid': ['level_up:%d' % n for n in range(1, account_level)],
                                'VictoryCrystalCounter': 0, 'DefeatPaidCount': 0, 'DefeatPaidDay': 0},
     }
     return {name: compact(out[name]) for name in FILES if name in out}
@@ -104,8 +109,12 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--output', type=Path, required=True)
     ap.add_argument('--language', type=int, default=8, help='ConfigTool language index (8 = Portuguese)')
+    ap.add_argument('--account-level', type=int, default=ACCOUNT_LEVEL_MAX, help='1..200')
+    ap.add_argument('--guides', choices=('all', 'fresh'), default='all',
+                    help='all: every guide done; fresh: none done, like a new profile')
     a = ap.parse_args()
-    blob = encode(files(a.language))
+    assert 1 <= a.account_level <= ACCOUNT_LEVEL_MAX
+    blob = encode(files(a.language, a.account_level, a.guides))
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_bytes(blob)
     print('%s %d bytes sha256 %s' % (a.output, len(blob), hashlib.sha256(blob).hexdigest().upper()))

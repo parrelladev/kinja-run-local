@@ -113,6 +113,10 @@ Limites aceitos e conhecidos:
 
 Para testar os Pactos sem dificuldade de combate: `saves/save-god-mod.kinjabak` (gerado por `tools/saves/make_god_save.py`, aceito pelo `BackupStore.decode` de produção via `tools/saves/validate.ps1`). Importar pela tela de Backup **substitui o progresso atual**: exporte antes um backup do save atual. Não importado no aparelho ainda.
 
+## Travamento no fim do Capítulo 1 com o Save God Mod (aberto)
+
+Relato do usuário (v2.4.5, Save God Mod, os 5 Pactos ligados): ao matar o chefe do Capítulo 1 o herói ficou caindo sem parar; "finalizar a partida" congelou o jogo na tela de recompensas do Capítulo 1. Sem logcat (aparelho não conectado), causa não rastreada e nenhum código alterado. Hipóteses: (1) save sintético com todos os tutoriais concluídos e o fim do capítulo dependente de um tutorial; (2) conta no nível 200 e a conferência do EXP aplicado falhando no nível máximo; (3) Pactos (menos provável: roteiro da v2.4.4 passou). Isolamento pedido: mesmo save sem Pactos, e `saves/save-god-mod-v2.kinjabak` (tutoriais como perfil novo, conta nível 100, resto no máximo) com os Pactos.
+
 ## A validar no aparelho
 
 1. Botão na coluna lateral esquerda (filho de `Content/Page/Main/Top`, local `(-282, -408)`, 76×85, selo tamanho 20 com `ShrinkContent`): conferir altura, tamanho perto dos ícones originais e que nada do jogo aparece no mesmo lugar.
