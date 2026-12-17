@@ -41,6 +41,10 @@ Avisos esperados:
 1. Atualizar no [guia](../../MAINTENANCE_GUIDE.md) a seção "Build normal" e a linha de cada sistema alterado: o que entrou, os hashes, os testes e o nível de evidência. "Compilada e assinada" não é "testada".
 2. Commit local com a validação na mensagem. O usuário faz o push.
 
+## Notas do release
+
+Ao publicar no GitHub Releases, guarde o texto em `docs/releases/<versão>.md` (cobrindo tudo desde o release anterior). O aviso de atualização do jogo compara a tag do release (`v2.4.18` etc.) com `CURRENT_VERSION_CODE`.
+
 ## 5. Depois dos testes do usuário
 
 Somente quando o usuário disser que terminou de testar:
