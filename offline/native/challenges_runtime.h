@@ -248,10 +248,10 @@ inline void measure_tab_layout_px(Obj main_panel, int32_t& out_bottom_px, int32_
     if (main_panel) {
         backup_ui::Ui ui;
         Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), main_panel, nullptr, "Bottom bar root");
-        Klass rect_cls = find_class("", "UIRect");
         Klass cam_cls = find_class("UnityEngine", "Camera");
         Klass array_cls = find_class("System", "Array");
-        Method get_corners = rect_cls ? find_method(rect_cls, "get_worldCorners", {}, true) : nullptr;
+        // Must resolve override on UIWidget (UIRect.get_worldCorners is abstract; runtime_invoke does not virtual-dispatch it).
+        Method get_corners = ui.widget ? find_method(ui.widget, "get_worldCorners", {}, true) : nullptr;
         Method get_layer = ui.game ? find_method(ui.game, "get_layer", {}, true) : nullptr;
         Method find_cam = ui.tools ? find_method(ui.tools, "FindCameraForLayer", {"System.Int32"}) : nullptr;
         Method world_to_screen = cam_cls ? find_method(cam_cls, "WorldToScreenPoint", {"UnityEngine.Vector3"}) : nullptr;
@@ -304,7 +304,11 @@ inline void measure_tab_layout_px(Obj main_panel, int32_t& out_bottom_px, int32_
                 out_icon_y = iy;
                 out_icon_w = iw;
                 out_icon_h = ih;
+                LOGI("Measured active tab cup icon rect=(%d,%d %dx%d) bottom=%d screen=%dx%d",
+                     ix, iy, iw, ih, out_bottom_px, out_screen_w, out_screen_h);
             }
+        } else {
+            LOGE("Could not project active tab cup icon worldCorners");
         }
     }
 
