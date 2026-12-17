@@ -96,6 +96,7 @@ struct Api {
     // Optional, diagnostic only: schema logging of configuration rows.
     Field (*class_get_fields)(Klass, void**) = nullptr;
     const char* (*field_get_name)(Field) = nullptr;
+    Obj (*object_new)(Klass) = nullptr;
 } api;
 
 std::mutex config_mutex;
@@ -281,6 +282,7 @@ bool load_api(void* library) {
     api.format_stack_trace = reinterpret_cast<decltype(api.format_stack_trace)>(dlsym(library, "il2cpp_format_stack_trace"));
     api.class_get_fields = reinterpret_cast<decltype(api.class_get_fields)>(dlsym(library, "il2cpp_class_get_fields"));
     api.field_get_name = reinterpret_cast<decltype(api.field_get_name)>(dlsym(library, "il2cpp_field_get_name"));
+    api.object_new = reinterpret_cast<decltype(api.object_new)>(dlsym(library, "il2cpp_object_new"));
     return ok;
 }
 
@@ -3250,6 +3252,55 @@ bool ensure_cloned_content(Klass content_class, Method get_content, Roots& roots
     return true;
 }
 
+bool ensure_cloned_bronze_ten_box(Klass box_class, Method get_box, Roots& roots) {
+    const std::string saved_error = last_error;
+    int32_t new_id = 1010, template_id = 101;
+    void* id_args[] = {&new_id};
+    Obj existing = nullptr;
+    if (invoke(get_box, nullptr, id_args, "TreasureBoxCfg.GetCfg 1010", &existing) && existing) {
+        last_error = saved_error;
+        return true;
+    }
+    last_error = saved_error;
+    void* tpl_args[] = {&template_id};
+    Obj source = nullptr, copy = nullptr, table = nullptr;
+    Method clone = find_method(box_class, "Clone", {});
+    Method all = find_method(box_class, "GetAllCfg", {});
+    if (!clone || !all ||
+        !invoke(get_box, nullptr, tpl_args, "TreasureBoxCfg.GetCfg 101 template", &source) || !source ||
+        !invoke(clone, roots.retain(source), nullptr, "TreasureBoxCfg.Clone 1010", &copy) || !copy ||
+        !invoke(all, nullptr, nullptr, "TreasureBoxCfg.GetAllCfg 1010", &table) || !table)
+        return fail("Cannot prepare in-memory TreasureBoxCfg 1010");
+    roots.retain(copy);
+    roots.retain(table);
+    Klass actual = api.object_get_class(copy);
+    Field id_f = api.class_get_field_from_name(actual, "id");
+    Field nums_f = api.class_get_field_from_name(actual, "item_nums");
+    Field coin_f = api.class_get_field_from_name(actual, "cost_coin");
+    Field dia_f = api.class_get_field_from_name(actual, "cost_diamond");
+    Field item_f = api.class_get_field_from_name(actual, "open_item_id");
+    if (!id_f || !nums_f || !coin_f || !dia_f || !item_f)
+        return fail("Missing TreasureBoxCfg fields for 1010");
+    int32_t ten = 10, cost_gold = 9000, zero = 0, bronze_key = 1001;
+    api.field_set_value(copy, id_f, &new_id);
+    api.field_set_value(copy, nums_f, &ten);
+    api.field_set_value(copy, coin_f, &cost_gold);
+    api.field_set_value(copy, dia_f, &zero);
+    api.field_set_value(copy, item_f, &bronze_key);
+    Method set_item = nullptr;
+    void* it = nullptr;
+    while (Method m = api.class_get_methods(api.object_get_class(table), &it))
+        if (std::strcmp(api.method_get_name(m), "set_Item") == 0 && api.method_get_param_count(m) == 2)
+            set_item = m;
+    void* set_args[] = {&new_id, copy};
+    Obj check = nullptr;
+    if (!set_item || !invoke(set_item, table, set_args, "TreasureBoxCfg.set_Item 1010") ||
+        !invoke(get_box, nullptr, id_args, "TreasureBoxCfg.GetCfg 1010 check", &check) || !check)
+        return fail("Cannot register in-memory TreasureBoxCfg 1010");
+    LOGI("Registered in-memory TreasureBoxCfg 1010 (Bronze x10 clone of 101)");
+    return true;
+}
+
 bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, Method original_method,
                           int payment_state, Roots& roots) {
     // Verified 1.9.1 local gem offers: bronze single (101), diamond ten-draw (108),
@@ -3264,7 +3315,9 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
     }
     Klass box_class = find_class("", "TreasureBoxCfg");
     Method get_box = box_class ? find_method(box_class, "GetCfg", {"System.Int32"}) : nullptr;
-    int32_t requested_id = bronze_ten ? 101 : chest_id;
+    if (bronze_ten && (!box_class || !get_box || !ensure_cloned_bronze_ten_box(box_class, get_box, roots)))
+        return false;
+    int32_t requested_id = chest_id;
     void* cfg_args[] = {&requested_id};
     Obj box = nullptr;
     if (!get_box || !invoke(get_box, nullptr, cfg_args, "TreasureBoxCfg.GetCfg local chest", &box) || !box)

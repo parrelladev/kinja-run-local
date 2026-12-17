@@ -253,30 +253,115 @@ inline const char* tab_title_for_language(int lang) {
     return (lang >= 0 && lang < 16) ? kTitles[lang] : kTitles[2];
 }
 
+inline uint32_t challenges_icon_tex_handle = 0;
+
+inline std::string base64_encode(const std::string& in) {
+    static const char kTbl[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string out;
+    out.reserve(((in.size() + 2) / 3) * 4);
+    int val = 0, valb = -6;
+    for (unsigned char c : in) {
+        val = (val << 8) + c;
+        valb += 8;
+        while (valb >= 0) {
+            out.push_back(kTbl[(val >> valb) & 0x3F]);
+            valb -= 6;
+        }
+    }
+    if (valb > -6) out.push_back(kTbl[((val << 8) >> (valb + 8)) & 0x3F]);
+    while (out.size() % 4) out.push_back('=');
+    return out;
+}
+
+inline Obj load_challenges_icon_texture(Roots& roots) {
+    if (challenges_icon_tex_handle) {
+        Obj cached = api.gchandle_get_target(challenges_icon_tex_handle);
+        if (cached) return roots.retain(cached);
+        api.gchandle_free(challenges_icon_tex_handle);
+        challenges_icon_tex_handle = 0;
+    }
+    if (!api.object_new) return nullptr;
+    const std::string png = read_asset("ui/icon_challenges.png");
+    if (png.empty()) return nullptr;
+    const std::string b64 = base64_encode(png);
+    Klass conv_cls = find_class("System", "Convert");
+    Method from_b64 = conv_cls ? find_method(conv_cls, "FromBase64String", {"System.String"}) : nullptr;
+    Klass tex2d_cls = find_class("UnityEngine", "Texture2D");
+    Method tex_ctor = tex2d_cls ? find_method(tex2d_cls, ".ctor", {"System.Int32", "System.Int32"}) : nullptr;
+    Klass img_conv_cls = find_class("UnityEngine", "ImageConversion");
+    Method load_img = img_conv_cls ? find_method(img_conv_cls, "LoadImage", {"UnityEngine.Texture2D", "System.Byte[]"}) : nullptr;
+    if (!from_b64 || !tex_ctor || !load_img) return nullptr;
+    Obj b64_str = roots.retain(api.string_new(b64.c_str()));
+    Obj bytes = nullptr;
+    void* b64_args[] = {b64_str};
+    if (!b64_str || !invoke(from_b64, nullptr, b64_args, "Convert.FromBase64String icon", &bytes) || !bytes) return nullptr;
+    roots.retain(bytes);
+    Obj tex = roots.retain(api.object_new(tex2d_cls));
+    if (!tex) return nullptr;
+    int32_t w = 2, h = 2;
+    void* ctor_args[] = {&w, &h};
+    if (!invoke(tex_ctor, tex, ctor_args, "Texture2D.ctor icon")) return nullptr;
+    void* load_args[] = {tex, bytes};
+    Obj ok_box = nullptr;
+    if (!invoke(load_img, nullptr, load_args, "ImageConversion.LoadImage icon", &ok_box) || !ok_box) return nullptr;
+    roots.retain(ok_box);
+    if (!*static_cast<uint8_t*>(api.object_unbox(ok_box))) return nullptr;
+    challenges_icon_tex_handle = api.gchandle_new(tex, false);
+    LOGI("Loaded custom challenges shield-scroll Texture2D (%zu PNG bytes)", png.size());
+    return tex;
+}
+
 inline void apply_tab_icon_and_label(Obj main_panel) {
     if (!main_panel) return;
     const std::string saved_error = last_error;
     backup_ui::Ui ui;
     Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), main_panel, nullptr, "Challenges tab root");
     if (!root) { last_error = saved_error; return; }
-    for (int idx = 0; idx < 2; ++idx) {
-        const char* icon_path = (idx == 0)
-            ? "Content/Tab/Bottom/TogLineup/tabActivity/togActivity/imgIcon"
-            : "Content/Tab/Bottom/TogLineup/tabActivity/Enable/imgIcon (4)";
-        Obj t = ui.find(root, icon_path);
-        Obj go = t ? ui.go(t) : nullptr;
-        if (go && ui.sprite_name(go, "cup")) {
-            // cup is 60x67; 124x138 preserves aspect ratio and matches sibling tab icon heights (135..145).
-            Obj w = ui.comp(go, ui.widget);
-            if (w) ui.dimensions(w, 124, 138);
-            if (idx == 0) {
-                ui.position(go, 2.0f, 60.0f, 0.0f);
-            } else {
-                // Active state icon is rendered by the floating ImageView above the WebView so it pops out cleanly without duplicating.
-                ui.active(go, false);
+    // Inactive tab icon: prefer custom shield-scroll PNG via UITexture; fallback to cup sprite.
+    Obj tog_t = ui.find(root, "Content/Tab/Bottom/TogLineup/tabActivity/togActivity");
+    Obj inactive_t = ui.find(root, "Content/Tab/Bottom/TogLineup/tabActivity/togActivity/imgIcon");
+    Obj inactive_go = inactive_t ? ui.go(inactive_t) : nullptr;
+    bool custom_applied = false;
+    if (tog_t) {
+        Obj custom_t = ui.find(tog_t, "OfflineChallengesIcon");
+        if (custom_t) {
+            custom_applied = true;
+            if (inactive_go) ui.active(inactive_go, false);
+        } else {
+            Roots roots;
+            Obj tex = load_challenges_icon_texture(roots);
+            Klass uitex_cls = find_class("", "UITexture");
+            Method set_tex = uitex_cls ? find_method(uitex_cls, "set_mainTexture", {"UnityEngine.Texture"}) : nullptr;
+            Method set_depth = ui.widget ? find_method(ui.widget, "set_depth", {"System.Int32"}) : nullptr;
+            Obj tog_go = ui.go(tog_t);
+            if (tex && uitex_cls && set_tex && set_depth && tog_go) {
+                Obj custom_go = ui.child(tog_go, "OfflineChallengesIcon");
+                Obj uitex = custom_go ? ui.add_component(custom_go, uitex_cls) : nullptr;
+                if (uitex) {
+                    int32_t depth = 10;
+                    void* t_args[] = {tex};
+                    void* d_args[] = {&depth};
+                    if (ui.run(set_tex, uitex, t_args, "UITexture.set_mainTexture icon") &&
+                        ui.run(set_depth, uitex, d_args, "UITexture.set_depth icon")) {
+                        ui.dimensions(uitex, 138, 138);
+                        ui.position(custom_go, 2.0f, 60.0f, 0.0f);
+                        ui.active(custom_go, true);
+                        if (inactive_go) ui.active(inactive_go, false);
+                        custom_applied = true;
+                    }
+                }
             }
         }
     }
+    if (!custom_applied && inactive_go && ui.sprite_name(inactive_go, "cup")) {
+        Obj w = ui.comp(inactive_go, ui.widget);
+        if (w) ui.dimensions(w, 124, 138);
+        ui.position(inactive_go, 2.0f, 60.0f, 0.0f);
+    }
+    // Active state icon is rendered by the floating ImageView above the WebView so it pops out cleanly without duplicating.
+    Obj active_t = ui.find(root, "Content/Tab/Bottom/TogLineup/tabActivity/Enable/imgIcon (4)");
+    Obj active_go = active_t ? ui.go(active_t) : nullptr;
+    if (active_go) ui.active(active_go, false);
     Obj lbl_t = ui.find(root, "Content/Tab/Bottom/TogLineup/tabActivity/Enable/txtFunc (1)");
     Obj lbl_go = lbl_t ? ui.go(lbl_t) : nullptr;
     Obj lbl_w = lbl_go ? ui.comp(lbl_go, ui.label) : nullptr;
@@ -363,33 +448,28 @@ inline void measure_tab_layout_px(Obj main_panel, const char* bar_path, const ch
         };
 
         UnityVector3 bar_bl{}, bar_tr{};
-        int32_t bar_w = 0;
+        int32_t bar_w = 0, bar_h = 0;
         if (project_widget_corners(bar_path, bar_bl, bar_tr)) {
             int32_t measured = static_cast<int32_t>(std::lround(bar_tr.y));
             if (measured > 20 && measured < out_screen_h / 3) out_bottom_px = measured - 2;
             bar_w = static_cast<int32_t>(std::lround(bar_tr.x - bar_bl.x));
+            bar_h = static_cast<int32_t>(std::lround(bar_tr.y - bar_bl.y));
         }
-        UnityVector3 ico_bl{}, ico_tr{};
-        if (project_widget_corners(icon_path, ico_bl, ico_tr)) {
-            int32_t iw = static_cast<int32_t>(std::lround(ico_tr.x - ico_bl.x));
-            int32_t ih = static_cast<int32_t>(std::lround(ico_tr.y - ico_bl.y));
-            // Center horizontally on the final active tab plate (rightmost for Challenges, leftmost for Shop).
-            int32_t ix = static_cast<int32_t>(std::lround(ico_bl.x));
-            if (bar_w > 20 && out_screen_w > bar_w) {
-                ix = align_right ? (out_screen_w - bar_w / 2 - iw / 2) : (bar_w / 2 - iw / 2);
-            }
-            // Android Y originates at top of screen, Unity screen Y originates at bottom.
-            int32_t iy = static_cast<int32_t>(std::lround(out_screen_h - ico_tr.y));
-            if (iw > 10 && ih > 10 && iw < out_screen_w / 2 && ih < out_screen_h / 3) {
+        // Compute active tab icon rect directly from the static bar plate dimensions (immune to ResetTab TweenScale).
+        // Sibling tab icons occupy ~68% of the active plate height and pop ~14% above the top edge of the bar.
+        (void)icon_path;
+        if (bar_w > 20 && bar_h > 20 && out_screen_w > bar_w) {
+            int32_t icon_sz = static_cast<int32_t>(std::lround(bar_h * 0.68));
+            int32_t ix = align_right ? (out_screen_w - bar_w / 2 - icon_sz / 2) : (bar_w / 2 - icon_sz / 2);
+            int32_t iy = static_cast<int32_t>(std::lround(out_screen_h - bar_tr.y - bar_h * 0.14));
+            if (icon_sz > 10 && icon_sz < out_screen_w / 2) {
                 out_icon_x = ix;
                 out_icon_y = iy;
-                out_icon_w = iw;
-                out_icon_h = ih;
-                LOGI("Measured active tab icon rect=(%d,%d %dx%d) barW=%d bottom=%d screen=%dx%d",
-                     ix, iy, iw, ih, bar_w, out_bottom_px, out_screen_w, out_screen_h);
+                out_icon_w = icon_sz;
+                out_icon_h = icon_sz;
+                LOGI("Computed active tab icon rect=(%d,%d %dx%d) bar=%dx%d bottom=%d screen=%dx%d",
+                     ix, iy, icon_sz, icon_sz, bar_w, bar_h, out_bottom_px, out_screen_w, out_screen_h);
             }
-        } else {
-            LOGE("Could not project active tab icon worldCorners path=%s", icon_path);
         }
     }
 
