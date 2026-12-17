@@ -253,7 +253,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.3.1 — compilada e assinada, não instalada
+### Build normal v2.3.2 — compilada e assinada, não instalada
+
+`v2.3.2`: corrige os 4 pontos observados na `v2.3.1` — (1) **Baú de Bronze ×10 (`1010`)**: substitui as 4 verificações remanescentes de `chest_id != 101` por `!bronze_chest` em `local_chest_purchase` (que antes reprovavam o pool `1010` esperando `divine_weight == 32`) e adiciona restauração automática da Loja HTML se qualquer compra de baú falhar antes de abrir `UIOpenChest`, impedindo travamentos; (2) **centralização exata dos ícones ativos (Loja e Desafios)**: usa o centro final exato da placa ativa 1.9.1 (`13,15%` à esquerda na Loja, `86,85%` à direita em Desafios), imune à largura pré-tween do `ResetTab`; (3) **alinhamento do escudo-pergaminho inativo**: ajusta `localPosition.y` de `60.0` para `6.0` (`136×136`) para não cortar no topo da barra; (4) **notificação vermelha `[!]` (`red_point`) na aba de Desafios**: cria `OfflineChallengesRed` sob `tabActivity/togActivity` e atualiza automaticamente via `claimable_daily_count + claimable_achievement_count > 0` ao abrir a Home, trocar de aba, resgatar recompensas ou registrar combate/baú, commits `fbeec6f` / `a423dc2`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 17 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.3.2.apk`, SHA-256 `FF2761883556F0B847102ADFAABD3288D05E0BBD4CBCA4CEFFAFCCA114C7DE9B`.
+- `libkinjaoffline.so` SHA-256 `BE09DC3658CDE4A21603E5ECE0DF535D6E2FBE3AC66EFE8BFA8672956DA15F89`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.3.1 — instalada pelo usuário (relato/captura: tamanho dos ícones e escudo OK; centralização, red-dot e Bronze x10 corrigidos em v2.3.2)
 
 `v2.3.1`: corrige os dois bugs encontrados na `v2.3.0` e aplica o ícone customizado de escudo-pergaminho na aba de Desafios — (1) **Baú de Bronze ×10 (`1010`)**: registra uma linha `TreasureBoxCfg` `1010` em memória (`ensure_cloned_bronze_ten_box`, clone da `101` com `item_nums = 10`, `cost_coin = 9000`, `open_item_id = 1001`) para que `UIOpenChest` renderize a grade nativa de 10 itens corretamente; (2) **tamanho dos ícones ativos (Loja e Desafios)**: calcula o retângulo da `ImageView` flutuante diretamente a partir da altura estática da placa da barra (`bar_h × 0,68`, sobressaindo `0,14 × bar_h` acima do topo da barra), ficando imune ao `TweenScale` inicial do `ResetTab`; (3) **ícone customizado de Desafios (`assets/ui/icon_challenges.png`)**: carregado em runtime na barra inativa da Unity via `UITexture` + `Texture2D` + `ImageConversion.LoadImage` e exibido na `ImageView` flutuante quando ativo, commit `e31d927`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 17 arquivos em `assets/ui/`, certificado conferido.
 
