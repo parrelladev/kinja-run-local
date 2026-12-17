@@ -54,13 +54,13 @@ Erros que já custaram crash ou conclusão errada. Detalhes em [MAINTENANCE_LOG.
 | `AGENTS.md` | Regras de trabalho para agentes. |
 | `MAINTENANCE_GUIDE.md` | Este guia: estado atual. |
 | `offline/native/offline_bridge.cpp` | Bridge principal (~6.200 linhas): API IL2CPP, JSON dos saves, todos os sistemas e `install_hook`. |
-| `offline/native/*.h` | Lógica separada. Puros e testáveis no host: `chapter_rewards.h`, `hero_fragments.h`, `weapon_chest.h`, `chest_rules.h`, `combat_exp.h`, `combat_telemetry.h`, `reward_ledger.h`, `backup_text.h`, `account_progression.h`, `fusion_batch_plan.h`. Ligados ao runtime: `hero_offline.h` (heróis), `backup_ui.h`, `backup_items.h`, `backup_regions.h`, `backup_preferences_v2.h`. |
-| `offline/java/local/kinja/` | `OfflineActivity` (configura o bridge antes da Unity e cuida do backup/SAF), `BackupStore`, `BackupCatalog` e `BackupText` (textos dos diálogos de backup em 16 idiomas). |
-| `offline/assets/seed_*.json` | Estado inicial de um perfil novo e modelos de resposta ET. |
+| `offline/native/*.h` | Lógica separada. Puros e testáveis no host: `chapter_rewards.h`, `hero_fragments.h`, `weapon_chest.h`, `chest_rules.h`, `combat_exp.h`, `combat_telemetry.h`, `reward_ledger.h`, `challenges.h`, `backup_text.h`, `account_progression.h`, `fusion_batch_plan.h`. Ligados ao runtime: `hero_offline.h` (heróis), `challenges_runtime.h` (desafios/WebView), `backup_ui.h`, `backup_items.h`, `backup_regions.h`, `backup_preferences_v2.h`. |
+| `offline/java/local/kinja/` | `OfflineActivity` (configura o bridge antes da Unity, cuida do backup/SAF e hospeda o overlay `WebView` local de UI), `BackupStore`, `BackupCatalog` e `BackupText` (textos dos diálogos de backup em 16 idiomas). |
+| `offline/assets/seed_*.json` e `offline/assets/ui/` | Estado inicial de um perfil novo, modelos de resposta ET e páginas HTML/CSS/JS offline (empacotadas em `assets/ui/`). |
 | `offline/build.ps1`, `offline/native/build-native.ps1` | Empacotamento/assinatura e compilação ARM64. Ver [offline/BUILDING.md](offline/BUILDING.md) para o contrato do wrapper. |
 | `tests/` | Testes de host e o runner único `run-host-tests.ps1` ([tests/README.md](tests/README.md)). |
 | `tools/workspace/` | `new-normal-build.ps1` (build normal com conferências), `clean-builds.ps1`, `build-history.ps1`, `paths.ps1` e `check-doc-links.py`. Índice de todas as ferramentas: [tools/README.md](tools/README.md). |
-| `docs/` | Índice em [docs/README.md](docs/README.md): `development/` (setup, [RELEASE.md](docs/development/RELEASE.md), `build-history.json`), `testing/` (relatórios, [índice](docs/testing/README.md)), `decisions/`, `history/`. |
+| `docs/` | Índice em [docs/README.md](docs/README.md): `development/` (setup, [RELEASE.md](docs/development/RELEASE.md), [DESIGN_SYSTEM.md](docs/development/DESIGN_SYSTEM.md), `build-history.json`), `testing/` (relatórios, [índice](docs/testing/README.md)), `decisions/`, `history/`. |
 | `analysis/` | Relatórios de análise estática ([índice](analysis/README.md)). As extrações grandes (dump, tabelas, `.so` de análise) ficam no acervo. |
 | `project-atlas/` | Painel local de exploração (somente leitura). Regenerar com `python project-atlas/build_inventory.py`. |
 | `build/` | Saídas geradas. Não editar; usar sempre um BuildId novo. |
@@ -73,7 +73,7 @@ Erros que já custaram crash ou conclusão errada. Detalhes em [MAINTENANCE_LOG.
 4. Os callbacks originais carregam itens, equipamento, talentos, heróis, regiões, tutorial, jogador e baús. Depois vêm UID/PID locais, relógio e status offline.
 5. `FuncManager.SetOpeningFunc` recebe a lista de menus local. O callback de jogador conclui o login original.
 
-## Hooks instalados (45)
+## Hooks instalados (47)
 
 Fonte: `install_hook()` em `offline_bridge.cpp`. Todos conferem o prólogo de 16 bytes. **Falha:** "aborta" significa que o bridge para (login offline não acontece); "segue" significa só `LOGE` e o jogo continua sem aquela função local. **Original** indica que o hook chama o método original por trampoline.
 
@@ -81,6 +81,8 @@ Fonte: `install_hook()` em `offline_bridge.cpp`. Todos conferem o prólogo de 16
 |---|---:|---|---|---|---|---|
 | `AccountInit` | `0x27972e0` | `account_init_hook` | aborta | não | Login local, bootstrap dos managers, migrações. | este guia |
 | `UIMainPanel.OnClickStorageBg` | `0xfca444` | `backup_ui::click` | aborta | não | Menu Backup acima de Configurações. | [MANUAL_BACKUP_V141](docs/testing/MANUAL_BACKUP_V141.md) |
+| `UIMainPanel.OnClickToActivity` | `0xfcc5ac` | `challenges_rt::on_tab_click` | segue | não | Abre o overlay `WebView` local de Desafios e Conquistas (`assets/ui/challenges.html`) na aba direita. | este guia |
+| `UIMainPanel.OnClickUnion` | `0xfc9ef4` | `challenges_rt::on_tab_click` | segue | não | Redireciona clique de Guilda para o overlay local de Desafios e Conquistas. | este guia |
 | `UIMainPanel.DoOpen` | `0xfd1bb8` | `main_panel_do_open_hook` | segue | sim | Oculta `imgPower`, Correio e centraliza rótulo do capítulo. | log v44/v72/v73 |
 | `UIMainPanel.OnClickFight` | `0xfda1fc` | `main_panel_on_click_fight_hook` | segue | sim | Só instrumentação: loga energia antes/depois. | log v44 |
 | `UIUnionPanel.DontHaveUnionPartAwake` | `0x186c74c` | `skip_union_online_panel_awake` | segue | não | Ignora warmup de guilda online. | log |
@@ -140,6 +142,7 @@ Tudo fica no `filesDir` do package, que não é debuggable: `run-as` não lê. D
 | `seed_shop_chests.json` | Estado dos baús da Loja. Os registros 102/116 dos baús de armas são acrescentados só em memória no login, nunca gravados | sim |
 | `chapter_rewards.json` | Ledger das recompensas de capítulo já pagas | sim, se existir |
 | `reward_ledger.json` | Ledger de recompensas de nível (`level_up:<n>`) e contador de cristais (v159) | sim, se existir; APKs anteriores recusam backups que o tenham |
+| `challenges_state.json` | Estado de Desafios Diários (39 no pool) e Conquistas Permanentes (50 famílias / 220 tiers) | sim, se existir; APKs anteriores recusam backups que o tenham |
 | `hangup_local_state.json` | Último resgate de inatividade e Volta Rápida | sim, se existir |
 | `shop_daily_claim.json` | Data do último resgate diário | sim, se existir |
 | `local_preferences.json` | Som, música, sensibilidade, idioma | sim |
@@ -175,7 +178,8 @@ Níveis de evidência: **estática** (tabelas/código), **log** (bridge chamado)
 | Inatividade (HangUp) | `TimeGainCfg` pela chave `CurSelectRegion` (linha do próprio capítulo; a anterior só como fallback no fim da tabela), até 6 h; ouro de inatividade **3×** (`kHangUpGoldMultiplier`, v163); Volta Rápida grátis 3/dia. Até v158 usava `CurSelectRegion − 1` (Cap. 11 = 420); desde v159 Cap. 11 = 450 (decisão do usuário) | gameplay (coleta) até v158; v159/v163 sem jogo | Feedback dos tipos pagos; taxa v159 e ouro 3× v163 na tela | log v51; [PROGRESSION_V159](docs/testing/PROGRESSION_V159.md), [BUGFIX_GOLD_V163](docs/testing/BUGFIX_GOLD_V163.md) |
 | Telemetria de combate | Só leitura: uma linha `KINJA_TELEMETRY` por partida (abates por tipo, ouro de abate × chão × marco, sinais de fim, chaves de inatividade); `kEnableCombatTelemetry` em `combat_telemetry.h` (ligada; entra também nas próximas builds normais enquanto for `true`) | compilação (APK QA `qa.telemetry` v156); teste de host só compilado | Logs em jogo: vitória, derrota, abandono | [COMBAT_TELEMETRY_V156](docs/testing/COMBAT_TELEMETRY_V156.md) |
 | Revive | Callback local de anúncio + `OnResurgenceSucceed`; desde v164 `UIResurgenceTips.DoOpen` exibe botão único centralizado "Reviver" (sem gemas e sem ícone de anúncio) | gameplay (revive); **botão único v164 sem jogo** | Conferir layout do botão único v164; painel de pausa reaparece após o revive | log v51; [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md) |
-| Backup manual | Formato 2, exportação/importação SAF, recuperação transacional; `reward_ledger.json` opcional (v159). Textos do painel e dos diálogos nos 16 idiomas (`ConfigTool.CurrentLanguageIndex`, v159). Desde v2.0 exibe `Offline versão 2.0` no rodapé do painel e `OfflineActivity` verifica releases em `parrelladev/kinja-run-local` em segundo plano (silencioso offline, cache 12 h, semver `v2.x` / `v2.x.y`) | gameplay (QA); textos v159 e versão/update v2.0 sem jogo | Dois aparelhos físicos, run completa após restore; versão no painel e aviso de update GitHub | [MANUAL_BACKUP_V141](docs/testing/MANUAL_BACKUP_V141.md), [PROGRESSION_V159](docs/testing/PROGRESSION_V159.md), [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md) |
+| Backup manual | Formato 2, exportação/importação SAF, recuperação transacional; `reward_ledger.json` e `challenges_state.json` opcionais. Textos do painel e dos diálogos nos 16 idiomas (`ConfigTool.CurrentLanguageIndex`, v159). Desde v2.0 exibe `Offline versão 2.0` no rodapé do painel e `OfflineActivity` verifica releases em `parrelladev/kinja-run-local` em segundo plano (silencioso offline, cache 12 h, semver `v2.x` / `v2.x.y`) | gameplay (QA); textos v159 e versão/update v2.0 sem jogo | Dois aparelhos físicos, run completa após restore; versão no painel e aviso de update GitHub | [MANUAL_BACKUP_V141](docs/testing/MANUAL_BACKUP_V141.md), [PROGRESSION_V159](docs/testing/PROGRESSION_V159.md), [QOL_VERSION_REVIVE_BOSS_V164](docs/testing/QOL_VERSION_REVIVE_BOSS_V164.md) |
+| Desafios e Conquistas | Aba direita (`OnClickToActivity`/`OnClickUnion`, menu `104`) abre `WebView` 100% offline (`assets/ui/challenges.html`, Design System Kinja Run): 39 desafios diários (3/dia + bônus 3/3) e 220 conquistas permanentes em 6 categorias; persistência idempotente em `challenges_state.json` com resgate na thread Unity | sem jogo (compilado + `BackupStoreTest`) | Validar abertura na aba direita, visual no aparelho, contagem em combate/loja/forja, resgate e reinício | [DESIGN_SYSTEM.md](docs/development/DESIGN_SYSTEM.md) |
 | Serviços online | Compras bloqueadas; Correio oculto; guilda ignorada; SDKs ainda tentam rede | tela/log | Sem substituto local de correio/guilda | log v69–v73 |
 | Sem rota offline | `DifficultPass`, contagem de derrotas, dias de login, tutorial (`GuideIds`) | estática | Decisão do usuário | [CHAPTER_REWARDS_V151](docs/testing/CHAPTER_REWARDS_V151.md) |
 
@@ -217,6 +221,7 @@ Configuração da máquina: [docs/development/SETUP.md](docs/development/SETUP.m
 | `tests/combat_exp_test.cpp` | EXP de combate; escala P4 por capítulo e gemas = ouro/2 |
 | `tests/combat_telemetry_test.cpp` | Telemetria de combate (acumuladores e linhas) |
 | `tests/reward_ledger_test.cpp` | Ledger de recompensas, retroativo de nível (P1) e janela de cristais (P5a) |
+| `tests/challenges_test.cpp` | Catálogo de 220 conquistas e 39 diárias, eventos, resgates idempotentes e JSON |
 | `tests/account_progression_test.cpp` | Conversão EXP → nível (fixture gerada da tabela do acervo) |
 
 **Limite conhecido:** esta máquina não tem compilador C++ de host e o usuário preferiu não instalar. Sem `-Serial`, os testes C++ ficam COMPILADOS (clang do NDK), não executados. Com `-Serial <BlueStacks>`, rodam no emulador sem instalar APK. Registrar o resultado real ao validar uma build. O bridge em si (hooks, JSON dos saves) não tem teste de host.

@@ -35,6 +35,7 @@
 #include "account_progression.h"
 #include "combat_exp.h"
 #include "reward_ledger.h"
+#include "challenges.h"
 #include "backup_text.h"
 #include "combat_telemetry.h"
 #include "chapter_rewards.h"
@@ -104,6 +105,8 @@ JavaVM* backup_vm = nullptr;
 jclass backup_activity = nullptr;
 jmethodID backup_prepare = nullptr, backup_complete = nullptr, backup_failed = nullptr;
 jmethodID backup_action = nullptr;
+jmethodID challenges_open = nullptr;
+std::atomic<int64_t> run_best_single_hit{0};
 std::atomic<int> unity_callback_tid{0};
 AAssetManager* assets = nullptr;
 jobject asset_owner = nullptr; // Global Java reference keeps AAssetManager alive.
@@ -1855,6 +1858,16 @@ bool level_reward_rows(int below_level, std::vector<kinja::LevelReward>& rows, R
 }
 
 bool grant_local_currency_reward(int gold, int exp, Roots& roots, int diamonds = 0);
+namespace challenges_rt {
+void record_combat(int32_t region, int64_t score, bool passed, bool reached_boss, int64_t floor_gold);
+void record_chest(int32_t chest_id);
+void record_upgrade();
+void record_fusion();
+void record_recycle();
+void record_talent();
+void record_hangup();
+void record_shop_daily();
+}
 
 // P1 after a live level-up: ledger first, then the original PlayerDataManager
 // setters with exp=0 (no re-entry into leveling). Never fails the caller.
@@ -3648,7 +3661,8 @@ void local_buy_treasure_chest_hook(Obj shop, int32_t chest_id, bool free, Obj ef
     last_chest_purchase_id.store(chest_id);
     last_chest_purchase_ms.store(now_ms);
     Roots roots;
-    local_chest_purchase(shop, chest_id, free, effect_point, original_method, chest_payment_context, roots);
+    if (local_chest_purchase(shop, chest_id, free, effect_point, original_method, chest_payment_context, roots))
+        challenges_rt::record_chest(chest_id);
     chest_purchase_in_progress.store(false);
 }
 
@@ -3661,6 +3675,7 @@ Obj local_talent_upgrade_hook(int32_t talent_id, Method /*original_method*/) {
         return complete_local_task(talent_upgrade_task, nullptr, false, roots);
     }
     auto finish = [&](bool success) -> Obj {
+        if (success) challenges_rt::record_talent();
         talent_upgrade_in_progress.store(false);
         return complete_local_task(talent_upgrade_task, nullptr, success, roots);
     };
@@ -3839,6 +3854,7 @@ Obj local_equip_upgrade_hook(int32_t uid, Method /*original_method*/) {
         return complete_local_task(local_equip_upgrade_task, nullptr, false, roots);
     }
     const bool success = apply_local_equip_upgrade(uid, false, roots);
+    if (success) challenges_rt::record_upgrade();
     equip_upgrade_in_progress.store(false);
     return complete_local_task(local_equip_upgrade_task, nullptr, success, roots);
 }
@@ -3851,6 +3867,7 @@ Obj local_equip_onekey_upgrade_hook(int32_t uid, Method /*original_method*/) {
         return complete_local_task(local_equip_onekey_upgrade_task, nullptr, false, roots);
     }
     const bool success = apply_local_equip_upgrade(uid, true, roots);
+    if (success) challenges_rt::record_upgrade();
     equip_upgrade_in_progress.store(false);
     return complete_local_task(local_equip_onekey_upgrade_task, nullptr, success, roots);
 }
@@ -4163,6 +4180,7 @@ Obj local_equip_compound_hook(int32_t equip_uid, int32_t cost_uid1, int32_t cost
         return complete_local_task(local_equip_compound_task, nullptr, false, roots);
     }
     const bool success = local_compound_equip(equip_uid, cost_uid1, cost_uid2, roots);
+    if (success) challenges_rt::record_fusion();
     equip_compound_in_progress.store(false);
     return complete_local_task(local_equip_compound_task, nullptr, success, roots);
 }
@@ -4353,6 +4371,7 @@ Obj local_equip_break_hook(int32_t uid, Method) {
     if (equip_upgrade_in_progress.exchange(true))
         return complete_local_task(local_equip_break_task,nullptr,false,roots);
     const bool success = local_break_equip(uid,roots);
+    if (success) challenges_rt::record_recycle();
     if (!success) LOGE("Local recycle refused uid=%d: %s",uid,last_error.c_str());
     equip_upgrade_in_progress.store(false);
     return complete_local_task(local_equip_break_task,nullptr,success,roots);
@@ -4631,6 +4650,7 @@ Obj local_equip_onekey_compound_hook(Method) {
         return complete_local_task(local_equip_onekey_compound_task, nullptr, false, roots);
     }
     const bool success = local_onekey_compound(roots, false);
+    if (success) challenges_rt::record_fusion();
     equip_compound_in_progress.store(false);
     return complete_local_task(local_equip_onekey_compound_task, nullptr, success, roots);
 }
@@ -4915,6 +4935,7 @@ Obj enter_fight_hook(int32_t region_id, int32_t enemy_count, Method) {
     run_diamond_credited.store(0);
     run_exp_payout.store(0);
     run_exp_credited.store(0);
+    run_best_single_hit.store(0);
     run_success_confirmed.store(false);
     run_pickup_coins_added.store(false);
     {
@@ -5043,6 +5064,7 @@ Obj reward_hangup_hook(int16_t reward_type, Method) {
         items, rewards, state, now, update_period);
     LOGI("Local HangUp reward type=%d chapter=%d error=%d gold=%d exp=%d quickReturns=%d/3",
          reward_type, chapter, error, gold, exp, state.quick_return_count);
+    if (error == 0) challenges_rt::record_hangup();
     Obj response = deserialize_local_payload(reward_hangup_task.json_method,
                                              reward_hangup_task.response_class, json, roots);
     if (!response) { status("offline_feature_failed", last_error); return nullptr; }
@@ -5068,6 +5090,11 @@ bool deduct_enemy_hp_hook(Obj self, int32_t enemy_id, int64_t damage, UnityVecto
                           int32_t attack_element, Obj enemy_buff_ids, bool force_crit,
                           bool disabled_emit, bool main_attack, bool without_anything, Method method) {
     const int64_t original_damage = damage;
+    if (original_damage > 0) {
+        int64_t prev_best = run_best_single_hit.load();
+        while (original_damage > prev_best &&
+               !run_best_single_hit.compare_exchange_weak(prev_best, original_damage)) {}
+    }
     if (qa_hero_combat_enabled() && damage > 0) {
         damage = std::max<int64_t>(damage,1000000);
         if (outgoing_damage_logs.load() < 8)
@@ -5314,6 +5341,7 @@ Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfe
                ",\"stage\":" + std::to_string(stage) + ",\"score\":" + std::to_string(score) +
                ",\"passed\":" + (passed ? "true" : "false") + ",\"first_win\":" + (first_win ? "true" : "false") +
                ",\"milestone_100\":" + (milestone ? "true" : "false") + "}\n");
+    challenges_rt::record_combat(region, score, passed, boss_partial_payout, telemetry.end.floor_gold);
     Obj task = complete_local_task(end_task, response, false, roots);
     if (task) {
         std::string detail = "Original EndGame completed offline; passed=" + std::to_string(passed) +
@@ -5555,6 +5583,7 @@ bool set_local_opening_functions(Method json_method, Roots& roots) {
     bool hero_open = false;
     if (!local_hero_function_open(hero_open,roots)) return false;
     if (hero_open) opened.push_back(107);
+    opened.push_back(104); // Rightmost bottom tab -> Offline Challenges & Achievements.
     // Server-only and purchase-driven entries (guild, first charge, cards,
     // funds, chapter gifts and hero offers) stay out of the offline menu list.
 
@@ -5693,6 +5722,7 @@ int current_game_language() {
 }
 
 #include "backup_ui.h"
+#include "challenges_runtime.h"
 
 bool initialize_original_player(Obj pdm) {
     last_error.clear();
@@ -7036,6 +7066,7 @@ void block_shop_ad_coin(Obj self, Obj /*button*/, Method /*original_method*/) {
     }
     const bool ok = perform_shop_daily_claim(self, roots);
     if (ok) {
+        challenges_rt::record_shop_daily();
         if (original_treasure_page_update_coin) original_treasure_page_update_coin(self, nullptr);
     } else {
         LOGE("Local Shop daily claim failed: %s", last_error.c_str());
@@ -7165,6 +7196,16 @@ bool install_hook(void* library) {
         0xf5,0x0f,0x1d,0xf8,0xf4,0x4f,0x01,0xa9,0xfd,0x7b,0x02,0xa9,0xfd,0x83,0x00,0x91};
     if(!patch_entry(base,0xfca444,backup_click,"UIMainPanel.OnClickStorageBg backup actions",
         reinterpret_cast<uintptr_t>(&backup_ui::click)))return false;
+    const std::array<uint8_t,16> to_activity_click = {
+        0xf5,0x0f,0x1d,0xf8, 0xf4,0x4f,0x01,0xa9, 0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91};
+    if (!patch_entry(base, 0xfcc5ac, to_activity_click, "UIMainPanel.OnClickToActivity offline challenges",
+                     reinterpret_cast<uintptr_t>(&challenges_rt::on_tab_click)))
+        LOGE("Could not hook UIMainPanel.OnClickToActivity for Challenges: %s", last_error.c_str());
+    const std::array<uint8_t,16> union_click = {
+        0xf6,0x57,0xbd,0xa9, 0xf4,0x4f,0x01,0xa9, 0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91};
+    if (!patch_entry(base, 0xfc9ef4, union_click, "UIMainPanel.OnClickUnion offline challenges",
+                     reinterpret_cast<uintptr_t>(&challenges_rt::on_tab_click)))
+        LOGE("Could not hook UIMainPanel.OnClickUnion for Challenges: %s", last_error.c_str());
     const std::array<uint8_t,16> main_panel_do_open = {
         0xfc,0x6f,0xba,0xa9, 0xfa,0x67,0x01,0xa9, 0xf8,0x5f,0x02,0xa9, 0xf6,0x57,0x03,0xa9
     };
@@ -7608,7 +7649,8 @@ Java_local_kinja_OfflineActivity_configure(JNIEnv* env, jclass activity, jstring
     backup_complete=env->GetStaticMethodID(activity,"bootstrapComplete","()V");
     backup_action=env->GetStaticMethodID(activity,"backupAction","(Ljava/lang/String;)V");
     backup_failed=env->GetStaticMethodID(activity,"bootstrapFailed","()V");
-    if(env->ExceptionCheck() || !backup_activity || !backup_prepare || !backup_complete || !backup_failed || !backup_action) {
+    challenges_open=env->GetStaticMethodID(activity,"openChallengesOverlay","(Ljava/lang/String;)V");
+    if(env->ExceptionCheck() || !backup_activity || !backup_prepare || !backup_complete || !backup_failed || !backup_action || !challenges_open) {
         env->ExceptionClear(); LOGE("Manual backup JNI contract unavailable; refusing bridge startup"); return;
     }
     const char* path = env->GetStringUTFChars(directory, nullptr);
@@ -7643,6 +7685,6 @@ Java_local_kinja_OfflineActivity_handleChallengesAction(JNIEnv* env, jclass, jin
         LOGE("Challenges action %d/%d rejected off UnityMain", static_cast<int>(action), static_cast<int>(arg));
         return env->NewStringUTF("");
     }
-    LOGI("Challenges JNI action=%d arg=%d (handler pending hook wiring)", static_cast<int>(action), static_cast<int>(arg));
-    return env->NewStringUTF("");
+    const std::string updated = challenges_rt::handle_action_unity(static_cast<int32_t>(action), static_cast<int32_t>(arg));
+    return env->NewStringUTF(updated.c_str());
 }
