@@ -138,7 +138,7 @@ Para atualizar no celular sem perder o progresso, instale por cima com o mesmo p
 | `config/` | `local.example.json`; o `local.json` pessoal não é versionado |
 | `build/`, `offline/build/` | Saídas geradas, fora do Git |
 
-O APK original, as toolchains e as builds antigas ficam num acervo local fora do Git, apontado por `config/local.json`. O keystore de laboratório fica em `config/signing/` (ignorado pelo Git); mantenha uma cópia dele fora do computador.
+O checkout é autossuficiente: o APK original, o NDK, a toolchain, as extrações de análise e o keystore ficam dentro dele, fora do Git (ver [SETUP](docs/development/SETUP.md) e `./tools/workspace/check-workspace.ps1`). Mantenha uma cópia de `config/signing/` fora do computador.
 
 ---
 

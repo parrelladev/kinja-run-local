@@ -1,5 +1,4 @@
 {
-  "archiveRoot": "",
   "originalApk": "kinja-run-1-9-1.apk",
   "ndkDirectory": "tools/android/native-toolchain/android-ndk-r27d",
   "toolchainDirectory": "tools/android/toolchain",

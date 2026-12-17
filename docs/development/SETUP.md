@@ -6,14 +6,36 @@ Copie `config/local.example.json` para `config/local.json` e preencha caminhos. 
 
 | Chave | Uso |
 |---|---|
-| `archiveRoot` | Consulta opcional de referências externas no Atlas |
 | `originalApk` | Artefato 1.9.1, conferido por SHA256 antes de empacotar |
 | `ndkDirectory` | NDK ARM64 utilizado pelo build nativo |
 | `toolchainDirectory` | JDK/SDK/D8/zipalign/apksigner/ADB existentes, com `paths.json` |
 | `keystore`, `storePasswordFile` | Caminhos privados de assinatura (padrão `config/signing/`, ignorado pelo Git); preservar identidade das instalações existentes. Perder a chave obriga a desinstalar o jogo e restaurar pelo Backup. |
-| `methodMap` | Índice recuperado opcional; Atlas funciona sem ele e declara a ausência |
+| `methodMap` | Índice recuperado (`analysis/native/game-method-map.json`); Atlas funciona sem ele e declara a ausência |
 
-Nesta máquina, os caminhos apontam explicitamente para o acervo `D:\Programacao\kinja-run`. Nenhum binário ou chave foi copiado. Não exclua o acervo enquanto ele for usado por essa configuração. Em outro computador, provisione as dependências e altere o JSON; não há fallback oculto para a máquina antiga. Não foram adicionadas junctions.
+### Checkout autossuficiente
+
+Desde 2026-12-17 tudo o que o build, os testes e as análises usam fica **dentro deste checkout**, nos caminhos padrão acima; o acervo antigo `D:\Programacao\kinja-run` não é mais usado e o conceito `archiveRoot` foi removido dos scripts. Ficam fora do Git (`.gitignore`):
+
+| Local | Conteúdo | Tamanho aprox. |
+|---|---|---|
+| `kinja-run-1-9-1.apk` | APK original 1.9.1 (SHA-256 `7953EB36…`) | 355 MB |
+| `tools/android/native-toolchain/` | NDK r27d | 2,9 GB |
+| `tools/android/toolchain/` | JDK 17, build-tools (apksigner, zipalign, D8), platform-tools (ADB), `paths.json` | 1 GB |
+| `config/signing/` | keystore de laboratório e arquivo de senha | poucos KB |
+| `config/local.json` | caminhos locais (todos relativos ao checkout) | — |
+| `analysis/**` (exceto `.md`) | extrações: tabelas 1.9.1, `il2cpp/dump.cs`, `native/game-method-map.json`, bundles | 1,3 GB |
+| `tools/bundles/python-libs/`, `tools/native/python-libs/` | UnityPy e dependências | 110 MB |
+| `tools/native/` (`Cpp2IL*.exe`, `Il2CppDumper/`, `bundle-cache/`, `downloads/`) | ferramentas de análise de terceiros | 45 MB |
+
+Confira a qualquer momento com:
+
+```powershell
+./tools/workspace/check-workspace.ps1
+```
+
+Ele exige que todo caminho de `config/local.json` esteja dentro do checkout, confere o hash do APK original, a presença do NDK, da toolchain, das extrações e do UnityPy, o certificado da chave (igual ao das builds normais) e que nada disso esteja rastreado pelo Git. Verificado com o acervo antigo renomeado (fora de alcance): conferidor, `build-native.ps1`, testes de host, gerador do Save God Mod e UnityPy funcionaram.
+
+**Backup:** o Git não guarda esses arquivos. Copie a pasta do checkout inteira (ou ao menos `config/signing/`, o APK original e `config/local.json`) para outro disco ou nuvem. Perder `config/signing/` obriga todos os jogadores a desinstalar e restaurar pelo Backup.
 
 Os scripts usam Python 3 e **Windows PowerShell 5.1** (o PowerShell 7 não está instalado nesta máquina; os scripts funcionam nos dois). Não há compilador C++ de host: os testes C++ são compilados com o clang do NDK e executados só com `-Serial` no emulador (ver [tests/README.md](../../tests/README.md)). Scripts `.ps1` com texto acentuado precisam ser salvos em UTF-8 **com BOM**, senão o 5.1 lê como ANSI. Scripts de análise em `tools/metadata`, `tools/bundles` e `tools/native` são históricos (ver [tools/README.md](../../tools/README.md)): não executá-los só para preencher pastas vazias ou refazer trabalho já realizado.
 

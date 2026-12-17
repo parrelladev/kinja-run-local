@@ -84,7 +84,6 @@ try {
     if ($history | Where-Object { $_.buildId -eq $BuildId }) { throw "BuildId já registrado no histórico: $BuildId" }
     $apk = Join-Path $project "build/kinja-run-offline-$BuildId.apk"
     $roots = @(Join-Path $project 'build')
-    if ($paths.archiveRoot) { $roots += (Join-Path $paths.archiveRoot 'build') }
     foreach ($root in $roots) {
         foreach ($name in @("offline-bridge-$BuildId","kinja-run-offline-$BuildId.apk","kinja-run-offline-$BuildId.unsigned.apk","kinja-run-offline-lab-$BuildId.apk","kinja-run-offline-lab-$BuildId.unsigned.apk")) {
             if (Test-Path -LiteralPath (Join-Path $root $name)) { throw "BuildId já usado em ${root}: $name" }

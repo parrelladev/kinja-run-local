@@ -51,13 +51,6 @@ if (Test-Path -LiteralPath $kinjaHistory) {
         throw 'BuildId already recorded in history; choose a new BuildId'
     }
 }
-# BuildIds remain unique across the configured historical archive and this checkout.
-if ($kinjaLocalPaths.archiveRoot) {
-    $kinjaArchiveBuild = Join-Path $kinjaLocalPaths.archiveRoot 'build'
-    foreach ($kinjaPriorName in @(('offline-bridge-' + $BuildId), ('kinja-run-offline-' + $BuildId + '.apk'), ('kinja-run-offline-' + $BuildId + '.unsigned.apk'), ('kinja-run-offline-lab-' + $BuildId + '.apk'), ('kinja-run-offline-lab-' + $BuildId + '.unsigned.apk'))) {
-        if (Test-Path -LiteralPath (Join-Path $kinjaArchiveBuild $kinjaPriorName)) { throw 'BuildId already exists in configured archive; choose a new BuildId' }
-    }
-}
 
 $kinjaOriginal = $kinjaLocalPaths.originalApk
 $kinjaTools = Join-Path $kinjaProject 'tools\android'

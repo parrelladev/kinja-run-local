@@ -17,7 +17,7 @@ Confira no `git log` que os commits esperados estão na main. O script não faz 
 ./tools/workspace/new-normal-build.ps1 -BuildId v152-descricao-curta -DryRun
 ```
 
-Confere: main limpa, `config/local.json` (APK original com hash 1.9.1, NDK, toolchain, keystore e senha), package da última build normal no histórico, BuildId novo (histórico, `build/` e acervo) e testes de host.
+Confere: main limpa, `config/local.json` (APK original com hash 1.9.1, NDK, toolchain, keystore e senha), package da última build normal no histórico, BuildId novo (histórico e `build/`) e testes de host.
 
 - BuildId: `vNNN-descricao` em minúsculas, com o próximo número livre em `docs/development/build-history.json`.
 - Trocar de package perde o save do usuário. O script recusa, a menos que se passe `-AllowPackageChange` com autorização explícita.

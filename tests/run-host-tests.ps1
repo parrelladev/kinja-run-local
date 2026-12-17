@@ -83,16 +83,15 @@ if ($Serial -and -not $hostCompiler) {
 
 $fixtureDir = Join-Path $out 'fixtures'
 New-Item -ItemType Directory -Path $fixtureDir -Force | Out-Null
-$accountTable = if ($paths.archiveRoot) {
-    Join-Path $paths.archiveRoot 'analysis/bundles/tables/clientdata.ht/150393219823674535_AccountLevelCfgCfgData.json'
-} else { '' }
+# Recovered 1.9.1 table, local-only under analysis/ (ignored by Git; see tools/workspace/check-workspace.ps1).
+$accountTable = Join-Path $project 'analysis/bundles/tables/clientdata.ht/150393219823674535_AccountLevelCfgCfgData.json'
 
 foreach ($source in Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*_test.cpp' | Sort-Object Name) {
     $name = $source.BaseName
     $includes = @()
     if ($name -eq 'account_progression_test') {
         if (-not ($accountTable -and (Test-Path -LiteralPath $accountTable))) {
-            Add-Result $name 'IGNORADO' 'tabela AccountLevelCfg do acervo indisponível'
+            Add-Result $name 'IGNORADO' 'tabela AccountLevelCfg local (analysis/bundles/tables) indisponível'
             continue
         }
         # Parentheses force PowerShell 5.1 to enumerate the JSON array before sorting.

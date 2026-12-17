@@ -48,7 +48,7 @@ foreach ($item in Get-ChildItem -LiteralPath $buildRoot -Force) {
     $absolute = [IO.Path]::GetFullPath($item.FullName)
     if (-not $absolute.StartsWith($boundary,[StringComparison]::OrdinalIgnoreCase)) { throw "Target outside build: $absolute" }
     # Preserve configured credentials/inputs even if someone provisions them inside build.
-    foreach ($protected in @($paths.originalApk,$paths.keystore,$paths.storePasswordFile,$paths.archiveRoot,$paths.ndkDirectory,$paths.toolchainDirectory,$paths.methodMap)) {
+    foreach ($protected in @($paths.originalApk,$paths.keystore,$paths.storePasswordFile,$paths.ndkDirectory,$paths.toolchainDirectory,$paths.methodMap)) {
         if ($protected -and ($protected.Equals($absolute,[StringComparison]::OrdinalIgnoreCase) -or
             $protected.StartsWith($absolute + [IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase))) {
             throw "Configured input is inside a cleanup target: $absolute"

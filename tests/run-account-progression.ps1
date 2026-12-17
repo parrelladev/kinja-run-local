@@ -5,7 +5,8 @@ $project = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $paths = Get-KinjaWorkspacePaths -ProjectRoot $project
 $output = Join-Path $project 'build/tests/account-progression'
 New-Item -ItemType Directory -Path $output -Force | Out-Null
-$table = Join-Path $paths.archiveRoot 'analysis/bundles/tables/clientdata.ht/150393219823674535_AccountLevelCfgCfgData.json'
+# Recovered 1.9.1 table, local-only under analysis/ (ignored by Git; see tools/workspace/check-workspace.ps1).
+$table = Join-Path $project 'analysis/bundles/tables/clientdata.ht/150393219823674535_AccountLevelCfgCfgData.json'
 $rows = @((Get-Content -LiteralPath $table -Raw | ConvertFrom-Json) | Sort-Object level)
 if ($rows.Count -ne 200) { throw 'Expected recovered 1.9.1 table with 200 rows' }
 for ($i = 0; $i -lt $rows.Count; $i++) {

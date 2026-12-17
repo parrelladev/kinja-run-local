@@ -1,6 +1,6 @@
 # Ferramentas
 
-Scripts próprios do projeto. Binários de terceiros (JDK, build-tools, NDK, ADB, UnityPy, Il2CppDumper) não são versionados: ficam no acervo externo, resolvidos por `config/local.json`.
+Scripts próprios do projeto. Binários de terceiros (JDK, build-tools, NDK, ADB, UnityPy, Il2CppDumper) não são versionados: ficam dentro do checkout, fora do Git, e `tools/workspace/check-workspace.ps1` confere se estão todos lá.
 
 ## Uso diário
 
@@ -29,7 +29,7 @@ Scripts próprios do projeto. Binários de terceiros (JDK, build-tools, NDK, ADB
 
 ## Análise estática (histórico, uso pontual)
 
-Ferramentas que produziram os relatórios de [`analysis/`](../analysis/README.md). Muitas exigem extrações locais do acervo e pacotes Python específicos. **Não rodar só para "preencher" pastas vazias** nem refazer engenharia reversa já registrada.
+Ferramentas que produziram os relatórios de [`analysis/`](../analysis/README.md). Muitas exigem as extrações locais em `analysis/` e os pacotes Python de `tools/*/python-libs`. **Não rodar só para "preencher" pastas vazias** nem refazer engenharia reversa já registrada.
 
 | Pasta | Scripts | Uso |
 |---|---|---|

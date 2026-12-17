@@ -5,7 +5,6 @@ function Get-KinjaWorkspacePaths {
     $kinjaConfigFile = Join-Path $kinjaRoot 'config/local.json'
     $kinjaConfig = if (Test-Path -LiteralPath $kinjaConfigFile) { Get-Content -LiteralPath $kinjaConfigFile -Raw | ConvertFrom-Json } else { [pscustomobject]@{} }
     $kinjaDefaults = [ordered]@{
-        archiveRoot = ''
         originalApk = 'kinja-run-1-9-1.apk'
         ndkDirectory = 'tools/android/native-toolchain/android-ndk-r27d'
         toolchainDirectory = 'tools/android/toolchain'

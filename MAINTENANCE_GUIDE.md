@@ -61,7 +61,7 @@ Erros que já custaram crash ou conclusão errada. Detalhes em [MAINTENANCE_LOG.
 | `tests/` | Testes de host e o runner único `run-host-tests.ps1` ([tests/README.md](tests/README.md)). |
 | `tools/workspace/` | `new-normal-build.ps1` (build normal com conferências), `clean-builds.ps1`, `build-history.ps1`, `paths.ps1` e `check-doc-links.py`. Índice de todas as ferramentas: [tools/README.md](tools/README.md). |
 | `docs/` | Índice em [docs/README.md](docs/README.md): `development/` (setup, [RELEASE.md](docs/development/RELEASE.md), [DESIGN_SYSTEM.md](docs/development/DESIGN_SYSTEM.md), `build-history.json`), `testing/` (relatórios, [índice](docs/testing/README.md)), `decisions/`, `history/`. |
-| `analysis/` | Relatórios de análise estática ([índice](analysis/README.md)). As extrações grandes (dump, tabelas, `.so` de análise) ficam no acervo. |
+| `analysis/` | Relatórios de análise estática ([índice](analysis/README.md)). As extrações grandes (dump, tabelas, `.so` de análise) ficam em `analysis/` fora do Git (ver [SETUP](docs/development/SETUP.md)). |
 | `project-atlas/` | Painel local de exploração (somente leitura). Regenerar com `python project-atlas/build_inventory.py`. |
 | `build/` | Saídas geradas. Não editar; usar sempre um BuildId novo. |
 
@@ -232,7 +232,7 @@ Configuração da máquina: [docs/development/SETUP.md](docs/development/SETUP.m
 | `tests/combat_telemetry_test.cpp` | Telemetria de combate (acumuladores e linhas) |
 | `tests/reward_ledger_test.cpp` | Ledger de recompensas, retroativo de nível (P1) e janela de cristais (P5a) |
 | `tests/challenges_test.cpp` | Catálogo de 220 conquistas e 39 diárias, eventos, resgates idempotentes e JSON |
-| `tests/account_progression_test.cpp` | Conversão EXP → nível (fixture gerada da tabela do acervo) |
+| `tests/account_progression_test.cpp` | Conversão EXP → nível (fixture gerada da tabela local `analysis/bundles/tables`) |
 | `tests/pacts_test.cpp` | Pactos de Punição: bônus, dano, Fúria, janela de capítulos, JSON e textos |
 
 **Limite conhecido:** esta máquina não tem compilador C++ de host e o usuário preferiu não instalar. Sem `-Serial`, os testes C++ ficam COMPILADOS (clang do NDK), não executados. Com `-Serial <BlueStacks>`, rodam no emulador sem instalar APK. Registrar o resultado real ao validar uma build. O bridge em si (hooks, JSON dos saves) não tem teste de host.
