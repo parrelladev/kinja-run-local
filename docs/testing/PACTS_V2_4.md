@@ -170,6 +170,15 @@ Pedido do usuário: mostrar só a porcentagem, porque os Pactos já foram escolh
 - `pacts_test.cpp` confere que todos os 31 textos possíveis só usam caracteres da fonte (só compilado).
 - Estado: compilado; não visto no aparelho.
 
+## Selo da partida como cópia do contador de moedas (v2.4.9)
+
+Captura da v2.4.8: fonte e ícone iguais aos das moedas, mas o fundo escuro ainda não aparecia (mesmo com a escala do `SpriteRenderer` restaurada). Causa do fundo invisível não confirmada (sem logcat). Pedido do usuário: replicar o elemento e mudar só a função.
+
+- `OfflinePacts.FightBadge` agora é um clone do `txtKillEnemyCount` inteiro (rótulo `supercell_num` 35, pivô Right, e os filhos `imgCoinBg`, `imgCoin`, `NumberRenderer`), em `(293.8, -204)`. `NGUITools.AddChild` só zera o transform da raiz; os filhos ficam com escala, posição e renderer originais.
+- `imgCoin` e `NumberRenderer` são desativados no clone; o ícone dos Pactos (UITexture 46×52, profundidade 95) fica em `x = 24.4`, onde estava a moeda.
+- O texto do rótulo é `pact_hud_percent` ("+145%"), tamanho 35. O fundo não é alterado ("+145%" cabe no fundo de 163 do contador).
+- Estado: compilado; não visto no aparelho.
+
 ## Fases seguintes
 
 - Fase 3: missões de Pactos na aba Desafios (categoria nova em `challenges.h`).
