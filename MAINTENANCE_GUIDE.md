@@ -260,7 +260,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.4.1 — compilada e assinada, não instalada
+### Build normal v2.4.2 — compilada e assinada, não instalada
+
+`v2.4.2`: v2.4.1 mais ajustes do teste em aparelho da v2.4.1 ([PACTS_V2_4](docs/testing/PACTS_V2_4.md), "Observado no aparelho"): botão dos Pactos menor (96×108) em `(-240, 440)`, acima da seta esquerda de capítulo, com selo que encolhe (`ShrinkContent`); aviso vermelho do Hardcore (`OfflinePacts.HardcoreNote`, 16 idiomas) no espaço dos botões escondidos do painel de revive, que some e reativa o Reviver numa partida normal. Commits `9b2a1d6`–`6c7f531`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 27 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.4.2.apk`, SHA-256 `EE3919358DF08361D5D6AB0F63546B22ED076E11581215252392C5F09720EFF7`.
+- `libkinjaoffline.so` SHA-256 `B631B98C7E2550C2A69BDC814DDA75FCD70F4D30555D8ED12A929350059BC4EB`, igual à do APK.
+- Avisos habituais; testes de host sem falha (`BackupStoreTest` passou; testes C++ só COMPILADOS). Sem instalação: posição do botão e aviso do Hardcore ainda não vistos no aparelho.
+
+### Build normal v2.4.1 — instalada pelo usuário, substituída por v2.4.2
 
 `v2.4.1`: v2.4.0 mais ajustes de tela ([PACTS_V2_4](docs/testing/PACTS_V2_4.md), seção "Ajustes de tela"): modal dos Pactos sem ícone no cabeçalho, subtítulo "Sele pactos e aumente os ganhos" (16 idiomas), ícone dos Pactos nas linhas, bônus em lista (ouro/EXP em cima, fragmentos embaixo), sem botão Fechar no rodapé; botão de fechar com o sprite `new_guanbi` (`icon_close.png`) em Pactos, Backup, Configurações e Probabilidades da Loja. Commits `761e576`–`6119424`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 27 arquivos em `assets/ui/` (com `icon_close.png`, `icon_pacts.png` e `pacts.html` conferidos no APK), certificado conferido.
 
