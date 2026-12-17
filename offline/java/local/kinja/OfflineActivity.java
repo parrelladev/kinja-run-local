@@ -414,7 +414,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
         @JavascriptInterface public void openBugReport() {
             runOnUiThread(() -> {
                 try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/angeloparrella")));
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/+qQOFTsU3Vyw0YWFh")));
                 } catch (Exception ignored) {}
             });
         }
