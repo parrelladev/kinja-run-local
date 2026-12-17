@@ -261,7 +261,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.4.4 — compilada e assinada, não instalada
+### Build normal v2.4.5 — compilada e assinada, não instalada
+
+`v2.4.5`: v2.4.4 mais o selo do ícone dos Pactos na Home redesenhado na troca de idioma das Configurações (ação 304 chama `pacts_rt::refresh_home_badge()`). Commit `c70d14c`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.4.5.apk`, SHA-256 `5A53E68A88C8274A3CDFF9523DFE72BF1B348738428206F86C8E3C7DF12DC6E5`.
+- `libkinjaoffline.so` SHA-256 `7969664CA7DF263D93749A439FBC003D30E9F80E46E0A2295A5F4C1E67997163`, igual à do APK.
+- Avisos habituais; testes de host sem falha (`BackupStoreTest` passou; testes C++ só COMPILADOS). Sem instalação.
+
+### Build normal v2.4.4 — instalada pelo usuário (roteiro da Fase 2 aprovado), substituída por v2.4.5
 
 `v2.4.4`: **Pactos de Punição, Fase 2** ([PACTS_V2_4](docs/testing/PACTS_V2_4.md), "Fase 2"): hook novo `UIFightPanel.DoOpen` (`0x27b1594`) com a lista dos Pactos ativos sob o contador de moedas da partida (estrela, título "2 Pactos +55%" e um Pacto por linha; Fúria com o bônus vivo), redesenhada em EnterFight, abates, golpe que quebra a Fúria e revive que tira o Hardcore. Commits `9a8956e`–`1908749`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
 
