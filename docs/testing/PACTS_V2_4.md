@@ -89,9 +89,14 @@ Limites aceitos e conhecidos:
 - Painel de revive no Hardcore: contagem e "Pular" aparecem, os botões de reviver ficaram escondidos, mas a metade de baixo do painel ficava vazia. Corrigido depois: um rótulo clonado de `txtAd` (sem âncora) mostra o aviso do Hardcore nos 16 idiomas; numa partida normal seguinte o rótulo é escondido e o botão Reviver volta a ser ativado (o painel pode ser reaproveitado).
 - Não observado ainda: o que acontece ao fim da contagem ou ao tocar em Pular.
 
+## Observado no aparelho (v2.4.2, capturas do usuário)
+
+- Home: botão acima da seta, livre dela e do temporizador, selo "1 Pacto +30%" inteiro, mas o ícone ficou grande. O usuário pediu o padrão dos ícones laterais do jogo original (coluna à esquerda, sob a barra do topo). Corrigido depois: filho de `Content/Page/Main/Top` na posição do primeiro slot de `leftIconGrid` `(-282, -408)`, fora do grid, ícone 76×85 e selo 20.
+- Revive no Hardcore: o aviso apareceu, mas o clone de `txtAd` manteve pivô à esquerda e o texto saiu pela borda direita. Corrigido depois: pivô e alinhamento centralizados antes de dimensionar (540×100, tamanho 38, `ShrinkContent`) e posicionar em `(0, -110)`.
+
 ## A validar no aparelho
 
-1. Botão e selo acima da seta esquerda de capítulo, posição `(-240, 440)`: conferir que não encostam no temporizador nem na seta e que textos longos do selo encolhem dentro da tela.
+1. Botão na coluna lateral esquerda (filho de `Content/Page/Main/Top`, local `(-282, -408)`, 76×85, selo tamanho 20 com `ShrinkContent`): conferir altura, tamanho perto dos ícones originais e que nada do jogo aparece no mesmo lugar.
 2. Toque no botão abre o modal; alternar Pactos atualiza o selo ao fechar.
 3. Capítulo antigo com Pactos ligados: Jogar mostra a mensagem e não entra. O selo só muda ao reabrir a Home (trocar o capítulo selecionado não o atualiza na hora).
 4. Sensação de dano de cada Pacto; Fúria (log de stacks).

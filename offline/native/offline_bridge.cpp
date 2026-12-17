@@ -7286,19 +7286,29 @@ void resurgence_tips_do_open_hook(Obj self, Method method) {
         Obj note_go = note_t ? ui.go(note_t) : nullptr;
         const char* note = kinja::pact_hardcore_revive_note(current_game_language());
         if (!note_go && obj_t && txt_t) {
-            note_go = ui.add_label(ui.go(obj_t), ui.go(txt_t), kHardcoreNote, note, 640, 110, 40, 100, 0, -110);
+            note_go = ui.add_label(ui.go(obj_t), ui.go(txt_t), kHardcoreNote, note, 540, 100, 38, 100, 0, -110);
             Klass rect_class = find_class("", "UIRect");
             Method set_anchor = rect_class ? find_method(rect_class, "SetAnchor", {"UnityEngine.GameObject"}, true) : nullptr;
             Obj lw = note_go ? ui.comp(note_go, ui.label) : nullptr;
             void* no_target[] = {nullptr};
             if (lw && set_anchor) ui.run(set_anchor, lw, no_target, "Hardcore note anchor reset");
-            if (note_go) {
-                ui.position(note_go, 0.0f, -110.0f, 0.0f);
-                pacts_rt::shrink_to_width(ui, note_go);
-            }
         }
         if (Obj lw = note_go ? ui.comp(note_go, ui.label) : nullptr) {
-            ui.text(lw, note, 40);
+            // Device check v2.4.2: the clone kept a left pivot and ran off the right edge.
+            // Center pivot first (NGUI keeps the corners when the pivot changes), then size,
+            // centered alignment and the final position.
+            int32_t center_pivot = 4;  // UIWidget.Pivot.Center in 1.9.1 metadata
+            void* pivot_args[] = {&center_pivot};
+            ui.run(find_method(ui.widget, "set_pivot", {"UIWidget.Pivot"}, true), lw, pivot_args,
+                   "Hardcore note pivot");
+            int32_t center_align = 2;  // NGUIText.Alignment.Center in 1.9.1 metadata
+            void* align_args[] = {&center_align};
+            ui.run(find_method(ui.label, "set_alignment", {"NGUIText.Alignment"}), lw, align_args,
+                   "Hardcore note alignment");
+            pacts_rt::shrink_to_width(ui, note_go);
+            ui.dimensions(lw, 540, 100);
+            ui.position(note_go, 0.0f, -110.0f, 0.0f);
+            ui.text(lw, note, 38);
             ui.color(lw, backup_ui::Color{1.0f, 0.36f, 0.36f, 1.0f});
             ui.active(note_go, true);
         } else {

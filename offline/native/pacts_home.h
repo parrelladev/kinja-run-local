@@ -8,14 +8,19 @@ namespace pacts_rt {
 
 constexpr const char* kHomeButtonName = "OfflinePacts.Open";
 constexpr const char* kHomeBadgeName = "OfflinePacts.Badge";
-// Play button: Content/Page/Main/Bottom/LevelHandle/Unclear/btnUnclearFight (local 0.1, 270).
-constexpr const char* kHomeParentPath = "Content/Page/Main/Bottom/LevelHandle";
+// Left side column, like the original event icons: Top/leftIconGrid sits at local (-282, -408)
+// with one icon every 120 units (first slot btnPiggy at y 0, hidden offline). The button is a
+// child of Top, outside the grid, so UpdateMenusShrink/UpdateLeftShrink never move or hide it.
+constexpr const char* kHomeParentPath = "Content/Page/Main/Top";
 constexpr const char* kHomeLabelTemplatePath = "Content/Page/Main/Top/StoragePanel/imgStorageBg/btnSetting/txtSetting";
-// Above the left chapter arrow (device check v2.4.1: (-290, 270) covered the arrow and the
-// label ran off the left edge).
-constexpr float kHomeButtonX = -240.0f;
-constexpr float kHomeButtonY = 440.0f;
-constexpr int kHomeBadgeWidth = 230;
+// Device checks: v2.4.1 (-290, 270) next to Play covered the chapter arrow; v2.4.2 above the
+// arrow was too big. Side-icon size now, with a small label under it.
+constexpr float kHomeButtonX = -282.0f;
+constexpr float kHomeButtonY = -408.0f;
+constexpr int kHomeIconWidth = 76;
+constexpr int kHomeIconHeight = 85;  // 228x256 PNG aspect
+constexpr int kHomeBadgeWidth = 150;
+constexpr int kHomeBadgeSize = 20;
 uint32_t home_handle = 0;
 uint32_t icon_tex_handle = 0;
 
@@ -87,7 +92,7 @@ inline void refresh_badge(backup_ui::Ui& ui, Obj button_go) {
     Obj badge_w = badge_t ? ui.comp(ui.go(badge_t), ui.label) : nullptr;
     if (badge_w) {
         const std::string text = badge_text(mask, current_game_language());
-        ui.text(badge_w, text.c_str(), 24);
+        ui.text(badge_w, text.c_str(), kHomeBadgeSize);
         ui.color(badge_w, mask != 0 ? backup_ui::Color{1.0f, 0.55f, 0.55f, 1.0f} : backup_ui::Color{1, 1, 1, 1});
     }
     last_error = saved_error;
@@ -143,14 +148,14 @@ inline void apply_home_button(Obj home) {
     void* t_args[] = {tex};
     // 228x256 PNG: keep the aspect ratio.
     if (!uitex || !ui.run(set_tex, uitex, t_args, "UITexture.set_mainTexture pacts icon") ||
-        !ui.dimensions(uitex, 96, 108) || !ui.depth(uitex, 40) ||
+        !ui.dimensions(uitex, kHomeIconWidth, kHomeIconHeight) || !ui.depth(uitex, 40) ||
         !ui.position(button_go, kHomeButtonX, kHomeButtonY) || !ui.collider(button_go) || !ui.bind(button_go, home)) {
         LOGE("Pacts Home button creation failed: %s", last_error.c_str());
         if (button_go) ui.active(button_go, false);
         last_error = saved_error;
         return;
     }
-    Obj badge = ui.add_label(button_go, ui.go(label_template_t), kHomeBadgeName, "", kHomeBadgeWidth, 34, 24, 41, 0, -70);
+    Obj badge = ui.add_label(button_go, ui.go(label_template_t), kHomeBadgeName, "", kHomeBadgeWidth, 28, kHomeBadgeSize, 41, 0, -56);
     if (!badge) LOGE("Pacts Home badge creation failed: %s", last_error.c_str());
     else shrink_to_width(ui, badge);
     ui.active(button_go, true);
