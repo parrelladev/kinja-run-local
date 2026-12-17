@@ -312,26 +312,7 @@ inline Obj load_challenges_icon_texture(Roots& roots) {
 }
 
 inline bool has_claimable_rewards(const kinja::ChallengesState& state) {
-    int32_t completed_dailies = 0;
-    for (int i = 0; i < 3; ++i) {
-        const auto& def = kinja::kDailyChallenges[state.daily_ids[i] % kinja::kDailyChallengeCount];
-        const int32_t prog = kinja::daily_progress(state, i);
-        if (prog >= def.target) {
-            ++completed_dailies;
-            if (!state.daily_claimed[i]) return true;
-        }
-    }
-    if (completed_dailies >= 3 && !state.daily_bonus_claimed) return true;
-    for (int i = 0; i < kinja::kAchievementCount; ++i) {
-        const auto& fam = kinja::kAchievements[i];
-        const int64_t val = state.stat(fam.stat);
-        int32_t unlocked = 0;
-        for (int t = 0; t < fam.tier_count; ++t) {
-            if (val >= fam.targets[t]) ++unlocked;
-        }
-        if (unlocked > state.ach_claimed[i]) return true;
-    }
-    return false;
+    return kinja::claimable_daily_count(state) + kinja::claimable_achievement_count(state) > 0;
 }
 
 inline void update_challenges_red_dot(Obj main_panel, const kinja::ChallengesState* opt_state = nullptr) {
