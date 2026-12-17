@@ -167,6 +167,7 @@ std::atomic<bool> equip_compound_in_progress{false};
 std::atomic<bool> chest_purchase_in_progress{false};
 std::atomic<bool> shop_coin_exchange_in_progress{false};
 std::atomic<int64_t> last_chest_purchase_ms{0};
+std::atomic<bool> last_chest_purchase_succeeded{false};
 std::atomic<int32_t> last_chest_purchase_id{0};
 struct UnityVector3 { float x, y, z; };
 struct UnityVector4 { float x, y, z, w; };
@@ -3478,9 +3479,9 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
             else { weighted_content.emplace_back(cfg_id, weight); total_weight += weight; }
         }
     }
-    if (!weapon_chest && (weighted_content.empty() || total_weight <= 0 || (chest_id != 101 && divine_weight != 32)))
+    if (!weapon_chest && (weighted_content.empty() || total_weight <= 0 || (!bronze_chest && divine_weight != 32)))
         return fail("Configured local chest reward pool differs from verified 1.9.1 weights");
-    if (!weapon_chest && chest_id != 101) {
+    if (!weapon_chest && !bronze_chest) {
         // Sanguis set (online-only boxes in 1.9.1): validate the original rows; if any
         // differs, the diamond chest keeps its original pool and logs why.
         Field item_field = api.class_get_field_from_name(content_class, "item_id");
@@ -3511,7 +3512,7 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
     // Any entry that fails is left out of this purchase (logged); the rest still drop.
     std::vector<std::pair<int32_t, int32_t>> item_content;
     int64_t item_weight = 0;
-    if (!weapon_chest && chest_id != 101) {
+    if (!weapon_chest && !bronze_chest) {
         Field item_field = api.class_get_field_from_name(content_class, "item_id");
         Field type_field = api.class_get_field_from_name(content_class, "type");
         Field count_field = api.class_get_field_from_name(content_class, "count");
@@ -3559,7 +3560,7 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
         content_ids.push_back(content_id);
     }
     for (int32_t draw = 0; draw < draw_count && !weapon_chest; ++draw) {
-        const bool divine_draw = chest_id != 101 && std::uniform_int_distribution<int>(0, 99)(rng) < 2;
+        const bool divine_draw = !bronze_chest && std::uniform_int_distribution<int>(0, 99)(rng) < 2;
         if (!divine_draw && have_sanguis && std::uniform_int_distribution<int>(0, 99)(rng) < kinja::kSanguisPercent) {
             const int sanguis = kinja::pick_sanguis_content(
                 std::uniform_int_distribution<int64_t>(0, kinja::sanguis_total_weight() - 1)(rng));
@@ -3721,8 +3722,10 @@ void local_buy_treasure_chest_hook(Obj shop, int32_t chest_id, bool free, Obj ef
     last_chest_purchase_id.store(chest_id);
     last_chest_purchase_ms.store(now_ms);
     Roots roots;
-    if (local_chest_purchase(shop, chest_id, free, effect_point, original_method, chest_payment_context, roots))
+    if (local_chest_purchase(shop, chest_id, free, effect_point, original_method, chest_payment_context, roots)) {
+        last_chest_purchase_succeeded.store(true);
         challenges_rt::record_chest(chest_id);
+    }
     chest_purchase_in_progress.store(false);
 }
 

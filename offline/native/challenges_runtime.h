@@ -311,6 +311,70 @@ inline Obj load_challenges_icon_texture(Roots& roots) {
     return tex;
 }
 
+inline bool has_claimable_rewards(const kinja::ChallengesState& state) {
+    int32_t completed_dailies = 0;
+    for (int i = 0; i < 3; ++i) {
+        const auto& def = kinja::kDailyChallenges[state.daily_ids[i] % kinja::kDailyChallengeCount];
+        const int32_t prog = kinja::daily_progress(state, i);
+        if (prog >= def.target) {
+            ++completed_dailies;
+            if (!state.daily_claimed[i]) return true;
+        }
+    }
+    if (completed_dailies >= 3 && !state.daily_bonus_claimed) return true;
+    for (int i = 0; i < kinja::kAchievementCount; ++i) {
+        const auto& fam = kinja::kAchievements[i];
+        const int64_t val = state.stat(fam.stat);
+        int32_t unlocked = 0;
+        for (int t = 0; t < fam.tier_count; ++t) {
+            if (val >= fam.targets[t]) ++unlocked;
+        }
+        if (unlocked > state.ach_claimed[i]) return true;
+    }
+    return false;
+}
+
+inline void update_challenges_red_dot(Obj main_panel, const kinja::ChallengesState* opt_state = nullptr) {
+    const std::string saved_error = last_error;
+    Roots roots;
+    if (!main_panel) {
+        Klass main_cls = find_class("", "UIMainPanel");
+        Method get_inst = main_cls ? find_method(main_cls, "get_Instance", {}) : nullptr;
+        if (!get_inst || !invoke(get_inst, nullptr, nullptr, "UIMainPanel.get_Instance red dot", &main_panel) || !main_panel) {
+            last_error = saved_error;
+            return;
+        }
+        roots.retain(main_panel);
+    }
+    kinja::ChallengesState loaded;
+    const kinja::ChallengesState* st = opt_state;
+    if (!st) {
+        if (!load_state(loaded)) { last_error = saved_error; return; }
+        kinja::ensure_daily_day(loaded, local_calendar_day());
+        sync_from_saves(loaded);
+        st = &loaded;
+    }
+    const bool show = has_claimable_rewards(*st);
+    backup_ui::Ui ui;
+    Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), main_panel, nullptr, "Red dot root");
+    Obj tog_t = root ? ui.find(root, "Content/Tab/Bottom/TogLineup/tabActivity/togActivity") : nullptr;
+    if (tog_t) {
+        Obj red_t = ui.find(tog_t, "OfflineChallengesRed");
+        Obj red_go = red_t ? ui.go(red_t) : nullptr;
+        if (!red_go) {
+            Obj icon_t = ui.find(tog_t, "imgIcon");
+            Obj icon_sp = icon_t ? ui.comp(ui.go(icon_t), ui.sprite) : nullptr;
+            Obj atlas = icon_sp ? ui.call(find_method(ui.sprite, "get_atlas", {}), icon_sp, nullptr, "Red dot atlas") : nullptr;
+            Obj tog_go = ui.go(tog_t);
+            if (atlas && tog_go) {
+                red_go = ui.add_sprite(tog_go, atlas, "OfflineChallengesRed", "red_point", 46, 46, 20, 48.0f, 52.0f);
+            }
+        }
+        if (red_go) ui.active(red_go, show);
+    }
+    last_error = saved_error;
+}
+
 inline void apply_tab_icon_and_label(Obj main_panel) {
     if (!main_panel) return;
     const std::string saved_error = last_error;
@@ -343,8 +407,8 @@ inline void apply_tab_icon_and_label(Obj main_panel) {
                     void* d_args[] = {&depth};
                     if (ui.run(set_tex, uitex, t_args, "UITexture.set_mainTexture icon") &&
                         ui.run(set_depth, uitex, d_args, "UITexture.set_depth icon")) {
-                        ui.dimensions(uitex, 138, 138);
-                        ui.position(custom_go, 2.0f, 60.0f, 0.0f);
+                        ui.dimensions(uitex, 136, 136);
+                        ui.position(custom_go, 2.0f, 6.0f, 0.0f);
                         ui.active(custom_go, true);
                         if (inactive_go) ui.active(inactive_go, false);
                         custom_applied = true;
@@ -368,6 +432,7 @@ inline void apply_tab_icon_and_label(Obj main_panel) {
     if (lbl_w) {
         ui.text(lbl_w, tab_title_for_language(current_game_language()), 34);
     }
+    update_challenges_red_dot(main_panel);
     last_error = saved_error;
 }
 
@@ -455,12 +520,15 @@ inline void measure_tab_layout_px(Obj main_panel, const char* bar_path, const ch
             bar_w = static_cast<int32_t>(std::lround(bar_tr.x - bar_bl.x));
             bar_h = static_cast<int32_t>(std::lround(bar_tr.y - bar_bl.y));
         }
-        // Compute active tab icon rect directly from the static bar plate dimensions (immune to ResetTab TweenScale).
-        // Sibling tab icons occupy ~68% of the active plate height and pop ~14% above the top edge of the bar.
+        // Compute active tab icon rect from the static bar plate height and final 1.9.1 active plate center
+        // (284 / 1080 = 26.3% width -> center at 13.15% left for Shop, 86.85% right for Challenges; immune to ResetTab tween).
         (void)icon_path;
-        if (bar_w > 20 && bar_h > 20 && out_screen_w > bar_w) {
+        if (bar_h > 20 && out_screen_w > 100) {
             int32_t icon_sz = static_cast<int32_t>(std::lround(bar_h * 0.68));
-            int32_t ix = align_right ? (out_screen_w - bar_w / 2 - icon_sz / 2) : (bar_w / 2 - icon_sz / 2);
+            int32_t cx = align_right
+                ? static_cast<int32_t>(std::lround(out_screen_w * 0.8685))
+                : static_cast<int32_t>(std::lround(out_screen_w * 0.1315));
+            int32_t ix = cx - icon_sz / 2;
             int32_t iy = static_cast<int32_t>(std::lround(out_screen_h - bar_tr.y - bar_h * 0.14));
             if (icon_sz > 10 && icon_sz < out_screen_w / 2) {
                 out_icon_x = ix;
@@ -505,6 +573,7 @@ inline void on_reset_tab(Obj self, Obj go, int32_t cur_tab_index, Method method)
         shop_reopen_after_chest = false;
         close_overlay_jni(true);
     }
+    update_challenges_red_dot(self);
 }
 
 inline void open_shop_for_panel(Obj main_panel) {
@@ -611,8 +680,20 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
             return build_shop_ui_json();
         }
         shop_reopen_after_chest = true;
+        last_chest_purchase_succeeded.store(false);
         close_overlay_jni(false);
         local_buy_treasure_chest_hook(shop, arg, false, nullptr, nullptr);
+        if (!last_chest_purchase_succeeded.load()) {
+            // Purchase was rejected or failed before UIOpenChest opened; immediately restore Shop HTML so UI never freezes.
+            shop_reopen_after_chest = false;
+            Klass main_cls = find_class("", "UIMainPanel");
+            Method get_inst = main_cls ? find_method(main_cls, "get_Instance", {}) : nullptr;
+            Obj main_inst = nullptr;
+            if (get_inst && invoke(get_inst, nullptr, nullptr, "UIMainPanel.get_Instance chest fail restore", &main_inst) && main_inst) {
+                roots.retain(main_inst);
+                open_shop_for_panel(main_inst);
+            }
+        }
         last_error = saved_error;
         return "";
     }
@@ -736,6 +817,7 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
     LOGI("Challenges claim committed action=%d arg=%d gold=%lld gems=%lld items=%zu",
          action, arg, static_cast<long long>(bundle.gold),
          static_cast<long long>(bundle.gems), bundle.items.size());
+    update_challenges_red_dot(nullptr, &state);
     last_error = saved_error;
     return build_ui_json(state);
 }
@@ -768,6 +850,7 @@ inline void record_combat(int32_t region, int64_t score, bool passed, bool reach
     kinja::record_combat_result(state, local_calendar_day(), ev);
     sync_from_saves(state);
     if (!save_state(state)) LOGE("Challenges combat save failed: %s", last_error.c_str());
+    update_challenges_red_dot(nullptr, &state);
     last_error = saved_error;
 }
 
@@ -779,6 +862,7 @@ inline void record_chest(int32_t chest_id) {
     kinja::record_chest_opened(state, local_calendar_day(), chest_id, draws, 0);
     sync_from_saves(state);
     if (!save_state(state)) LOGE("Challenges chest save failed: %s", last_error.c_str());
+    update_challenges_red_dot(nullptr, &state);
     last_error = saved_error;
 }
 
