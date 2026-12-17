@@ -10,7 +10,7 @@ $project = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 . (Join-Path $PSScriptRoot 'paths.ps1')
 $paths = Get-KinjaWorkspacePaths -ProjectRoot $project
 $expectedOriginalSha = '7953EB369BA9B8C814C4736DAC4A7E3AA116A5583837F6F12D795EA70C20595E'
-$expectedCertSha = '94a7c2c00126ec11a39e316f30ef6d6b9f44b6d95e3d70a955415043e5338cdc'
+$expectedCertSha = '7508ca8dd3ad4914f42b7d6dbd537c564a78925fb8f41b76a905324220a75b3f'
 $failures = 0
 function Check([bool]$ok, [string]$what, [string]$detail = '') {
     if ($ok) { Write-Host "   ok: $what" -ForegroundColor Green }
@@ -52,7 +52,11 @@ $keyOk = (Test-Path -LiteralPath $paths.keystore -PathType Leaf) -and (Test-Path
 Check $keyOk 'keystore e arquivo de senha' "$($paths.keystore)"
 if ($keyOk -and $tools) {
     $keytool = Join-Path $paths.toolchainDirectory $tools.keytool
-    $listing = & $keytool -list -v -keystore $paths.keystore "-storepass:file" $paths.storePasswordFile 2>$null | Out-String
+    # keytool warns on stderr for JKS stores; Windows PowerShell 5.1 would turn that into an error.
+    $previousPreference = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { $listing = & $keytool -list -v -keystore $paths.keystore "-storepass:file" $paths.storePasswordFile 2>&1 | Out-String }
+    finally { $ErrorActionPreference = $previousPreference }
     $digest = ([regex]::Match($listing, 'SHA256:\s*([0-9A-F:]{95})')).Groups[1].Value.Replace(':', '').ToLowerInvariant()
     Check ($digest -eq $expectedCertSha) 'certificado igual ao das builds normais' "($digest)"
 }

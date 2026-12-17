@@ -29,7 +29,7 @@ Confere: main limpa, `config/local.json` (APK original com hash 1.9.1, NDK, tool
 ./tools/workspace/new-normal-build.ps1 -BuildId v152-descricao-curta
 ```
 
-Depois das conferências, o script compila (`build-native.ps1`, sem `-Qa*`) e empacota (`offline/build.ps1 -PackageApk`). Em seguida confere três coisas: o certificado (SHA-256 `94a7c2c0…338cdc` desde v2.4.9; antes `7508ca8d…a75b3f`), a `.so` dentro do APK igual à compilada e os seeds do APK iguais a `offline/assets`. Por fim, acrescenta a entrada em `build-history.json` e grava `build/kinja-run-offline-lab-<BuildId>.apk.release-summary.json`.
+Depois das conferências, o script compila (`build-native.ps1`, sem `-Qa*`) e empacota (`offline/build.ps1 -PackageApk`). Em seguida confere três coisas: o certificado (SHA-256 `7508ca8d…a75b3f`, a chave original; só v2.4.9 e v2.4.10 saíram com a chave temporária `94a7c2c0…338cdc`), a `.so` dentro do APK igual à compilada e os seeds do APK iguais a `offline/assets`. Por fim, acrescenta a entrada em `build-history.json` e grava `build/kinja-run-offline-lab-<BuildId>.apk.release-summary.json`.
 
 Avisos esperados:
 

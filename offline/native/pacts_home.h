@@ -233,10 +233,12 @@ inline std::string handle_action(int32_t action, int32_t arg) {
 // - Bg: UITexture with ui/pacts_hud_bg.png, the game's tips_bg3 sprite (black, alpha 92,
 //   9-slice borders 18/19) stretched to 163x53 at 2x, same place and size as the coin's;
 // - Icon: ui/icon_pacts.png where the coin is;
-// - Text: "+145%" in supercell_num (clone of ProgressPage/txtFeverTimePercent), size 35, right
-//   edge where the coin digits end.
+// - Text: "+145%" as an image in the coin digits' own style. The counter's digits are the
+//   NumberRenderer sprites InGameNumbers_0..9 (its UILabel is disabled in the prefab), so
+//   tools/assets/make_pacts_hud_numbers.py pre-renders ui/pacts_pct_<N>.png for every reachable
+//   bonus from those sprites (+ and % from supercell_num with the same outline). v2.4.10 used a
+//   supercell_num UILabel: close, but a thicker outline and no bottom shadow (device capture).
 constexpr const char* kFightTopPath = "Centent/DynamicPanel2/Top";
-constexpr const char* kFightLabelTemplatePath = "Centent/DynamicPanel2/Top/ProgressPage/txtFeverTimePercent";
 constexpr const char* kFightHudName = "OfflinePacts.FightBadge";
 constexpr float kFightRowY = -204.0f;                       // coin row -140.4, one row lower
 constexpr float kFightBgX = 261.2f;                         // coin background centre (293.8 - 32.6)
@@ -244,8 +246,10 @@ constexpr int kFightBgWidth = 163, kFightBgHeight = 53;     // coin background s
 constexpr float kFightIconX = 318.2f;                       // coin x (293.8 + 24.4)
 constexpr int kFightIconWidth = 46, kFightIconHeight = 52;  // coin-sized (228x256 PNG aspect)
 constexpr float kFightTextRight = 290.0f;                   // coin digits end at 293.8; small gap
-constexpr int kFightTextSize = 35;                          // the coin number's size
+constexpr int kFightTextHeight = 32;                        // a touch under the coin digits (~34)
+constexpr int kFightTextPngHeight = 85;                     // pacts_pct_<N>.png height
 uint32_t fight_handle = 0;
+std::map<int, uint32_t> pct_tex_handles;                    // bonus -> cached Texture2D
 
 inline Obj fight_hud(backup_ui::Ui& ui, Obj panel) {
     Obj root = panel ? ui.call(find_method(ui.component, "get_transform", {}, true), panel, nullptr,
@@ -255,16 +259,40 @@ inline Obj fight_hud(backup_ui::Ui& ui, Obj panel) {
     return hud_t ? ui.go(hud_t) : nullptr;
 }
 
+// PNG width from the IHDR chunk (bytes 16..19, big endian); 0 if not a PNG.
+inline int png_width(const std::string& png) {
+    if (png.size() < 24 || png.compare(1, 3, "PNG") != 0) return 0;
+    const auto b = [&](size_t i) { return static_cast<uint32_t>(static_cast<unsigned char>(png[i])); };
+    return static_cast<int>((b(16) << 24) | (b(17) << 16) | (b(18) << 8) | b(19));
+}
+
 inline void draw_fight_hud(backup_ui::Ui& ui, Obj hud_go) {
     // Only the bonus: the player chose the Pacts before the run (user request after v2.4.7).
-    const std::string text = kinja::pact_hud_percent(run_mask.load());
-    if (text.empty()) {
+    const uint32_t mask = run_mask.load() & kinja::kPactMaskAll;
+    if (mask == 0) {
         ui.active(hud_go, false);
         return;
     }
     ui.active(hud_go, true);
+    const int bonus = kinja::pact_bonus_percent(mask);
+    const std::string asset = "ui/pacts_pct_" + std::to_string(bonus) + ".png";
     Obj text_t = ui.find(ui.trans(hud_go), "Text");
-    if (Obj lw = text_t ? ui.comp(ui.go(text_t), ui.label) : nullptr) ui.text(lw, text.c_str(), kFightTextSize);
+    Obj uitex = text_t ? ui.comp(ui.go(text_t), find_class("", "UITexture")) : nullptr;
+    Method set_tex = find_method(find_class("", "UITexture"), "set_mainTexture", {"UnityEngine.Texture"});
+    Roots roots;
+    Obj tex = load_ui_texture(asset.c_str(), pct_tex_handles[bonus], roots);
+    const int png_w = png_width(read_asset(asset.c_str()));
+    if (!uitex || !set_tex || !tex || png_w <= 0) {
+        LOGE("Pacts fight badge text image unavailable: %s", asset.c_str());
+        if (text_t) ui.active(ui.go(text_t), false);
+        return;
+    }
+    void* t_args[] = {tex};
+    const int width = png_w * kFightTextHeight / kFightTextPngHeight;
+    ui.run(set_tex, uitex, t_args, "UITexture.set_mainTexture pacts bonus");
+    ui.dimensions(uitex, width, kFightTextHeight);
+    ui.position(ui.go(text_t), kFightTextRight - width / 2.0f, kFightRowY);
+    ui.active(ui.go(text_t), true);
 }
 
 inline Obj add_texture(backup_ui::Ui& ui, Obj parent, const char* name, Klass uitex_cls, Method set_tex, Obj tex,
@@ -282,48 +310,25 @@ inline Obj add_texture(backup_ui::Ui& ui, Obj parent, const char* name, Klass ui
 inline Obj create_fight_hud(backup_ui::Ui& ui, Obj panel) {
     Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), panel, nullptr, "Pacts fight panel transform");
     Obj top_t = root ? ui.find(root, kFightTopPath) : nullptr;
-    Obj template_t = root ? ui.find(root, kFightLabelTemplatePath) : nullptr;
     Klass uitex_cls = find_class("", "UITexture");
     Method set_tex = uitex_cls ? find_method(uitex_cls, "set_mainTexture", {"UnityEngine.Texture"}) : nullptr;
     Roots roots;
     Obj icon_tex = load_icon_texture(roots);
     Obj bg_tex = load_ui_texture("ui/pacts_hud_bg.png", hud_bg_tex_handle, roots);
-    if (!top_t || !template_t || !uitex_cls || !set_tex || !icon_tex || !bg_tex) {
-        LOGE("Pacts fight badge unavailable (top=%d template=%d icon=%d bg=%d)", top_t ? 1 : 0,
-             template_t ? 1 : 0, icon_tex ? 1 : 0, bg_tex ? 1 : 0);
+    if (!top_t || !uitex_cls || !set_tex || !icon_tex || !bg_tex) {
+        LOGE("Pacts fight badge unavailable (top=%d icon=%d bg=%d)", top_t ? 1 : 0, icon_tex ? 1 : 0, bg_tex ? 1 : 0);
         return nullptr;
     }
     Obj hud_go = ui.child(ui.go(top_t), kFightHudName);
     if (!hud_go || !ui.position(hud_go, 0.0f, 0.0f)) return nullptr;
+    // Text starts with the icon texture as a placeholder; draw_fight_hud sets the bonus image.
     if (!add_texture(ui, hud_go, "Bg", uitex_cls, set_tex, bg_tex, kFightBgWidth, kFightBgHeight, 94, kFightBgX, kFightRowY) ||
-        !add_texture(ui, hud_go, "Icon", uitex_cls, set_tex, icon_tex, kFightIconWidth, kFightIconHeight, 96, kFightIconX, kFightRowY)) {
+        !add_texture(ui, hud_go, "Icon", uitex_cls, set_tex, icon_tex, kFightIconWidth, kFightIconHeight, 96, kFightIconX, kFightRowY) ||
+        !add_texture(ui, hud_go, "Text", uitex_cls, set_tex, icon_tex, kFightTextHeight, kFightTextHeight, 98, kFightTextRight, kFightRowY)) {
         ui.active(hud_go, false);
         return nullptr;
     }
-    Obj text_go = ui.add_label(hud_go, ui.go(template_t), "Text", "", 200, 40, kFightTextSize, 98, kFightTextRight, kFightRowY);
-    Obj lw = text_go ? ui.comp(text_go, ui.label) : nullptr;
-    if (!lw) {
-        ui.active(hud_go, false);
-        return nullptr;
-    }
-    Klass rect_class = find_class("", "UIRect");
-    Method set_anchor = rect_class ? find_method(rect_class, "SetAnchor", {"UnityEngine.GameObject"}, true) : nullptr;
-    void* no_target[] = {nullptr};
-    if (set_anchor) ui.run(set_anchor, lw, no_target, "Pacts fight badge anchor reset");
-    int32_t right_pivot = 5;  // UIWidget.Pivot.Right, like txtKillEnemyCount
-    void* pivot_args[] = {&right_pivot};
-    ui.run(find_method(ui.widget, "set_pivot", {"UIWidget.Pivot"}, true), lw, pivot_args, "Pacts fight badge pivot");
-    int32_t right = 3;  // NGUIText.Alignment.Right
-    void* align_args[] = {&right};
-    ui.run(find_method(ui.label, "set_alignment", {"NGUIText.Alignment"}), lw, align_args, "Pacts fight badge alignment");
-    Method set_overflow = find_method(ui.label, "set_overflowMethod", {"UILabel.Overflow"}, true);
-    int32_t resize_freely = 2;  // UILabel.Overflow.ResizeFreely: width follows the text
-    void* overflow_args[] = {&resize_freely};
-    if (set_overflow) ui.run(set_overflow, lw, overflow_args, "Pacts fight badge overflow");
-    ui.color(lw, backup_ui::Color{1, 1, 1, 1});
-    ui.position(text_go, kFightTextRight, kFightRowY);
-    ui.active(text_go, true);  // the clone keeps the template's active flag
-    LOGI("Punishment Pacts fight badge created (NGUI background, icon and coin-font text)");
+    LOGI("Punishment Pacts fight badge created (NGUI background, icon and coin-style bonus image)");
     return hud_go;
 }
 
