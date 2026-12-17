@@ -256,7 +256,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.3.4 — compilada e assinada, não instalada
+### Build normal v2.3.5 — compilada e assinada, não instalada
+
+`v2.3.5`: corrige a **troca de idioma ao vivo** em toda a interface Unity nativa (não apenas nas páginas HTML) reproduzindo o fluxo completo de `LanguageBtnItem.OnClickLanguage` (`0x280FBD4`) em `challenges_runtime.h` (`refresh_all_ui_labels_for_language` via `UnityEngine.Object.FindObjectsOfType(typeof(UILabel), true)` + `UIFontCarrier.UpdateFontWithLanguage` + `Util.ToTrans(mLanguageKey)` + eventos `ChangeLanguage`/`OnGetRandomShopList` + `backup_ui::initialize`), e substitui a **tela de carregamento inicial** pela arte customizada **Kinja Run Offline** (`assets/ui/splash_offline.jpg` exibida em `OfflineActivity.showStartupSplash()` com fade-out automático em `UIMainPanel.DoOpen` via JNI `dismissSplash()`, fallback pós-`bootstrapComplete` e reciclagem imediata do bitmap), commits `d8d45fa`–`a8bbcb2`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 19 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.3.5.apk`, SHA-256 `5A875E34770916092230B4253A6AE2C4E680F59F749E3E4E2450E8E2E13DEDB6`.
+- `libkinjaoffline.so` SHA-256 `8230C3EA16F4A5D4BB8F66F50AC0AB4EC92B48FE4A87EDC8173766E3A2621DD4`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.3.4 — instalada pelo usuário (relato: sons OK; troca de idioma ao vivo corrigida em v2.3.5)
 
 `v2.3.4`: adiciona **som nativo de clique** (`AudioManager.PlaySound("audio_button")` + `"audio_qianbi"` nos resgates) em todas as páginas HTML (`shop.html`, `challenges.html`, `backup.html`, `settings.html`), **contador regressivo ao vivo** (`⏱ HH:MM:SS` até meia-noite local) no cartão de Resgate Diário da Nova Loja, remove o badge `+19%` do pacote de `118.888` ouro (simetria visual dos cartões de troca) e **remodela a página de Configurações** (`assets/ui/settings.html`, 16 idiomas, Design System Kinja Run, aberta via hook #52 `UIMainPanel.OnClickSetting` `0xFCAA88` sem tocar `UISetting.DoOpen`/`DoClose`) com sliders + toggles ON/OFF de Efeitos Sonoros e Música, slider de Sensibilidade com reset Padrão (33%), grade dos 16 idiomas ao vivo, atalho de Backup e botão "Reportar Bug" apontando para o grupo dedicado no Telegram (`https://t.me/+qQOFTsU3Vyw0YWFh`), commits `3d5cbc1`–`20c0721`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 18 arquivos em `assets/ui/`, certificado conferido.
 
