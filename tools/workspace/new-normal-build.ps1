@@ -37,8 +37,11 @@ $project = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 . (Join-Path $PSScriptRoot 'build-history.ps1')
 $paths = Get-KinjaWorkspacePaths -ProjectRoot $project
 $expectedOriginalSha = '7953EB369BA9B8C814C4736DAC4A7E3AA116A5583837F6F12D795EA70C20595E'
-# Public certificate digest of the existing lab keystore; every normal build must match it.
-$expectedCertSha = '7508ca8dd3ad4914f42b7d6dbd537c564a78925fb8f41b76a905324220a75b3f'
+# Public certificate digest of the lab keystore; every normal build must match it.
+# Key replaced in v2.4.9 (2026-12-17): the previous key (7508ca8d...a75b3f), kept outside the
+# repository in the archive build folder, was deleted. Installing v2.4.9 over an older build
+# needs uninstall + Backup export/import; later builds update in place again.
+$expectedCertSha = '94a7c2c00126ec11a39e316f30ef6d6b9f44b6d95e3d70a955415043e5338cdc'
 
 function Step([string]$Text) { Write-Host "`n== $Text" -ForegroundColor Cyan }
 function Ok([string]$Text) { Write-Host "   ok: $Text" -ForegroundColor Green }

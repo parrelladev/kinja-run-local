@@ -3,7 +3,7 @@
   "originalApk": "kinja-run-1-9-1.apk",
   "ndkDirectory": "tools/android/native-toolchain/android-ndk-r27d",
   "toolchainDirectory": "tools/android/toolchain",
-  "keystore": "build/offline-lab.jks",
-  "storePasswordFile": "build/offline-lab.keystore-password.txt",
+  "keystore": "config/signing/offline-lab.jks",
+  "storePasswordFile": "config/signing/offline-lab.keystore-password.txt",
   "methodMap": "analysis/native/game-method-map.json"
 }

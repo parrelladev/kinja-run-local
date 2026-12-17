@@ -201,7 +201,7 @@ Níveis de evidência: **estática** (tabelas/código), **log** (bridge chamado)
 | `com.habby.kinjarun.offline.lab6` | Perfil antigo de laboratório (até v107), designado como perfil QA com recursos abundantes. Não representa progressão natural. |
 | `com.habby.kinjarun.offline.qa.*` | Perfis isolados de teste com fixtures: `expmigration`, `expreward`, `expcombat`, `equipbreak`, `heroes`, `chests.{below,exact,above}`, `backup.{source,destination}`. `build.ps1` recusa fixtures fora do package exato. |
 
-Todos usam o keystore de laboratório (certificado SHA-256 `7508ca8d…a75b3f`). Atualizar com o mesmo package e certificado preserva o save.
+Desde **v2.4.9** as builds usam o keystore de laboratório novo (certificado SHA-256 `94a7c2c0…338cdc`), em `config/signing/` dentro do checkout (ignorado pelo Git; senha no arquivo ao lado). O anterior (`7508ca8d…a75b3f`), que ficava na pasta `build` do acervo, foi apagado em 2026-12-17: instalar v2.4.9 sobre uma build antiga exige exportar o Backup, desinstalar, instalar e importar. Atualizar com o mesmo package e certificado preserva o save. **Guarde uma cópia de `config/signing/` fora do computador.** Os perfis QA antigos seguem assinados com a chave anterior.
 
 ## Build
 

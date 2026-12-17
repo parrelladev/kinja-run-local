@@ -10,7 +10,7 @@ Copie `config/local.example.json` para `config/local.json` e preencha caminhos. 
 | `originalApk` | Artefato 1.9.1, conferido por SHA256 antes de empacotar |
 | `ndkDirectory` | NDK ARM64 utilizado pelo build nativo |
 | `toolchainDirectory` | JDK/SDK/D8/zipalign/apksigner/ADB existentes, com `paths.json` |
-| `keystore`, `storePasswordFile` | Caminhos privados de assinatura; preservar identidade das instalações existentes |
+| `keystore`, `storePasswordFile` | Caminhos privados de assinatura (padrão `config/signing/`, ignorado pelo Git); preservar identidade das instalações existentes. Perder a chave obriga a desinstalar o jogo e restaurar pelo Backup. |
 | `methodMap` | Índice recuperado opcional; Atlas funciona sem ele e declara a ausência |
 
 Nesta máquina, os caminhos apontam explicitamente para o acervo `D:\Programacao\kinja-run`. Nenhum binário ou chave foi copiado. Não exclua o acervo enquanto ele for usado por essa configuração. Em outro computador, provisione as dependências e altere o JSON; não há fallback oculto para a máquina antiga. Não foram adicionadas junctions.
