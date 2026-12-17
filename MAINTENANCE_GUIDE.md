@@ -251,7 +251,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.2.5 — compilada e assinada, não instalada
+### Build normal v2.2.6 — compilada e assinada, não instalada
+
+`v2.2.6`: oculta o ícone ativo duplicado da Unity (`Enable/imgIcon (4)` via `SetActive(false)`) e centraliza o `X` da `ImageView` flutuante de `icon_cup.png` diretamente sobre o centro da placa ativa direita (`screenW - barW/2`), deixando um único troféu centralizado em cima de "Desafios" sobressaindo por cima da página HTML, commit `2a1dbf0`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 9 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.2.6.apk`, SHA-256 `9581881F0756364067BF50A9CC35471D379FAE3F0EF250F342F4350AE8DAABD9`.
+- `libkinjaoffline.so` SHA-256 `5E46EEDCF2B53982698F89AE8B814E427BE9D7484750F819FE2B68934F7F4F80`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.2.5 — instalada pelo usuário (relato/captura); substituída por v2.2.6
 
 `v2.2.5`: corrige a resolução de `get_worldCorners` de `UIRect` (método abstrato que falhava no `il2cpp_runtime_invoke`) para `UIWidget.get_worldCorners` (override concreto) e adiciona `setElevation(100f)` na `ImageView` flutuante de `icon_cup.png`, fazendo a medição real da barra e do ícone ativo funcionar para o troféu sobressair por cima da página HTML de Desafios, commit `05f0e8a`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 9 arquivos em `assets/ui/`, certificado conferido.
 
