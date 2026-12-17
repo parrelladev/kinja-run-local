@@ -260,7 +260,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.3.9 — compilada e assinada, não instalada
+### Build normal v2.4.0 — compilada e assinada, não instalada
+
+`v2.4.0`: **Pactos de Punição, Fase 1** ([PACTS_V2_4](docs/testing/PACTS_V2_4.md)): 5 Pactos (Hardcore, Canhão de Vidro, Inimigos Blindados, Golpe Brutal, Fúria) aplicados nos hooks de dano existentes, bônus somado só em vitória sobre ouro/EXP de combate (inclui abate tardio), +2 fragmentos no Hardcore e revive escondido, janela de capítulos `[max(1, fronteira−1), fronteira]` com bloqueio do Jogar e do chefe (hook novo `UIMainPanel.OnClickFightForBoss` `0xfda1a0`), botão com ícone ao lado do Jogar, modal `assets/ui/pacts.html` (16 idiomas) e `pacts_state.json` opcional no Backup. Inclui também o subtítulo do Backup sem "offline" (`2dfd9a8`). Commits `2dfd9a8`–`6dddaa3`, com revisão independente de dois agentes e correções. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 26 arquivos em `assets/ui/` (com `pacts.html` e `icon_pacts.png` conferidos no APK), certificado conferido.
+
+- APK `build/kinja-run-offline-v2.4.0.apk`, SHA-256 `A08F318475B00FA2BEF1D3714C76D849DA65CF4E622059D9CD6A71BA289DEB9A`.
+- `libkinjaoffline.so` SHA-256 `268B234E332B6437087206DCE9F7B9A7A6E5D0A9B61F46E6CD7A70A43BA7C1A9`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.450 asserções); 10 testes C++ (incluindo `pacts_test`) só COMPILADOS. Sem instalação nem jogo: roteiro de aparelho em PACTS_V2_4.
+
+### Build normal v2.3.9 — compilada e assinada, não instalada (substituída por v2.4.0)
 
 `v2.3.9`: a verificação de atualização no GitHub (`OfflineActivity.checkGithubUpdateAsync`) passa a rodar **a cada início do processo do jogo**, sem o cache de 12 h que deixava o banner do Backup vazio; o popup "Nova versão" fica adiado 24 h por tag após **Depois**/Voltar (`later_tag`/`later_ms`), e **Ignorar** continua permanente, commit `6a7d043`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 24 arquivos em `assets/ui/`, certificado conferido.
 
