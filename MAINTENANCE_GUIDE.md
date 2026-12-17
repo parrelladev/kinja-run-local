@@ -256,6 +256,14 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
+### Build normal v2.3.7 — compilada e assinada, não instalada
+
+`v2.3.7`: simplifica a tela de **Backup** (`backup.html`: remove a nota técnica SHA-256 e `"Formato v2 · Inclui Desafios"`, centralizando o selo `"Offline v2.3.7"` no rodapé), substitui os 4 ícones SVG dos cartões de **Desafios e Conquistas** (`challenges.html`) pelos sprites originais 1.9.1 extraídos de `atlascommon_gallery.html` (`sword` → `icon_sword.png`, `paihang` → `icon_shield.png`, `icon_achieve_1` → `icon_crown.png`, `lv` → `icon_star.png`), e versiona a galeria de sprites em `docs/development/atlascommon_gallery.html`, commits `3de1b02`–`b15303b`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 23 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.3.7.apk`, SHA-256 `A47FA92B295E3FA26812F04538F7A07AD914A80E11961A8C0322931E5BB5F188`.
+- `libkinjaoffline.so` SHA-256 `F3DA1CDFD1879D1608878488A8CC3F03D521CE0A2AE2828981518C2919C0A0F0`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
 ### Build normal v2.3.6 — validada pelo usuário no aparelho (relato: 100% funcional, WebView muito mais leve no Xiaomi 12T)
 
 `v2.3.6`: reverte a tela de carregamento customizada (`splash_offline.jpg`, commit `67cb340`) voltando ao loading original da 1.9.1, mantém a troca de idioma ao vivo em 100% da UI Unity nativa (`d8d45fa`), adiciona **tradução completa dos 16 idiomas em Desafios e Conquistas** (`assets/ui/challenges_i18n.js` cobrindo toda a interface + os 39 desafios diários + as 50 famílias de conquistas + RTL para árabe, alimentado por `langIdx` em `challenges.h` / `challenges_runtime.h`), e aplica **otimização de desempenho do `WebView`** sem reduzir qualidade visual (`OfflineActivity.java`: fundo opaco `#1E337A` nas abas de tela cheia Loja/Desafios, transparente apenas nos modais Backup/Configurações, `LAYER_TYPE_HARDWARE` e `FLAG_HARDWARE_ACCELERATED`), commits `67cb340`–`0b83aea`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 19 arquivos em `assets/ui/`, certificado conferido.
