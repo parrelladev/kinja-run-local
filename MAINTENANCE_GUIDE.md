@@ -261,7 +261,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.4.11 — compilada e assinada com a chave original, não instalada
+### Build normal v2.4.12 — compilada e assinada com a chave original, não instalada
+
+`v2.4.12`: v2.4.11 com o fundo do selo dos Pactos na partida alargado para 195×53 (cobre o "+"). Commit `32f867d`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado original `7508ca8d…a75b3f` conferido.
+
+- APK `build/kinja-run-offline-v2.4.12.apk`, SHA-256 `163192F30A3E2DD1BC5B069BF61A913F6934D0B9634DB61ADF928A1849D9369D`.
+- `libkinjaoffline.so` SHA-256 `6A49FE77C3ABA30CE0100F2C9F8643DF7FD876CC40FA384E6181DF337E3F8D43`, igual à do APK.
+- Avisos habituais; testes de host sem falha. Sem instalação. Atualiza por cima de v2.4.11 e de v2.4.8 ou anterior.
+
+### Build normal v2.4.11 — instalada pelo usuário (selo aprovado, "+" fora do fundo), substituída por v2.4.12
 
 `v2.4.11`: **volta à chave original** (certificado `7508ca8d…a75b3f`, recuperada) e selo dos Pactos na partida com os dígitos do próprio contador de moedas (`ui/pacts_pct_<N>.png`). Inclui o novo `icon_challenges.png` e o Save God Mod atualizado pelo usuário. Commits `2d757bb`–`ebe4b10`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 43 arquivos em `assets/ui/` (15 `pacts_pct_*`), certificado original conferido.
 
