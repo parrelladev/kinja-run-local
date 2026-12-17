@@ -251,7 +251,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.2.4 — compilada e assinada, não instalada
+### Build normal v2.2.5 — compilada e assinada, não instalada
+
+`v2.2.5`: corrige a resolução de `get_worldCorners` de `UIRect` (método abstrato que falhava no `il2cpp_runtime_invoke`) para `UIWidget.get_worldCorners` (override concreto) e adiciona `setElevation(100f)` na `ImageView` flutuante de `icon_cup.png`, fazendo a medição real da barra e do ícone ativo funcionar para o troféu sobressair por cima da página HTML de Desafios, commit `05f0e8a`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 9 arquivos em `assets/ui/`, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.2.5.apk`, SHA-256 `D4EE8DF7BAF059A01519D392E643A0ECE0A7AF4F4B3EE3A7C6703F0F93FDDF2A`.
+- `libkinjaoffline.so` SHA-256 `FE1A90CC2B4D59CF6B6D562846ADFCF41A7B3C2113558D2D844D173A9CFDB6A5`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.2.4 — instalada pelo usuário (relato/captura); substituída por v2.2.5
 
 `v2.2.4`: troca o ícone da 5ª aba (**Desafios e Conquistas**) para `cup` (`60×67` escalado para `124×138`, rótulo traduzido nos 16 idiomas), adiciona `ImageView` flutuante não-clicável (`assets/ui/icon_cup.png`) projetada pelos `worldCorners` de `Enable/imgIcon (4)` para o troféu sobressair por cima da página HTML igual às abas nativas, e adiciona `onPause()`/`onResume()` no `WebView` para zero custo em segundo plano, commit `3c7374e`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, 9 arquivos em `assets/ui/`, certificado conferido.
 
