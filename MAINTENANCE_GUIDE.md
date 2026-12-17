@@ -261,7 +261,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.4.8 — compilada e assinada, não instalada
+### Build normal v2.4.9 — compilada e assinada com a chave nova, não instalada
+
+`v2.4.9`: selo dos Pactos na partida como clone do contador de moedas (`94c247e`) e **chave de laboratório nova** (`03eecf1`, certificado `94a7c2c0…338cdc`). Quem tem uma build anterior precisa exportar o Backup, desinstalar, instalar a v2.4.9 e importar; as seguintes voltam a atualizar por cima. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado novo conferido.
+
+- APK `build/kinja-run-offline-v2.4.9.apk`, SHA-256 `100A53488CF3BF97EFF0F87EA429FD122C18D6FC410731B9FD257DE1FE9B5357`.
+- `libkinjaoffline.so` SHA-256 `DACD7156B94F0DB5A1F3E67719C70AF7D75BE14E89962BA607336D0C861323C6`, igual à do APK.
+- Avisos habituais; testes de host sem falha. Backup do usuário (`Kinja-Run-20261217-183152.kinjabak`, 14 arquivos) aceito pelo `BackupStore.decode`. Sem instalação.
+
+### Build normal v2.4.8 — compilada e assinada (chave anterior), substituída por v2.4.9
 
 `v2.4.8`: v2.4.7 com o selo dos Pactos na partida mostrando só o bônus ("+145%") na fonte das moedas (`supercell_num`). Commit `a387aac`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado conferido.
 
