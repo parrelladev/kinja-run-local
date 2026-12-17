@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Kinja Run Offline — Desafios e Conquistas</title>
+<style>
+  :root {
+    --bg-deep: #0e1526;
+    --bg-panel: #17223b;
+    --bg-card: #1f2e4f;
+    --bg-card-claimed: #151f36;
+    --border-subtle: rgba(140, 175, 255, 0.16);
+    --border-gold: rgba(247, 201, 72, 0.55);
+    --border-green: rgba(46, 204, 113, 0.55);
+    --text-main: #f4f7ff;
+    --text-muted: #93a6cc;
+    --gold: #f7c948;
+    --gold-dark: #c98512;
+    --gem: #b56bff;
+    --crystal: #3dd5ff;
+    --green: #2ecc71;
+    --green-dark: #1d9a52;
+    --red: #ff5263;
+    --radius-card: 16px;
+    --radius-pill: 999px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg-deep);
+    color: var(--text-main);
+    overflow: hidden;
+  }
+
+  /* Desktop preview wrapper (disabled automatically inside Android WebView) */
+  body.preview-mode {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at top, #1f2d50 0%, #090e1a 70%);
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .preview-bar {
+    display: none;
+    width: 100%;
+    max-width: 430px;
+    background: rgba(23, 34, 59, 0.92);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 8px 10px;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  body.preview-mode .preview-bar {
+    display: flex;
+  }
+
+  .preview-bar-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .preview-btn {
+    background: #273961;
+    color: var(--text-main);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .preview-btn:hover {
+    background: #334a7d;
+  }
+
+  /* Main app shell */
+  .app-shell {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(180deg, #162340 0%, #10182b 45%, #0d1323 100%);
+    overflow: hidden;
+  }
+
+  body.preview-mode .app-shell {
+    width: 100%;
+    max-width: 430px;
+    height: min(820px, calc(100vh - 86px));
+    border-radius: 26px;
+    border: 2px solid rgba(160, 195, 255, 0.22);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  }
+
+  /* Header */
+  .header {
+    padding: calc(14px + var(--safe-top)) 16px 10px;
+    background: linear-gradient(180deg, rgba(28, 43, 79, 0.95) 0%, rgba(20, 31, 56, 0.85) 100%);
+    border-bottom: 1px solid var(--border-subtle);
+    flex-shrink: 0;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .title-text {
+    font-size: 21px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: #fff;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+  }
+
+  .subtitle-text {
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .reset-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+    display: inline-block;
+  }
+
+  .close-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: linear-gradient(180deg, #2b3c64 0%, #1d2a49 100%);
+    color: #e4ecff;
+    font-size: 18px;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #11192e;
+    transition: transform 0.08s ease;
+  }
+
+  .close-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #11192e;
+  }
+
+  /* Resource strip */
+  .resources {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .res-pill {
+    background: rgba(11, 17, 32, 0.65);
+    border: 1px solid rgba(145, 180, 255, 0.14);
+    border-radius: 10px;
+    padding: 5px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 800;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+
+  .res-pill.pulse {
+    transform: scale(1.08);
+    border-color: var(--gold);
+  }
+
+  .res-icon {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+
+  /* Main Tabs */
+  .tabs-wrap {
+    padding: 10px 16px 6px;
+    flex-shrink: 0;
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: rgba(10, 15, 29, 0.72);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .tab-btn {
+    position: relative;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 8px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: background 0.16s ease, color 0.16s ease;
+  }
+
+  .tab-btn.active {
+    background: linear-gradient(180deg, #325596 0%, #243f75 100%);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+
+  .tab-badge {
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--red);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(255, 82, 99, 0.45);
+  }
+
+  .tab-badge.hidden {
+    display: none;
+  }
+
+  /* Scroll content */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 16px calc(20px + var(--safe-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .content::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .content::-webkit-scrollbar-thumb {
+    background: rgba(147, 166, 204, 0.25);
+    border-radius: 999px;
+  }
+
+  /* Daily Bonus 3/3 Banner */
+  .bonus-banner {
+    background: linear-gradient(135deg, #273763 0%, #1c2848 60%, #252041 100%);
+    border: 1px solid var(--border-gold);
+    border-radius: var(--radius-card);
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 232, 160, 0.2);
+  }
+
+  .bonus-banner.ready {
+    border-color: var(--gold);
+    box-shadow: 0 0 22px rgba(247, 201, 72, 0.25), inset 0 1px 0 rgba(255, 232, 160, 0.35);
+  }
+
+  .bonus-banner.claimed {
+    border-color: var(--border-subtle);
+    opacity: 0.78;
+  }
+
+  .bonus-left {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .bonus-kicker {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--gold);
+    margin-bottom: 3px;
+  }
+
+  .bonus-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+
+  .step-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .step-seg {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(10, 16, 30, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+
+  .step-seg.filled {
+    background: linear-gradient(90deg, #f3a61e 0%, #ffe066 100%);
+    box-shadow: 0 0 8px rgba(247, 201, 72, 0.45);
+  }
+
+  .reward-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: rgba(10, 16, 31, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 12px;
+    font-weight: 800;
+    color: #eef4ff;
+  }
+
+  .chip.gold { color: #ffe074; border-color: rgba(247, 201, 72, 0.3); }
+  .chip.gem { color: #d8a6ff; border-color: rgba(181, 107, 255, 0.3); }
+  .chip.crystal { color: #7ee7ff; border-color: rgba(61, 213, 255, 0.3); }
+  .chip.key { color: #ffd080; border-color: rgba(255, 184, 77, 0.35); }
+  .chip.book { color: #8ff0b9; border-color: rgba(46, 204, 113, 0.3); }
+
+  /* Filter strip & summary */
+  .subbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .filters {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filter-pill {
+    border: 1px solid var(--border-subtle);
+    background: rgba(23, 34, 59, 0.85);
+    color: var(--text-muted);
+    border-radius: var(--radius-pill);
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .filter-pill.active {
+    background: #2e4c85;
+    border-color: rgba(130, 180, 255, 0.5);
+    color: #fff;
+  }
+
+  .claim-all-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(46, 204, 113, 0.12);
+    border: 1px solid var(--border-green);
+    border-radius: 12px;
+    padding: 8px 12px;
+  }
+
+  .claim-all-text {
+    font-size: 12px;
+    font-weight: 700;
+    color: #b7f7d0;
+  }
+
+  /* Challenge / Achievement Card */
+  .card {
+    background: linear-gradient(180deg, #223357 0%, #1a2744 100%);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    transition: transform 0.12s ease, border-color 0.2s ease, opacity 0.2s ease;
+  }
+
+  .card.ready {
+    border-color: var(--border-green);
+    box-shadow: 0 4px 18px rgba(46, 204, 113, 0.16), inset 0 1px 0 rgba(160, 255, 198, 0.16);
+  }
+
+  .card.claimed {
+    background: var(--bg-card-claimed);
+    border-color: rgba(140, 175, 255, 0.08);
+    opacity: 0.72;
+  }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+  }
+
+  .card-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #2d4475 0%, #1c2c4f 100%);
+    border: 1px solid rgba(155, 192, 255, 0.22);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .card.ready .card-icon {
+    background: linear-gradient(180deg, #266b4c 0%, #194734 100%);
+    border-color: rgba(74, 232, 141, 0.45);
+  }
+
+  .card-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .card-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 2px;
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  .tier-tag {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(247, 201, 72, 0.16);
+    color: var(--gold);
+    border: 1px solid rgba(247, 201, 72, 0.35);
+    white-space: nowrap;
+  }
+
+  .tier-tag.master {
+    background: rgba(46, 204, 113, 0.18);
+    color: #7df2aa;
+    border-color: rgba(46, 204, 113, 0.4);
+  }
+
+  .card-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.35;
+  }
+
+  .tier-pips {
+    display: flex;
+    gap: 4px;
+    margin-top: 5px;
+  }
+
+  .pip {
+    width: 14px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .pip.done {
+    background: var(--gold);
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .progress-track {
+    flex: 1;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(9, 14, 27, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #3b82f6 0%, #60a5fa 100%);
+    transition: width 0.28s ease;
+  }
+
+  .card.ready .progress-fill,
+  .card.claimed .progress-fill {
+    background: linear-gradient(90deg, #22c55e 0%, #4ade80 100%);
+  }
+
+  .progress-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: #dce7ff;
+    min-width: 66px;
+    text-align: right;
+  }
+
+  /* Card footer */
+  .card-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  /* Action Buttons */
+  .btn {
+    border: none;
+    border-radius: 11px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.08s ease, filter 0.15s ease;
+  }
+
+  .btn-claim {
+    background: linear-gradient(180deg, #39df7d 0%, #22b35d 100%);
+    color: #072614;
+    box-shadow: 0 3px 0 #147039, 0 4px 12px rgba(46, 204, 113, 0.3);
+  }
+
+  .btn-claim:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #147039;
+  }
+
+  .btn-gold {
+    background: linear-gradient(180deg, #ffe066 0%, #f0ad1c 100%);
+    color: #362000;
+    box-shadow: 0 3px 0 #a86b07, 0 4px 14px rgba(247, 201, 72, 0.32);
+  }
+
+  .btn-gold:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #a86b07;
+  }
+
+  .btn-progress {
+    background: rgba(14, 21, 38, 0.72);
+    color: var(--text-muted);
+    border: 1px solid rgba(147, 166, 204, 0.18);
+    cursor: default;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .btn-done {
+    background: rgba(46, 204, 113, 0.12);
+    color: #7ee8a9;
+    border: 1px solid rgba(46, 204, 113, 0.25);
+    cursor: default;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    left: 50%;
+    bottom: calc(20px + var(--safe-bottom));
+    transform: translate(-50%, 24px);
+    background: rgba(15, 24, 43, 0.96);
+    border: 1px solid var(--border-gold);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    white-space: nowrap;
+    z-index: 30;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+</style>
+</head>
+<body>
+
+  <!-- Visível somente ao abrir no navegador do PC para testes rápidos -->
+  <div class="preview-bar">
+    <span><strong>Modo Preview (PC)</strong></span>
+    <div class="preview-bar-actions">
+      <button class="preview-btn" onclick="Preview.simulateRun()">+ Simular Vitória</button>
+      <button class="preview-btn" onclick="Preview.toggleLang()">Idioma: <span id="previewLang">PT</span></button>
+      <button class="preview-btn" onclick="Preview.reset()">Resetar</button>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <header class="header">
+      <div class="header-top">
+        <div class="title-wrap">
+          <div class="title-row">
+            <span class="title-text" id="uiTitle">Desafios</span>
+          </div>
+          <div class="subtitle-text">
+            <span class="reset-dot"></span>
+            <span id="uiResetText">Diárias resetam em 05h 42m</span>
+          </div>
+        </div>
+        <button class="close-btn" aria-label="Fechar" onclick="App.close()">✕</button>
+      </div>
+
+      <div class="resources">
+        <div class="res-pill" id="resGoldPill" title="Ouro">
+          <svg class="res-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f7c948" stroke="#a86b07" stroke-width="2"/><circle cx="12" cy="12" r="6" fill="#ffe380"/></svg>
+          <span id="resGold">0</span>
+        </div>
+        <div class="res-pill" id="resGemPill" title="Gemas">
+          <svg class="res-icon" viewBox="0 0 24 24"><polygon points="12,2 21,9 17,21 7,21 3,9" fill="#b56bff" stroke="#6f2dbd" stroke-width="1.8"/></svg>
+          <span id="resGem">0</span>
+        </div>
+        <div class="res-pill" id="resCrystalPill" title="Cristais Azuis">
+          <svg class="res-icon" viewBox="0 0 24 24"><polygon points="12,2 19,12 12,22 5,12" fill="#3dd5ff" stroke="#0d7fa8" stroke-width="1.8"/></svg>
+          <span id="resCrystal">0</span>
+        </div>
+        <div class="res-pill" id="resKeyPill" title="Chaves Divinas">
+          <svg class="res-icon" viewBox="0 0 24 24"><circle cx="8" cy="12" r="5" fill="none" stroke="#ffbe4f" stroke-width="2.6"/><path d="M13 12h9M18 12v4M21 12v3" stroke="#ffbe4f" stroke-width="2.6" stroke-linecap="round"/></svg>
+          <span id="resKey">0</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="tabs-wrap">
+      <div class="tabs">
+        <button class="tab-btn active" id="tabDaily" onclick="App.setTab('daily')">
+          <span id="tabDailyLabel">Diárias</span>
+          <span class="tab-badge hidden" id="badgeDaily">0</span>
+        </button>
+        <button class="tab-btn" id="tabAch" onclick="App.setTab('achievements')">
+          <span id="tabAchLabel">Conquistas</span>
+          <span class="tab-badge hidden" id="badgeAch">0</span>
+        </button>
+      </div>
+    </div>
+
+    <main class="content" id="content"></main>
+    <div class="toast" id="toast"></div>
+  </div>
+
+<script>
+const I18N = {
+  pt: {
+    title: "Desafios",
+    resetPrefix: "Diárias resetam em",
+    tabDaily: "Diárias",
+    tabAch: "Conquistas",
+    bonusKicker: "Bônus do Dia",
+    bonusTitle: "Complete os 3 desafios diários",
+    claim: "Resgatar",
+    claimAll: "Resgatar Tudo",
+    readyCount: (n) => `${n} recompensa${n > 1 ? 's' : ''} pronta${n > 1 ? 's' : ''}`,
+    inProgress: "Em andamento",
+    claimed: "✓ Resgatado",
+    master: "Mestre ✓",
+    tier: (n) => `Nível ${["I","II","III","IV","V"][n-1] || n}`,
+    filters: { all: "Todas", combat: "Combate", pacts: "Pactos", progress: "Progressão" },
+    rewards: { gold: "Ouro", gem: "Gemas", crystal: "Cristal", key: "Chave Divina", book: "Livros", frag: "Frag. Herói" },
+    toastClaimed: "Recompensa resgatada!",
+    toastSimRun: "+1 Vitória simulada (85 abates, 1 chefe, 1 pacto)",
+    toastClosed: "No jogo, fecha a tela de Desafios."
+  },
+  en: {
+    title: "Challenges",
+    resetPrefix: "Dailies reset in",
+    tabDaily: "Daily",
+    tabAch: "Achievements",
+    bonusKicker: "Daily Bonus",
+    bonusTitle: "Complete all 3 daily challenges",
+    claim: "Claim",
+    claimAll: "Claim All",
+    readyCount: (n) => `${n} reward${n > 1 ? 's' : ''} ready`,
+    inProgress: "In progress",
+    claimed: "✓ Claimed",
+    master: "Master ✓",
+    tier: (n) => `Tier ${["I","II","III","IV","V"][n-1] || n}`,
+    filters: { all: "All", combat: "Combat", pacts: "Pacts", progress: "Progress" },
+    rewards: { gold: "Gold", gem: "Gems", crystal: "Crystal", key: "Divine Key", book: "Books", frag: "Hero Frag." },
+    toastClaimed: "Reward claimed!",
+    toastSimRun: "+1 Simulated Victory (85 kills, 1 boss, 1 pact)",
+    toastClosed: "In-game, this closes the Challenges screen."
+  }
+};
+
+const ICONS = {
+  sword: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M19 3L9 13M14 3h5v5M7 11l6 6M5 19l4-4" stroke="#8ec5ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  boss: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5 16l2-9 5 4 5-4 2 9H5z" fill="#f7c948" fill-opacity="0.22" stroke="#f7c948" stroke-width="2" stroke-linejoin="round"/><path d="M5 19h14" stroke="#f7c948" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  shield: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z" fill="#3dd5ff" fill-opacity="0.18" stroke="#3dd5ff" stroke-width="2" stroke-linejoin="round"/></svg>`,
+  pact: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 3c2.8 3.2 6 5.8 6 10a6 6 0 11-12 0c0-2.3 1.1-4.3 2.7-6 .2 1.7 1.1 2.7 2.2 3.1C10.5 7.4 11 5 12 3z" fill="#ff7661" fill-opacity="0.24" stroke="#ff7661" stroke-width="2" stroke-linejoin="round"/></svg>`,
+  star: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><polygon points="12,3 14.9,8.9 21.4,9.8 16.7,14.4 17.8,20.8 12,17.8 6.2,20.8 7.3,14.4 2.6,9.8 9.1,8.9" fill="#f7c948" fill-opacity="0.22" stroke="#f7c948" stroke-width="2" stroke-linejoin="round"/></svg>`
+};
+
+function fmtNum(n) {
+  if (n >= 1000000) return (n / 1000000).toFixed(1).replace('.0', '') + "M";
+  if (n >= 10000) return (n / 1000).toFixed(1).replace('.0', '') + "k";
+  return n.toLocaleString("pt-BR");
+}
+
+function defaultMockState() {
+  return {
+    lang: "pt",
+    resetIn: "05h 42m",
+    wallet: { gold: 184500, gem: 1420, crystal: 9, key: 2 },
+    dailyBonus: {
+      claimed: false,
+      rewards: [{ type: "key", amount: 1 }, { type: "crystal", amount: 2 }]
+    },
+    dailies: [
+      {
+        id: "d_kills",
+        icon: "sword",
+        title: { pt: "Caçador do Dia", en: "Daily Hunter" },
+        desc: { pt: "Abata 150 inimigos em partidas válidas", en: "Defeat 150 enemies in valid runs" },
+        progress: 150,
+        target: 150,
+        claimed: false,
+        rewards: [{ type: "gold", amount: 45000 }, { type: "book", amount: 4 }]
+      },
+      {
+        id: "d_pact",
+        icon: "pact",
+        title: { pt: "Prova do Pacto", en: "Pact Trial" },
+        desc: { pt: "Vença 1 capítulo com pelo menos 1 Pacto ativo", en: "Clear 1 chapter with at least 1 Pact active" },
+        progress: 1,
+        target: 1,
+        claimed: false,
+        rewards: [{ type: "gem", amount: 80 }, { type: "crystal", amount: 1 }]
+      },
+      {
+        id: "d_boss",
+        icon: "boss",
+        title: { pt: "Exterminador de Chefes", en: "Boss Slayer" },
+        desc: { pt: "Derrote 2 chefes de capítulo", en: "Defeat 2 chapter bosses" },
+        progress: 1,
+        target: 2,
+        claimed: false,
+        rewards: [{ type: "gold", amount: 60000 }, { type: "gem", amount: 60 }]
+      }
+    ],
+    achievements: [
+      {
+        id: "a_kills",
+        category: "combat",
+        icon: "sword",
+        title: { pt: "Lenda da Lâmina", en: "Blade Legend" },
+        desc: { pt: "Inimigos abatidos no total", en: "Total enemies defeated" },
+        value: 2640,
+        claimedTier: 1,
+        tiers: [
+          { target: 500, rewards: [{ type: "gem", amount: 100 }] },
+          { target: 2500, rewards: [{ type: "crystal", amount: 3 }, { type: "gem", amount: 200 }] },
+          { target: 10000, rewards: [{ type: "key", amount: 2 }, { type: "crystal", amount: 5 }] },
+          { target: 25000, rewards: [{ type: "key", amount: 5 }, { type: "crystal", amount: 10 }] }
+        ]
+      },
+      {
+        id: "a_norevive",
+        category: "combat",
+        icon: "shield",
+        title: { pt: "Intocável", en: "Untouchable" },
+        desc: { pt: "Vitórias sem usar renascimento", en: "Chapter clears without reviving" },
+        value: 6,
+        claimedTier: 1,
+        tiers: [
+          { target: 1, rewards: [{ type: "crystal", amount: 2 }] },
+          { target: 5, rewards: [{ type: "crystal", amount: 4 }, { type: "key", amount: 1 }] },
+          { target: 20, rewards: [{ type: "crystal", amount: 8 }, { type: "key", amount: 3 }] }
+        ]
+      },
+      {
+        id: "a_pacts",
+        category: "pacts",
+        icon: "pact",
+        title: { pt: "Senhor dos Pactos", en: "Lord of Pacts" },
+        desc: { pt: "Vença capítulos com 2+ Pactos ativos", en: "Clear chapters with 2+ Pacts active" },
+        value: 3,
+        claimedTier: 0,
+        tiers: [
+          { target: 1, rewards: [{ type: "crystal", amount: 2 }, { type: "gem", amount: 150 }] },
+          { target: 5, rewards: [{ type: "key", amount: 2 }, { type: "crystal", amount: 4 }] },
+          { target: 15, rewards: [{ type: "key", amount: 4 }, { type: "crystal", amount: 8 }] }
+        ]
+      },
+      {
+        id: "a_chapters",
+        category: "progress",
+        icon: "star",
+        title: { pt: "Conquistador", en: "Conqueror" },
+        desc: { pt: "Alcance capítulos mais altos", en: "Reach higher chapters" },
+        value: 14,
+        claimedTier: 1,
+        tiers: [
+          { target: 10, rewards: [{ type: "frag", amount: 15 }, { type: "gem", amount: 200 }] },
+          { target: 25, rewards: [{ type: "frag", amount: 25 }, { type: "key", amount: 2 }] },
+          { target: 50, rewards: [{ type: "frag", amount: 40 }, { type: "crystal", amount: 10 }] }
+        ]
+      },
+      {
+        id: "a_bosses",
+        category: "combat",
+        icon: "boss",
+        title: { pt: "Algoz de Chefes", en: "Boss Executioner" },
+        desc: { pt: "Chefes derrotados no total", en: "Total bosses defeated" },
+        value: 12,
+        claimedTier: 1,
+        tiers: [
+          { target: 10, rewards: [{ type: "gem", amount: 150 }] },
+          { target: 50, rewards: [{ type: "crystal", amount: 5 }, { type: "key", amount: 1 }] },
+          { target: 150, rewards: [{ type: "crystal", amount: 12 }, { type: "key", amount: 3 }] }
+        ]
+      }
+    ]
+  };
+}
+
+const isAndroid = typeof window.KinjaBridge !== "undefined";
+if (!isAndroid) document.body.classList.add("preview-mode");
+
+const App = {
+  state: defaultMockState(),
+  tab: "daily",
+  filter: "all",
+  toastTimer: null,
+
+  t() {
+    return I18N[this.state.lang] || I18N.pt;
+  },
+
+  loc(obj) {
+    if (typeof obj === "string") return obj;
+    return obj[this.state.lang] || obj.pt || obj.en || "";
+  },
+
+  setTab(tab) {
+    this.tab = tab;
+    this.render();
+  },
+
+  setFilter(f) {
+    this.filter = f;
+    this.render();
+  },
+
+  close() {
+    if (isAndroid && window.KinjaBridge.close) {
+      window.KinjaBridge.close();
+    } else {
+      this.showToast(this.t().toastClosed);
+    }
+  },
+
+  applyRewardsLocal(rewards) {
+    const pills = { gold: "resGoldPill", gem: "resGemPill", crystal: "resCrystalPill", key: "resKeyPill" };
+    rewards.forEach(r => {
+      if (r.type in this.state.wallet) {
+        this.state.wallet[r.type] += r.amount;
+        const el = document.getElementById(pills[r.type]);
+        if (el) {
+          el.classList.remove("pulse");
+          void el.offsetWidth;
+          el.classList.add("pulse");
+          setTimeout(() => el.classList.remove("pulse"), 350);
+        }
+      }
+    });
+  },
+
+  claimDaily(id) {
+    if (isAndroid && window.KinjaBridge.claimDaily) {
+      window.KinjaBridge.claimDaily(id);
+      return;
+    }
+    const item = this.state.dailies.find(d => d.id === id);
+    if (!item || item.claimed || item.progress < item.target) return;
+    item.claimed = true;
+    this.applyRewardsLocal(item.rewards);
+    this.showToast(this.t().toastClaimed);
+    this.render();
+  },
+
+  claimDailyBonus() {
+    if (isAndroid && window.KinjaBridge.claimDailyBonus) {
+      window.KinjaBridge.claimDailyBonus();
+      return;
+    }
+    const completed = this.state.dailies.filter(d => d.progress >= d.target).length;
+    if (this.state.dailyBonus.claimed || completed < 3) return;
+    this.state.dailyBonus.claimed = true;
+    this.applyRewardsLocal(this.state.dailyBonus.rewards);
+    this.showToast(this.t().toastClaimed);
+    this.render();
+  },
+
+  claimAchievement(id) {
+    if (isAndroid && window.KinjaBridge.claimAchievement) {
+      window.KinjaBridge.claimAchievement(id);
+      return;
+    }
+    const ach = this.state.achievements.find(a => a.id === id);
+    if (!ach || ach.claimedTier >= ach.tiers.length) return;
+    const tier = ach.tiers[ach.claimedTier];
+    if (ach.value < tier.target) return;
+    ach.claimedTier += 1;
+    this.applyRewardsLocal(tier.rewards);
+    this.showToast(this.t().toastClaimed);
+    this.render();
+  },
+
+  claimAll(scope) {
+    if (isAndroid && window.KinjaBridge.claimAll) {
+      window.KinjaBridge.claimAll(scope);
+      return;
+    }
+    if (scope === "daily") {
+      this.state.dailies.forEach(d => {
+        if (!d.claimed && d.progress >= d.target) {
+          d.claimed = true;
+          this.applyRewardsLocal(d.rewards);
+        }
+      });
+      const done = this.state.dailies.filter(d => d.progress >= d.target).length;
+      if (!this.state.dailyBonus.claimed && done >= 3) {
+        this.state.dailyBonus.claimed = true;
+        this.applyRewardsLocal(this.state.dailyBonus.rewards);
+      }
+    } else {
+      this.state.achievements.forEach(a => {
+        while (a.claimedTier < a.tiers.length && a.value >= a.tiers[a.claimedTier].target) {
+          this.applyRewardsLocal(a.tiers[a.claimedTier].rewards);
+          a.claimedTier += 1;
+        }
+      });
+    }
+    this.showToast(this.t().toastClaimed);
+    this.render();
+  },
+
+  showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => el.classList.remove("show"), 2100);
+  },
+
+  renderChips(rewards) {
+    const labels = this.t().rewards;
+    const emoji = { gold: "🪙", gem: "💎", crystal: "🔷", key: "🗝️", book: "📘", frag: "🧩" };
+    return `<div class="reward-chips">${rewards.map(r =>
+      `<span class="chip ${r.type}">${emoji[r.type] || "🎁"} ${fmtNum(r.amount)} ${labels[r.type] || ""}</span>`
+    ).join("")}</div>`;
+  },
+
+  render() {
+    const t = this.t();
+    document.getElementById("uiTitle").textContent = t.title;
+    document.getElementById("uiResetText").textContent = `${t.resetPrefix} ${this.state.resetIn}`;
+    document.getElementById("tabDailyLabel").textContent = t.tabDaily;
+    document.getElementById("tabAchLabel").textContent = t.tabAch;
+    document.getElementById("resGold").textContent = fmtNum(this.state.wallet.gold);
+    document.getElementById("resGem").textContent = fmtNum(this.state.wallet.gem);
+    document.getElementById("resCrystal").textContent = fmtNum(this.state.wallet.crystal);
+    document.getElementById("resKey").textContent = fmtNum(this.state.wallet.key);
+
+    const completedDailies = this.state.dailies.filter(d => d.progress >= d.target).length;
+    const dailyReadyCount =
+      this.state.dailies.filter(d => !d.claimed && d.progress >= d.target).length +
+      (!this.state.dailyBonus.claimed && completedDailies >= 3 ? 1 : 0);
+
+    const achReadyCount = this.state.achievements.filter(a =>
+      a.claimedTier < a.tiers.length && a.value >= a.tiers[a.claimedTier].target
+    ).length;
+
+    const bDaily = document.getElementById("badgeDaily");
+    bDaily.textContent = dailyReadyCount;
+    bDaily.classList.toggle("hidden", dailyReadyCount === 0);
+
+    const bAch = document.getElementById("badgeAch");
+    bAch.textContent = achReadyCount;
+    bAch.classList.toggle("hidden", achReadyCount === 0);
+
+    document.getElementById("tabDaily").classList.toggle("active", this.tab === "daily");
+    document.getElementById("tabAch").classList.toggle("active", this.tab === "achievements");
+
+    const content = document.getElementById("content");
+    if (this.tab === "daily") {
+      this.renderDailyTab(content, completedDailies, dailyReadyCount);
+    } else {
+      this.renderAchievementsTab(content, achReadyCount);
+    }
+  },
+
+  renderDailyTab(container, completedDailies, readyCount) {
+    const t = this.t();
+    const bonusReady = !this.state.dailyBonus.claimed && completedDailies >= 3;
+    const bonusClass = this.state.dailyBonus.claimed ? "claimed" : (bonusReady ? "ready" : "");
+
+    let bonusAction = `<button class="btn btn-progress" disabled>${completedDailies} / 3</button>`;
+    if (this.state.dailyBonus.claimed) {
+      bonusAction = `<button class="btn btn-done" disabled>${t.claimed}</button>`;
+    } else if (bonusReady) {
+      bonusAction = `<button class="btn btn-gold" onclick="App.claimDailyBonus()">${t.claim}</button>`;
+    }
+
+    const sorted = [...this.state.dailies].sort((a, b) => {
+      const score = x => x.claimed ? 2 : (x.progress >= x.target ? 0 : 1);
+      return score(a) - score(b);
+    });
+
+    container.innerHTML = `
+      <section class="bonus-banner ${bonusClass}">
+        <div class="bonus-left">
+          <div class="bonus-kicker">${t.bonusKicker} (${completedDailies}/3)</div>
+          <div class="bonus-title">${t.bonusTitle}</div>
+          <div class="step-bar">
+            <div class="step-seg ${completedDailies >= 1 ? 'filled' : ''}"></div>
+            <div class="step-seg ${completedDailies >= 2 ? 'filled' : ''}"></div>
+            <div class="step-seg ${completedDailies >= 3 ? 'filled' : ''}"></div>
+          </div>
+          ${this.renderChips(this.state.dailyBonus.rewards)}
+        </div>
+        <div>${bonusAction}</div>
+      </section>
+
+      ${readyCount >= 2 ? `
+        <div class="claim-all-row">
+          <span class="claim-all-text">${t.readyCount(readyCount)}</span>
+          <button class="btn btn-claim" onclick="App.claimAll('daily')">${t.claimAll}</button>
+        </div>
+      ` : ""}
+
+      ${sorted.map(d => {
+        const done = d.progress >= d.target;
+        const pct = Math.min(100, Math.round((d.progress / d.target) * 100));
+        const stateCls = d.claimed ? "claimed" : (done ? "ready" : "");
+        const btn = d.claimed
+          ? `<button class="btn btn-done" disabled>${t.claimed}</button>`
+          : (done
+            ? `<button class="btn btn-claim" onclick="App.claimDaily('${d.id}')">${t.claim}</button>`
+            : `<button class="btn btn-progress" disabled>${t.inProgress}</button>`);
+
+        return `
+          <article class="card ${stateCls}">
+            <div class="card-top">
+              <div class="card-icon">${ICONS[d.icon] || ICONS.star}</div>
+              <div class="card-info">
+                <div class="card-title-row">
+                  <span class="card-title">${this.loc(d.title)}</span>
+                </div>
+                <div class="card-desc">${this.loc(d.desc)}</div>
+              </div>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+              <span class="progress-label">${fmtNum(Math.min(d.progress, d.target))} / ${fmtNum(d.target)}</span>
+            </div>
+            <div class="card-bottom">
+              ${this.renderChips(d.rewards)}
+              ${btn}
+            </div>
+          </article>
+        `;
+      }).join("")}
+    `;
+  },
+
+  renderAchievementsTab(container, readyCount) {
+    const t = this.t();
+    const categories = ["all", "combat", "pacts", "progress"];
+
+    const list = this.state.achievements
+      .filter(a => this.filter === "all" || a.category === this.filter)
+      .sort((a, b) => {
+        const rank = x => {
+          if (x.claimedTier >= x.tiers.length) return 2;
+          return x.value >= x.tiers[x.claimedTier].target ? 0 : 1;
+        };
+        return rank(a) - rank(b);
+      });
+
+    container.innerHTML = `
+      <div class="subbar">
+        <div class="filters">
+          ${categories.map(c => `
+            <button class="filter-pill ${this.filter === c ? 'active' : ''}" onclick="App.setFilter('${c}')">
+              ${t.filters[c]}
+            </button>
+          `).join("")}
+        </div>
+      </div>
+
+      ${readyCount >= 2 ? `
+        <div class="claim-all-row">
+          <span class="claim-all-text">${t.readyCount(readyCount)}</span>
+          <button class="btn btn-claim" onclick="App.claimAll('achievements')">${t.claimAll}</button>
+        </div>
+      ` : ""}
+
+      ${list.map(a => {
+        const isMax = a.claimedTier >= a.tiers.length;
+        const activeTier = isMax ? a.tiers[a.tiers.length - 1] : a.tiers[a.claimedTier];
+        const ready = !isMax && a.value >= activeTier.target;
+        const pct = Math.min(100, Math.round((a.value / activeTier.target) * 100));
+        const stateCls = isMax ? "claimed" : (ready ? "ready" : "");
+
+        const pips = a.tiers.map((_, idx) =>
+          `<span class="pip ${idx < a.claimedTier ? 'done' : ''}"></span>`
+        ).join("");
+
+        const btn = isMax
+          ? `<button class="btn btn-done" disabled>${t.master}</button>`
+          : (ready
+            ? `<button class="btn btn-claim" onclick="App.claimAchievement('${a.id}')">${t.claim}</button>`
+            : `<button class="btn btn-progress" disabled>${t.inProgress}</button>`);
+
+        return `
+          <article class="card ${stateCls}">
+            <div class="card-top">
+              <div class="card-icon">${ICONS[a.icon] || ICONS.star}</div>
+              <div class="card-info">
+                <div class="card-title-row">
+                  <span class="card-title">${this.loc(a.title)}</span>
+                  <span class="tier-tag ${isMax ? 'master' : ''}">${isMax ? t.master : t.tier(a.claimedTier + 1)}</span>
+                </div>
+                <div class="card-desc">${this.loc(a.desc)}</div>
+                <div class="tier-pips">${pips}</div>
+              </div>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+              <span class="progress-label">${fmtNum(Math.min(a.value, activeTier.target))} / ${fmtNum(activeTier.target)}</span>
+            </div>
+            <div class="card-bottom">
+              ${this.renderChips(activeTier.rewards)}
+              ${btn}
+            </div>
+          </article>
+        `;
+      }).join("")}
+    `;
+  }
+};
+
+/* Contrato para o bridge Android (OfflineActivity / C++) */
+window.KinjaUI = {
+  setState(jsonOrObj) {
+    App.state = typeof jsonOrObj === "string" ? JSON.parse(jsonOrObj) : jsonOrObj;
+    App.render();
+  }
+};
+
+/* Controles exclusivos do Modo Preview no navegador do PC */
+const Preview = {
+  simulateRun() {
+    const s = App.state;
+    const bossDaily = s.dailies.find(d => d.id === "d_boss");
+    if (bossDaily && bossDaily.progress < bossDaily.target) bossDaily.progress += 1;
+    const kills = s.achievements.find(a => a.id === "a_kills");
+    if (kills) kills.value += 85;
+    const bosses = s.achievements.find(a => a.id === "a_bosses");
+    if (bosses) bosses.value += 1;
+    const pacts = s.achievements.find(a => a.id === "a_pacts");
+    if (pacts) pacts.value += 1;
+    App.showToast(App.t().toastSimRun);
+    App.render();
+  },
+  toggleLang() {
+    App.state.lang = App.state.lang === "pt" ? "en" : "pt";
+    document.getElementById("previewLang").textContent = App.state.lang.toUpperCase();
+    App.render();
+  },
+  reset() {
+    App.state = defaultMockState();
+    document.getElementById("previewLang").textContent = "PT";
+    App.render();
+  }
+};
+
+App.render();
+</script>
+</body>
+</html>
