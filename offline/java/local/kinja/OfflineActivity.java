@@ -195,6 +195,11 @@ public final class OfflineActivity extends UnityPlayerActivity {
     private void showOverlayUi(String mode, String stateJson, int bottomMarginPx, int unityScreenW, int unityScreenH,
                                int iconX, int iconY, int iconW, int iconH) {
         if (mode == null) mode = "challenges";
+        boolean instantEnter = false;
+        if ("shop_instant".equals(mode)) {
+            mode = "shop";
+            instantEnter = true;
+        }
         String targetUrl;
         if ("shop".equals(mode)) targetUrl = "file:///android_asset/ui/shop.html";
         else if ("backup".equals(mode)) targetUrl = "file:///android_asset/ui/backup.html";
@@ -266,7 +271,9 @@ public final class OfflineActivity extends UnityPlayerActivity {
                 overlayWebView.loadUrl(targetUrl);
             } else if (overlayPageLoaded) {
                 if (pendingOverlayState != null) evalOverlayStateUi(pendingOverlayState);
-                if (!wasVisible) {
+                if (instantEnter) {
+                    overlayWebView.evaluateJavascript("if(window.KinjaUI&&window.KinjaUI.enterInstant){window.KinjaUI.enterInstant();}", null);
+                } else if (!wasVisible) {
                     overlayWebView.evaluateJavascript("if(window.KinjaUI&&window.KinjaUI.enter){window.KinjaUI.enter();}", null);
                 }
             }

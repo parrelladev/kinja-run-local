@@ -485,6 +485,14 @@ window.KinjaUI = {
     s.classList.remove("no-anim");
     requestAnimationFrame(() => s.classList.remove("off-left"));
   },
+  enterInstant() {
+    const s = document.getElementById("appShell");
+    if (!s) return;
+    s.classList.add("no-anim");
+    s.classList.remove("off-left");
+    void s.offsetWidth;
+    s.classList.remove("no-anim");
+  },
   leave() {
     const s = document.getElementById("appShell");
     if (!s) return;

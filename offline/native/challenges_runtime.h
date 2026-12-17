@@ -149,6 +149,7 @@ inline std::string build_ui_json(const kinja::ChallengesState& state) {
 }
 
 inline bool shop_reopen_after_chest = false;
+inline bool suppress_shop_reopen_once = false;
 inline int32_t active_overlay_tab = -1;
 
 inline std::string build_shop_ui_json(const char* toast_code = "") {
@@ -557,7 +558,7 @@ inline void on_reset_tab(Obj self, Obj go, int32_t cur_tab_index, Method method)
     update_challenges_red_dot(self);
 }
 
-inline void open_shop_for_panel(Obj main_panel) {
+inline void open_shop_for_panel(Obj main_panel, bool instant = false) {
     if (!main_panel) return;
     hide_shop_active_icon(main_panel);
     active_overlay_tab = 0;
@@ -567,20 +568,27 @@ inline void open_shop_for_panel(Obj main_panel) {
         "Content/Tab/Bottom/TogLineup/tabShop/Enable",
         "Content/Tab/Bottom/TogLineup/tabShop/Enable/imgIcon (1)", false,
         bottom_px, screen_w, screen_h, icon_x, icon_y, icon_w, icon_h);
-    open_overlay_jni("shop", build_shop_ui_json(), bottom_px, screen_w, screen_h, icon_x, icon_y, icon_w, icon_h);
+    open_overlay_jni(instant ? "shop_instant" : "shop", build_shop_ui_json(), bottom_px, screen_w, screen_h, icon_x, icon_y, icon_w, icon_h);
 }
 
 inline void on_shop_tab_click(Obj self, Obj go, Method /*method*/) {
     const std::string saved_error = last_error;
     shop_reopen_after_chest = false;
+    suppress_shop_reopen_once = false;
+    Roots roots;
+    sync_shop_daily_red_point(roots);
     if (original_main_panel_reset_tab && self && go) {
         original_main_panel_reset_tab(self, go, 0, nullptr);
     }
-    open_shop_for_panel(self);
+    open_shop_for_panel(self, false);
     last_error = saved_error;
 }
 
 inline void reopen_shop_if_pending() {
+    if (suppress_shop_reopen_once) {
+        suppress_shop_reopen_once = false;
+        return;
+    }
     if (!shop_reopen_after_chest) return;
     shop_reopen_after_chest = false;
     const std::string saved_error = last_error;
@@ -590,7 +598,7 @@ inline void reopen_shop_if_pending() {
     Obj inst = nullptr;
     if (get_inst && invoke(get_inst, nullptr, nullptr, "UIMainPanel.get_Instance reopen shop", &inst) && inst) {
         roots.retain(inst);
-        open_shop_for_panel(inst);
+        open_shop_for_panel(inst, true);
     }
     last_error = saved_error;
 }
@@ -642,12 +650,15 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
         json_read_int(player, "Diamond", diamond);
         const int64_t bkey = read_saved_item_qty(items, 1001);
         const int64_t dkey = read_saved_item_qty(items, 1002);
+        const int64_t ukey = read_saved_item_qty(items, 1004);
         bool can_afford = false;
         const bool is_bronze = (arg == 101 || arg == 1010);
         if (arg == 101) can_afford = (bkey >= 1 || coin >= 1000);
         else if (arg == 1010) can_afford = (bkey >= 10 || coin >= 9000);
-        else if (arg == 115 || arg == 102) can_afford = (dkey >= 1 || diamond >= 250);
-        else if (arg == 108 || arg == 116) can_afford = (dkey >= 10 || diamond >= 2200);
+        else if (arg == 115) can_afford = (dkey >= 1 || ukey >= 1 || diamond >= 250);
+        else if (arg == 102) can_afford = (dkey >= 1 || diamond >= 250);
+        else if (arg == 108) can_afford = (dkey >= 10 || diamond >= 2200);
+        else if (arg == 116) can_afford = (dkey >= 10 || ukey >= 10 || diamond >= 2200);
         if (!can_afford) {
             last_error = saved_error;
             return build_shop_ui_json(is_bronze ? "no_gold" : "no_gem");
@@ -672,7 +683,7 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
             Obj main_inst = nullptr;
             if (get_inst && invoke(get_inst, nullptr, nullptr, "UIMainPanel.get_Instance chest fail restore", &main_inst) && main_inst) {
                 roots.retain(main_inst);
-                open_shop_for_panel(main_inst);
+                open_shop_for_panel(main_inst, true);
             }
         }
         last_error = saved_error;

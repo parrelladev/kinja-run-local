@@ -202,6 +202,7 @@ using OpenChestShowAnimOriginal = void (*)(Obj, int32_t, Method);
 OpenChestShowAnimOriginal original_open_chest_show_anim = nullptr;
 using OpenChestMaskClickOriginal = void (*)(Obj, Obj, Method);
 OpenChestMaskClickOriginal original_open_chest_mask_click = nullptr;
+OpenChestMaskClickOriginal original_open_chest_on_click_again = nullptr;
 OpenChestCallbackOriginal original_open_chest_do_close = nullptr;
 using FusionSelectionOriginal = void (*)(Obj, Method);
 FusionSelectionOriginal original_fusion_selection_update = nullptr;
@@ -2385,6 +2386,24 @@ bool set_shop_daily_claim_count(int count, Roots& roots) {
     return true;
 }
 
+void sync_shop_daily_red_point(Roots& roots) {
+    const std::string saved_error = last_error;
+    reconcile_shop_daily_claim(roots);
+    const int today = local_calendar_day();
+    std::string state;
+    int64_t last_date = 0;
+    if (today > 0 && read_local_text(daily_shop_claim_path(), state)) json_read_int(state, "Date", last_date);
+    const int used = (today > 0 && last_date == today) ? 1 : 0;
+    set_shop_daily_claim_count(used, roots);
+    Klass shop_class = find_class("", "ShopManager");
+    Obj shop = shop_class ? singleton(shop_class, roots) : nullptr;
+    Method update_red = shop_class ? find_method(shop_class, "UpdateShopRedPoint", {}) : nullptr;
+    if (shop && update_red) {
+        invoke(update_red, shop, nullptr, "ShopManager.UpdateShopRedPoint daily sync");
+    }
+    last_error = saved_error;
+}
+
 bool perform_shop_daily_claim(Obj page, Roots& roots) {
     if (!reconcile_shop_daily_claim(roots)) return false;
     const int today = local_calendar_day();
@@ -2395,6 +2414,7 @@ bool perform_shop_daily_claim(Obj page, Roots& roots) {
     const int used = last_date == today ? 1 : 0;
     if (!set_shop_daily_claim_count(used, roots)) return false;
     if (used) {
+        sync_shop_daily_red_point(roots);
         LOGI("Local Shop daily gold claim already used date=%d", today);
         return true;
     }
@@ -2418,6 +2438,7 @@ bool perform_shop_daily_claim(Obj page, Roots& roots) {
     }
     if (!reconcile_shop_daily_claim(roots)) return false;
     if (!set_shop_daily_claim_count(1, roots)) return false;
+    sync_shop_daily_red_point(roots);
     LOGI("Local Shop daily claim granted gold=%d date=%d", kShopDailyGold, today);
     (void)page;
     return true;
@@ -3302,6 +3323,40 @@ bool ensure_cloned_bronze_ten_box(Klass box_class, Method get_box, Roots& roots)
     return true;
 }
 
+// In 1.9.1 TreasureBoxCfg, rows 115 (Diamond x1) and 116 (Weapon x10) reference
+// open_item_id=1004 (Uncommon Key) instead of 1002 (Divine/Special Key). Align
+// them in memory to 1002 so both the Nova Loja and UIOpenChest.UpdateAgainBtn /
+// OnClickAgain consistently display and consume the Special Key (1002).
+void ensure_diamond_chest_key_alignment(Klass box_class, Method get_box, Roots& roots) {
+    static std::atomic<bool> aligned{false};
+    if (aligned.load() || !box_class || !get_box) return;
+    const std::string saved_error = last_error;
+    bool all_ok = true;
+    for (int32_t row_id : {115, 116}) {
+        int32_t id = row_id;
+        void* args[] = {&id};
+        Obj box = nullptr;
+        if (!invoke(get_box, nullptr, args, "TreasureBoxCfg.GetCfg key align", &box) || !box) {
+            all_ok = false;
+            continue;
+        }
+        roots.retain(box);
+        Field item_f = api.class_get_field_from_name(api.object_get_class(box), "open_item_id");
+        if (!item_f) { all_ok = false; continue; }
+        int32_t cur = 0;
+        api.field_get_value(box, item_f, &cur);
+        if (cur == 1004) {
+            int32_t special_key = 1002;
+            api.field_set_value(box, item_f, &special_key);
+            LOGI("Aligned in-memory TreasureBoxCfg %d open_item_id 1004->1002", row_id);
+        } else if (cur != 1002) {
+            all_ok = false;
+        }
+    }
+    if (all_ok) aligned.store(true);
+    last_error = saved_error;
+}
+
 bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, Method original_method,
                           int payment_state, Roots& roots) {
     // Verified 1.9.1 local gem offers: bronze single (101), diamond ten-draw (108),
@@ -3318,6 +3373,7 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
     Method get_box = box_class ? find_method(box_class, "GetCfg", {"System.Int32"}) : nullptr;
     if (bronze_ten && (!box_class || !get_box || !ensure_cloned_bronze_ten_box(box_class, get_box, roots)))
         return false;
+    if (!bronze_chest) ensure_diamond_chest_key_alignment(box_class, get_box, roots);
     int32_t requested_id = chest_id;
     void* cfg_args[] = {&requested_id};
     Obj box = nullptr;
@@ -3346,13 +3402,25 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
     // UIOpenChest.OnClickAgain calls ShopManager.BuyTreasureChest directly without
     // going through TreasureBoxItem.OnOpenByItem, so payment_state arrives as 0.
     // Mirror the original server's key-first priority whenever the player holds
-    // enough keys for this draw.
-    if (!pay_with_item && payment_state == 0 && open_item_id > 0 &&
-        read_original_item_count(items_manager, item_class, open_item_id, payment_item_balance, roots) &&
-        payment_item_balance >= payment_item_cost) {
-        pay_with_item = true;
-        LOGI("Local chest purchase auto-selected key route chest=%d item=%d balance=%d cost=%d",
-             chest_id, open_item_id, payment_item_balance, payment_item_cost);
+    // enough keys for this draw. For diamond/weapon chests (115/108/102/116),
+    // prefer Special Key (1002) and fall back to Uncommon Key (1004) on 115/116.
+    if (!pay_with_item && payment_state == 0 && open_item_id > 0) {
+        if (read_original_item_count(items_manager, item_class, open_item_id, payment_item_balance, roots) &&
+            payment_item_balance >= payment_item_cost) {
+            pay_with_item = true;
+            LOGI("Local chest purchase auto-selected key route chest=%d item=%d balance=%d cost=%d",
+                 chest_id, open_item_id, payment_item_balance, payment_item_cost);
+        } else if ((chest_id == 115 || chest_id == 116) && open_item_id == 1002) {
+            int fallback_balance = -1;
+            if (read_original_item_count(items_manager, item_class, 1004, fallback_balance, roots) &&
+                fallback_balance >= payment_item_cost) {
+                open_item_id = 1004;
+                payment_item_balance = fallback_balance;
+                pay_with_item = true;
+                LOGI("Local chest purchase auto-selected fallback key route chest=%d item=1004 balance=%d cost=%d",
+                     chest_id, payment_item_balance, payment_item_cost);
+            }
+        }
     }
     if (bronze_chest && !pay_with_item) cost = bronze_ten ? 9000 : kBronzeChestGold;
     if (!pay_with_item && cost <= 0) return fail("Local chest has invalid configured price");
@@ -3918,6 +3986,7 @@ Obj local_equip_upgrade_hook(int32_t uid, Method /*original_method*/) {
     }
     const bool success = apply_local_equip_upgrade(uid, false, roots);
     if (success) challenges_rt::record_upgrade();
+    else LOGE("Local equipment upgrade refused uid=%d: %s", uid, last_error.c_str());
     equip_upgrade_in_progress.store(false);
     return complete_local_task(local_equip_upgrade_task, nullptr, success, roots);
 }
@@ -3931,6 +4000,7 @@ Obj local_equip_onekey_upgrade_hook(int32_t uid, Method /*original_method*/) {
     }
     const bool success = apply_local_equip_upgrade(uid, true, roots);
     if (success) challenges_rt::record_upgrade();
+    else LOGE("Local one-key equipment upgrade refused uid=%d: %s", uid, last_error.c_str());
     equip_upgrade_in_progress.store(false);
     return complete_local_task(local_equip_onekey_upgrade_task, nullptr, success, roots);
 }
@@ -4244,6 +4314,7 @@ Obj local_equip_compound_hook(int32_t equip_uid, int32_t cost_uid1, int32_t cost
     }
     const bool success = local_compound_equip(equip_uid, cost_uid1, cost_uid2, roots);
     if (success) challenges_rt::record_fusion();
+    else LOGE("Local equipment fusion refused root=%d costs=%d,%d: %s", equip_uid, cost_uid1, cost_uid2, last_error.c_str());
     equip_compound_in_progress.store(false);
     return complete_local_task(local_equip_compound_task, nullptr, success, roots);
 }
@@ -6950,6 +7021,13 @@ void main_panel_do_open_hook(Obj self, Method method) {
     hide_offline_mail_entries(self);
     center_chapter_button_label(self);
     challenges_rt::apply_tab_icon_and_label(self);
+    {
+        Roots roots;
+        sync_shop_daily_red_point(roots);
+        Klass box_class = find_class("", "TreasureBoxCfg");
+        Method get_box = box_class ? find_method(box_class, "GetCfg", {"System.Int32"}) : nullptr;
+        ensure_diamond_chest_key_alignment(box_class, get_box, roots);
+    }
     if(!backup_ui::initialize(self))LOGE("Native backup UI initialization failed: %s",last_error.c_str());
 }
 
@@ -7054,8 +7132,76 @@ void open_chest_mask_click_hook(Obj self, Obj go, Method method) {
 }
 
 void open_chest_do_close_hook(Obj self, Method method) {
-    if (original_open_chest_do_close) original_open_chest_do_close(self, method);
     challenges_rt::reopen_shop_if_pending();
+    if (original_open_chest_do_close) original_open_chest_do_close(self, method);
+}
+
+// In 1.9.1 UIOpenChest.OnClickAgain (0x10C7AFC), the online client calls
+// ShopManager.BuyTreasureChest first and UIManager.Close(this) second (assuming
+// an async network round-trip). Offline, BuyTreasureChest runs OnBuyTreasureChestSucceed
+// synchronously and restarts UIOpenChest, so the trailing Close aborts the new
+// animation and triggers DoClose -> reopen_shop_if_pending(). Close first while
+// suppressing shop reopen, then execute the local purchase cleanly.
+void open_chest_on_click_again_hook(Obj self, Obj go, Method method) {
+    if (!self) {
+        if (original_open_chest_on_click_again) original_open_chest_on_click_again(self, go, method);
+        return;
+    }
+    const std::string saved_error = last_error;
+    Roots roots;
+    Klass self_cls = api.object_get_class(self);
+    Field cfg_field = self_cls ? api.class_get_field_from_name(self_cls, "Cfg") : nullptr;
+    Obj cfg = nullptr;
+    if (cfg_field) api.field_get_value(self, cfg_field, &cfg);
+    if (cfg) roots.retain(cfg);
+    int32_t chest_id = 0;
+    if (cfg) {
+        Field id_field = api.class_get_field_from_name(api.object_get_class(cfg), "id");
+        if (id_field) api.field_get_value(cfg, id_field, &chest_id);
+    }
+    const bool supported = (chest_id == 101 || chest_id == 1010 || chest_id == 115 ||
+                            chest_id == 108 || chest_id == 102 || chest_id == 116);
+    if (!supported) {
+        last_error = saved_error;
+        if (original_open_chest_on_click_again) original_open_chest_on_click_again(self, go, method);
+        return;
+    }
+    const std::string player = load_seed("seed_player.json");
+    const std::string items = load_seed("seed_items.json");
+    int64_t coin = 0, diamond = 0;
+    json_read_int(player, "Coin", coin);
+    json_read_int(player, "Diamond", diamond);
+    const int64_t bkey = challenges_rt::read_saved_item_qty(items, 1001);
+    const int64_t dkey = challenges_rt::read_saved_item_qty(items, 1002);
+    const int64_t ukey = challenges_rt::read_saved_item_qty(items, 1004);
+    bool can_afford = false;
+    if (chest_id == 101) can_afford = (bkey >= 1 || coin >= 1000);
+    else if (chest_id == 1010) can_afford = (bkey >= 10 || coin >= 9000);
+    else if (chest_id == 115) can_afford = (dkey >= 1 || ukey >= 1 || diamond >= 250);
+    else if (chest_id == 102) can_afford = (dkey >= 1 || diamond >= 250);
+    else if (chest_id == 108) can_afford = (dkey >= 10 || diamond >= 2200);
+    else if (chest_id == 116) can_afford = (dkey >= 10 || ukey >= 10 || diamond >= 2200);
+    Klass shop_cls = find_class("", "ShopManager");
+    Obj shop = shop_cls ? singleton(shop_cls, roots) : nullptr;
+    Method on_close = self_cls ? find_method(self_cls, "OnClickClose", {"UnityEngine.GameObject"}) : nullptr;
+    if (!can_afford || !shop || !on_close) {
+        last_error = saved_error;
+        if (original_open_chest_on_click_again) original_open_chest_on_click_again(self, go, method);
+        return;
+    }
+    challenges_rt::suppress_shop_reopen_once = true;
+    void* close_args[] = {go};
+    invoke(on_close, self, close_args, "UIOpenChest.OnClickClose before OnClickAgain reopen");
+    challenges_rt::suppress_shop_reopen_once = false;
+    // Allow immediate consecutive reopen without hitting the 650ms duplicate-tap guard.
+    last_chest_purchase_ms.store(0);
+    last_chest_purchase_succeeded.store(false);
+    local_buy_treasure_chest_hook(shop, chest_id, false, nullptr, nullptr);
+    if (!last_chest_purchase_succeeded.load()) {
+        LOGE("UIOpenChest.OnClickAgain local purchase failed chest=%d: %s", chest_id, last_error.c_str());
+        challenges_rt::reopen_shop_if_pending();
+    }
+    last_error = saved_error;
 }
 
 void resurgence_tips_do_open_hook(Obj self, Method method) {
@@ -7492,6 +7638,18 @@ bool install_hook(void* library) {
                          reinterpret_cast<uintptr_t>(&open_chest_do_close_hook)))
             original_open_chest_do_close = nullptr;
     } else LOGE("Could not allocate UIOpenChest.DoClose trampoline");
+    const std::array<uint8_t,16> open_chest_on_click_again = {
+        0xff,0xc3,0x01,0xd1, 0xf5,0x23,0x00,0xf9, 0xf4,0x4f,0x05,0xa9, 0xfd,0x7b,0x06,0xa9
+    };
+    void* open_chest_again_trampoline = make_entry_trampoline(base, 0x10c7afc, open_chest_on_click_again);
+    if (open_chest_again_trampoline) {
+        original_open_chest_on_click_again = reinterpret_cast<OpenChestMaskClickOriginal>(open_chest_again_trampoline);
+        if (!patch_entry(base, 0x10c7afc, open_chest_on_click_again, "UIOpenChest.OnClickAgain",
+                         reinterpret_cast<uintptr_t>(&open_chest_on_click_again_hook))) {
+            original_open_chest_on_click_again = nullptr;
+            LOGE("Could not install UIOpenChest.OnClickAgain hook: %s", last_error.c_str());
+        }
+    } else LOGE("Could not allocate UIOpenChest.OnClickAgain trampoline");
     const std::array<uint8_t,16> shop_ad_coin = {
         0xf7,0x0f,0x1c,0xf8, 0xf6,0x57,0x01,0xa9,
         0xf4,0x4f,0x02,0xa9, 0xfd,0x7b,0x03,0xa9
