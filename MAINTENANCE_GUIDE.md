@@ -250,7 +250,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.1.0 — compilada e assinada, não instalada
+### Build normal v2.1.1 — compilada e assinada, não instalada
+
+`v2.1.1`: corrige o gatilho da aba mais à direita da barra inferior para **Desafios e Conquistas** (remove menu `104` que expunha Eventos Diários/Sushi de Baiacu; libera menu `125` e faz hook em `UIMainPanel.OnClickPet` `0xFD3B8C`, método real da 5ª aba comprovado por disassembly do `libil2cpp.stripes.so`), commit `b85931e`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, `assets/ui/challenges.html` empacotado, certificado conferido.
+
+- APK `build/kinja-run-offline-v2.1.1.apk`, SHA-256 `97D0E985A5495640728ED35C9F4C40BAEFE5C8EE84A8CF00D4F15693EE0D4044`.
+- `libkinjaoffline.so` SHA-256 `70F6F66A11D738B265FDE7E895E6C8ECADC7AFD17C52FC7A5CCFB0A1CE84F970`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou (2.342 asserções); 9 testes C++ (incluindo `challenges_test`) só COMPILADOS. Sem instalação nem jogo.
+
+### Build normal v2.1.0 — instalada pelo usuário (relato); substituída por v2.1.1
 
 `v2.1.0`: v2.0.5 mais sistema offline completo de **Desafios e Conquistas** na aba direita (`UIMainPanel.OnClickToActivity` `0xFCC5AC` e `UIMainPanel.OnClickUnion` `0xFC9EF4`, menu `104` liberado) abrindo overlay `WebView` 100% offline (`assets/ui/challenges.html`, Design System oficial em [DESIGN_SYSTEM.md](docs/development/DESIGN_SYSTEM.md)): **39 desafios diários** (3/dia + bônus 3/3) e **220 conquistas permanentes** (50 famílias em 6 categorias), persistência idempotente em `challenges_state.json` (opcional no Backup), rastreamento em combate/loja/forja/talentos/HangUp e resgate transacional na thread Unity, commits `0b86849` / `4f6d66a`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, `assets/ui/challenges.html` empacotado, certificado conferido.
 
