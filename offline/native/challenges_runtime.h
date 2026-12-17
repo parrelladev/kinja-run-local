@@ -213,6 +213,9 @@ inline void apply_tab_icon_and_label(Obj main_panel) {
             if (w) ui.dimensions(w, 124, 138);
             if (idx == 0) {
                 ui.position(go, 2.0f, 60.0f, 0.0f);
+            } else {
+                // Active state icon is rendered by the floating ImageView above the WebView so it pops out cleanly without duplicating.
+                ui.active(go, false);
             }
         }
     }
@@ -288,15 +291,20 @@ inline void measure_tab_layout_px(Obj main_panel, int32_t& out_bottom_px, int32_
         };
 
         UnityVector3 bar_bl{}, bar_tr{};
+        int32_t bar_w = 0;
         if (project_widget_corners("Content/Tab/Bottom/TogLineup/tabActivity/Enable", bar_bl, bar_tr)) {
             int32_t measured = static_cast<int32_t>(std::lround(bar_tr.y));
             if (measured > 20 && measured < out_screen_h / 3) out_bottom_px = measured - 2;
+            bar_w = static_cast<int32_t>(std::lround(bar_tr.x - bar_bl.x));
         }
         UnityVector3 ico_bl{}, ico_tr{};
         if (project_widget_corners("Content/Tab/Bottom/TogLineup/tabActivity/Enable/imgIcon (4)", ico_bl, ico_tr)) {
-            int32_t ix = static_cast<int32_t>(std::lround(ico_bl.x));
             int32_t iw = static_cast<int32_t>(std::lround(ico_tr.x - ico_bl.x));
             int32_t ih = static_cast<int32_t>(std::lround(ico_tr.y - ico_bl.y));
+            // Center horizontally on the final rightmost active tab plate (aligned with "Desafios" after ResetTab tween).
+            int32_t ix = (bar_w > 20 && out_screen_w > bar_w)
+                ? (out_screen_w - bar_w / 2 - iw / 2)
+                : static_cast<int32_t>(std::lround(ico_bl.x));
             // Android Y originates at top of screen, Unity screen Y originates at bottom.
             int32_t iy = static_cast<int32_t>(std::lround(out_screen_h - ico_tr.y));
             if (iw > 10 && ih > 10 && iw < out_screen_w / 2 && ih < out_screen_h / 3) {
@@ -304,8 +312,8 @@ inline void measure_tab_layout_px(Obj main_panel, int32_t& out_bottom_px, int32_
                 out_icon_y = iy;
                 out_icon_w = iw;
                 out_icon_h = ih;
-                LOGI("Measured active tab cup icon rect=(%d,%d %dx%d) bottom=%d screen=%dx%d",
-                     ix, iy, iw, ih, out_bottom_px, out_screen_w, out_screen_h);
+                LOGI("Measured active tab cup icon rect=(%d,%d %dx%d) barW=%d bottom=%d screen=%dx%d",
+                     ix, iy, iw, ih, bar_w, out_bottom_px, out_screen_w, out_screen_h);
             }
         } else {
             LOGE("Could not project active tab cup icon worldCorners");

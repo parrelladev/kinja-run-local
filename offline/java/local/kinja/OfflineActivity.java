@@ -31,8 +31,8 @@ import com.unity3d.player.UnityPlayerActivity;
 
 /** Launcher subclass retaining all original Unity lifecycle behavior. */
 public final class OfflineActivity extends UnityPlayerActivity {
-    private static final int CURRENT_VERSION_CODE = 20205; // 2.2.5
-    private static final String CURRENT_DISPLAY_VERSION = "2.2.5";
+    private static final int CURRENT_VERSION_CODE = 20206; // 2.2.6
+    private static final String CURRENT_DISPLAY_VERSION = "2.2.6";
     private static final String GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/parrelladev/kinja-run-local/releases/latest";
     private static final String GITHUB_RELEASE_PREFIX = "https://github.com/parrelladev/kinja-run-local/";
     private static final long UPDATE_CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L;
