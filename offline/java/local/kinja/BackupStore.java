@@ -325,6 +325,7 @@ final class BackupStore {
             int[] maxTiers={5,5,5,5,5,5,5,5, 5,4,4,4,4,4,5,5, 4,4,4,4,4,4,4,4, 4,4,4, 3,3,3, 5,5,3,5,5,4,3, 5,5,4,5,5,5,5,4,4, 5,5,5,5, 5,4,4,4};
             if(ach.size()!=50 && ach.size()!=maxTiers.length)throw invalid();
             for(int k=0;k<ach.size();k++){ if(!(ach.get(k) instanceof Long))throw invalid(); long tval=(Long)ach.get(k); if(tval<0 || tval>maxTiers[k])throw invalid(); }
+            if (v.containsKey("PlayTimeSec")) num(v, "PlayTimeSec", 0, Long.MAX_VALUE / 10);
         }
         if (models.containsKey(FILES[14])) {
             // Pactos de Punição: {"Version":1,"ActiveMask":0..31}. Optional: older backups lack it.

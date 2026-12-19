@@ -115,6 +115,7 @@ struct ChallengesState {
     std::array<int32_t, kWeaponMasteryCount> weapon_clears = {};
     std::array<int32_t, kHeroMasteryCount> hero_clears = {};
     std::array<int32_t, kAchievementCount> ach_claimed = {};
+    int64_t play_time_sec = 0;
 
     ChallengesState() {
         stats[static_cast<size_t>(ChallengeStat::MaxChapter)] = 1;
@@ -918,7 +919,7 @@ inline std::string serialize_challenges_state(const ChallengesState& s) {
         if (i > 0) out += ",";
         out += std::to_string(s.ach_claimed[static_cast<size_t>(i)]);
     }
-    out += "]}\n";
+    out += "],\"PlayTimeSec\":" + std::to_string(s.play_time_sec < 0 ? 0 : s.play_time_sec) + "}\n";
     return out;
 }
 
@@ -1006,7 +1007,13 @@ inline bool parse_challenges_state(const std::string& json, ChallengesState& out
         if (i < json.size() && json[i] == ']') break;
     }
     if (ach_count != kLegacyAchievementCount && ach_count != kAchievementCount) return false;
-    if (!take(']') || !take('}')) return false;
+    if (!take(']')) return false;
+    if (take(',')) {
+        int64_t pt = 0;
+        if (!key("PlayTimeSec") || !number(0, INT64_MAX / 10, pt)) return false;
+        parsed.play_time_sec = pt;
+    }
+    if (!take('}')) return false;
     ws();
     if (i != json.size()) return false;
     out = parsed;

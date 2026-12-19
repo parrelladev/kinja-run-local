@@ -267,6 +267,13 @@ static void test_daily_scrolls_pacts_and_legacy_parse() {
     assert(kinja::parse_challenges_state(legacy, migrated));
     assert(migrated.stat(kinja::ChallengeStat::PactClears) == 0);
     assert(migrated.ach_claimed[53] == 0);
+    assert(migrated.play_time_sec == 0);
+
+    // PlayTimeSec round-trips cleanly.
+    ps.play_time_sec = 7384;
+    kinja::ChallengesState ps_back;
+    assert(kinja::parse_challenges_state(kinja::serialize_challenges_state(ps), ps_back));
+    assert(ps_back.play_time_sec == 7384);
 }
 
 int main() {

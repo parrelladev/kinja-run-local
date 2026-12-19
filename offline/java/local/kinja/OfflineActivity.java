@@ -69,6 +69,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
     private static native void closeBackupWindow() throws IOException;
     private static native String handleChallengesAction(int action, int arg);
     private static native void playUiEvent(String event);
+    private static native void onAppForeground(boolean foreground);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -110,6 +111,18 @@ public final class OfflineActivity extends UnityPlayerActivity {
             updateCheckStarted = true;
             checkGithubUpdateAsync();
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        try { onAppForeground(true); } catch (Throwable ignored) {}
+    }
+
+    @Override
+    protected void onPause() {
+        try { onAppForeground(false); } catch (Throwable ignored) {}
+        super.onPause();
     }
 
     /** Called by native NGUI actions on UnityMain; the snapshot cannot interleave game writes. */

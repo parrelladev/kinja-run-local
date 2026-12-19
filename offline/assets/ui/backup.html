@@ -117,6 +117,10 @@
     background: var(--surface-card); border-radius: 9px; padding: 8px 10px;
     display: flex; align-items: center; gap: 8px;
   }
+  .stat-box.stat-wide {
+    grid-column: 1 / -1; justify-content: space-between; padding: 8px 12px;
+  }
+  .stat-wide-left { display: flex; align-items: center; gap: 8px; }
   .stat-ico { width: 26px; height: 26px; object-fit: contain; flex-shrink: 0; }
   .stat-val { font-size: 15.5px; line-height: 1.05; }
   .stat-lbl { font-size: 11px; font-weight: 800; color: #cfe0ff; }
@@ -195,6 +199,13 @@
               <img class="stat-ico" src="icon_diamond.png" alt="">
               <div><div class="stat-val display-txt" id="vGem">0</div><div class="stat-lbl" id="uGemLbl">Gems</div></div>
             </div>
+            <div class="stat-box stat-wide">
+              <div class="stat-wide-left">
+                <img class="stat-ico" src="hal_time.webp" alt="">
+                <div class="stat-lbl" id="uPlayTimeLbl">Play Time</div>
+              </div>
+              <div class="stat-val display-txt" id="vPlayTime">0s</div>
+            </div>
           </div>
         </div>
 
@@ -226,23 +237,33 @@
 // ConfigTool.CurrentLanguageIndex 0..15:
 // 0:zh-CN, 1:zh-TW, 2:en, 3:ko, 4:ja, 5:de, 6:fr, 7:es, 8:pt, 9:ru, 10:it, 11:id, 12:th, 13:vi, 14:ar, 15:tr
 const I18N = [
-  {title:"备份",sub:"保存并恢复你的进度",summary:"当前进度",status:"就绪",ch:"第 {0} 章",lv:"等级 {0}",ach:"成就",gold:"金币",gem:"钻石",exp:"导出备份 (.kinjabak)",imp:"导入备份",safety:"导入会通过 SHA-256 校验并在下次启动时生效，中断时保留当前存档。",fmt:"格式 v2 · 含挑战",ver:"离线版本 {0}",upd:"GitHub 有新版本 {0}"},
-  {title:"備份",sub:"儲存並還原你的進度",summary:"目前進度",status:"就緒",ch:"第 {0} 章",lv:"等級 {0}",ach:"成就",gold:"金幣",gem:"鑽石",exp:"匯出備份 (.kinjabak)",imp:"匯入備份",safety:"匯入會以 SHA-256 驗證並於下次啟動套用，中斷時保留目前存檔。",fmt:"格式 v2 · 含挑戰",ver:"離線版本 {0}",upd:"GitHub 有新版本 {0}"},
-  {title:"Backup",sub:"Save and restore your progress",summary:"Current Progress",status:"Ready",ch:"Ch. {0}",lv:"Level {0}",ach:"Achievements",gold:"Gold",gem:"Gems",exp:"Export Backup (.kinjabak)",imp:"Import Backup",safety:"Import verifies SHA-256 integrity and applies on next launch, preserving your current save if interrupted.",fmt:"Format v2 · Includes Challenges",ver:"Offline v{0}",upd:"New version {0} on GitHub"},
-  {title:"백업",sub:"진행 상황 저장 및 복원",summary:"현재 진행도",status:"준비됨",ch:"챕터 {0}",lv:"레벨 {0}",ach:"업적",gold:"골드",gem:"보석",exp:"백업 내보내기 (.kinjabak)",imp:"백업 가져오기",safety:"가져오기는 SHA-256 검증 후 다음 실행 시 적용되며, 중단되어도 현재 저장 데이터가 보존됩니다.",fmt:"포맷 v2 · 도전 포함",ver:"오프라인 v{0}",upd:"GitHub 새 버전 {0}"},
-  {title:"バックアップ",sub:"進行データの保存と復元",summary:"現在の進行状況",status:"準備完了",ch:"第 {0} 章",lv:"Lv. {0}",ach:"実績",gold:"ゴールド",gem:"ジェム",exp:"エクスポート (.kinjabak)",imp:"インポート",safety:"インポートはSHA-256で検証し次回起動時に適用されます。中断しても現在のデータは保持されます。",fmt:"形式 v2・チャレンジ含む",ver:"オフライン v{0}",upd:"GitHubに新バージョン {0}"},
-  {title:"Sicherung",sub:"Fortschritt speichern & wiederherstellen",summary:"Aktueller Stand",status:"Bereit",ch:"Kap. {0}",lv:"Stufe {0}",ach:"Erfolge",gold:"Gold",gem:"Juwelen",exp:"Sicherung exportieren",imp:"Sicherung importieren",safety:"Der Import prüft SHA-256 und wird beim nächsten Start angewendet; dein Spielstand bleibt geschützt.",fmt:"Format v2 · Mit Aufgaben",ver:"Offline v{0}",upd:"Neue Version {0} auf GitHub"},
-  {title:"Sauvegarde",sub:"Sauvegardez et restaurez votre progression",summary:"Progression actuelle",status:"Prêt",ch:"Chap. {0}",lv:"Niveau {0}",ach:"Succès",gold:"Or",gem:"Gemmes",exp:"Exporter (.kinjabak)",imp:"Importer la sauvegarde",safety:"L'import vérifie le SHA-256 et s'applique au prochain lancement, sans risquer votre sauvegarde actuelle.",fmt:"Format v2 · Avec Défis",ver:"Hors ligne v{0}",upd:"Nouvelle version {0} sur GitHub"},
-  {title:"Copia de seguridad",sub:"Guarda y restaura tu progreso",summary:"Progreso actual",status:"Listo",ch:"Cap. {0}",lv:"Nivel {0}",ach:"Logros",gold:"Oro",gem:"Gemas",exp:"Exportar copia (.kinjabak)",imp:"Importar copia",safety:"La importación valida SHA-256 y se aplica al reiniciar, preservando tu progreso actual ante fallos.",fmt:"Formato v2 · Incluye Desafíos",ver:"Offline v{0}",upd:"Nueva versión {0} en GitHub"},
-  {title:"Backup",sub:"Salve e restaure seu progresso",summary:"Progresso Atual",status:"Pronto",ch:"Cap. {0}",lv:"Nível {0}",ach:"Conquistas",gold:"Ouro",gem:"Gemas",exp:"Exportar Backup (.kinjabak)",imp:"Importar Backup",safety:"A importação valida o arquivo com SHA-256 e aplica na próxima abertura do jogo, preservando o progresso atual em caso de interrupção.",fmt:"Formato v2 · Inclui Desafios",ver:"Offline versão {0}",upd:"Nova versão {0} disponível no GitHub"},
-  {title:"Резервная копия",sub:"Сохраните и восстановите прогресс",summary:"Текущий прогресс",status:"Готово",ch:"Гл. {0}",lv:"Ур. {0}",ach:"Достижения",gold:"Золото",gem:"Самоцветы",exp:"Экспорт (.kinjabak)",imp:"Импорт копии",safety:"Импорт проверяет SHA-256 и применяется при следующем запуске, сохраняя текущий прогресс.",fmt:"Формат v2 · С заданиями",ver:"Офлайн v{0}",upd:"Новая версия {0} на GitHub"},
-  {title:"Backup",sub:"Salva e ripristina i progressi",summary:"Progresso attuale",status:"Pronto",ch:"Cap. {0}",lv:"Livello {0}",ach:"Obiettivi",gold:"Oro",gem:"Gemme",exp:"Esporta backup (.kinjabak)",imp:"Importa backup",safety:"L'importazione verifica SHA-256 e si applica al riavvio, mantenendo al sicuro i dati attuali.",fmt:"Formato v2 · Include Sfide",ver:"Offline v{0}",upd:"Nuova versione {0} su GitHub"},
-  {title:"Cadangan",sub:"Simpan dan pulihkan progres",summary:"Progres Saat Ini",status:"Siap",ch:"Bab {0}",lv:"Level {0}",ach:"Pencapaian",gold:"Emas",gem:"Permata",exp:"Ekspor Cadangan (.kinjabak)",imp:"Impor Cadangan",safety:"Impor memverifikasi SHA-256 dan diterapkan saat aplikasi dibuka kembali, menjaga data saat ini tetap aman.",fmt:"Format v2 · Termasuk Tantangan",ver:"Offline v{0}",upd:"Versi baru {0} di GitHub"},
-  {title:"สำรองข้อมูล",sub:"บันทึกและกู้คืนความคืบหน้า",summary:"ความคืบหน้าปัจจุบัน",status:"พร้อม",ch:"บทที่ {0}",lv:"เลเวล {0}",ach:"ความสำเร็จ",gold:"ทอง",gem:"เพชร",exp:"ส่งออกสำรอง (.kinjabak)",imp:"นำเข้าสำรอง",safety:"การนำเข้าตรวจสอบ SHA-256 และใช้งานเมื่อเปิดเกมครั้งถัดไป โดยรักษาเซฟปัจจุบันไว้ปลอดภัย",fmt:"รูปแบบ v2 · รวมท้าทาย",ver:"ออฟไลน์ v{0}",upd:"เวอร์ชันใหม่ {0} บน GitHub"},
-  {title:"Sao lưu",sub:"Lưu và khôi phục tiến trình",summary:"Tiến trình hiện tại",status:"Sẵn sàng",ch:"Chương {0}",lv:"Cấp {0}",ach:"Thành tựu",gold:"Vàng",gem:"Kim cương",exp:"Xuất sao lưu (.kinjabak)",imp:"Nhập sao lưu",safety:"Nhập xác minh SHA-256 và áp dụng ở lần mở tiếp theo, giữ an toàn dữ liệu hiện tại nếu bị gián đoạn.",fmt:"Định dạng v2 · Gồm Thử thách",ver:"Ngoại tuyến v{0}",upd:"Phiên bản mới {0} trên GitHub"},
-  {title:"النسخ الاحتياطي",sub:"احفظ تقدمك واستعده",summary:"التقدم الحالي",status:"جاهز",ch:"الفصل {0}",lv:"المستوى {0}",ach:"الإنجازات",gold:"ذهب",gem:"جواهر",exp:"تصدير نسخة (.kinjabak)",imp:"استيراد نسخة",safety:"يتحقق الاستيراد عبر SHA-256 ويُطبق عند التشغيل التالي مع الحفاظ على حفظك الحالي.",fmt:"تنسيق v2 · يشمل التحديات",ver:"الإصدار {0}",upd:"إصدار جديد {0} على GitHub"},
-  {title:"Yedekleme",sub:"İlerlemeni kaydet ve geri yükle",summary:"Mevcut İlerleme",status:"Hazır",ch:"Bölüm {0}",lv:"Seviye {0}",ach:"Başarımlar",gold:"Altın",gem:"Elmas",exp:"Yedeği Dışa Aktar (.kinjabak)",imp:"Yedeği İçe Aktar",safety:"İçe aktarma SHA-256 doğrulaması yapar ve sonraki açılışta uygulanır; mevcut kayıt korunur.",fmt:"Biçim v2 · Görevler Dahil",ver:"Çevrimdışı v{0}",upd:"GitHub'da yeni sürüm {0}"}
+  {title:"备份",sub:"保存并恢复你的进度",summary:"当前进度",status:"就绪",ch:"第 {0} 章",lv:"等级 {0}",ach:"成就",gold:"金币",gem:"钻石",pt:"游玩时长",exp:"导出备份 (.kinjabak)",imp:"导入备份",safety:"导入会通过 SHA-256 校验并在下次启动时生效，中断时保留当前存档。",fmt:"格式 v2 · 含挑战",ver:"离线版本 {0}",upd:"GitHub 有新版本 {0}"},
+  {title:"備份",sub:"儲存並還原你的進度",summary:"目前進度",status:"就緒",ch:"第 {0} 章",lv:"等級 {0}",ach:"成就",gold:"金幣",gem:"鑽石",pt:"遊玩時長",exp:"匯出備份 (.kinjabak)",imp:"匯入備份",safety:"匯入會以 SHA-256 驗證並於下次啟動套用，中斷時保留目前存檔。",fmt:"格式 v2 · 含挑戰",ver:"離線版本 {0}",upd:"GitHub 有新版本 {0}"},
+  {title:"Backup",sub:"Save and restore your progress",summary:"Current Progress",status:"Ready",ch:"Ch. {0}",lv:"Level {0}",ach:"Achievements",gold:"Gold",gem:"Gems",pt:"Play Time",exp:"Export Backup (.kinjabak)",imp:"Import Backup",safety:"Import verifies SHA-256 integrity and applies on next launch, preserving your current save if interrupted.",fmt:"Format v2 · Includes Challenges",ver:"Offline v{0}",upd:"New version {0} on GitHub"},
+  {title:"백업",sub:"진행 상황 저장 및 복원",summary:"현재 진행도",status:"준비됨",ch:"챕터 {0}",lv:"레벨 {0}",ach:"업적",gold:"골드",gem:"보석",pt:"플레이 시간",exp:"백업 내보내기 (.kinjabak)",imp:"백업 가져오기",safety:"가져오기는 SHA-256 검증 후 다음 실행 시 적용되며, 중단되어도 현재 저장 데이터가 보존됩니다.",fmt:"포맷 v2 · 도전 포함",ver:"오프라인 v{0}",upd:"GitHub 새 버전 {0}"},
+  {title:"バックアップ",sub:"進行データの保存と復元",summary:"現在の進行状況",status:"準備完了",ch:"第 {0} 章",lv:"Lv. {0}",ach:"実績",gold:"ゴールド",gem:"ジェム",pt:"プレイ時間",exp:"エクスポート (.kinjabak)",imp:"インポート",safety:"インポートはSHA-256で検証し次回起動時に適用されます。中断しても現在のデータは保持されます。",fmt:"形式 v2・チャレンジ含む",ver:"オフライン v{0}",upd:"GitHubに新バージョン {0}"},
+  {title:"Sicherung",sub:"Fortschritt speichern & wiederherstellen",summary:"Aktueller Stand",status:"Bereit",ch:"Kap. {0}",lv:"Stufe {0}",ach:"Erfolge",gold:"Gold",gem:"Juwelen",pt:"Spielzeit",exp:"Sicherung exportieren",imp:"Sicherung importieren",safety:"Der Import prüft SHA-256 und wird beim nächsten Start angewendet; dein Spielstand bleibt geschützt.",fmt:"Format v2 · Mit Aufgaben",ver:"Offline v{0}",upd:"Neue Version {0} auf GitHub"},
+  {title:"Sauvegarde",sub:"Sauvegardez et restaurez votre progression",summary:"Progression actuelle",status:"Prêt",ch:"Chap. {0}",lv:"Niveau {0}",ach:"Succès",gold:"Or",gem:"Gemmes",pt:"Temps de jeu",exp:"Exporter (.kinjabak)",imp:"Importer la sauvegarde",safety:"L'import vérifie le SHA-256 et s'applique au prochain lancement, sans risquer votre sauvegarde actuelle.",fmt:"Format v2 · Avec Défis",ver:"Hors ligne v{0}",upd:"Nouvelle version {0} sur GitHub"},
+  {title:"Copia de seguridad",sub:"Guarda y restaura tu progreso",summary:"Progreso actual",status:"Listo",ch:"Cap. {0}",lv:"Nivel {0}",ach:"Logros",gold:"Oro",gem:"Gemas",pt:"Tiempo de juego",exp:"Exportar copia (.kinjabak)",imp:"Importar copia",safety:"La importación valida SHA-256 y se aplica al reiniciar, preservando tu progreso actual ante fallos.",fmt:"Formato v2 · Incluye Desafíos",ver:"Offline v{0}",upd:"Nueva versión {0} en GitHub"},
+  {title:"Backup",sub:"Salve e restaure seu progresso",summary:"Progresso Atual",status:"Pronto",ch:"Cap. {0}",lv:"Nível {0}",ach:"Conquistas",gold:"Ouro",gem:"Gemas",pt:"Tempo de Jogo",exp:"Exportar Backup (.kinjabak)",imp:"Importar Backup",safety:"A importação valida o arquivo com SHA-256 e aplica na próxima abertura do jogo, preservando o progresso atual em caso de interrupção.",fmt:"Formato v2 · Inclui Desafios",ver:"Offline versão {0}",upd:"Nova versão {0} disponível no GitHub"},
+  {title:"Резервная копия",sub:"Сохраните и восстановите прогресс",summary:"Текущий прогресс",status:"Готово",ch:"Гл. {0}",lv:"Ур. {0}",ach:"Достижения",gold:"Золото",gem:"Самоцветы",pt:"Время в игре",exp:"Экспорт (.kinjabak)",imp:"Импорт копии",safety:"Импорт проверяет SHA-256 и применяется при следующем запуске, сохраняя текущий прогресс.",fmt:"Формат v2 · С заданиями",ver:"Офлайн v{0}",upd:"Новая версия {0} на GitHub"},
+  {title:"Backup",sub:"Salva e ripristina i progressi",summary:"Progresso attuale",status:"Pronto",ch:"Cap. {0}",lv:"Livello {0}",ach:"Obiettivi",gold:"Oro",gem:"Gemme",pt:"Tempo di gioco",exp:"Esporta backup (.kinjabak)",imp:"Importa backup",safety:"L'importazione verifica SHA-256 e si applica al riavvio, mantenendo al sicuro i dati attuali.",fmt:"Formato v2 · Include Sfide",ver:"Offline v{0}",upd:"Nuova versione {0} su GitHub"},
+  {title:"Cadangan",sub:"Simpan dan pulihkan progres",summary:"Progres Saat Ini",status:"Siap",ch:"Bab {0}",lv:"Level {0}",ach:"Pencapaian",gold:"Emas",gem:"Permata",pt:"Waktu Bermain",exp:"Ekspor Cadangan (.kinjabak)",imp:"Impor Cadangan",safety:"Impor memverifikasi SHA-256 dan diterapkan saat aplikasi dibuka kembali, menjaga data saat ini tetap aman.",fmt:"Format v2 · Termasuk Tantangan",ver:"Offline v{0}",upd:"Versi baru {0} di GitHub"},
+  {title:"สำรองข้อมูล",sub:"บันทึกและกู้คืนความคืบหน้า",summary:"ความคืบหน้าปัจจุบัน",status:"พร้อม",ch:"บทที่ {0}",lv:"เลเวล {0}",ach:"ความสำเร็จ",gold:"ทอง",gem:"เพชร",pt:"เวลาที่เล่น",exp:"ส่งออกสำรอง (.kinjabak)",imp:"นำเข้าสำรอง",safety:"การนำเข้าตรวจสอบ SHA-256 และใช้งานเมื่อเปิดเกมครั้งถัดไป โดยรักษาเซฟปัจจุบันไว้ปลอดภัย",fmt:"รูปแบบ v2 · รวมท้าทาย",ver:"ออฟไลน์ v{0}",upd:"เวอร์ชันใหม่ {0} บน GitHub"},
+  {title:"Sao lưu",sub:"Lưu và khôi phục tiến trình",summary:"Tiến trình hiện tại",status:"Sẵn sàng",ch:"Chương {0}",lv:"Cấp {0}",ach:"Thành tựu",gold:"Vàng",gem:"Kim cương",pt:"Thời gian chơi",exp:"Xuất sao lưu (.kinjabak)",imp:"Nhập sao lưu",safety:"Nhập xác minh SHA-256 và áp dụng ở lần mở tiếp theo, giữ an toàn dữ liệu hiện tại nếu bị gián đoạn.",fmt:"Định dạng v2 · Gồm Thử thách",ver:"Ngoại tuyến v{0}",upd:"Phiên bản mới {0} trên GitHub"},
+  {title:"النسخ الاحتياطي",sub:"احفظ تقدمك واستعده",summary:"التقدم الحالي",status:"جاهز",ch:"الفصل {0}",lv:"المستوى {0}",ach:"الإنجازات",gold:"ذهب",gem:"جواهر",pt:"وقت اللعب",exp:"تصدير نسخة (.kinjabak)",imp:"استيراد نسخة",safety:"يتحقق الاستيراد عبر SHA-256 ويُطبق عند التشغيل التالي مع الحفاظ على حفظك الحالي.",fmt:"تنسيق v2 · يشمل التحديات",ver:"الإصدار {0}",upd:"إصدار جديد {0} على GitHub"},
+  {title:"Yedekleme",sub:"İlerlemeni kaydet ve geri yükle",summary:"Mevcut İlerleme",status:"Hazır",ch:"Bölüm {0}",lv:"Seviye {0}",ach:"Başarımlar",gold:"Altın",gem:"Elmas",pt:"Oynama Süresi",exp:"Yedeği Dışa Aktar (.kinjabak)",imp:"Yedeği İçe Aktar",safety:"İçe aktarma SHA-256 doğrulaması yapar ve sonraki açılışta uygulanır; mevcut kayıt korunur.",fmt:"Biçim v2 · Görevler Dahil",ver:"Çevrimdışı v{0}",upd:"GitHub'da yeni sürüm {0}"}
 ];
+
+function fmtTime(sec) {
+  sec = Math.max(0, Math.floor(Number(sec) || 0));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  if (h > 0) return h + "h " + (m < 10 ? "0" : "") + m + "m";
+  if (m > 0) return m + "m " + (s < 10 ? "0" : "") + s + "s";
+  return s + "s";
+}
 
 function fmt(n) {
   n = Number(n) || 0;
@@ -252,7 +273,7 @@ function fmt(n) {
 }
 
 const BackupUI = {
-  state: { langIdx: 2, version: "2.3.0", chapter: 1, level: 1, achDone: 0, achTotal: 237, gold: 0, gem: 0, hasUpdate: false, updateTag: "", updateUrl: "" },
+  state: { langIdx: 2, version: "2.5.0", chapter: 1, level: 1, achDone: 0, achTotal: 237, gold: 0, gem: 0, playTimeSec: 0, hasUpdate: false, updateTag: "", updateUrl: "" },
   render() {
     const s = this.state;
     const idx = (s.langIdx >= 0 && s.langIdx < I18N.length) ? s.langIdx : 2;
@@ -270,6 +291,8 @@ const BackupUI = {
     document.getElementById("uGoldLbl").textContent = t.gold;
     document.getElementById("vGem").textContent = fmt(s.gem);
     document.getElementById("uGemLbl").textContent = t.gem;
+    document.getElementById("uPlayTimeLbl").textContent = t.pt;
+    document.getElementById("vPlayTime").textContent = fmtTime(s.playTimeSec);
     document.getElementById("uExport").textContent = t.exp;
     document.getElementById("uImport").textContent = t.imp;
     document.getElementById("uVersion").textContent = t.ver.replace("{0}", s.version || "2.3.6");

@@ -281,7 +281,54 @@ inline std::string build_chest_reveal_json(int32_t chest_id, const std::vector<i
     return kinja::reveal_json(chest_id, ++serial, rewards, shop_chest_price(chest_id));
 }
 
+inline std::mutex play_time_mutex;
+inline int64_t session_resume_ms = 0;
+
+inline int64_t steady_now_ms() {
+    using namespace std::chrono;
+    return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+}
+
+// Folds elapsed foreground seconds into challenges_state.json (preserving sub-second remainder).
+// Safe to call from Android UI thread (onPause) or UnityMain (backup open / export): touches only
+// challenges_state.json, never IL2CPP/Unity objects.
+inline int64_t flush_play_time_locked(bool keep_running) {
+    int64_t delta_sec = 0;
+    const int64_t now = steady_now_ms();
+    if (session_resume_ms > 0 && now > session_resume_ms) {
+        const int64_t raw = (now - session_resume_ms) / 1000;
+        delta_sec = std::min<int64_t>(raw, 86400);
+        session_resume_ms = keep_running ? (session_resume_ms + raw * 1000) : 0;
+    } else if (!keep_running) {
+        session_resume_ms = 0;
+    }
+    if (!configured.load() || files_dir.empty()) return 0;
+    kinja::ChallengesState st;
+    if (!load_state(st)) return 0;
+    if (delta_sec > 0) {
+        st.play_time_sec = std::max<int64_t>(0, st.play_time_sec) + delta_sec;
+        save_state(st);
+    }
+    return std::max<int64_t>(0, st.play_time_sec);
+}
+
+inline void set_app_foreground(bool foreground) {
+    std::lock_guard<std::mutex> lock(play_time_mutex);
+    if (foreground) {
+        if (session_resume_ms == 0) session_resume_ms = steady_now_ms();
+    } else {
+        flush_play_time_locked(false);
+    }
+}
+
+inline int64_t flush_and_get_play_time_sec() {
+    std::lock_guard<std::mutex> lock(play_time_mutex);
+    if (session_resume_ms == 0) session_resume_ms = steady_now_ms();
+    return flush_play_time_locked(true);
+}
+
 inline std::string build_backup_ui_json() {
+    const int64_t play_time_sec = flush_and_get_play_time_sec();
     int64_t max_region = 2, level = 1, coin = 0, diamond = 0;
     json_read_int(load_seed("seed_regions.json"), "MaxRegion", max_region);
     const std::string player = load_seed("seed_player.json");
@@ -302,7 +349,8 @@ inline std::string build_backup_ui_json() {
       << ",\"achDone\":" << ach_done
       << ",\"achTotal\":" << kinja::total_achievement_tiers()
       << ",\"gold\":" << std::max<int64_t>(0, coin)
-      << ",\"gem\":" << std::max<int64_t>(0, diamond) << "}";
+      << ",\"gem\":" << std::max<int64_t>(0, diamond)
+      << ",\"playTimeSec\":" << play_time_sec << "}";
     return o.str();
 }
 
@@ -980,6 +1028,7 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
     // Backup export action (201): capture preferences on UnityMain and hand off to Android SAF.
     if (action == 201) {
         const std::string saved_error = last_error;
+        flush_and_get_play_time_sec();
         std::string prefs;
         if (logical_backup_preferences(prefs)) {
             const std::string payload = "2\n" + prefs;

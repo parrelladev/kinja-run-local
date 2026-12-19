@@ -8314,3 +8314,8 @@ Java_local_kinja_OfflineActivity_playUiEvent(JNIEnv* env, jclass, jstring event)
     env->ReleaseStringUTFChars(event, raw);
     if (const char* sound = kinja::ui_sound_for_event(name)) challenges_rt::play_ui_sound(sound);
 }
+
+extern "C" JNIEXPORT void JNICALL
+Java_local_kinja_OfflineActivity_onAppForeground(JNIEnv*, jclass, jboolean foreground) {
+    challenges_rt::set_app_foreground(foreground != JNI_FALSE);
+}
