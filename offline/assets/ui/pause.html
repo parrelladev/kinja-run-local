@@ -360,6 +360,7 @@ img.spr { display: block; width: 100%; height: 100%; object-fit: contain; pointe
   color: #fff;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
+.ins-desc.full { -webkit-line-clamp: unset; display: block; }
 .ins-hint { align-self: center; width: 100%; text-align: center; font-size: 13px; }
 
 /* ---------- Ajustes ---------- */
@@ -912,15 +913,12 @@ img.spr { display: block; width: 100%; height: 100%; object-fit: contain; pointe
       var p = d.pacts[sel.idx];
       var chip = $('.chip[data-pact="' + sel.idx + '"]');
       if (chip) { chip.classList.add('sel'); chip.setAttribute('aria-pressed', 'true'); }
-      var pm = '<span class="rar">' + esc(t.pact1) + '</span>';
-      if (p.bonusPct) pm += ' · <b class="pos">+' + esc(p.bonusPct) + '%</b>';
-      if (p.stacks != null) pm += ' · ' + esc(t.stacks) + ' <b class="num">' + esc(p.stacks) + (p.maxStacks ? '/' + esc(p.maxStacks) : '') + '</b>';
+      /* Pacto: só nome e efeito (pedido do usuário: sem bônus nem acúmulo aqui). */
       html =
         '<div class="tile r-pact">' + sprite(IMG_ICON.pacts, 'scroll') + '</div>' +
         '<div class="ins-body r-pact">' +
           '<div class="dsp ins-name">' + esc(pactName(p)) + '</div>' +
-          '<div class="sub ins-meta">' + pm + '</div>' +
-          '<p class="sub ins-desc">' + fx(pactDesc(p)) + '</p>' +
+          '<p class="sub ins-desc full">' + fx(pactDesc(p)) + '</p>' +
         '</div>';
     }
     el.innerHTML = html;

@@ -2,7 +2,7 @@
 
 Duas telas novas no `WebView` compartilhado. Elas partem de dois protótipos entregues pelo usuário: `kinja_baus_animacao.zip` (animação GSAP com os 3 baús novos) e `pause.html`.
 
-**Estado: compilado, empacotado num APK de laboratório (`build/kinja-run-offline-v2.5.0-lab-htmlui6.apk`, `audit1`, chave de laboratório, sem registro no histórico e sem instalação) e conferido no navegador interno. Nada foi visto no aparelho.**
+**Estado: compilado, empacotado num APK de laboratório (`build/kinja-run-offline-v2.5.0-lab-htmlui7.apk`, `audit1`, chave de laboratório, sem registro no histórico e sem instalação) e conferido no navegador interno. Nada foi visto no aparelho.**
 
 **Versão:** o rótulo "v2.5" é só o nome desta frente. `CURRENT_VERSION_CODE`/`CURRENT_DISPLAY_VERSION` (`OfflineActivity`) e `kOfflineDisplayVersion` (`backup_text.h`) continuam em 2.4.18; o bump vem junto da build normal, depois do merge.
 
@@ -124,6 +124,7 @@ Só os ícones que as páginas podem pedir são extraídos (lista `ALLOW` no scr
   A regra está em `ui_payloads.h` (`halidom_frame`), com teste.
 
   Linhas sem chave de tradução aparecem com o nome genérico "Habilidade". Linhas sem ícone usam o SVG de reserva.
+- **Detalhe do Pacto (pedido do usuário):** ao tocar num Pacto ativo, o cartão de baixo mostra só o nome e o efeito completo (sem limite de linhas), sem bônus nem acúmulo. O total "N Pactos · +X%" continua ao lado do rótulo.
 - **Sem ouro (pedido do usuário):** a pausa não mostra mais o ouro da partida. O total dos Pactos ("2 Pactos · +55%") fica à direita do rótulo "Pactos ativos", e o JSON não tem mais o campo `gold`.
 - **Ajustes:** usam as ações 301/302/303. Desligar manda volume 0, religar devolve o último volume, como em `settings.html`. Os sliders gravam ao soltar.
 - **Textos:** os textos fixos estão nos 16 idiomas (RTL no árabe). Nomes e efeitos dos Pactos são copiados de `pacts.html`. Só pt e en foram revisados.
