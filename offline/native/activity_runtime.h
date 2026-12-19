@@ -502,18 +502,18 @@ void ui_activity1_refresh_skill_hook(Obj self, Method method) {
     last_error = saved_error;
 }
 
-// Finds a child GameObject by relative Transform path (works even for inactive prefab
-// nodes that are not registered in UIBase's widget cache).
-inline Obj find_child_go(Obj ui_component, const char* path, Roots& roots) {
-    if (!ui_component || !path || !api.string_new) return nullptr;
-    Klass comp_cls = find_class("UnityEngine", "Component");
+// Finds a child GameObject by relative Transform path from either a Component or GameObject
+// (works even for inactive prefab nodes that are not registered in UIBase's widget cache).
+inline Obj find_child_go(Obj obj, const char* path, Roots& roots) {
+    if (!obj || !path || !api.string_new) return nullptr;
+    Klass obj_cls = api.object_get_class(obj);
     Klass tr_cls = find_class("UnityEngine", "Transform");
-    Method get_tr = comp_cls ? find_method(comp_cls, "get_transform", {}) : nullptr;
+    Method get_tr = obj_cls ? find_method(obj_cls, "get_transform", {}, true) : nullptr;
     Method find_tr = tr_cls ? find_method(tr_cls, "Find", {"System.String"}) : nullptr;
-    Method get_go = comp_cls ? find_method(comp_cls, "get_gameObject", {}) : nullptr;
+    Method get_go = tr_cls ? find_method(tr_cls, "get_gameObject", {}, true) : nullptr;
     if (!get_tr || !find_tr || !get_go) return nullptr;
     Obj root_tr = nullptr;
-    if (!invoke(get_tr, ui_component, nullptr, "Component.get_transform", &root_tr) || !root_tr)
+    if (!invoke(get_tr, obj, nullptr, "Object.get_transform", &root_tr) || !root_tr)
         return nullptr;
     roots.retain(root_tr);
     Obj p = roots.retain(api.string_new(path));
