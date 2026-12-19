@@ -2,7 +2,9 @@
 
 Duas telas novas no `WebView` compartilhado. Elas partem de dois protótipos entregues pelo usuário: `kinja_baus_animacao.zip` (animação GSAP com os 3 baús novos) e `pause.html`.
 
-**Estado: compilado e conferido no navegador interno. Nada foi visto no aparelho.**
+**Estado: compilado, empacotado num APK de laboratório (`build/kinja-run-offline-v2.5.0-lab-htmlui2.apk`, `audit1`, chave de laboratório, sem registro no histórico e sem instalação) e conferido no navegador interno. Nada foi visto no aparelho.**
+
+**Versão:** o rótulo "v2.5" é só o nome desta frente. `CURRENT_VERSION_CODE`/`CURRENT_DISPLAY_VERSION` (`OfflineActivity`) e `kOfflineDisplayVersion` (`backup_text.h`) continuam em 2.4.18; o bump vem junto da build normal, depois do merge.
 
 ## 1. Nova Loja: baús novos e abertura animada
 
@@ -19,7 +21,10 @@ Duas telas novas no `WebView` compartilhado. Elas partem de dois protótipos ent
   2. A rota é chave primeiro (`payment_state 0`), sem herdar o contexto de `TreasureBoxItem.OnOpenByItem`.
   3. Ela devolve o estado da Loja com o campo `reveal`.
 - **Modo HTML de `local_chest_purchase`:** sorteio, validações, journal, gravação, débito pelos setters originais e rollback são os mesmos da compra nativa. Mudam três pontos:
-  - Não chama `ShopManager.OnBuyTreasureChestSucceed` (`0x26D7E58`). O disassembly mostra que, além de `DoOpenChest` (que abre a `UIOpenChest`), ela só faz `AnalysisManager.Ad`, `MMPManager.TrackEvent`, `AnalysisChest`, `AchievementTaskManager.SendUpdateProgress`, `MissionManager.UpdateMissionProgress` e um `PlaySound`. Nenhum deles tem rota offline.
+  - Não chama `ShopManager.OnBuyTreasureChestSucceed` (`0x26D7E58`). Chamadas identificadas no disassembly (os genéricos foram resolvidos com `analysis/il2cpp/script.json`):
+    - `OnBuyTreasureChestSucceed`: `TBContentCfg.GetCfg`, `AnalysisManager.Ad`, `MMPManager.TrackEvent`, `AchievementTaskManager.SendUpdateProgress`, `AnalysisChest`, `TreasureBoxCfg.GetCfg`, `DoOpenChest`, `AudioManager.PlaySound`, mais as operações de pool e lista da análise (`ClassPoolManager<List<AnalysisOpenHeroBoxInfo>>.get_Instance/Pop/Push`, `List.Add/Clear`).
+    - `DoOpenChest`: abre a `UIOpenChest` (`UIManager`), `Variable.GetCfg`, `Util.GetDisorderIntArray<int>`, `MissionManager.UpdateMissionProgress` e um `EventManager.TriggerEvent<T>` cujo nome de evento não foi resolvido. Provavelmente ele é escutado pelos handlers privados `UITreasureBoxPage`/`UIShopPanel.OnBuyTreasureChestSucceed`, da Loja nativa, que a Nova Loja não usa.
+    - Nenhuma dessas chamadas tem rota offline conhecida. O evento não resolvido fica como ponto a observar.
   - O inventário vivo é atualizado por `refresh_local_chest_inventory`, que recarrega os saves pelos callbacks originais `OnItemInit` e `OnEquipDataInitResp`.
   - Com saldo insuficiente, devolve falha sem abrir nenhuma UI nativa.
 - **Payload `reveal`:** é montado em `ui_payloads.h` com dados lidos na UnityMain. Para cada linha `TBContentCfg` sorteada:
@@ -60,7 +65,9 @@ Duas telas novas no `WebView` compartilhado. Elas partem de dois protótipos ent
 - os `UIAtlas` NGUI `EquipIcon` (63), `ItemIcon` (102) e `Halidom` (102), em `clientgameobjectsuie.ht`;
 - as texturas em `atlasequipicon.ht`, `atlasitemicon.ht` e `atlashalidom.ht`.
 
-Ele recorta o retângulo de cada sprite (sem o padding do atlas), limita o lado maior a 128 px e grava WebP (q90, alfa sem perda). Resultado: 267 arquivos, cerca de 1,5 MB.
+Ele recorta o retângulo de cada sprite (sem o padding do atlas), limita o lado maior a 128 px e grava WebP (q90, alfa sem perda).
+
+Só os ícones que as páginas podem pedir são extraídos (lista `ALLOW` no script): 38 de equipamento dos pools dos baús, 10 dos itens da `chest_item_table` e 64 da `HalidomCfg`, cerca de 0,75 MB. Isso não é só economia: o `offline/build.ps1` passa cada arquivo de `assets/ui` como um argumento do repack, e com os 267 sprites (310 arquivos) o Windows recusou a chamada por linha de comando longa demais. As pedras elementais 60002–60004 não existem no atlas `ItemIcon` do 1.9.1; a carta delas usa a reserva da animação (losango com a inicial).
 
 ## 2. Pausa da partida em HTML
 
@@ -68,7 +75,7 @@ Ele recorta o retângulo de cada sprite (sem o padding do atlas), limita o lado 
 
 | Método | O que faz |
 |---|---|
-| `UIFightPanel.OnClickPauseFight` (`0x27B0BB0`) | `UIManager.Open<UIFightPause>()` |
+| `UIFightPanel.OnClickPauseFight` (`0x27B0BB0`) | `UIManager.Open<UIFightPause>()` (`0x31524C0`, genérico compartilhado) → `DoLoadUI<T>` (`0x3151604`): com o painel em cache, abre na hora; sem cache, `ResourceManager.FetchPrefabAsync`, **assíncrono**. |
 | `UIFightPause.<OnClickClose>b__10_0` | `UIManager.Close(this)`. O `DoClose` chama `GameSceneManager.ReqPauseFight(this, false)` e dispara um evento. |
 | `UIFightPause.<OnClickFinish>b__5_0` | `UIManager.Close(this)` + `FightRecordManager.QuitMidway()` + `PlayerCtrl.TriggerFakeDie()`. O original não tem confirmação. |
 | `UIFightPause.DoOpen` | Monta a grade com `HalidomManager.SelectHalidomIds` (`+0x68`), usando `HalidomCfg.GetCfg`, `BuffCfg.GetCfg`, `icon` e `UpdateSkillBg`. |
@@ -76,16 +83,16 @@ Ele recorta o retângulo de cada sprite (sem o padding do atlas), limita o lado 
 ### Contrato
 
 - **Hook com trampolim** em `OnClickPauseFight`. Os 16 bytes copiados são `str`/`stp`/`stp`/`add`, sem endereçamento relativo ao PC.
-  1. O original abre a `UIFightPause` e congela a partida.
-  2. O bridge acha a instância por `Object.FindObjectOfType(UIFightPause)`.
-  3. Monta o JSON da pausa.
-  4. Põe `alpha 0` em todos os `UIPanel` da instância.
-  5. Abre `pause.html` (modo modal `pause`, `WebView` transparente, sem margem).
+  1. O original pede a `UIFightPause`, que congela a partida ao abrir.
+  2. O bridge monta o JSON da pausa (os dados não dependem da instância) e abre `pause.html` na hora (modo modal `pause`, `WebView` transparente, sem margem).
+  3. Ele procura a instância por `Object.FindObjectOfType(UIFightPause)` e põe `alpha 0` em todos os `UIPanel` dela.
+  4. Como a carga pode ser assíncrona, a página repete o passo 3 pela ação 503 (`pauseAttach`) a cada 120 ms, por até ~5 s, até o nativo responder `{"attached":true}`. Na primeira pausa da sessão, o painel nativo pode aparecer escurecido por alguns quadros antes de sumir.
 
-  Se qualquer etapa falhar, a pausa nativa fica visível e intacta.
+  Se o painel não puder ser escondido, a página fecha e a pausa nativa fica.
 - **Continuar (501) e Encerrar (502):**
-  - A `OfflineActivity` esconde o `WebView` no thread de UI, para o toque não chegar à Unity.
-  - Depois, na UnityMain, restaura `alpha 1` (a UI pode ficar em cache e ser reaberta) e invoca `<OnClickClose>b__10_0` ou `<OnClickFinish>b__5_0` na mesma instância, guardada por GC handle.
+  - A página se esconde, mas o `WebView` continua por cima, recebendo os toques. Assim nenhum toque chega aos botões invisíveis da pausa nativa (um segundo toque rápido em "Continuar" não pode cair no "Encerrar" nativo).
+  - Na UnityMain, o bridge invoca `<OnClickClose>b__10_0` ou `<OnClickFinish>b__5_0` na mesma instância (guardada por GC handle), restaura `alpha 1` depois (a UI pode ficar em cache e ser reaberta) e só então fecha o overlay.
+  - A `OfflineActivity` aceita um único continuar/encerrar por abertura.
   - Encerrar tem a confirmação interna da página.
   - Voltar fecha a confirmação ou continua a partida. Ele nunca esconde a página deixando o jogo congelado.
 - **Não hookados:** `UIFightPause.DoOpen` e `DoClose` (regra do crash da v141). Só o `UIFightPanel` usa a pausa nova; as telas de atividade, sem fim e recompensa mantêm a pausa nativa.
@@ -110,17 +117,20 @@ Ele recorta o retângulo de cada sprite (sem o padding do atlas), limita o lado 
 
 - `offline/native/build-native.ps1`: compila com os avisos habituais. Os exports JNI `configure`, `closeBackupWindow`, `handleChallengesAction` e `playUiEvent` foram conferidos.
 - `offline/prepare_wrapper.ps1`: o wrapper compila e o validador passa.
+- `offline/build.ps1 -PackageApk` (BuildId `v2.5.0-lab-htmlui2`, `audit1`): APK gerado e assinado. `assets/ui` tem 165 membros (`pause.html`, `gsap.min.js`, `chest_open.*`, 9 `bau_*`, 38 `eq_*`, 10 `it_*`, 64 `hal_*`), sem os `chest_*.png` antigos, e a `.so` dentro dele é igual à compilada (SHA-256 `00C6DCE5…EAF61`). A tentativa anterior (`v2.5.0-lab-htmlui`, com 310 arquivos) falhou pelo limite da linha de comando.
 - `tests/run-host-tests.ps1`: `BackupStoreTest` PASSOU. Os testes C++, incluindo o novo `ui_payloads_test` (raridades, preços, sprites, escape, UTF-8 para JNI, payloads e lista de sons), ficaram só COMPILADOS, porque não há compilador de host.
 - **Navegador interno**, com estado simulado:
   - Loja em pt com os baús novos.
   - Revelação ×10 e ×1, Fechar, "Usar novamente" disparando `shopBuyChest`, sons emitidos, ícone oculto e restaurado, RTL no árabe.
-  - Pausa em pt e ar: grade com sprites reais e reserva, Pactos com acúmulos, Ajustes, continuar, encerrar com confirmação e Voltar.
+  - Pausa em pt e ar: grade com sprites reais e reserva, Pactos com acúmulos, Ajustes, continuar, encerrar com confirmação, Voltar, repetição do `pauseAttach` até a confirmação e um único `resume` com toque duplo.
 
 ## A confirmar no aparelho
 
-1. A `UIFightPause` existe logo depois do `Open` (carga síncrona) e o `alpha 0` nos `UIPanel` esconde o painel inteiro. Se a carga for assíncrona, o log mostra `UIFightPause not found` e a pausa nativa fica.
+1. O `alpha 0` nos `UIPanel` esconde o painel inteiro. Na primeira pausa da sessão (carga assíncrona), o log `HTML pause opened (… attached=0)` é seguido pelo sucesso de uma tentativa 503, e o painel nativo não fica visível por mais que um instante.
 2. Continuar retoma sem input preso; Encerrar leva ao resultado de derrota normal; a pausa reabre várias vezes na mesma partida.
 3. A pausa que o jogo abre sozinho (perda de foco) continua nativa, porque não passa pelo botão.
 4. Compra pela Nova Loja: saldo e inventário corretos depois de reiniciar, "Usar novamente" sem saldo desabilitado, ×10 da Bronze (1010), chaves 1004 nos baús 115/116.
 5. Fluidez da animação no Xiaomi 12T (no navegador interno em segundo plano a animação anda a ~1 quadro/s, o que não diz nada sobre o aparelho).
 6. Nomes traduzidos de todos os itens dos baús nos 16 idiomas.
+7. O ouro mostrado na pausa (abates + moedas do chão, sem bônus) bate com o contador de moedas da partida. Se `FightDataManager.CoinCount` já incluir o ouro dos abates, a pausa conta em dobro; essa dúvida já está aberta no guia (linha "Moedas do chão").
+8. O `EventManager.TriggerEvent<T>` de `DoOpenChest`, que a compra HTML deixa de disparar, não tem consumidor fora da Loja nativa (por exemplo red points).
