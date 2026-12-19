@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "offline/assets/ui/pause.html"
+        ],
+        "createdAt": "2026-12-19T16:26:22.099Z",
+        "reason": "Claude triage: the flagged rules are the Kinja Run Design System 3D button/tile bottom lip (box-shadow inset 0 -Npx), from the user's pause.html prototype, not a side accent bar"
+      }
+    ]
+  }
+}
