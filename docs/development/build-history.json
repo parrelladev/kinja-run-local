@@ -604,5 +604,47 @@
     "package": "com.habby.kinjarun.offline.audit1",
     "apkSha256": "BA12459FB6C3C0F3863D72C3820C9594DC3FCD8994A7D6C8AF02B56B9E1D40DB",
     "nativeSha256": "e5e4335a76d8cc559b4424fe002e83927e12024e9fc29314827e94456141af6b"
+  },
+  {
+    "buildId": "v2.5.1",
+    "package": "com.habby.kinjarun.offline.audit1",
+    "apkSha256": "C305CF7DE265E507E51C7B89B248554254361E991C7AC128E8A2B40F1C967F92",
+    "nativeSha256": "7ac0dfbabed8d17a808bdfe571d83760743cf395d415a5ea6a643c59124413e8"
+  },
+  {
+    "buildId": "v2.5.1-lab-back",
+    "package": "com.habby.kinjarun.offline.lab",
+    "apkSha256": "B03D74943C3C2E6847997C8063DAB8D4B694AD920391AC06CE02B6685F81D534",
+    "nativeSha256": "d8eaec92ae6774489fd4ce2c64930721bb47960d8a5cbe360206c0f3e12561e2"
+  },
+  {
+    "buildId": "v2.5.1-lab-back2",
+    "package": "com.habby.kinjarun.offline.audit1",
+    "apkSha256": "6A4E4235B6A4FCEE6A6F5750B9438BA21A07F131B44FF355731CB934F0C4B6E8",
+    "nativeSha256": "d8eaec92ae6774489fd4ce2c64930721bb47960d8a5cbe360206c0f3e12561e2"
+  },
+  {
+    "buildId": "v2.5.1-lab-back3",
+    "package": "com.habby.kinjarun.offline.audit1",
+    "apkSha256": "E5A938AC52EFB15CB76C93F3F03A1A76AF1E876DC4E751A4841A71DA127F3684",
+    "nativeSha256": "a45cc93baedcf416b61e458bd0317ab04ce3bc4db430e3bc8e86584b5c184a85"
+  },
+  {
+    "buildId": "v2.5.1-lab-back4",
+    "package": "com.habby.kinjarun.offline.audit1",
+    "apkSha256": "A7ACECDB7D52C41997E28907F9784D6B060F26CEC577B4FC27310400A85A841B",
+    "nativeSha256": "271771798982bc1e81fe5c002392822a9d5322e96fe4a015d6a06079f546c8b0"
+  },
+  {
+    "buildId": "v2.5.1-lab-back5",
+    "package": "com.habby.kinjarun.offline.audit1",
+    "apkSha256": "8EDBC25FD8170102D13D8DE8E1C44E75C85E4021D92E597273C9E5ECB9C50143",
+    "nativeSha256": "3b3a142d94123a504e41780c7468c4492c705f0cdd6a405d7f798de78051970f"
+  },
+  {
+    "buildId": "v2.5.1-lab-playtime",
+    "package": "com.habby.kinjarun.offline.audit1",
+    "apkSha256": "9745EFD7A4D2BE387D06881381ED43B24551D9A5602CEAB8981660FDC425465F",
+    "nativeSha256": "d92287913592961e229fc258bfb755d53340d6f2089be66d806cd887fd7a0200"
   }
 ]

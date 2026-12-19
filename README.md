@@ -10,7 +10,7 @@ Combate, heróis, equipamentos e assets são os do cliente original 1.9.1. Uma b
 
 | Versão alvo | Build normal atual | Plataforma | Package do perfil |
 |:---:|:---:|:---:|:---:|
-| Kinja Run **1.9.1** | **v2.5.0** | Android · Unity IL2CPP ARM64 | `com.habby.kinjarun.offline.audit1` |
+| Kinja Run **1.9.1** | **v2.5.1** | Android · Unity IL2CPP ARM64 | `com.habby.kinjarun.offline.audit1` |
 
 <img src="docs/testing/images/backup-native-menu.png" alt="Menu do jogo com o botão Backup acima de Configurações" width="420">
 
@@ -47,7 +47,7 @@ Além de restaurar o jogo completo sem servidor, o projeto passou a evoluir o Ki
 - **Nova Página de Configurações em HTML** (menu Home → Configurações, 16 idiomas):
   - Sliders `0–100%` e toggles `LIG/DES` para **Efeitos Sonoros** e **Música**, slider de **Sensibilidade** com botão **Padrão (33%)**, seletor dos **16 idiomas com atualização ao vivo em 100% do jogo** (menus nativos Unity + telas HTML, sem precisar reiniciar), atalho para Backup e botão **Reportar Bug** ligado ao [grupo da comunidade no Telegram](https://t.me/+qQOFTsU3Vyw0YWFh).
 - **Novo Modal de Backup em HTML** (menu Home → Backup, 16 idiomas):
-  - Resumo vivo do progresso (Capítulo, Nível, Conquistas `X / 237`, Ouro e Gemas), exportação/importação `.kinjabak` via Android SAF (retrocompatível com versões anteriores), rodapé limpo com selo de versão centralizado e aviso opcional de atualização via GitHub Releases.
+  - Resumo vivo do progresso (Capítulo, Nível, Conquistas `X / 237`, Ouro, Gemas e **Tempo de Jogo** permanente em horas), exportação/importação `.kinjabak` via Android SAF (retrocompatível com versões anteriores), rodapé limpo com selo de versão centralizado e aviso opcional de atualização via GitHub Releases.
 - **Aviso de nova versão a cada abertura** (v2.3.9): o jogo consulta o GitHub Releases sempre que é aberto, em segundo plano e sem atrasar a abertura. O banner do Backup mostra sempre a versão mais recente. No popup, **Depois** adia o aviso daquela versão por 24 h e **Ignorar** silencia aquela versão de vez; uma versão ainda mais nova volta a avisar na próxima abertura.
 - **Arquitetura leve de `WebView` único com som e tipografia nativos:** todas as 7 telas HTML (`shop`, `challenges`, `backup`, `settings`, `pacts`, `pause`, `death`) compartilham uma única instância de `WebView` (`onPause()`/`onResume()`, aceleração de hardware via `FLAG_HARDWARE_ACCELERATED` + `LAYER_TYPE_HARDWARE`, fundo opaco `#1E337A` nas abas cheias para fluidez em GPUs Mali), usam a **fonte original do jogo** (`Alibaba PuHuiTi 2.0 95 ExtraBold` em subset WOFF2 de 40,6 KB, `assets/ui/kinja_ui.woff2`), disparam os sons nativos do jogo nos cliques e resgates (`audio_button` / `audio_qianbi`) e mantêm a barra inferior nativa persistente com ícones ativos sobressaindo (`FIT_CENTER`).
 
@@ -95,7 +95,7 @@ flowchart LR
     A[APK original 1.9.1] --> B[OfflineActivity<br/>Java + WebView único]
     B <-->|assets/ui/*.html<br/>16 idiomas| F[UI de Expansões<br/>Loja · Desafios · Pactos · Pausa · Morte · Backup · Config]
     B --> C[libkinjaoffline.so<br/>bridge nativo]
-    C -->|confere prólogo e redireciona<br/>58 métodos IL2CPP| D[Código original do jogo]
+    C -->|confere prólogo e redireciona<br/>60 métodos IL2CPP| D[Código original do jogo]
     D -->|login, loja, combate,<br/>equipamento, heróis| C
     C <--> E[(Saves locais<br/>offline_save/*.json)]
 ```
@@ -123,8 +123,8 @@ flowchart LR
 Gerar uma build normal:
 
 ```powershell
-./tools/workspace/new-normal-build.ps1 -BuildId v2.5.0 -DryRun   # só conferências e testes
-./tools/workspace/new-normal-build.ps1 -BuildId v2.5.0           # gera, confere e registra
+./tools/workspace/new-normal-build.ps1 -BuildId v2.5.1 -DryRun   # só conferências e testes
+./tools/workspace/new-normal-build.ps1 -BuildId v2.5.1           # gera, confere e registra
 ```
 
 Para atualizar no celular sem perder o progresso, instale por cima com o mesmo package (`com.habby.kinjarun.offline.audit1`) e o mesmo keystore de laboratório.
