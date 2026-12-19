@@ -165,15 +165,31 @@ inline ActivityKillReward endless_boss_kill_reward(int32_t boss_kill_index, int3
     return r;
 }
 
-// Fugu / Sushi Catch (1002): 1000 gold per fish (ActivityCfg.reward_nums=[1000]), plus bonus scroll every 10 kills.
-inline ActivityKillReward fugu_kill_reward(int32_t kill_index, int32_t chapter) {
+// Fugu / Sushi Catch (1002): 30s arcade run where players reach 150-500+ kills.
+// Tuned with per-run gold & scroll caps so high-DPS saves don't inflate the economy.
+inline int32_t fugu_run_gold_cap(int32_t chapter) {
+    const int32_t ch = std::max<int32_t>(1, chapter);
+    return 15000 + ch * 1500;
+}
+
+inline constexpr int32_t kFuguRunScrollCap = 18;  // Up to 3 of each of the 6 scroll types per run.
+
+inline ActivityKillReward fugu_kill_reward(int32_t kill_index, int32_t chapter, int32_t gold_so_far = 0) {
     const int32_t ch = std::max<int32_t>(1, chapter);
     const int32_t idx = std::max<int32_t>(0, kill_index);
+    const int32_t cap = fugu_run_gold_cap(ch);
+    const int32_t base_gold = 60 + ch * 4;
     ActivityKillReward r;
-    r.gold = 1000 + ch * 50;
-    if ((idx + 1) % 10 == 0) {
-        r.item_id = 20001 + (((idx + 1) / 10 - 1) % 6);
-        r.item_count = 1;
+    if (gold_so_far < cap) {
+        r.gold = std::min<int32_t>(base_gold, cap - gold_so_far);
+    }
+    const int32_t n = idx + 1;
+    if (n % 25 == 0) {
+        const int32_t drop_idx = n / 25 - 1;
+        if (drop_idx < kFuguRunScrollCap) {
+            r.item_id = 20001 + (drop_idx % 6);
+            r.item_count = 1;
+        }
     }
     return r;
 }

@@ -65,6 +65,16 @@ int main() {
     assert(info.find("\"ActivityId\":2001") != std::string::npos);
     assert(info.find("\"ActivityId\":3001") != std::string::npos);
 
+    // 7. Fugu per-run gold & scroll caps prevent 500-kill economy inflation
+    int32_t fugu_gold = 0, fugu_scrolls = 0;
+    for (int i = 0; i < 600; ++i) {
+        const auto r = kinja::fugu_kill_reward(i, 10, fugu_gold);
+        fugu_gold += r.gold;
+        fugu_scrolls += r.item_count;
+    }
+    assert(fugu_gold == kinja::fugu_run_gold_cap(10));
+    assert(fugu_scrolls == kinja::kFuguRunScrollCap);
+
     std::printf("PASS activity_modes_test\n");
     return 0;
 }

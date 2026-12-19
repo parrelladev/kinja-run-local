@@ -146,7 +146,7 @@ inline std::string serialize_items_array(const std::vector<std::pair<int32_t, in
     o << "[";
     for (size_t i = 0; i < items.size(); ++i) {
         if (i) o << ",";
-        o << "{\"ItemId\":" << items[i].first << ",\"Count\":" << items[i].second << "}";
+        o << "{\"ItemId\":" << items[i].first << ",\"ItemCount\":" << items[i].second << "}";
     }
     o << "]";
     return o.str();
@@ -280,7 +280,7 @@ Obj kill_activity_enemy_hook(int32_t /*enemy_id*/, int32_t instance_id, uint8_t 
 Obj kill_globefish_enemy_hook(int32_t /*enemy_id*/, int32_t instance_id, uint8_t /*is_boss*/, uint8_t /*is_elite*/, Method) {
     Roots roots;
     const std::string saved_error = last_error;
-    const kinja::ActivityKillReward r = kinja::fugu_kill_reward(current_run.kill_count, current_chapter());
+    const kinja::ActivityKillReward r = kinja::fugu_kill_reward(current_run.kill_count, current_chapter(), current_run.gold);
     ++current_run.kill_count;
     current_run.gold += r.gold;
     std::vector<std::pair<int32_t, int32_t>> drop;
@@ -502,10 +502,37 @@ void ui_activity1_refresh_skill_hook(Obj self, Method method) {
     last_error = saved_error;
 }
 
+// Finds a child GameObject by relative Transform path (works even for inactive prefab
+// nodes that are not registered in UIBase's widget cache).
+inline Obj find_child_go(Obj ui_component, const char* path, Roots& roots) {
+    if (!ui_component || !path || !api.string_new) return nullptr;
+    Klass comp_cls = find_class("UnityEngine", "Component");
+    Klass tr_cls = find_class("UnityEngine", "Transform");
+    Method get_tr = comp_cls ? find_method(comp_cls, "get_transform", {}) : nullptr;
+    Method find_tr = tr_cls ? find_method(tr_cls, "Find", {"System.String"}) : nullptr;
+    Method get_go = comp_cls ? find_method(comp_cls, "get_gameObject", {}) : nullptr;
+    if (!get_tr || !find_tr || !get_go) return nullptr;
+    Obj root_tr = nullptr;
+    if (!invoke(get_tr, ui_component, nullptr, "Component.get_transform", &root_tr) || !root_tr)
+        return nullptr;
+    roots.retain(root_tr);
+    Obj p = roots.retain(api.string_new(path));
+    if (!p) return nullptr;
+    void* args[] = {p};
+    Obj child_tr = nullptr;
+    if (!invoke(find_tr, root_tr, args, std::string("Transform.Find ") + path, &child_tr) || !child_tr)
+        return nullptr;
+    roots.retain(child_tr);
+    Obj go = nullptr;
+    if (!invoke(get_go, child_tr, nullptr, "Transform.get_gameObject", &go) || !go)
+        return nullptr;
+    return roots.retain(go);
+}
+
 // UIActivityPage.UpdatePage (0x1190690, original is a no-op ret called at the end of DoOpen):
 // The 1.9.1 UIActivityPage prefab ships with Activity2001 (Endless Boss) and Activity3001
-// (Daily Challenge) inactive by default. Activate them according to unlock state and
-// reposition ActivityGrid so all unlocked cards display cleanly.
+// (Daily Challenge) inactive by default and outside UIBase.Coms. Activate them via
+// Transform.Find according to unlock state and reposition ActivityGrid.
 void ui_activity_page_update_hook(Obj self, Method) {
     const std::string saved_error = last_error;
     Roots roots;
@@ -513,13 +540,13 @@ void ui_activity_page_update_hook(Obj self, Method) {
     load_and_rollover(st);
     sync_activity_manager(st, roots);
 
-    Obj boss_go = ui_base_get_go(self, "Activity2001", roots);
+    Obj boss_go = find_child_go(self, "Content/ContentPanel/Top/ActivityGrid/Activity2001", roots);
     if (boss_go) set_go_active(boss_go, true);
 
-    Obj daily_go = ui_base_get_go(self, "Activity3001", roots);
+    Obj daily_go = find_child_go(self, "Content/ContentPanel/Top/ActivityGrid/Activity3001", roots);
     if (daily_go) set_go_active(daily_go, read_saved_max_region() >= 16);
 
-    Obj grid_go = ui_base_get_go(self, "ActivityGrid", roots);
+    Obj grid_go = find_child_go(self, "Content/ContentPanel/Top/ActivityGrid", roots);
     if (grid_go) {
         Klass grid_cls = find_class("", "UIGrid");
         Klass go_cls = api.object_get_class(grid_go);
@@ -536,8 +563,9 @@ void ui_activity_page_update_hook(Obj self, Method) {
             }
         }
     }
-    LOGI("UIActivityPage.UpdatePage: activated Activity2001 and Activity3001 (maxRegion=%d)",
-         read_saved_max_region());
+    LOGI("UIActivityPage.UpdatePage: bossFound=%d dailyFound=%d gridFound=%d maxRegion=%d",
+         boss_go != nullptr ? 1 : 0, daily_go != nullptr ? 1 : 0,
+         grid_go != nullptr ? 1 : 0, read_saved_max_region());
     last_error = saved_error;
 }
 
