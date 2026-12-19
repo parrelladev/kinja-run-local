@@ -23,6 +23,8 @@ namespace pause_rt {
 
 using PauseClickOriginal = void (*)(Obj, Obj, Method);
 PauseClickOriginal original_pause_click = nullptr;
+using ClickBackOriginal = void (*)(Obj, uint8_t, uint8_t, Method);
+ClickBackOriginal original_click_back = nullptr;
 uint32_t req_handle = 0;     // GC handle of the UIFightPanel used as pause requester
 bool page_open = false;
 
@@ -175,23 +177,102 @@ inline std::string build_pause_json() {
     return kinja::pause_json(s);
 }
 
+inline bool open_html_pause(Obj fight_panel, Roots& roots, const char* source) {
+    if (!fight_panel || !req_pause(fight_panel, true, roots)) {
+        LOGE("HTML pause (%s): freeze request failed (%s); native pause instead", source, last_error.c_str());
+        return false;
+    }
+    if (req_handle) api.gchandle_free(req_handle);
+    req_handle = api.gchandle_new(fight_panel, false);
+    const std::string json = build_pause_json();
+    page_open = true;
+    challenges_rt::open_overlay_jni("pause", json, 0, 0, 0, 0, 0, 0, 0);
+    LOGI("HTML pause (%s) opened without UIFightPause (%zu bytes)", source, json.size());
+    return true;
+}
+
 inline void pause_click_hook(Obj self, Obj go, Method method) {
     const std::string saved_error = last_error;
     if (page_open || death_rt::is_open()) { last_error = saved_error; return; }
     Roots roots;
-    if (!self || !req_pause(self, true, roots)) {
-        LOGE("HTML pause: freeze request failed (%s); native pause instead", last_error.c_str());
+    if (!open_html_pause(self, roots, "button")) {
         last_error = saved_error;
         if (original_pause_click) original_pause_click(self, go, method);
         return;
     }
-    if (req_handle) api.gchandle_free(req_handle);
-    req_handle = api.gchandle_new(self, false);
-    const std::string json = build_pause_json();
-    page_open = true;
-    challenges_rt::open_overlay_jni("pause", json, 0, 0, 0, 0, 0, 0, 0);
-    LOGI("HTML pause opened without UIFightPause (%zu bytes)", json.size());
     last_error = saved_error;
+}
+
+inline bool ui_is_open(Obj ui_mgr, Method check_m, const char* ui_name, Roots& roots) {
+    if (!ui_mgr || !check_m || !api.string_new) return false;
+    Obj s = roots.retain(api.string_new(ui_name));
+    if (!s) return false;
+    void* args[] = {s};
+    Obj box = nullptr;
+    if (!invoke(check_m, ui_mgr, args, "UIManager.CheckUiIsOpen", &box) || !box) return false;
+    roots.retain(box);
+    void* raw = api.object_unbox(box);
+    return raw && (*static_cast<uint8_t*>(raw) != 0);
+}
+
+// Mirrors UIManager.ClickBack (0x125F780) fight branch so Android Back opens HTML pause
+// instead of calling UIManager.Open<UIFightPause>() directly in normal chapter runs.
+inline void click_back_hook(Obj ui_mgr, uint8_t is_double, uint8_t is_showing_tip, Method method) {
+    const std::string saved_error = last_error;
+    if (page_open || death_rt::is_open()) { last_error = saved_error; return; }
+    Roots roots;
+    bool handle_in_html = false;
+    Obj fight_panel = nullptr;
+    do {
+        if (!ui_mgr) break;
+        // 1. Tutorial (SceneDataManager.CurRegion == 1): original returns immediately.
+        Klass sdm_cls = find_class("", "SceneDataManager");
+        Obj sdm = sdm_cls ? singleton(sdm_cls, roots) : nullptr;
+        Field cur_region_f = sdm_cls ? api.class_get_field_from_name(sdm_cls, "CurRegion") : nullptr;
+        if (sdm && cur_region_f) {
+            int32_t cur_region = 0;
+            api.field_get_value(sdm, cur_region_f, &cur_region);
+            if (cur_region == 1) break;
+        }
+        // 2. GameSceneManager.InFight (ObscuredBool): only intercept during active fight.
+        Klass gsm_cls = find_class("", "GameSceneManager");
+        Obj gsm = gsm_cls ? singleton(gsm_cls, roots) : nullptr;
+        Field in_fight_f = gsm_cls ? api.class_get_field_from_name(gsm_cls, "InFight") : nullptr;
+        if (!gsm || !in_fight_f) break;
+        alignas(16) unsigned char ob_val[64] = {};
+        api.field_get_value(gsm, in_fight_f, ob_val);
+        Klass ob_cls = find_class("CodeStage.AntiCheat.ObscuredTypes", "ObscuredBool");
+        Method decrypt = ob_cls ? find_method(ob_cls, "GetDecrypted", {}) : nullptr;
+        Obj plain = nullptr;
+        const bool in_fight = decrypt && invoke(decrypt, ob_val, nullptr, "ObscuredBool.GetDecrypted InFight", &plain) &&
+                              plain && api.object_unbox(plain) && (*static_cast<uint8_t*>(api.object_unbox(plain)) != 0);
+        if (!in_fight) break;
+        // 3. Preserve original ClickBack checks for other fight popups / non-standard fight panels.
+        Klass ui_cls = api.object_get_class(ui_mgr);
+        Method check_m = ui_cls ? find_method(ui_cls, "CheckUiIsOpen", {"System.String"}) : nullptr;
+        Method get_base_m = ui_cls ? find_method(ui_cls, "GetUiBase", {"System.String"}) : nullptr;
+        if (!check_m || !get_base_m) break;
+        if (ui_is_open(ui_mgr, check_m, "UIActivity7FightPanel", roots)) break;
+        if (ui_is_open(ui_mgr, check_m, "UIQuickBuyDiamond", roots)) break;
+        if (ui_is_open(ui_mgr, check_m, "UIFightFail", roots)) break;
+        if (ui_is_open(ui_mgr, check_m, "UIFightPause", roots)) break;
+        if (!ui_is_open(ui_mgr, check_m, "UIFightPanel", roots)) break;
+        Obj fp_name = api.string_new ? roots.retain(api.string_new("UIFightPanel")) : nullptr;
+        if (!fp_name) break;
+        void* args[] = {fp_name};
+        Obj panel = nullptr;
+        if (!invoke(get_base_m, ui_mgr, args, "UIManager.GetUiBase(UIFightPanel)", &panel) || !panel) break;
+        roots.retain(panel);
+        fight_panel = panel;
+        handle_in_html = true;
+    } while (false);
+
+    if (handle_in_html && open_html_pause(fight_panel, roots, "back")) {
+        last_error = saved_error;
+        return;
+    }
+    last_error = saved_error;
+    if (original_click_back) original_click_back(ui_mgr, is_double, is_showing_tip, method);
 }
 
 // 501 resume, 502 end run. The WebView stays up (eating taps) until this ran.

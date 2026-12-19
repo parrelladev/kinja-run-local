@@ -7772,6 +7772,21 @@ bool install_hook(void* library) {
             LOGE("Could not install UIFightPanel.OnClickPauseFight HTML pause hook: %s", last_error.c_str());
         }
     } else LOGE("Could not allocate UIFightPanel.OnClickPauseFight trampoline; native pause kept");
+    // Android Back during normal fight: UIManager.ClickBack (0x125f780) opens UIFightPause directly.
+    // First 16 bytes are sub/stp/stp/stp, no PC-relative code.
+    const std::array<uint8_t,16> ui_click_back = {
+        0xff,0x03,0x01,0xd1, 0xf6,0x57,0x01,0xa9,
+        0xf4,0x4f,0x02,0xa9, 0xfd,0x7b,0x03,0xa9
+    };
+    void* click_back_trampoline = make_entry_trampoline(base, 0x125f780, ui_click_back);
+    if (click_back_trampoline) {
+        pause_rt::original_click_back = reinterpret_cast<pause_rt::ClickBackOriginal>(click_back_trampoline);
+        if (!patch_entry(base, 0x125f780, ui_click_back, "UIManager.ClickBack",
+                         reinterpret_cast<uintptr_t>(&pause_rt::click_back_hook))) {
+            pause_rt::original_click_back = nullptr;
+            LOGE("Could not install UIManager.ClickBack HTML pause hook: %s", last_error.c_str());
+        }
+    } else LOGE("Could not allocate UIManager.ClickBack trampoline; Back opens native pause");
     // HTML death / resurgence screen (death_runtime.h): intercepts GameSceneManager.OnHeroDie
     // (sole caller of UIManager.Open<UIResurgenceTips>() in 1.9.1) and falls back to original on
     // non-prompt paths or freeze failure. First 16 bytes are stp/stp/stp/add, no PC-relative code.

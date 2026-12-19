@@ -130,6 +130,8 @@ Só os ícones que as páginas podem pedir são extraídos (lista `ALLOW` no scr
 - **Sons:** eventos `ui_*` → `audio_button`.
 - **Modo DEMO:** só abre sem `window.KinjaBridge` (navegador). Parâmetros: `?demo=empty`, `?demo=nopacts`, `?lang=N`, `?nodemo`.
 
+- **Botão Voltar do Android em combate (correção pós-v2.5.0):** no 1.9.1, `UIManager.ClickBack` (`0x125f780`) chama `UIManager.Open<UIFightPause>()` diretamente quando `GameSceneManager.InFight` está ativo, sem passar por `UIFightPanel.OnClickPauseFight`. O hook `pause_rt::click_back_hook` espelha as verificações originais (`SceneDataManager.CurRegion != 1`, `InFight`, ausência de `UIActivity7FightPanel`/`UIQuickBuyDiamond`/`UIFightFail`/`UIFightPause` e presença de `UIFightPanel`) para abrir `pause.html` e delegar todos os demais casos ao original. **Compilado (ARM64), aguardando confirmação no aparelho.**
+
 ## Validação
 
 - `offline/native/build-native.ps1`: compila com os avisos habituais. Os exports JNI `configure`, `closeBackupWindow`, `handleChallengesAction` e `playUiEvent` foram conferidos.
