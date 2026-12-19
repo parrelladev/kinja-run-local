@@ -48,6 +48,8 @@ ALLOW = {
         '60004', 'hero_exp',
     },
     'Halidom': {
+        # card frames and level stars of the skill cards (not normalized, see FRAME_SPRITES)
+        'dikuang', 'dikuang_s', 'dikuang_ss', 'dikuang_sss', 'skill_on', 'skill_off',
         'all', 'baoji_3', 'bingzhang', 'coin', 'combo_daoguang', 'combo_shanghai', 'ewailianji',
         'fantan', 'feibiao', 'fenlie', 'fu_huoqiu', 'fu_huoqiu_s', 'fu_jiguang', 'fu_jiguang_s',
         'fu_kuwu', 'fu_kuwu_s', 'fu_leiji', 'fu_leiji_s', 'fu_up', 'fuhuo', 'gongjili_3', 'gongsu_3',
@@ -70,6 +72,10 @@ OUT = REPO / 'offline' / 'assets' / 'ui'
 # NORMALIZE_ALPHA, so faint glow does not count), then fitted into the same box on a
 # square transparent canvas. Result: all hal_*.webp are 128x128 with equal margins.
 NORMALIZE = {'Halidom'}
+# Skill card frames (UIFightPause.UpdateSkillBg picks one per skill) and level stars are
+# kept as drawn, with their own size cap: frames are shown ~60x125 CSS px on 3x screens.
+FRAME_SPRITES = {'dikuang': 460, 'dikuang_s': 460, 'dikuang_ss': 460, 'dikuang_sss': 460,
+                 'skill_on': 64, 'skill_off': 64}
 NORMALIZE_ALPHA = 48
 NORMALIZE_CANVAS = 128
 NORMALIZE_BOX = 112
@@ -140,12 +146,15 @@ def main():
             # The atlas already trims transparent margins; keep the trimmed rect so every
             # icon (small equipment, large keys) fills the HTML tile the same way.
             full = crop
-            if atlas in NORMALIZE:
+            cap = 128
+            if atlas == 'Halidom' and sp['name'] in FRAME_SPRITES:
+                cap = FRAME_SPRITES[sp['name']]
+            elif atlas in NORMALIZE:
                 full = normalize_icon(full)
             # Icons are shown at ~80 CSS px; cap the long side at 128 px to keep the APK small.
             longest = max(full.size)
-            if longest > 128:
-                scale = 128.0 / longest
+            if longest > cap:
+                scale = float(cap) / longest
                 full = full.resize((max(1, round(full.width * scale)), max(1, round(full.height * scale))),
                                    Image.LANCZOS)
             buf = io.BytesIO()

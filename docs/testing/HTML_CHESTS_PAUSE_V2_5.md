@@ -2,7 +2,7 @@
 
 Duas telas novas no `WebView` compartilhado. Elas partem de dois protótipos entregues pelo usuário: `kinja_baus_animacao.zip` (animação GSAP com os 3 baús novos) e `pause.html`.
 
-**Estado: compilado, empacotado num APK de laboratório (`build/kinja-run-offline-v2.5.0-lab-htmlui5.apk`, `audit1`, chave de laboratório, sem registro no histórico e sem instalação) e conferido no navegador interno. Nada foi visto no aparelho.**
+**Estado: compilado, empacotado num APK de laboratório (`build/kinja-run-offline-v2.5.0-lab-htmlui6.apk`, `audit1`, chave de laboratório, sem registro no histórico e sem instalação) e conferido no navegador interno. Nada foi visto no aparelho.**
 
 **Versão:** o rótulo "v2.5" é só o nome desta frente. `CURRENT_VERSION_CODE`/`CURRENT_DISPLAY_VERSION` (`OfflineActivity`) e `kOfflineDisplayVersion` (`backup_text.h`) continuam em 2.4.18; o bump vem junto da build normal, depois do merge.
 
@@ -115,6 +115,13 @@ Só os ícones que as páginas podem pedir são extraídos (lista `ALLOW` no scr
   | Pactos | `pacts_rt::run_mask`, com os acúmulos da Fúria (`n/5`) |
   | Habilidades | `SelectHalidomIds`; repetidas viram ×N. Nível de `HalidomCfg.level`, raridade de `qulity`, sprite `hal_<icon>.webp`, nome e descrição por `Util.ToTrans(BuffCfg.buff_name_key / buff_desc_key)` |
   | Áudio e sensibilidade | Os mesmos valores do modal de Configurações |
+
+- **Cartas de habilidade (pedido do usuário, no desenho das cartas de escolha do jogo):** cada habilidade é uma carta com a moldura original `dikuang*` do atlas `Halidom`, o ícone normalizado no centro e as estrelas de nível (`skill_on`/`skill_off`, nível/nível máximo). Repetições aparecem num selo ×N; o nome "Nv.N" só aparece quando não há nível máximo. A moldura segue `UIFightPause.UpdateSkillBg` (`0x27BAF24`, literais resolvidos pelas relocações do `.so`):
+  - nível máximo atingido: `dikuang_ss` se a habilidade for da arma equipada, senão `dikuang_s`;
+  - habilidade da arma equipada (`HalidomCfg.equip_id` igual à arma do save): `qulity` 1 → `dikuang`, 2 → `dikuang_s`, 3 → `dikuang_sss`;
+  - as demais: `dikuang`.
+
+  A regra está em `ui_payloads.h` (`halidom_frame`), com teste.
 
   Linhas sem chave de tradução aparecem com o nome genérico "Habilidade". Linhas sem ícone usam o SVG de reserva.
 - **Sem ouro (pedido do usuário):** a pausa não mostra mais o ouro da partida. O total dos Pactos ("2 Pactos · +55%") fica à direita do rótulo "Pactos ativos", e o JSON não tem mais o campo `gold`.

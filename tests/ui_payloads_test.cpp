@@ -24,6 +24,17 @@ int main() {
     assert(std::strcmp(chest_rarity_key(3, 2), "rare") == 0);  // Sanguis keeps its quality tier
     assert(std::strcmp(halidom_rarity_key(0), "common") == 0 && std::strcmp(halidom_rarity_key(5), "legendary") == 0);
 
+    // Skill card frames (UIFightPause.UpdateSkillBg).
+    assert(std::strcmp(halidom_frame(0, 0, 0, 1001, 1), "dikuang") == 0);          // plain skill
+    assert(std::strcmp(halidom_frame(2, 5, 0, 1001, 3), "dikuang") == 0);          // not weapon-tied
+    assert(std::strcmp(halidom_frame(5, 5, 0, 1001, 1), "dikuang_s") == 0);        // maxed
+    assert(std::strcmp(halidom_frame(5, 5, 1001, 1001, 1), "dikuang_ss") == 0);    // maxed, weapon-tied
+    assert(std::strcmp(halidom_frame(1, 2, 1001, 1001, 1), "dikuang") == 0);       // weapon-tied by qulity
+    assert(std::strcmp(halidom_frame(1, 2, 1001, 1001, 2), "dikuang_s") == 0);
+    assert(std::strcmp(halidom_frame(1, 2, 1001, 1001, 3), "dikuang_sss") == 0);
+    assert(std::strcmp(halidom_frame(1, 2, 1002, 1001, 3), "dikuang") == 0);       // other weapon
+    assert(std::strcmp(halidom_frame(0, 0, 1001, 1001, 0), "dikuang") == 0);
+
     // Sprite names match tools/assets/extract_ui_sprites.py.
     assert(equip_sprite("1001") == "eq_1001.webp");
     assert(item_sprite("hero_exp") == "it_hero_exp.webp");
@@ -92,14 +103,14 @@ int main() {
     PausePact fury; fury.index = 4; fury.key = "fury"; fury.name = "Fúria"; fury.bonus_pct = 25; fury.stacks = 3; fury.max_stacks = 5;
     s.pacts.push_back(fury);
     PauseSkill k; k.id = 30012; k.name = "Arma"; k.desc = "Projéteis +1"; k.sprite = "hal_feibiao.webp";
-    k.rarity = "superior"; k.stacks = 3; k.level = 2;
+    k.rarity = "superior"; k.stacks = 3; k.level = 2; k.max_level = 4; k.frame = "dikuang_s";
     s.skills.push_back(k);
     const std::string pj = pause_json(s);
     assert(contains(pj, "\"chapter\":12,\"stage\":5,\"maxStage\":10,\"pacts\":["));
     assert(!contains(pj, "gold"));  // the pause menu shows no run gold (user decision)
     assert(contains(pj, "\"id\":\"fury\",\"index\":4"));
     assert(contains(pj, "\"stacks\":3,\"maxStacks\":5"));
-    assert(contains(pj, "\"level\":2,\"stacks\":3"));
+    assert(contains(pj, "\"frame\":\"hal_dikuang_s.webp\",\"level\":2,\"maxLevel\":4,\"stacks\":3"));
     assert(contains(pj, "\"audio\":{\"sound\":100,\"music\":100,\"sensitivity\":33}"));
 
     std::puts("ui_payloads_test: OK");

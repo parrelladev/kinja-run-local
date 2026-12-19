@@ -168,20 +168,23 @@ inline std::string build_pause_json() {
     }
     std::vector<int> counts;
     const std::vector<int> unique = kinja::unique_in_order(read_run_skill_ids(roots), counts);
+    const int32_t worn_weapon = challenges_rt::read_equipped_weapon_id();
     for (size_t i = 0; i < unique.size(); ++i) {
         Obj cfg = challenges_rt::config_row("HalidomCfg", unique[i], roots);
         if (!cfg) continue;
         kinja::PauseSkill k;
         k.id = unique[i];
         k.stacks = counts[i];
-        int32_t qulity = 0, level = 0, max_level = 0, buff_id = 0;
+        int32_t qulity = 0, level = 0, max_level = 0, buff_id = 0, equip_id = 0;
         challenges_rt::read_cfg_int(cfg, "qulity", qulity);
+        challenges_rt::read_cfg_int(cfg, "equip_id", equip_id);
         challenges_rt::read_cfg_int(cfg, "level", level);
         challenges_rt::read_cfg_int(cfg, "maxlevel", max_level);
         challenges_rt::read_cfg_int(cfg, "buff_id", buff_id);
         k.level = level;
         k.max_level = max_level;
         k.rarity = kinja::halidom_rarity_key(qulity);
+        k.frame = kinja::halidom_frame(level, max_level, equip_id, worn_weapon, qulity);
         k.sprite = kinja::halidom_sprite(challenges_rt::read_cfg_string(cfg, "icon"));
         Obj buff = buff_id > 0 ? challenges_rt::config_row("BuffCfg", buff_id, roots) : nullptr;
         if (buff) {

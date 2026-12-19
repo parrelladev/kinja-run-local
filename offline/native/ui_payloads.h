@@ -87,6 +87,21 @@ inline const char* halidom_rarity_key(int qulity) {
     }
 }
 
+// Card frame of a run skill, as UIFightPause.UpdateSkillBg (0x27BAF24) picks it:
+// maxed skill (maxlevel > 0, level >= maxlevel): dikuang_ss if tied to the worn weapon,
+// else dikuang_s; skill tied to the worn weapon (equip_id == worn weapon, != 0): by
+// qulity 1 dikuang, 2 dikuang_s, 3 dikuang_sss (other qulity: no frame in the game,
+// dikuang here); any other skill: dikuang.
+inline const char* halidom_frame(int level, int max_level, int equip_id, int worn_weapon, int qulity) {
+    const bool weapon = equip_id != 0 && equip_id == worn_weapon;
+    if (max_level != 0 && level >= max_level) return weapon ? "dikuang_ss" : "dikuang_s";
+    if (weapon) {
+        if (qulity == 3) return "dikuang_sss";
+        if (qulity == 2) return "dikuang_s";
+    }
+    return "dikuang";
+}
+
 // Sprite file names in assets/ui (tools/assets/extract_ui_sprites.py).
 inline std::string safe_sprite_name(const std::string& name) {
     std::string out;
@@ -193,6 +208,7 @@ inline const char* ui_sound_for_event(const std::string& event) {
 struct PauseSkill {
     int id = 0;            // HalidomCfg id (first occurrence)
     std::string name, desc, sprite, rarity;
+    std::string frame = "dikuang";  // halidom_frame()
     int level = 0;         // HalidomCfg.level (0 = none)
     int max_level = 0;
     int stacks = 1;        // repeated picks of the same id
@@ -234,8 +250,10 @@ inline std::string pause_json(const PauseState& s) {
         const PauseSkill& k = s.skills[i];
         if (i) o << ",";
         o << "{\"id\":" << k.id << ",\"name\":\"" << json_escape(k.name) << "\",\"desc\":\"" << json_escape(k.desc)
-          << "\",\"sprite\":\"" << json_escape(k.sprite) << "\",\"rarity\":\"" << json_escape(k.rarity) << "\"";
+          << "\",\"sprite\":\"" << json_escape(k.sprite) << "\",\"rarity\":\"" << json_escape(k.rarity)
+          << "\",\"frame\":\"" << json_escape(halidom_sprite(k.frame)) << "\"";
         if (k.level > 0) o << ",\"level\":" << k.level;
+        if (k.max_level > 0) o << ",\"maxLevel\":" << k.max_level;
         if (k.stacks > 1) o << ",\"stacks\":" << k.stacks;
         o << "}";
     }
