@@ -77,6 +77,32 @@ inline bool set_pause_alpha(Obj pause, float alpha, Roots& roots) {
     return changed > 0;
 }
 
+// UIFightPause.DoOpen -> UIBase.PopupObjTween -> AlphaUpTween (0x141E0F0): sets the
+// root panel alpha and starts DOTween.To(alpha -> 1).SetTarget(this).SetUpdate(true),
+// which would undo alpha 0 a frame later (seen on device: old pause over the new one).
+// Kill the tweens targeting the instance first (the open callback is an empty lambda,
+// <>c.<DoOpen>b__11_0), then hide.
+inline void kill_pause_tweens(Obj pause, Roots& roots) {
+    Klass dotween = find_class("DG.Tweening", "DOTween");
+    Method kill = dotween ? find_method(dotween, "Kill", {"System.Object", "System.Boolean"}) : nullptr;
+    if (!kill || !pause) return;
+    bool complete = false;
+    void* args[] = {pause, &complete};
+    Obj killed = nullptr;
+    if (invoke(kill, nullptr, args, "DOTween.Kill UIFightPause", &killed) && killed) {
+        roots.retain(killed);
+        if (void* raw = api.object_unbox(killed)) {
+            const int32_t n = *static_cast<int32_t*>(raw);
+            if (n > 0) LOGI("HTML pause killed %d UIFightPause tween(s)", n);
+        }
+    }
+}
+
+inline bool hide_pause(Obj pause, Roots& roots) {
+    kill_pause_tweens(pause, roots);
+    return set_pause_alpha(pause, 0.0f, roots);
+}
+
 inline bool read_int_getter(Obj target, Klass cls, const char* method, int32_t& out) {
     Method m = cls ? find_method(cls, method, {}) : nullptr;
     Obj box = nullptr;
@@ -190,13 +216,19 @@ inline std::string build_pause_json() {
 // Finds the UIFightPause and hides it. UIManager.Open<T> -> DoLoadUI<T> uses
 // ResourceManager.FetchPrefabAsync when the panel is not cached, so on the first pause
 // of a session the instance may appear a few frames after OnClickPauseFight returns:
-// the page retries through action 503 until this succeeds.
+// the page retries through action 503. Each call also re-applies the hiding, which
+// covers anything the open flow animates later (DoOpen also schedules a delayed call).
 inline bool try_attach(Roots& roots) {
-    if (pause_handle && api.gchandle_get_target(pause_handle)) return true;
+    Obj pause = pause_handle ? api.gchandle_get_target(pause_handle) : nullptr;
+    if (pause) {
+        roots.retain(pause);
+        hide_pause(pause, roots);
+        return true;
+    }
     release_handle();
-    Obj pause = find_fight_pause(roots);
+    pause = find_fight_pause(roots);
     if (!pause) return false;
-    if (!set_pause_alpha(pause, 0.0f, roots)) {
+    if (!hide_pause(pause, roots)) {
         // Cannot hide it: give the player the native pause instead of two stacked menus.
         LOGE("HTML pause: could not hide UIFightPause; closing the page, native pause kept");
         set_pause_alpha(pause, 1.0f, roots);
@@ -245,8 +277,8 @@ inline std::string handle_action(int32_t action) {
             LOGE("HTML pause action %d failed: %s", action, last_error.c_str());
         else
             LOGI("HTML pause action %d -> UIFightPause.%s", action, name);
-        // After the original close: the UI may be pooled and reopened later visible.
-        set_pause_alpha(pause, 1.0f, roots);
+        // Alpha is not restored here: a pooled UIFightPause gets it back from AlphaUpTween on
+        // its next open, and restoring now could flash the old menu during a close tween.
     }
     release_handle();
     // The WebView stayed up (eating taps) until the original callback ran.

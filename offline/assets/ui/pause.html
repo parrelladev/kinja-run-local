@@ -985,16 +985,19 @@ img.spr { display: block; width: 100%; height: 100%; object-fit: contain; pointe
     c.setAttribute('aria-hidden', show ? 'false' : 'true');
   }
 
-  /* O painel nativo pode carregar alguns quadros depois (FetchPrefabAsync): até ele ser
-     escondido, o pause.html pede de novo a cada 120 ms (no máximo ~5 s). */
-  var attachTimer = null, attachTries = 0;
+  /* O painel nativo pode carregar alguns quadros depois (FetchPrefabAsync) e a abertura
+     dele anima o alpha: o pause.html pede de novo a cada 120 ms. Depois da primeira
+     confirmação, segue por mais ~2 s (o nativo reaplica a ocultação a cada pedido);
+     sem confirmação, desiste em ~5 s. */
+  var attachTimer = null, attachTries = 0, attachedAt = -1;
   function stopAttach() { if (attachTimer) { clearInterval(attachTimer); attachTimer = null; } }
   function startAttach() {
     stopAttach();
     if (!nb()) return;
-    attachTries = 0;
+    attachTries = 0; attachedAt = -1;
     attachTimer = setInterval(function () {
-      if (!S.open || ++attachTries > 40) { stopAttach(); return; }
+      ++attachTries;
+      if (!S.open || attachTries > 40 || (attachedAt >= 0 && attachTries - attachedAt > 16)) { stopAttach(); return; }
       Bridge.onAttach();
     }, 120);
   }
@@ -1136,7 +1139,7 @@ img.spr { display: block; width: 100%; height: 100%; object-fit: contain; pointe
       try {
         var data = typeof json === 'string' ? JSON.parse(json) : json;
         if (!data || typeof data !== 'object') return;
-        if (data.attached === true && data.chapter == null) { stopAttach(); return; }
+        if (data.attached === true && data.chapter == null) { if (attachedAt < 0) attachedAt = attachTries; return; }
         openPause(data);
       } catch (e) { console.error('[pause] estado inválido', e); }
     },
