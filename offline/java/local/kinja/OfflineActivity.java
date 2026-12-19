@@ -370,9 +370,9 @@ public final class OfflineActivity extends UnityPlayerActivity {
     }
 
     /**
-     * Leaves the HTML pause: UnityMain runs the original UIFightPause resume (501) or
-     * end-run (502) callback and only then closes the overlay (pause_runtime.h). Until
-     * then the WebView stays up and eats taps, so none reach the invisible native buttons.
+     * Leaves the HTML pause: UnityMain releases the freeze (501) or also ends the run (502)
+     * and only then closes the overlay (pause_runtime.h). Until then the WebView stays up
+     * and eats taps, so none reach the fight.
      */
     private void finishPause(int action) {
         if (!"pause".equals(activeOverlayMode) || pauseFinishing) return;
@@ -461,10 +461,6 @@ public final class OfflineActivity extends UnityPlayerActivity {
         }
         @JavascriptInterface public void pauseEndRun() {
             runOnUiThread(() -> finishPause(502));
-        }
-        /** Retried by pause.html until the (possibly async-loaded) native panel is hidden. */
-        @JavascriptInterface public void pauseAttach() {
-            dispatchOverlayAction(503, 0);
         }
         @JavascriptInterface public void pactsToggle(int index) {
             dispatchOverlayAction(401, index);

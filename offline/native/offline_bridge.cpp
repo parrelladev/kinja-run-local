@@ -5133,8 +5133,11 @@ struct TelemetryEndEmitter {
     }
 };
 
+namespace pause_rt { void on_enter_fight(); }
+
 Obj enter_fight_hook(int32_t region_id, int32_t enemy_count, Method) {
     Roots roots;
+    pause_rt::on_enter_fight();
     if (kinja::kEnableCombatTelemetry) {
         std::lock_guard<std::mutex> lock(telemetry_mutex);
         const int64_t now = telemetry_now_ms();
@@ -7695,7 +7698,8 @@ bool install_hook(void* library) {
         0xff,0x03,0x03,0xd1, 0xe8,0x2b,0x00,0xfd,
         0xfc,0x6f,0x06,0xa9, 0xfa,0x67,0x07,0xa9
     };
-    // HTML pause menu (pause_runtime.h): first 16 bytes are str/stp/stp/add, no PC-relative code.
+    // HTML pause menu (pause_runtime.h): replaces the original, which only runs as fallback when
+    // the freeze request fails. First 16 bytes are str/stp/stp/add, no PC-relative code.
     const std::array<uint8_t,16> pause_click = {
         0xf5,0x0f,0x1d,0xf8, 0xf4,0x4f,0x01,0xa9,
         0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91
@@ -8203,7 +8207,7 @@ Java_local_kinja_OfflineActivity_handleChallengesAction(JNIEnv* env, jclass, jin
     }
     const std::string updated = (action >= 400 && action < 500)
         ? pacts_rt::handle_action(static_cast<int32_t>(action), static_cast<int32_t>(arg))
-        : (action >= 501 && action <= 503)
+        : (action == 501 || action == 502)
         ? pause_rt::handle_action(static_cast<int32_t>(action))
         : challenges_rt::handle_action_unity(static_cast<int32_t>(action), static_cast<int32_t>(arg));
     return env->NewStringUTF(updated.c_str());

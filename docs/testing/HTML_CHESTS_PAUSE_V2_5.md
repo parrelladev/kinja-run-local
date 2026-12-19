@@ -2,7 +2,7 @@
 
 Duas telas novas no `WebView` compartilhado. Elas partem de dois protótipos entregues pelo usuário: `kinja_baus_animacao.zip` (animação GSAP com os 3 baús novos) e `pause.html`.
 
-**Estado: compilado, empacotado num APK de laboratório (`build/kinja-run-offline-v2.5.0-lab-htmlui7.apk`, `audit1`, chave de laboratório, sem registro no histórico e sem instalação) e conferido no navegador interno. Nada foi visto no aparelho.**
+**Estado: compilado, empacotado num APK de laboratório (`build/kinja-run-offline-v2.5.0-lab-htmlui8.apk`, `audit1`, chave de laboratório, sem registro no histórico e sem instalação) e conferido no navegador interno. Nada foi visto no aparelho.**
 
 **Versão:** o rótulo "v2.5" é só o nome desta frente. `CURRENT_VERSION_CODE`/`CURRENT_DISPLAY_VERSION` (`OfflineActivity`) e `kOfflineDisplayVersion` (`backup_text.h`) continuam em 2.4.18; o bump vem junto da build normal, depois do merge.
 
@@ -91,21 +91,18 @@ Só os ícones que as páginas podem pedir são extraídos (lista `ALLOW` no scr
 
 ### Contrato
 
-- **Hook com trampolim** em `OnClickPauseFight`. Os 16 bytes copiados são `str`/`stp`/`stp`/`add`, sem endereçamento relativo ao PC.
-  1. O original pede a `UIFightPause`, que congela a partida ao abrir.
-  2. O bridge monta o JSON da pausa (os dados não dependem da instância) e abre `pause.html` na hora (modo modal `pause`, `WebView` transparente, sem margem).
-  3. Ele procura a instância por `Object.FindObjectOfType(UIFightPause)` e põe `alpha 0` em todos os `UIPanel` dela.
-  4. Como a carga pode ser assíncrona, a página repete o passo 3 pela ação 503 (`pauseAttach`) a cada 120 ms. Depois da primeira resposta `{"attached":true}`, continua por mais ~2 s; sem resposta, para em ~5 s. Cada pedido reaplica a ocultação. Na primeira pausa da sessão, o painel nativo pode aparecer escurecido por alguns quadros antes de sumir.
-  5. **Animação de abertura (corrigido depois do teste no aparelho, onde o menu antigo aparecia sobre o novo):** `DoOpen` → `UIBase.PopupObjTween` → `AlphaUpTween` (`0x141E0F0`) põe a escala em 1,1 e inicia `DOTween.To(alpha → 1)` com `SetTarget(this)` e `SetUpdate(true)`, sem depender do tempo do jogo. Isso desfazia o alpha 0 um quadro depois. Agora o bridge chama `DOTween.Kill(UIFightPause, false)` antes de zerar o alpha. O callback dessa animação é um lambda vazio (`<>c.<DoOpen>b__11_0`).
+- **Rota trocada (v2.5, depois do teste no aparelho):** o hook em `OnClickPauseFight` **não chama mais o original**. A `UIFightPause` nunca abre. Antes ela abria por baixo e ficava invisível, mas no aparelho aparecia por um instante sobre a página: carga assíncrona (`FetchPrefabAsync`) e animação própria de alpha (`AlphaUpTween`). Agora o bridge faz o que ela faz por baixo:
+  1. **Congelar:** `GameSceneManager.Instance.ReqPauseFight(UIFightPanel, true)`. `ReqPauseFight` guarda uma `List<Object>` de pedidos: o primeiro salva e zera `Time.timeScale`, e o último a sair restaura. O pedido vai em nome do `UIFightPanel` (nenhum código do `UIFightPanel` usa `ReqPauseFight`), guardado por GC handle.
+  2. Monta o JSON e abre `pause.html` (modo modal `pause`, `WebView` transparente, sem margem).
 
-  Se o painel não puder ser escondido, a página fecha e a pausa nativa fica.
-- **Continuar (501) e Encerrar (502):**
-  - A página se esconde, mas o `WebView` continua por cima, recebendo os toques. Assim nenhum toque chega aos botões invisíveis da pausa nativa (um segundo toque rápido em "Continuar" não pode cair no "Encerrar" nativo).
-  - Na UnityMain, o bridge invoca `<OnClickClose>b__10_0` ou `<OnClickFinish>b__5_0` na mesma instância (guardada por GC handle) e só então fecha o overlay. O alpha não é restaurado: uma `UIFightPause` reaproveitada do cache recebe o alpha de volta do `AlphaUpTween` na próxima abertura, e restaurar antes de uma possível animação de fechamento faria o menu antigo piscar.
-  - A `OfflineActivity` aceita um único continuar/encerrar por abertura.
-  - Encerrar tem a confirmação interna da página.
-  - Voltar fecha a confirmação ou continua a partida. Ele nunca esconde a página deixando o jogo congelado.
-- **Não hookados:** `UIFightPause.DoOpen` e `DoClose` (regra do crash da v141). Só o `UIFightPanel` usa a pausa nova; as telas de atividade, sem fim e recompensa mantêm a pausa nativa.
+  Se o pedido de congelamento falhar, o original roda e aparece a pausa nativa.
+- **Perda de foco:** `UIFightPanel.OnApplicationFocus` também termina em `OnClickPauseFight`, então a pausa HTML abre quando o app perde o foco. Uma segunda chamada com a página aberta é ignorada.
+- **Continuar (501):** `ReqPauseFight(UIFightPanel, false)` e `EventManager.Instance.Raise(GameEventName.OnUserUnPauseGame)`, como o `DoClose` original. O ouvinte `OnClickAddTimeMask` que o `DoClose` remove só existe na própria `UIFightPause`.
+- **Encerrar (502):** o mesmo descongelamento e evento, depois `FightRecordManager.Instance.QuitMidway()` e `GameSceneManager.Instance.PlayerCtrl.TriggerFakeDie()`, na ordem do `<OnClickFinish>b__5_0` original. O `PlayerCtrl` é lido pelo nome do campo, sem escrever offsets.
+- **Toques:** a página se esconde, mas o `WebView` continua por cima recebendo toques até a UnityMain terminar a ação; só então o overlay fecha. A `OfflineActivity` aceita um único continuar/encerrar por abertura.
+- **Pedido esquecido:** se uma nova partida começar com um pedido de pausa ainda guardado (pausa sem continuar/encerrar), o `EnterFight` o libera e registra no log.
+- Encerrar tem a confirmação interna da página. Voltar fecha a confirmação ou continua a partida; nunca esconde a página deixando o jogo congelado.
+- **Não hookados:** `UIFightPause.DoOpen` e `DoClose` (regra do crash da v141); com a rota nova, a `UIFightPause` nem é usada. Só o `UIFightPanel` usa a pausa nova; as telas de atividade, sem fim e recompensa mantêm a pausa nativa.
 - **Dados da run:**
 
   | Campo | Origem |
@@ -144,9 +141,9 @@ Só os ícones que as páginas podem pedir são extraídos (lista `ALLOW` no scr
 
 ## A confirmar no aparelho
 
-1. Com o `DOTween.Kill` + `alpha 0`, o menu antigo não aparece mais sobre o novo (na primeira versão ele aparecia, pela causa do passo 5). O log deve mostrar `HTML pause killed N UIFightPause tween(s)` e `UIFightPause alpha=0 on N/N panels`. Na primeira pausa da sessão (carga assíncrona), o log `HTML pause opened (… attached=0)` é seguido pelo sucesso de uma tentativa 503, e o painel nativo não fica visível por mais que um instante.
-2. Continuar retoma sem input preso; Encerrar leva ao resultado de derrota normal; a pausa reabre várias vezes na mesma partida.
-3. A pausa que o jogo abre sozinho (perda de foco) continua nativa, porque não passa pelo botão.
+1. A pausa abre sem nenhum quadro do menu antigo; o log mostra `HTML pause opened without UIFightPause`. O jogo fica parado com a página aberta, Continuar retoma a velocidade normal e Encerrar leva ao resultado de derrota. Perder o foco do app também abre a página.
+2. Continuar retoma sem input preso; a pausa reabre várias vezes na mesma partida; o revive (que tem seu próprio `ReqPauseFight`) continua funcionando depois de uma pausa.
+3. Nenhum outro sistema depende de a `UIFightPause` ter aberto (por exemplo, contagem de pausas ou guias).
 4. Compra pela Nova Loja: saldo e inventário corretos depois de reiniciar, "Usar novamente" sem saldo desabilitado, ×10 da Bronze (1010), chaves 1004 nos baús 115/116.
 5. Fluidez da animação no Xiaomi 12T (no navegador interno em segundo plano a animação anda a ~1 quadro/s, o que não diz nada sobre o aparelho).
 6. Nomes traduzidos de todos os itens dos baús nos 16 idiomas.

@@ -1,106 +1,74 @@
 #pragma once
 // HTML pause menu (assets/ui/pause.html) over the frozen fight, v2.5.0.
 //
-// UIFightPanel.OnClickPauseFight (0x27B0BB0) is trampolined: the original still opens
-// the original UIFightPause (UIManager.Open, which freezes the fight), then the native
-// panel is made invisible (alpha 0 on its UIPanels) and the HTML page is shown on top.
-// The page opens at once; the panel may load asynchronously (FetchPrefabAsync), so it
-// is hidden as soon as it exists (action 503 retries from the page).
-// Disassembly (1.9.1):
-//   - resume  = UIFightPause.<OnClickClose>b__10_0 -> UIManager.Close(this);
-//               UIFightPause.DoClose -> GameSceneManager.ReqPauseFight(this, false).
-//   - end run = UIFightPause.<OnClickFinish>b__5_0 -> UIManager.Close(this),
-//               FightRecordManager.QuitMidway(), PlayerCtrl.TriggerFakeDie().
-// Both are invoked on the same instance, so the original freeze/unfreeze and quit stay
-// exactly as in the game. UIFightPause.DoOpen/DoClose are NOT hooked (v141 crash rule).
+// UIFightPanel.OnClickPauseFight (0x27B0BB0) is replaced: the original UIFightPause is
+// never opened (on device it flashed over the HTML page: it loads asynchronously and
+// animates its own alpha). The bridge does what that panel does underneath, as the
+// 1.9.1 disassembly shows:
+//   - freeze: UIFightPause.<DoOpen>b__11_1 -> GameSceneManager.Instance.ReqPauseFight(this, true).
+//     ReqPauseFight keeps a List<Object> of requesters: the first one saves and zeroes
+//     Time.timeScale, the last release restores it. The HTML pause requests with the
+//     UIFightPanel instance (no UIFightPanel code calls ReqPauseFight itself).
+//   - resume: UIFightPause.DoClose -> ReqPauseFight(this, false), then
+//     EventManager.Instance.Raise(GameEventName.OnUserUnPauseGame). (DoClose also drops
+//     its own OnClickAddTimeMask listener, which only exists on the panel.)
+//   - end run: UIFightPause.<OnClickFinish>b__5_0 -> close (the DoClose above),
+//     FightRecordManager.Instance.QuitMidway(), GameSceneManager.Instance.PlayerCtrl.TriggerFakeDie().
+// UIFightPanel.OnApplicationFocus also ends in OnClickPauseFight, so focus loss opens
+// the HTML pause too. If the freeze cannot be requested, the original runs (native pause).
 // The run skills are HalidomManager.SelectHalidomIds, the list UIFightPause.DoOpen reads.
-// Fail-safe: if the panel cannot be hidden, the page closes and the native pause stays;
-// resume/end close the WebView only after the original callback ran (no tap reaches
-// the invisible native buttons in between). Only UIFightPanel is covered (activity/endless/bounty
-// fight panels keep the native pause).
+// Only UIFightPanel is covered (activity/endless/bounty fight panels keep the native pause).
 
 namespace pause_rt {
 
 using PauseClickOriginal = void (*)(Obj, Obj, Method);
 PauseClickOriginal original_pause_click = nullptr;
-uint32_t pause_handle = 0;   // GC handle of the hidden UIFightPause
+uint32_t req_handle = 0;     // GC handle of the UIFightPanel used as pause requester
 bool page_open = false;
 
-inline void release_handle() {
-    if (pause_handle) { api.gchandle_free(pause_handle); pause_handle = 0; }
+inline Method req_pause_method(Obj& gsm, Roots& roots) {
+    Klass gsm_cls = find_class("", "GameSceneManager");
+    gsm = gsm_cls ? singleton(gsm_cls, roots) : nullptr;
+    return gsm_cls ? find_method(gsm_cls, "ReqPauseFight", {"UnityEngine.Object", "System.Boolean"}) : nullptr;
 }
 
-inline Obj find_fight_pause(Roots& roots) {
-    Klass obj_cls = find_class("UnityEngine", "Object");
-    Klass pause_cls = find_class("", "UIFightPause");
-    Method find_obj = obj_cls ? find_method(obj_cls, "FindObjectOfType", {"System.Type"}, true) : nullptr;
-    if (!find_obj || !pause_cls) return nullptr;
-    Obj type = roots.retain(api.type_get_object(api.class_get_type(pause_cls)));
-    if (!type) return nullptr;
-    void* args[] = {type};
-    Obj found = nullptr;
-    if (!invoke(find_obj, nullptr, args, "Object.FindObjectOfType UIFightPause", &found) || !found) return nullptr;
-    return roots.retain(found);
+inline bool req_pause(Obj req, bool pause, Roots& roots) {
+    Obj gsm = nullptr;
+    Method m = req_pause_method(gsm, roots);
+    if (!gsm || !m || !req) return false;
+    uint8_t flag = pause ? 1 : 0;
+    void* args[] = {req, &flag};
+    return invoke(m, gsm, args, pause ? "GameSceneManager.ReqPauseFight(true) HTML pause"
+                                      : "GameSceneManager.ReqPauseFight(false) HTML pause");
 }
 
-// Sets alpha on every UIPanel under the pause root (including inactive children).
-inline bool set_pause_alpha(Obj pause, float alpha, Roots& roots) {
-    backup_ui::Ui ui;
-    Klass panel_cls = find_class("", "UIPanel");
-    Klass arr_cls = find_class("System", "Array");
-    Obj go = pause ? ui.go(pause) : nullptr;
-    Method get_children = ui.game ? find_method(ui.game, "GetComponentsInChildren", {"System.Type", "System.Boolean"}) : nullptr;
-    Method set_alpha = panel_cls ? find_method(panel_cls, "set_alpha", {"System.Single"}, true) : nullptr;
-    Method arr_len = arr_cls ? find_method(arr_cls, "get_Length", {}) : nullptr;
-    Method arr_get = arr_cls ? find_method(arr_cls, "GetValue", {"System.Int32"}) : nullptr;
-    if (!go || !get_children || !set_alpha || !arr_len || !arr_get) return false;
-    Obj type = roots.retain(api.type_get_object(api.class_get_type(panel_cls)));
-    bool include_inactive = true;
-    void* args[] = {type, &include_inactive};
-    Obj panels = nullptr;
-    if (!type || !invoke(get_children, go, args, "UIFightPause GetComponentsInChildren UIPanel", &panels) || !panels) return false;
-    roots.retain(panels);
-    Obj len_box = nullptr;
-    if (!invoke(arr_len, panels, nullptr, "UIPanel[].get_Length", &len_box) || !len_box) return false;
-    roots.retain(len_box);
-    const int32_t count = *static_cast<int32_t*>(api.object_unbox(len_box));
-    int32_t changed = 0;
-    for (int32_t i = 0; i < count; ++i) {
-        void* idx[] = {&i};
-        Obj panel = nullptr;
-        if (!invoke(arr_get, panels, idx, "UIPanel[].GetValue", &panel) || !panel) continue;
-        roots.retain(panel);
-        void* a[] = {&alpha};
-        if (invoke(set_alpha, panel, a, "UIPanel.set_alpha pause")) ++changed;
+inline void raise_unpause_event(Roots& roots) {
+    Klass names = find_class("", "GameEventName");
+    Field f = names ? api.class_get_field_from_name(names, "OnUserUnPauseGame") : nullptr;
+    Klass em_cls = find_class("", "EventManager");
+    Obj em = em_cls ? singleton(em_cls, roots) : nullptr;
+    Method raise = em_cls ? find_method(em_cls, "Raise", {"System.String"}) : nullptr;
+    if (!f || !api.field_static_get_value || !em || !raise) {
+        LOGE("HTML pause: OnUserUnPauseGame not raised (event API unavailable)");
+        return;
     }
-    LOGI("UIFightPause alpha=%.0f on %d/%d panels", alpha, changed, count);
-    return changed > 0;
+    Obj name = nullptr;
+    api.field_static_get_value(f, &name);
+    if (!name) return;
+    roots.retain(name);
+    void* args[] = {name};
+    invoke(raise, em, args, "EventManager.Raise OnUserUnPauseGame");
 }
 
-// UIFightPause.DoOpen -> UIBase.PopupObjTween -> AlphaUpTween (0x141E0F0): sets the
-// root panel alpha and starts DOTween.To(alpha -> 1).SetTarget(this).SetUpdate(true),
-// which would undo alpha 0 a frame later (seen on device: old pause over the new one).
-// Kill the tweens targeting the instance first (the open callback is an empty lambda,
-// <>c.<DoOpen>b__11_0), then hide.
-inline void kill_pause_tweens(Obj pause, Roots& roots) {
-    Klass dotween = find_class("DG.Tweening", "DOTween");
-    Method kill = dotween ? find_method(dotween, "Kill", {"System.Object", "System.Boolean"}) : nullptr;
-    if (!kill || !pause) return;
-    bool complete = false;
-    void* args[] = {pause, &complete};
-    Obj killed = nullptr;
-    if (invoke(kill, nullptr, args, "DOTween.Kill UIFightPause", &killed) && killed) {
-        roots.retain(killed);
-        if (void* raw = api.object_unbox(killed)) {
-            const int32_t n = *static_cast<int32_t*>(raw);
-            if (n > 0) LOGI("HTML pause killed %d UIFightPause tween(s)", n);
-        }
+// Releases the HTML pause request (idempotent).
+inline void release_request(Roots& roots) {
+    Obj req = req_handle ? api.gchandle_get_target(req_handle) : nullptr;
+    if (req) {
+        roots.retain(req);
+        if (!req_pause(req, false, roots)) LOGE("HTML pause release failed: %s", last_error.c_str());
+        raise_unpause_event(roots);
     }
-}
-
-inline bool hide_pause(Obj pause, Roots& roots) {
-    kill_pause_tweens(pause, roots);
-    return set_pause_alpha(pause, 0.0f, roots);
+    if (req_handle) { api.gchandle_free(req_handle); req_handle = 0; }
 }
 
 inline bool read_int_getter(Obj target, Klass cls, const char* method, int32_t& out) {
@@ -207,78 +175,64 @@ inline std::string build_pause_json() {
     return kinja::pause_json(s);
 }
 
-// Finds the UIFightPause and hides it. UIManager.Open<T> -> DoLoadUI<T> uses
-// ResourceManager.FetchPrefabAsync when the panel is not cached, so on the first pause
-// of a session the instance may appear a few frames after OnClickPauseFight returns:
-// the page retries through action 503. Each call also re-applies the hiding, which
-// covers anything the open flow animates later (DoOpen also schedules a delayed call).
-inline bool try_attach(Roots& roots) {
-    Obj pause = pause_handle ? api.gchandle_get_target(pause_handle) : nullptr;
-    if (pause) {
-        roots.retain(pause);
-        hide_pause(pause, roots);
-        return true;
-    }
-    release_handle();
-    pause = find_fight_pause(roots);
-    if (!pause) return false;
-    if (!hide_pause(pause, roots)) {
-        // Cannot hide it: give the player the native pause instead of two stacked menus.
-        LOGE("HTML pause: could not hide UIFightPause; closing the page, native pause kept");
-        set_pause_alpha(pause, 1.0f, roots);
-        page_open = false;
-        challenges_rt::close_overlay_jni(false);
-        return false;
-    }
-    pause_handle = api.gchandle_new(pause, false);
-    return true;
-}
-
 inline void pause_click_hook(Obj self, Obj go, Method method) {
-    if (original_pause_click) original_pause_click(self, go, method);
     const std::string saved_error = last_error;
     if (page_open) { last_error = saved_error; return; }
-    release_handle();
+    Roots roots;
+    if (!self || !req_pause(self, true, roots)) {
+        LOGE("HTML pause: freeze request failed (%s); native pause instead", last_error.c_str());
+        last_error = saved_error;
+        if (original_pause_click) original_pause_click(self, go, method);
+        return;
+    }
+    if (req_handle) api.gchandle_free(req_handle);
+    req_handle = api.gchandle_new(self, false);
     const std::string json = build_pause_json();
     page_open = true;
     challenges_rt::open_overlay_jni("pause", json, 0, 0, 0, 0, 0, 0, 0);
-    Roots roots;
-    const bool attached = try_attach(roots);
-    LOGI("HTML pause opened (%zu bytes, attached=%d)", json.size(), attached ? 1 : 0);
+    LOGI("HTML pause opened without UIFightPause (%zu bytes)", json.size());
     last_error = saved_error;
 }
 
-// 501 resume, 502 end run, 503 attach retry from the page.
+// 501 resume, 502 end run. The WebView stays up (eating taps) until this ran.
 inline std::string handle_action(int32_t action) {
     const std::string saved_error = last_error;
     Roots roots;
-    if (action == 503) {
-        const bool attached = page_open && try_attach(roots);
-        last_error = saved_error;
-        return attached ? "{\"attached\":true}" : "";
-    }
-    Obj pause = pause_handle ? api.gchandle_get_target(pause_handle) : nullptr;
-    if (pause) roots.retain(pause);
-    else pause = find_fight_pause(roots);
     page_open = false;
-    if (!pause) {
-        LOGE("HTML pause action %d: UIFightPause not found; closing the page only", action);
-    } else {
-        Klass pause_cls = find_class("", "UIFightPause");
-        const char* name = action == 502 ? "<OnClickFinish>b__5_0" : "<OnClickClose>b__10_0";
-        Method m = pause_cls ? find_method(pause_cls, name, {}) : nullptr;
-        if (!m || !invoke(m, pause, nullptr, std::string("UIFightPause.") + name + " from HTML pause"))
-            LOGE("HTML pause action %d failed: %s", action, last_error.c_str());
+    release_request(roots);
+    if (action == 502) {
+        Klass frm_cls = find_class("", "FightRecordManager");
+        Obj frm = frm_cls ? singleton(frm_cls, roots) : nullptr;
+        Method quit = frm_cls ? find_method(frm_cls, "QuitMidway", {}) : nullptr;
+        if (!frm || !quit || !invoke(quit, frm, nullptr, "FightRecordManager.QuitMidway HTML pause"))
+            LOGE("HTML pause end: QuitMidway failed: %s", last_error.c_str());
+        Klass gsm_cls = find_class("", "GameSceneManager");
+        Obj gsm = gsm_cls ? singleton(gsm_cls, roots) : nullptr;
+        Field pf = gsm_cls ? api.class_get_field_from_name(gsm_cls, "PlayerCtrl") : nullptr;
+        Obj player = nullptr;
+        if (gsm && pf) api.field_get_value(gsm, pf, &player);
+        Klass pc_cls = player ? api.object_get_class(player) : nullptr;
+        Method die = pc_cls ? find_method(pc_cls, "TriggerFakeDie", {}, true) : nullptr;
+        if (player) roots.retain(player);
+        if (!player || !die || !invoke(die, player, nullptr, "PlayerCtrl.TriggerFakeDie HTML pause"))
+            LOGE("HTML pause end: TriggerFakeDie failed: %s", last_error.c_str());
         else
-            LOGI("HTML pause action %d -> UIFightPause.%s", action, name);
-        // Alpha is not restored here: a pooled UIFightPause gets it back from AlphaUpTween on
-        // its next open, and restoring now could flash the old menu during a close tween.
+            LOGI("HTML pause: run ended (QuitMidway + TriggerFakeDie)");
+    } else {
+        LOGI("HTML pause: resumed");
     }
-    release_handle();
-    // The WebView stayed up (eating taps) until the original callback ran.
     challenges_rt::close_overlay_jni(false);
     last_error = saved_error;
     return "";
+}
+
+// New fight: drop a request left by a pause that never got resume/end.
+void on_enter_fight() {
+    if (!page_open && !req_handle) return;
+    Roots roots;
+    LOGE("HTML pause: stale pause request at EnterFight; released");
+    page_open = false;
+    release_request(roots);
 }
 
 }  // namespace pause_rt
