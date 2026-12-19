@@ -39,6 +39,7 @@
 #include "challenges.h"
 #include "pacts.h"
 #include "activity_modes.h"
+#include "secret_modes.h"
 #include "backup_text.h"
 #include "combat_telemetry.h"
 #include "chapter_rewards.h"
@@ -6039,6 +6040,7 @@ namespace activity_rt { inline bool is_in_activity_fight(Roots& roots); }
 #include "pause_runtime.h"
 #include "death_runtime.h"
 #include "activity_runtime.h"
+#include "secret_runtime.h"
 
 bool initialize_original_player(Obj pdm) {
     last_error.clear();
@@ -6161,6 +6163,7 @@ bool initialize_original_player(Obj pdm) {
     log_fusion_baseline(deliveries[1].receiver, roots, "before-function-unlocks", false);
     if (!set_local_opening_functions(json_method, roots)) return false;
     activity_rt::on_bootstrap(roots);
+    secret_rt::on_bootstrap(roots);
     // Original DoUpdateEquipData calculates eligibility only while FuncIsOpen(102).
     // Inventory was loaded earlier; rebuild its caches after the opening-function response.
     log_fusion_baseline(deliveries[1].receiver, roots, "after-function-unlocks", true);
@@ -7780,6 +7783,15 @@ bool install_hook(void* library) {
             LOGE("Could not install UIActivity1FightPanel.OnClickPauseFight HTML pause hook: %s", last_error.c_str());
         }
     } else LOGE("Could not allocate UIActivity1FightPanel.OnClickPauseFight trampoline; native pause kept");
+    void* act_fight_pause_trampoline = make_entry_trampoline(base, 0x1189d88, act1_pause_click);
+    if (act_fight_pause_trampoline) {
+        pause_rt::original_activity_fight_pause_click = reinterpret_cast<pause_rt::PauseClickOriginal>(act_fight_pause_trampoline);
+        if (!patch_entry(base, 0x1189d88, act1_pause_click, "UIActivityFightPanel.OnClickPauseFight",
+                         reinterpret_cast<uintptr_t>(&pause_rt::activity_fight_pause_click_hook))) {
+            pause_rt::original_activity_fight_pause_click = nullptr;
+            LOGE("Could not install UIActivityFightPanel.OnClickPauseFight HTML pause hook: %s", last_error.c_str());
+        }
+    } else LOGE("Could not allocate UIActivityFightPanel.OnClickPauseFight trampoline; native pause kept");
     // Android Back during normal fight: UIManager.ClickBack (0x125f780) opens UIFightPause directly.
     // First 16 bytes are sub/stp/stp/stp, no PC-relative code.
     const std::array<uint8_t,16> ui_click_back = {
@@ -8127,6 +8139,7 @@ bool install_hook(void* library) {
             LOGE("Could not replace online collective fusion helper: %s", last_error.c_str());
     } else LOGE("Could not configure collective equipment-fusion task: %s", last_error.c_str());
     activity_rt::install_hooks(base);
+    secret_rt::install_hooks(base);
     Klass fusion_ui = find_class("", "UICompoundEquipTips");
     Method selection_update = fusion_ui ? find_method(fusion_ui, "UpdateCompoundList", {}) : nullptr;
     const std::array<uint8_t,16> fusion_selection_entry = {

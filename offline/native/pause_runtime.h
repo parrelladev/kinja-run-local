@@ -24,6 +24,7 @@ namespace pause_rt {
 using PauseClickOriginal = void (*)(Obj, Obj, Method);
 PauseClickOriginal original_pause_click = nullptr;
 PauseClickOriginal original_activity1_pause_click = nullptr;
+PauseClickOriginal original_activity_fight_pause_click = nullptr;
 using ClickBackOriginal = void (*)(Obj, uint8_t, uint8_t, Method);
 ClickBackOriginal original_click_back = nullptr;
 uint32_t req_handle = 0;     // GC handle of the UIFightPanel used as pause requester
@@ -216,6 +217,18 @@ inline void activity1_pause_click_hook(Obj self, Obj go, Method method) {
     last_error = saved_error;
 }
 
+inline void activity_fight_pause_click_hook(Obj self, Obj go, Method method) {
+    const std::string saved_error = last_error;
+    if (page_open || death_rt::is_open()) { last_error = saved_error; return; }
+    Roots roots;
+    if (!open_html_pause(self, roots, "secret-button")) {
+        last_error = saved_error;
+        if (original_activity_fight_pause_click) original_activity_fight_pause_click(self, go, method);
+        return;
+    }
+    last_error = saved_error;
+}
+
 inline bool ui_is_open(Obj ui_mgr, Method check_m, const char* ui_name, Roots& roots) {
     if (!ui_mgr || !check_m || !api.string_new) return false;
     Obj s = roots.retain(api.string_new(ui_name));
@@ -272,6 +285,7 @@ inline void click_back_hook(Obj ui_mgr, uint8_t is_double, uint8_t is_showing_ti
         const char* active_panel_name = nullptr;
         if (ui_is_open(ui_mgr, check_m, "UIFightPanel", roots)) active_panel_name = "UIFightPanel";
         else if (ui_is_open(ui_mgr, check_m, "UIActivity1FightPanel", roots)) active_panel_name = "UIActivity1FightPanel";
+        else if (ui_is_open(ui_mgr, check_m, "UIActivityFightPanel", roots)) active_panel_name = "UIActivityFightPanel";
         if (!active_panel_name) break;
         Obj fp_name = api.string_new ? roots.retain(api.string_new(active_panel_name)) : nullptr;
         if (!fp_name) break;

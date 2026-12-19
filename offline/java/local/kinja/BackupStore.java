@@ -12,7 +12,7 @@ final class BackupStore {
     static final String[] FILES = {"seed_player.json", "seed_regions.json", "seed_items.json",
         "seed_equipment.json", "seed_talents.json", "seed_heroes.json", "seed_guide.json",
         "seed_shop_chests.json", "hangup_local_state.json", "shop_daily_claim.json", "local_preferences.json",
-        "chapter_rewards.json", "reward_ledger.json", "challenges_state.json", "pacts_state.json", "activity_state.json"};
+        "chapter_rewards.json", "reward_ledger.json", "challenges_state.json", "pacts_state.json", "activity_state.json", "secret_state.json"};
     static final String[] JOURNALS = {"talent_purchase_pending.json", "equip_upgrade_pending",
         "chest_purchase_pending", "hero_pending", "shop_daily_claim_pending.json"};
     interface Disk {
@@ -346,6 +346,18 @@ final class BackupStore {
             List<Object> buffs=list(v,"DailyBuffs"); if(buffs.size()!=4)throw invalid(); ints(buffs);
             List<Object> actChests=list(v,"DailyChestStatus"); if(actChests.size()!=3)throw invalid();
             for(Object c:actChests){ if(!(c instanceof Long))throw invalid(); long cv=(Long)c; if(cv<0 || cv>1)throw invalid(); }
+        }
+        if (models.containsKey(FILES[16])) {
+            // Activity Modes Phase 2 state (Small Secret & Big Secret). Optional: older backups lack it.
+            Map<String,Object> v=models.get(FILES[16]);
+            if(v.size()!=8 || num(v,"Version",1,1)!=1)throw invalid();
+            long day=num(v,"Day",0,20991231); if(day!=0 && day<20000101)throw invalid();
+            num(v,"BigSecretId",201,220); num(v,"BigMaxStage",0,1000);
+            num(v,"BigDailyBuff",0,9999999); num(v,"BigDailyMonsterBuff",0,9999999);
+            List<Object> stars=list(v,"SmallStars"); if(stars.size()!=30)throw invalid();
+            for(Object s:stars){ if(!(s instanceof Long))throw invalid(); long sv=(Long)s; if(sv<0 || sv>7)throw invalid(); }
+            List<Object> claimed=list(v,"SmallClaimed"); if(claimed.size()!=30)throw invalid();
+            for(Object c:claimed){ if(!(c instanceof Long))throw invalid(); long cv=(Long)c; if(cv<0 || cv>7)throw invalid(); }
         }
         Set<String> keys=new HashSet<>();
         for(Object entry:list(models.get(FILES[10]),"Values")) {
