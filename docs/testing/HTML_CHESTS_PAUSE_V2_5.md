@@ -2,7 +2,7 @@
 
 Duas telas novas no `WebView` compartilhado. Elas partem de dois protótipos entregues pelo usuário: `kinja_baus_animacao.zip` (animação GSAP com os 3 baús novos) e `pause.html`.
 
-**Estado: compilado, empacotado num APK de laboratório (`build/kinja-run-offline-v2.5.0-lab-htmlui10.apk`, `audit1`, chave de laboratório, sem registro no histórico e sem instalação) e conferido no navegador interno. Nada foi visto no aparelho.**
+**Estado: compilado, empacotado num APK de laboratório (`build/kinja-run-offline-v2.5.0-lab-htmlui11.apk`, `audit1`, chave de laboratório, sem registro no histórico e sem instalação) e conferido no navegador interno. Nada foi visto no aparelho.**
 
 **Versão:** o rótulo "v2.5" é só o nome desta frente. `CURRENT_VERSION_CODE`/`CURRENT_DISPLAY_VERSION` (`OfflineActivity`) e `kOfflineDisplayVersion` (`backup_text.h`) continuam em 2.4.18; o bump vem junto da build normal, depois do merge.
 
@@ -121,7 +121,7 @@ Só os ícones que as páginas podem pedir são extraídos (lista `ALLOW` no scr
   A regra está em `ui_payloads.h` (`halidom_frame`), com teste.
 
   Linhas sem chave de tradução aparecem com o nome genérico "Habilidade". Linhas sem ícone usam o SVG de reserva.
-- **Rodapé e cabeçalho (pedido do usuário):** os botões Encerrar e Continuar mostram só o texto, e não há botão X: ele repetia o Continuar. O botão Voltar do Android continua retomando a partida.
+- **Rodapé e cabeçalho (pedido do usuário):** os botões Encerrar e Continuar mostram só o texto, e não há botão X: ele repetia o Continuar. A confirmação de encerrar tem só o título e os botões, sem o ícone de bandeira. O botão Voltar do Android continua retomando a partida.
 - **Detalhe do Pacto (pedido do usuário):** ao tocar num Pacto ativo, o cartão de baixo mostra só o nome e o efeito completo (sem limite de linhas), sem bônus nem acúmulo. O total "N Pactos · +X%" continua ao lado do rótulo.
 - **Sem ouro (pedido do usuário):** a pausa não mostra mais o ouro da partida. O total dos Pactos ("2 Pactos · +55%") fica à direita do rótulo "Pactos ativos", e o JSON não tem mais o campo `gold`.
 - **Ajustes:** usam as ações 301/302/303. Desligar manda volume 0, religar devolve o último volume, como em `settings.html`. Os sliders gravam ao soltar.

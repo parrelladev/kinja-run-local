@@ -356,7 +356,6 @@ img.spr { display: block; width: 100%; height: 100%; object-fit: contain; pointe
 .ic { display: inline-flex; flex: none; }
 .ic > svg { width: 100%; height: 100%; }
 .set-ic { width: 30px; height: 30px; }
-.cf-body .ic { width: 54px; height: 54px; }
 .set-t { flex: 1; min-width: 0; font-size: 18px; }
 .set-row { display: flex; align-items: center; gap: 12px; transition: opacity 0.15s; }
 .set.off .set-row { opacity: 0.45; }
@@ -455,8 +454,7 @@ img.spr { display: block; width: 100%; height: 100%; object-fit: contain; pointe
   border-bottom: 2px solid var(--hdr-line);
   font-size: 22px;
 }
-.cf-body { padding: 18px 16px 16px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
-.cf-body svg { width: 54px; height: 54px; }
+.cf-body { padding: 20px 16px 18px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .cf-btns { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .cf-btns .btn { font-size: 18px; min-height: 48px; }
 
@@ -568,7 +566,6 @@ img.spr { display: block; width: 100%; height: 100%; object-fit: contain; pointe
         <div class="cf-card">
           <div class="dsp cf-hdr" id="cfTitle">Encerrar esta partida?</div>
           <div class="cf-body">
-            <span data-icon="flag"></span>
             <div class="cf-btns">
               <button class="btn btn-b" id="cfCancel"><span class="dsp" id="tCancel">Cancelar</span></button>
               <button class="btn btn-c" id="cfOk"><span class="dsp" id="tConfirm">Confirmar</span></button>
@@ -673,7 +670,6 @@ img.spr { display: block; width: 100%; height: 100%; object-fit: contain; pointe
     speaker:'<path d="M8 19h8l10-8v26l-10-8H8z" fill="#ffd43b" ' + K + '/>' + line('M32 18c3 3 3 9 0 12', '#fff', 2.5) + line('M37 13c6 6 6 16 0 22', '#fff', 2.5),
     music:  '<path d="M18 34V10l20-4v24" fill="none" stroke="#1a1626" stroke-width="5" stroke-linejoin="round"/><path d="M18 34V10l20-4v24" fill="none" stroke="#7cc4ff" stroke-width="2" stroke-linejoin="round"/><ellipse cx="13" cy="35" rx="6" ry="5" fill="#7cc4ff" ' + K + '/><ellipse cx="33" cy="31" rx="6" ry="5" fill="#7cc4ff" ' + K + '/>',
     joystick:'<rect x="8" y="30" width="32" height="10" rx="4" fill="#7cc4ff" ' + K + '/>' + line('M24 30V18', '#eef3ff', 3) + '<circle cx="24" cy="14" r="7" fill="#ff5454" ' + K + '/>',
-    flag:   line('M12 44V6', '#eef3ff', 3) + '<path d="M13 8h24l-5 8 5 8H13z" fill="#ff5454" ' + K + '/>',
     empty:  '<path d="M24 5l5.6 11.5 12.7 1.8-9.2 9 2.2 12.6L24 34l-11.3 5.9 2.2-12.6-9.2-9 12.7-1.8z" fill="none" stroke="#dce6ff" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="4 4"/>'
   };
   var IMG_ICON = { pacts: 'icon_pacts.png' };
