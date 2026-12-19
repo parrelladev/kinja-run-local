@@ -13,9 +13,9 @@ static int find_item(const kinja::ChallengeRewardBundle& b, int32_t item_id) {
 }
 
 static void test_catalog_integrity() {
-    assert(kinja::daily_pool().size() == 39);
-    assert(kinja::achievement_catalog().size() == 50);
-    assert(kinja::total_achievement_tiers() == 220);
+    assert(kinja::daily_pool().size() == 42);
+    assert(kinja::achievement_catalog().size() == 54);
+    assert(kinja::total_achievement_tiers() == 237);
 
     std::set<std::string> daily_ids;
     for (size_t i = 0; i < kinja::daily_pool().size(); ++i) {
@@ -42,9 +42,9 @@ static void test_daily_selection_and_rollover() {
     const auto d1 = kinja::select_dailies_for_day(20261216);
     const auto d1_again = kinja::select_dailies_for_day(20261216);
     assert(d1 == d1_again);
-    assert(d1[0] >= 0 && d1[0] < 13);
-    assert(d1[1] >= 13 && d1[1] < 26);
-    assert(d1[2] >= 26 && d1[2] < 39);
+    assert((d1[0] >= 0 && d1[0] < 13) || d1[0] == 39);
+    assert((d1[1] >= 13 && d1[1] < 26) || d1[1] == 40);
+    assert((d1[2] >= 26 && d1[2] < 39) || d1[2] == 41);
 
     kinja::ChallengesState s;
     kinja::ensure_daily_day(s, 20261216);
@@ -213,9 +213,60 @@ static void test_persistence_roundtrip_and_rejection() {
     ctx.crystals = 7;
     ctx.keys = 3;
     const std::string ui = kinja::build_challenges_ui_json(orig, ctx);
-    assert(ui.find("\"totalTiers\":220") != std::string::npos);
+    assert(ui.find("\"totalTiers\":237") != std::string::npos);
     assert(ui.find("\"dailies\":[") != std::string::npos);
     assert(ui.find("\"achievements\":[") != std::string::npos);
+}
+
+static void test_daily_scrolls_pacts_and_legacy_parse() {
+    // Every daily reward kind and the 3/3 daily bonus now include balanced scrolls (20001..20006).
+    for (int idx : {0, 2, 4, 35}) {
+        const auto rewards = kinja::daily_rewards_for(idx, 12);
+        kinja::ChallengeRewardBundle b;
+        for (const auto& r : rewards) b.add(r.item_id, r.amount);
+        for (int id = 20001; id <= 20006; ++id) assert(find_item(b, id) >= 1);
+        const std::string ui_r = kinja::serialize_ui_rewards(rewards);
+        assert(ui_r.find("\"type\":\"book\"") != std::string::npos);
+    }
+    const auto bonus = kinja::daily_bonus_rewards();
+    kinja::ChallengeRewardBundle bb;
+    for (const auto& r : bonus) bb.add(r.item_id, r.amount);
+    assert(find_item(bb, 1002) == 1 && find_item(bb, 40001) == 2);
+    for (int id = 20001; id <= 20006; ++id) assert(find_item(bb, id) == 2);
+    assert(kinja::serialize_ui_rewards(bonus).find("{\"type\":\"book\",\"amount\":12}") != std::string::npos);
+
+    // Pacts combat tracking (all 5 pacts = mask 31 -> increments all 4 Pact stats).
+    kinja::ChallengesState ps;
+    kinja::CombatChallengeEvent ev;
+    ev.won = true; ev.reached_boss = true; ev.chapter = 10; ev.pacts_mask = 0x1Fu;
+    kinja::record_combat_result(ps, 20261219, ev);
+    assert(ps.stat(kinja::ChallengeStat::PactClears) == 1);
+    assert(ps.stat(kinja::ChallengeStat::PactMultiClears) == 1);
+    assert(ps.stat(kinja::ChallengeStat::PactHardcoreClears) == 1);
+    assert(ps.stat(kinja::ChallengeStat::PactAllClears) == 1);
+
+    // Claim tier 1 of a_pact_clears (index 50) and a_pact_all (index 53).
+    kinja::ChallengeRewardBundle pact_claim;
+    assert(kinja::claim_achievement(ps, 50, pact_claim));
+    assert(pact_claim.gems == 100 && find_item(pact_claim, 20001) == 6);
+    kinja::ChallengeRewardBundle all_claim;
+    assert(kinja::claim_achievement(ps, 53, all_claim));
+    assert(all_claim.gems == 200 && find_item(all_claim, 1002) == 1);
+
+    // Legacy 39-stat / 50-achievement JSON remains valid and zero-fills the 4 new Pact fields.
+    std::string legacy = "{\"Version\":1,\"DailyDay\":20261219,\"DailyBonusClaimed\":false,"
+                         "\"DailyProgress\":[0,0,0],\"DailyClaimed\":[false,false,false],\"Stats\":[";
+    for (int k = 0; k < 39; ++k) {
+        if (k) legacy += ",";
+        legacy += (k == 18 || k == 19 || k == 32 || k == 33 || k == 34) ? "1" : "0";
+    }
+    legacy += "],\"WeaponClears\":[0,0,0,0,0,0,0,0],\"HeroClears\":[0,0,0],\"AchClaimed\":[";
+    for (int k = 0; k < 50; ++k) { if (k) legacy += ","; legacy += "0"; }
+    legacy += "]}\n";
+    kinja::ChallengesState migrated;
+    assert(kinja::parse_challenges_state(legacy, migrated));
+    assert(migrated.stat(kinja::ChallengeStat::PactClears) == 0);
+    assert(migrated.ach_claimed[53] == 0);
 }
 
 int main() {
@@ -224,6 +275,7 @@ int main() {
     test_combat_mastery_and_streaks();
     test_forge_shop_and_claims();
     test_persistence_roundtrip_and_rejection();
-    std::printf("PASS challenges_test (220 achievement tiers, 39 dailies)\n");
+    test_daily_scrolls_pacts_and_legacy_parse();
+    std::printf("PASS challenges_test (237 achievement tiers, 42 dailies)\n");
     return 0;
 }

@@ -23,9 +23,11 @@ namespace kinja {
 
 constexpr int kChallengesStateVersion = 1;
 constexpr int kDailySlotCount = 3;
-constexpr int kDailyPerCategory = 13;
-constexpr int kDailyPoolSize = 39;
-constexpr int kAchievementCount = 50;
+constexpr int kDailyPerCategory = 14;
+constexpr int kDailyPoolSize = 42;
+constexpr int kLegacyChallengeStatCount = 39;
+constexpr int kLegacyAchievementCount = 50;
+constexpr int kAchievementCount = 54;
 constexpr int kWeaponMasteryCount = 8; // EquipIds 1001..1008
 constexpr int kHeroMasteryCount = 3;   // HeroIds 1001, 4002, 4003
 constexpr int kLowHit3Threshold = 3;
@@ -72,7 +74,11 @@ enum class ChallengeStat : int32_t {
     DailyBonusesClaimed = 36,
     HangUpClaims = 37,
     ShopDailyClaims = 38,
-    Count = 39,
+    PactClears = 39,
+    PactMultiClears = 40,
+    PactHardcoreClears = 41,
+    PactAllClears = 42,
+    Count = 43,
 };
 
 constexpr int kChallengeStatCount = static_cast<int>(ChallengeStat::Count);
@@ -137,6 +143,7 @@ struct CombatChallengeEvent {
     int32_t duration_seconds = 0; // <= 0 means unmeasured
     int32_t weapon_equip_id = 0;  // 1001..1008 if equipped
     int32_t hero_id = 0;          // 1001, 4002, 4003
+    uint32_t pacts_mask = 0;      // active Punishment Pacts bitmask (bits 0..4; bit 0 = Hardcore)
 };
 
 struct DailyDefinition {
@@ -235,6 +242,12 @@ inline const std::array<DailyDefinition, kDailyPoolSize>& daily_pool() {
         {36, "d_shop_daily",   "star",   "Ouro do Dia",         "Daily Gold",         "Resgate o ouro diário na Loja",             "Claim daily gold in the Shop",                1,   3},
         {37, "d_hero_up",      "star",   "Evolução de Herói",   "Hero Growth",        "Suba nível ou estrela de um herói",         "Level up or star up a hero",                  1,   3},
         {38, "d_forge_any",    "star",   "Oficina Ativa",       "Busy Workshop",      "Melhore, funda ou recicle 2 equipamentos",  "Upgrade, fuse, or recycle 2 pieces",          2,   0},
+
+        // Pacts daily challenges (appended to keep legacy indices 0..38 intact):
+        // Slot 0 (39), Slot 1 (40), Slot 2 (41)
+        {39, "d_pact_win_1",      "pact", "Pacto Selado",        "Sealed Pact",        "Vença 1 capítulo com pelo menos 1 Pacto ativo", "Clear 1 chapter with at least 1 Pact active",     1, 1},
+        {40, "d_pact_multi_1",    "pact", "Aposta Alta",         "High Stakes",        "Vença 1 capítulo com 2+ Pactos ativos",         "Clear 1 chapter with 2+ Pacts active",            1, 2},
+        {41, "d_pact_hardcore_1", "pact", "Sem Segunda Chance",  "No Second Chance",   "Vença 1 capítulo com o Pacto Hardcore ativo",   "Clear 1 chapter with the Hardcore Pact active",   1, 2},
     }};
     return kPool;
 }
@@ -438,6 +451,24 @@ inline const std::array<AchievementDefinition, kAchievementCount>& achievement_c
             "Resgates diários de ouro na Loja", "Daily Shop gold claims", ShopDailyClaims, 5,
             {1, {101, 20000}, {0, 0}}, {7, {102, 120}, {40001, 1}}, {21, {40001, 3}, {1002, 1}},
             {50, {40001, 6}, {1002, 2}}, {100, {40001, 12}, {1002, 4}}),
+
+        // ---- 7. Pacts Mastery (4 families, 17 tiers; appended after index 49 for save compatibility) ----
+        KINJA_ACH_STAT("a_pact_clears", "combat", "pact", "Portador dos Pactos", "Pact Bearer",
+            "Vitórias com pelo menos 1 Pacto ativo", "Victories with at least 1 Pact active", PactClears, 5,
+            {1, {102, 100}, {20001, 6}}, {5, {102, 200}, {40001, 2}}, {15, {40001, 4}, {1002, 1}},
+            {35, {102, 400}, {1002, 2}}, {75, {40001, 8}, {1002, 3}}),
+        KINJA_ACH_STAT("a_pact_multi", "skill", "pact", "Fardo Pesado", "Heavy Burden",
+            "Vitórias com 3 ou mais Pactos ativos", "Victories with 3 or more Pacts active", PactMultiClears, 4,
+            {1, {102, 120}, {40001, 2}}, {5, {102, 240}, {1002, 1}}, {15, {40001, 5}, {1002, 2}},
+            {30, {40001, 10}, {1002, 3}}, {0, {0, 0}, {0, 0}}),
+        KINJA_ACH_STAT("a_pact_hardcore", "skill", "pact", "Voto Hardcore", "Hardcore Vow",
+            "Vitórias com o Pacto Hardcore ativo", "Victories with the Hardcore Pact active", PactHardcoreClears, 4,
+            {1, {102, 150}, {40001, 2}}, {5, {102, 300}, {1002, 1}}, {15, {40001, 6}, {1002, 2}},
+            {30, {40001, 10}, {1002, 3}}, {0, {0, 0}, {0, 0}}),
+        KINJA_ACH_STAT("a_pact_all", "skill", "pact", "Mestre da Punição", "Master of Punishment",
+            "Vitórias com todos os 5 Pactos ativos", "Victories with all 5 Pacts active", PactAllClears, 4,
+            {1, {102, 200}, {1002, 1}}, {3, {40001, 4}, {1002, 2}}, {10, {40001, 8}, {1002, 3}},
+            {20, {102, 600}, {1002, 5}}, {0, {0, 0}, {0, 0}}),
     }};
     return kCatalog;
 }
@@ -459,14 +490,18 @@ inline int32_t completed_achievement_tiers(const ChallengesState& state) {
 }
 
 // Deterministic daily selection for a given YYYYMMDD date:
-// Slot 0: 0..12 (Combat), Slot 1: 13..25 (Skill), Slot 2: 26..38 (Progression)
+// Slot 0: {0..12, 39} (Combat + Pacts), Slot 1: {13..25, 40} (Skill + Pacts),
+// Slot 2: {26..38, 41} (Progression + Pacts).
 inline std::array<int32_t, kDailySlotCount> select_dailies_for_day(int32_t yyyymmdd) {
     uint32_t h = static_cast<uint32_t>(yyyymmdd) * 2654435761u;
     h ^= (h >> 13);
     h *= 1597334677u;
-    const int32_t s0 = static_cast<int32_t>(h % kDailyPerCategory);
-    const int32_t s1 = kDailyPerCategory + static_cast<int32_t>((h / kDailyPerCategory) % kDailyPerCategory);
-    const int32_t s2 = 2 * kDailyPerCategory + static_cast<int32_t>((h / (kDailyPerCategory * kDailyPerCategory)) % kDailyPerCategory);
+    const int32_t r0 = static_cast<int32_t>(h % kDailyPerCategory);
+    const int32_t r1 = static_cast<int32_t>((h / kDailyPerCategory) % kDailyPerCategory);
+    const int32_t r2 = static_cast<int32_t>((h / (kDailyPerCategory * kDailyPerCategory)) % kDailyPerCategory);
+    const int32_t s0 = (r0 < 13) ? r0 : 39;
+    const int32_t s1 = (r1 < 13) ? (13 + r1) : 40;
+    const int32_t s2 = (r2 < 13) ? (26 + r2) : 41;
     return {s0, s1, s2};
 }
 
@@ -475,21 +510,48 @@ inline int32_t scaled_daily_gold(int32_t max_chapter) {
     return 15000 + (ch - 1) * 3000;
 }
 
+inline void append_scroll_pack(std::vector<ChallengeRewardEntry>& out, int32_t per_type) {
+    if (per_type <= 0) return;
+    for (int32_t id = 20001; id <= 20006; ++id) {
+        out.push_back({id, per_type});
+    }
+}
+
 inline std::vector<ChallengeRewardEntry> daily_rewards_for(int32_t daily_index, int32_t max_chapter) {
     if (daily_index < 0 || daily_index >= kDailyPoolSize) return {};
     const int32_t gold = scaled_daily_gold(max_chapter);
     const int32_t kind = daily_pool()[static_cast<size_t>(daily_index)].reward_kind;
+    std::vector<ChallengeRewardEntry> out;
     switch (kind) {
-        case 0: return {{101, gold}, {20001, 4}};
-        case 1: return {{101, gold}, {102, 60}};
-        case 2: return {{102, 80},   {40001, 1}};
-        case 3: return {{101, gold}, {6001, 300}};
-        default: return {{101, gold}};
+        case 0:
+            out.push_back({101, gold});
+            append_scroll_pack(out, 2);  // +2 of each scroll type (12 total)
+            return out;
+        case 1:
+            out.push_back({101, gold});
+            out.push_back({102, 60});
+            append_scroll_pack(out, 1);  // +1 of each scroll type (6 total)
+            return out;
+        case 2:
+            out.push_back({102, 80});
+            out.push_back({40001, 1});
+            append_scroll_pack(out, 1);  // +1 of each scroll type (6 total)
+            return out;
+        case 3:
+            out.push_back({101, gold});
+            out.push_back({6001, 300});
+            append_scroll_pack(out, 1);  // +1 of each scroll type (6 total)
+            return out;
+        default:
+            out.push_back({101, gold});
+            return out;
     }
 }
 
 inline std::vector<ChallengeRewardEntry> daily_bonus_rewards() {
-    return {{1002, 1}, {40001, 2}};
+    std::vector<ChallengeRewardEntry> out = {{1002, 1}, {40001, 2}};
+    append_scroll_pack(out, 2);  // +2 of each scroll type (12 total)
+    return out;
 }
 
 inline int64_t achievement_value(const ChallengesState& state, const AchievementDefinition& def) {
@@ -644,6 +706,28 @@ inline void record_combat_result(ChallengesState& state, int32_t yyyymmdd, const
         if (hidx >= 0) {
             state.hero_clears[static_cast<size_t>(hidx)] += 1;
         }
+        int32_t pacts_active = 0;
+        for (int b = 0; b < 5; ++b) {
+            if ((ev.pacts_mask & (1u << b)) != 0) ++pacts_active;
+        }
+        const bool hardcore_win = (ev.pacts_mask & 1u) != 0;
+        if (pacts_active >= 1) {
+            state.stat(ChallengeStat::PactClears) += 1;
+            add_daily_progress_by_id(state, 39, 1);
+        }
+        if (pacts_active >= 2) {
+            add_daily_progress_by_id(state, 40, 1);
+        }
+        if (pacts_active >= 3) {
+            state.stat(ChallengeStat::PactMultiClears) += 1;
+        }
+        if (hardcore_win) {
+            state.stat(ChallengeStat::PactHardcoreClears) += 1;
+            add_daily_progress_by_id(state, 41, 1);
+        }
+        if (pacts_active >= 5) {
+            state.stat(ChallengeStat::PactAllClears) += 1;
+        }
     } else if (ev.reached_boss) {
         state.stat(ChallengeStat::CurrentWinStreak) = 0;
         state.stat(ChallengeStat::CurrentNoReviveStreak) = 0;
@@ -653,7 +737,7 @@ inline void record_combat_result(ChallengesState& state, int32_t yyyymmdd, const
 inline void record_chest_opened(ChallengesState& state, int32_t yyyymmdd, int32_t chest_id, int32_t draw_count, int32_t divine_count = 0) {
     if (draw_count <= 0) return;
     ensure_daily_day(state, yyyymmdd);
-    if (chest_id == 101) {
+    if (chest_id == 101 || chest_id == 1010) {
         state.stat(ChallengeStat::BronzeChestsOpened) += draw_count;
         add_daily_progress_by_id(state, 28, draw_count);
     } else if (chest_id == 115 || chest_id == 108) {
@@ -886,11 +970,16 @@ inline bool parse_challenges_state(const std::string& json, ChallengesState& out
         parsed.daily_claimed[k] = b;
     }
     if (!take(']') || !take(',') || !key("Stats") || !take('[')) return false;
-    for (int k = 0; k < kChallengeStatCount; ++k) {
+    int stat_count = 0;
+    while (stat_count < kChallengeStatCount) {
         int64_t v = 0;
-        if ((k > 0 && !take(',')) || !number(0, INT64_MAX / 10, v)) return false;
-        parsed.stats[static_cast<size_t>(k)] = v;
+        if ((stat_count > 0 && !take(',')) || !number(0, INT64_MAX / 10, v)) return false;
+        parsed.stats[static_cast<size_t>(stat_count)] = v;
+        ++stat_count;
+        ws();
+        if (i < json.size() && json[i] == ']') break;
     }
+    if (stat_count != kLegacyChallengeStatCount && stat_count != kChallengeStatCount) return false;
     if (parsed.stat(ChallengeStat::MaxChapter) < 1 || parsed.stat(ChallengeStat::MaxChapter) > 1000) return false;
     if (parsed.stat(ChallengeStat::AccountLevel) < 1 || parsed.stat(ChallengeStat::AccountLevel) > 200) return false;
     if (!take(']') || !take(',') || !key("WeaponClears") || !take('[')) return false;
@@ -907,11 +996,16 @@ inline bool parse_challenges_state(const std::string& json, ChallengesState& out
     }
     if (!take(']') || !take(',') || !key("AchClaimed") || !take('[')) return false;
     const auto& cat = achievement_catalog();
-    for (int k = 0; k < kAchievementCount; ++k) {
+    int ach_count = 0;
+    while (ach_count < kAchievementCount) {
         int64_t v = 0;
-        if ((k > 0 && !take(',')) || !number(0, cat[static_cast<size_t>(k)].tier_count, v)) return false;
-        parsed.ach_claimed[static_cast<size_t>(k)] = static_cast<int32_t>(v);
+        if ((ach_count > 0 && !take(',')) || !number(0, cat[static_cast<size_t>(ach_count)].tier_count, v)) return false;
+        parsed.ach_claimed[static_cast<size_t>(ach_count)] = static_cast<int32_t>(v);
+        ++ach_count;
+        ws();
+        if (i < json.size() && json[i] == ']') break;
     }
+    if (ach_count != kLegacyAchievementCount && ach_count != kAchievementCount) return false;
     if (!take(']') || !take('}')) return false;
     ws();
     if (i != json.size()) return false;
@@ -948,13 +1042,21 @@ inline const char* reward_ui_type(int32_t item_id) {
 }
 
 inline std::string serialize_ui_rewards(const std::vector<ChallengeRewardEntry>& list) {
-    std::string out = "[";
-    bool first = true;
+    // Group identical UI reward types (e.g. balanced 6-scroll packs 20001..20006 -> single "book" tile).
+    std::vector<std::pair<std::string, int64_t>> grouped;
     for (const auto& r : list) {
         if (r.item_id == 0 || r.amount <= 0) continue;
-        if (!first) out += ",";
-        out += "{\"type\":\"" + std::string(reward_ui_type(r.item_id)) + "\",\"amount\":" + std::to_string(r.amount) + "}";
-        first = false;
+        const std::string t = reward_ui_type(r.item_id);
+        bool merged = false;
+        for (auto& g : grouped) {
+            if (g.first == t) { g.second += r.amount; merged = true; break; }
+        }
+        if (!merged) grouped.emplace_back(t, r.amount);
+    }
+    std::string out = "[";
+    for (size_t i = 0; i < grouped.size(); ++i) {
+        if (i > 0) out += ",";
+        out += "{\"type\":\"" + grouped[i].first + "\",\"amount\":" + std::to_string(grouped[i].second) + "}";
     }
     return out + "]";
 }

@@ -307,7 +307,7 @@ final class BackupStore {
                     Long.parseLong(((String)k).substring(((String)k).indexOf(':')+1))>Integer.MAX_VALUE || !paid.add(k))throw invalid();
         }
         if (models.containsKey(FILES[13])) {
-            // Offline Challenges & Achievements state (50 families / 220 tiers). Optional: older backups lack it.
+            // Offline Challenges & Achievements state (50/220 legacy or 54/237 with Pacts). Optional: older backups lack it.
             Map<String,Object> v=models.get(FILES[13]);
             if(v.size()!=9 || num(v,"Version",1,1)!=1)throw invalid();
             long day=num(v,"DailyDay",0,99991231); if(day!=0 && day<20000101)throw invalid();
@@ -315,16 +315,16 @@ final class BackupStore {
             List<Object> dprog=list(v,"DailyProgress"); if(dprog.size()!=3)throw invalid(); ints(dprog);
             List<Object> dclaim=list(v,"DailyClaimed"); if(dclaim.size()!=3)throw invalid();
             for(Object b:dclaim)if(!(b instanceof Boolean))throw invalid();
-            List<Object> st=list(v,"Stats"); if(st.size()!=39)throw invalid();
+            List<Object> st=list(v,"Stats"); if(st.size()!=39 && st.size()!=43)throw invalid();
             for(Object o:st){ if(!(o instanceof Long))throw invalid(); long n=(Long)o; if(n<0 || n>Long.MAX_VALUE/10)throw invalid(); }
             long maxCh=(Long)st.get(18), accLv=(Long)st.get(19);
             if(maxCh<1 || maxCh>1000 || accLv<1 || accLv>200)throw invalid();
             List<Object> wpn=list(v,"WeaponClears"); if(wpn.size()!=8)throw invalid(); ints(wpn);
             List<Object> hero=list(v,"HeroClears"); if(hero.size()!=3)throw invalid(); ints(hero);
             List<Object> ach=list(v,"AchClaimed");
-            int[] maxTiers={5,5,5,5,5,5,5,5, 5,4,4,4,4,4,5,5, 4,4,4,4,4,4,4,4, 4,4,4, 3,3,3, 5,5,3,5,5,4,3, 5,5,4,5,5,5,5,4,4, 5,5,5,5};
-            if(ach.size()!=maxTiers.length)throw invalid();
-            for(int k=0;k<maxTiers.length;k++){ if(!(ach.get(k) instanceof Long))throw invalid(); long tval=(Long)ach.get(k); if(tval<0 || tval>maxTiers[k])throw invalid(); }
+            int[] maxTiers={5,5,5,5,5,5,5,5, 5,4,4,4,4,4,5,5, 4,4,4,4,4,4,4,4, 4,4,4, 3,3,3, 5,5,3,5,5,4,3, 5,5,4,5,5,5,5,4,4, 5,5,5,5, 5,4,4,4};
+            if(ach.size()!=50 && ach.size()!=maxTiers.length)throw invalid();
+            for(int k=0;k<ach.size();k++){ if(!(ach.get(k) instanceof Long))throw invalid(); long tval=(Long)ach.get(k); if(tval<0 || tval>maxTiers[k])throw invalid(); }
         }
         if (models.containsKey(FILES[14])) {
             // Pactos de Punição: {"Version":1,"ActiveMask":0..31}. Optional: older backups lack it.

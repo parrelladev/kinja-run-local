@@ -300,7 +300,7 @@ inline std::string build_backup_ui_json() {
       << ",\"chapter\":" << chapter
       << ",\"level\":" << std::max<int64_t>(1, level)
       << ",\"achDone\":" << ach_done
-      << ",\"achTotal\":220"
+      << ",\"achTotal\":" << kinja::total_achievement_tiers()
       << ",\"gold\":" << std::max<int64_t>(0, coin)
       << ",\"gem\":" << std::max<int64_t>(0, diamond) << "}";
     return o.str();
@@ -1170,6 +1170,7 @@ inline void record_combat(int32_t region, int64_t score, bool passed, bool reach
     ev.ground_coins = static_cast<int32_t>(std::min<int64_t>(std::max<int64_t>(0, floor_gold), INT32_MAX));
     ev.weapon_equip_id = read_equipped_weapon_id();
     ev.hero_id = read_equipped_hero_id();
+    ev.pacts_mask = pacts_rt::run_mask.load();
     {
         std::lock_guard<std::mutex> lock(telemetry_mutex);
         ev.kills = run_telemetry.kills_common + run_telemetry.kills_elite + run_telemetry.kills_boss;

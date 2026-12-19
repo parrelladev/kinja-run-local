@@ -51,16 +51,33 @@ Toda a regra pura fica em `offline/native/combat_scrolls.h` (testada em `tests/c
 
    - Em coletas parciais (`0 < elapsed < 6 h`), calcula `total = floor(per_6h_per_type * elapsed / 3600)` e distribui de forma determinística entre `20001`–`20006` (rotação por `floor(last_claim / 3600) % 6`), garantindo que a prévia (`hangup_data_hook`) e a coleta (`reward_hangup_hook`) exibam e creditem exatamente os mesmos itens.
    - Em `reward_hangup_hook`, os pergaminhos são preparados em memória, gravados em `seed_items.json`, sincronizados no inventário vivo por `apply_local_reward_items` (`ItemManager.OnItemInit`) e revertidos para `items_before` em caso de falha ao salvar `hangup_local_state.json`.
+5. **Desafios Diários (pergaminhos equilibrados) e Pactos Fase 3 (`challenges.h`, `challenges_runtime.h`, `BackupStore.java`, `challenges_i18n.js`):**
+   - **Pergaminhos em todas as tarefas diárias e no Bônus 3/3:**
+     - `kind 0`: Ouro + **`+2` de cada um dos 6 tipos** (`20001`–`20006` = 12 totais).
+     - `kind 1` (Ouro + Gemas), `kind 2` (Gemas + Cristal), `kind 3` (Ouro + Manuais): acrescentam **`+1` de cada tipo** (`6` totais).
+     - **Bônus Diário 3/3:** Chave Divina + 2 Cristais + **`+2` de cada tipo** (`12` totais).
+     - `serialize_ui_rewards` agrupa as 6 entradas `20001`–`20006` numa única pílula `{type:"book", amount:6|12}` na UI, creditando todos os 6 tipos no inventário ao resgatar.
+   - **Missões Diárias de Pactos (pool 39 → 42, 14 por slot, índices 39..41 preservando 0..38):**
+     - `d_pact_win_1` (Slot 0): *"Pacto Selado"* — vencer 1 capítulo com ≥ 1 Pacto ativo.
+     - `d_pact_multi_1` (Slot 1): *"Aposta Alta"* — vencer 1 capítulo com 2+ Pactos ativos.
+     - `d_pact_hardcore_1` (Slot 2): *"Sem Segunda Chance"* — vencer 1 capítulo com o Pacto Hardcore ativo.
+   - **Conquistas Permanentes de Pactos (50 → 54 famílias, 220 → 237 tiers, 4 novos `ChallengeStat` 39..42):**
+     - `a_pact_clears` (*"Portador dos Pactos"*, `combat`, 5 tiers: 1/5/15/35/75 vitórias com ≥ 1 Pacto).
+     - `a_pact_multi` (*"Fardo Pesado"*, `skill`, 4 tiers: 1/5/15/30 vitórias com 3+ Pactos).
+     - `a_pact_hardcore` (*"Voto Hardcore"*, `skill`, 4 tiers: 1/5/15/30 vitórias com Hardcore).
+     - `a_pact_all` (*"Mestre da Punição"*, `skill`, 4 tiers: 1/3/10/20 vitórias com todos os 5 Pactos).
+   - `parse_challenges_state` e `BackupStore.java` aceitam tanto saves/backups antigos (39 `Stats` / 50 `AchClaimed`) quanto novos (43 / 54). Ícone `pact` em `challenges.html` atualizado para `icon_pacts.png`, e traduções nos 16 idiomas acrescentadas em `challenges_i18n.js` (apenas pt e en revisados).
 
 ## Validação
 
-- `offline/native/build-native.ps1`: compilado sem erros (`libkinjaoffline.so` SHA-256 `7678013CDFD7373A961823378D639F9855AE38A1A85E799C488E937B469FC5B5`, avisos habituais pré-existentes).
-- `tests/run-host-tests.ps1`: `BackupStoreTest` **PASSOU** (2.450 asserções); 12 testes C++ (incluindo `combat_scrolls_test` com Fases 1 e 2) **COMPILADOS** com clang do NDK (não executados, sem compilador de host).
-- `offline/build.ps1 -PackageApk` (`v2.5.0-lab-scrolls2`, `audit1`): APK assinado (`build/kinja-run-offline-v2.5.0-lab-scrolls2.apk`, SHA-256 `41ED6A1887EB36919929E68D8F4DE2723DFB9990CBDF46C51221F761E06A05A9`). APK de laboratório anterior (`v2.5.0-lab-scrolls1`) removido.
+- `offline/native/build-native.ps1`: compilado sem erros (`libkinjaoffline.so` SHA-256 `E5E4335A76D8CC559B4424FE002E83927E12024E9FC29314827E94456141AF6B`, avisos habituais pré-existentes).
+- `tests/run-host-tests.ps1`: `BackupStoreTest` **PASSOU** (2.450 asserções); 12 testes C++ (incluindo `combat_scrolls_test` Fases 1–2 e `challenges_test` com 42 diárias, 237 conquistas, pergaminhos nas diárias, Pactos e migração 39/50) **COMPILADOS** com clang do NDK (não executados, sem compilador de host).
+- `offline/build.ps1 -PackageApk` (`v2.5.0-lab-pacts3`, `audit1`): APK assinado (`build/kinja-run-offline-v2.5.0-lab-pacts3.apk`, SHA-256 `BA12459FB6C3C0F3863D72C3820C9594DC3FCD8994A7D6C8AF02B56B9E1D40DB`). APK de laboratório anterior (`v2.5.0-lab-scrolls2`) removido.
 - **No aparelho (relato do usuário):** Fase 1 (combate), tela de morte HTML e pausa HTML validadas na `v2.5.0-lab-scrolls1`.
 
-## A confirmar no aparelho (Fase 2 — HangUp)
+## A confirmar no aparelho (Fase 2 HangUp + Diárias/Pactos Fase 3)
 
-1. Abrir o painel de Inatividade (`UITimeGainPanel`) após ≥ 30–60 min acumulados: confirmar que os ícones de pergaminhos (`20001`–`20006`) aparecem corretamente na lista ao lado de Ouro e EXP.
-2. Coletar Inatividade (`reward_type = 0`): confirmar que os pergaminhos exibidos no popup batem com a prévia, entram imediatamente no inventário e persistem após reiniciar o jogo.
-3. Usar **Volta Rápida** grátis (`reward_type = 1`): confirmar que entrega os 6 tipos de pergaminho no valor cheio de 6 h (`+2` de cada nos Caps. 10–19, `+3` nos Caps. 20–29) e persiste após reiniciar.
+1. Abrir o painel de Inatividade (`UITimeGainPanel`) após ≥ 30–60 min acumulados e usar **Volta Rápida** grátis: confirmar ícones de pergaminhos, crédito no inventário e persistência após reiniciar.
+2. Abrir **Desafios e Conquistas**: confirmar pílula de pergaminhos (`6` ou `12`) em todas as 3 diárias e no Bônus 3/3; ao resgatar, conferir se todos os 6 tipos (`20001`–`20006`) sobem no inventário.
+3. Na aba **Conquistas**, conferir o total `X / 237` e as 4 novas famílias de Pactos com `icon_pacts.png` (`Portador dos Pactos`, `Fardo Pesado`, `Voto Hardcore`, `Mestre da Punição`); vencer 1 capítulo com Pactos ativos e conferir o progresso/resgate.
+4. Exportar e reimportar um Backup no aparelho para confirmar a validação de `challenges_state.json` com 43 `Stats` / 54 `AchClaimed`.
