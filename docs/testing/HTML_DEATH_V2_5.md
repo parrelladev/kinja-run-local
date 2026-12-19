@@ -24,7 +24,7 @@ Verificação por disassembly + varredura do slot GOT `0x479d2f8` (`Method$UIMan
 1. Se `GameSceneManager.IsDryRun`, `!PlayerGuideManager.CheckIsFinishNewPlayerGuide()`, `FreeResurgence` ou `FightRecordManager.CanRelay` → o hook delega ao `OnHeroDie` original (revive grátis de tutorial/buff ou modo Relay).
 2. Caso contrário, avalia os 3 slots reais de revive do jogo, na ordem original:
    - **Slot 1 (base):** `!_resurgence && SceneDataManager.IsChallengedRegion(3)` → marca `_resurgence = true`, `FightOver = true`, chama `FeaturesManager.UpdateProgressLevel()`.
-   - **Slot 2 (talento 109):** `TalentManager.CheckTalentActActive(109) && !FightDataManager.GetBool("talent_reborn")` → marca `talent_reborn = true`, `FightOver = true`.
+   - **Slot 2 (talento 109):** `TalentManager.CheckTalentActActive((TalentAct)109) && !FightDataManager.GetBool("talent_reborn")` → marca `talent_reborn = true`, `FightOver = true`. *(Correção pós-v2.5.0: a busca do método usava `System.Int32` em vez do enum `TalentAct`, fazendo o slot 2 ficar `false` na contagem e cair no `UIResurgenceTips` original na 3ª morte.)*
    - **Slot 3 (status "10"):** `PlayerDataManager.CheckPlayerStatusValue("10") >= 1 && !FightDataManager.GetBool("fail_gift_reborn")` → marca `fail_gift_reborn = true`, `FightOver = true`.
 3. Se nenhum slot estiver disponível (revives esgotados ou capítulo 1 antes da região 3), o hook delega ao original (chama `QuitMidway()` após 1,0 s).
 

@@ -181,10 +181,11 @@ inline void on_hero_die_hook(Obj self, Method method) {
 
     Klass tm_cls = find_class("", "TalentManager");
     Obj tm = tm_cls ? singleton(tm_cls, roots) : nullptr;
-    Method check_talent = tm_cls ? find_method(tm_cls, "CheckTalentActActive", {"System.Int32"}) : nullptr;
+    Method check_talent = tm_cls ? find_method(tm_cls, "CheckTalentActActive", {"TalentAct"}) : nullptr;
     int32_t talent109 = 109;
     void* t109_args[] = {&talent109};
     bool talent_eligible = false;
+    if (!check_talent) LOGE("HTML death: TalentManager.CheckTalentActActive(TalentAct) not found");
     invoke_bool(check_talent, tm, t109_args, "TalentManager.CheckTalentActActive(109)", talent_eligible, roots);
 
     Klass fdm_cls = find_class("", "FightDataManager");
