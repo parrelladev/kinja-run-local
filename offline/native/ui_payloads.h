@@ -211,7 +211,6 @@ struct PauseState {
     int chapter = 1;
     int stage = 1;
     int max_stage = 0;
-    int64_t gold = 0;
     std::vector<PausePact> pacts;
     std::vector<PauseSkill> skills;
     int sound = 100, music = 100, sensitivity = 33;
@@ -220,7 +219,7 @@ struct PauseState {
 inline std::string pause_json(const PauseState& s) {
     std::ostringstream o;
     o << "{\"langIdx\":" << s.lang << ",\"chapter\":" << s.chapter << ",\"stage\":" << s.stage
-      << ",\"maxStage\":" << s.max_stage << ",\"gold\":" << (s.gold > 0 ? s.gold : 0) << ",\"pacts\":[";
+      << ",\"maxStage\":" << s.max_stage << ",\"pacts\":[";
     for (size_t i = 0; i < s.pacts.size(); ++i) {
         const PausePact& p = s.pacts[i];
         if (i) o << ",";

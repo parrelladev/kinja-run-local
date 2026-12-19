@@ -88,20 +88,19 @@ int main() {
     const std::vector<int> uniq = unique_in_order({30012, 1137, 30012, 30012}, counts);
     assert(uniq.size() == 2 && uniq[0] == 30012 && counts[0] == 3 && counts[1] == 1);
     PauseState s;
-    s.lang = 8; s.chapter = 12; s.stage = 5; s.max_stage = 10; s.gold = 2340;
+    s.lang = 8; s.chapter = 12; s.stage = 5; s.max_stage = 10;
     PausePact fury; fury.index = 4; fury.key = "fury"; fury.name = "Fúria"; fury.bonus_pct = 25; fury.stacks = 3; fury.max_stacks = 5;
     s.pacts.push_back(fury);
     PauseSkill k; k.id = 30012; k.name = "Arma"; k.desc = "Projéteis +1"; k.sprite = "hal_feibiao.webp";
     k.rarity = "superior"; k.stacks = 3; k.level = 2;
     s.skills.push_back(k);
     const std::string pj = pause_json(s);
-    assert(contains(pj, "\"chapter\":12,\"stage\":5,\"maxStage\":10,\"gold\":2340"));
+    assert(contains(pj, "\"chapter\":12,\"stage\":5,\"maxStage\":10,\"pacts\":["));
+    assert(!contains(pj, "gold"));  // the pause menu shows no run gold (user decision)
     assert(contains(pj, "\"id\":\"fury\",\"index\":4"));
     assert(contains(pj, "\"stacks\":3,\"maxStacks\":5"));
     assert(contains(pj, "\"level\":2,\"stacks\":3"));
     assert(contains(pj, "\"audio\":{\"sound\":100,\"music\":100,\"sensitivity\":33}"));
-    s.gold = -5;
-    assert(contains(pause_json(s), "\"gold\":0"));
 
     std::puts("ui_payloads_test: OK");
     return 0;

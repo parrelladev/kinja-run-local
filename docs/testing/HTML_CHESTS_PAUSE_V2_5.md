@@ -2,7 +2,7 @@
 
 Duas telas novas no `WebView` compartilhado. Elas partem de dois protótipos entregues pelo usuário: `kinja_baus_animacao.zip` (animação GSAP com os 3 baús novos) e `pause.html`.
 
-**Estado: compilado, empacotado num APK de laboratório (`build/kinja-run-offline-v2.5.0-lab-htmlui4.apk`, `audit1`, chave de laboratório, sem registro no histórico e sem instalação) e conferido no navegador interno. Nada foi visto no aparelho.**
+**Estado: compilado, empacotado num APK de laboratório (`build/kinja-run-offline-v2.5.0-lab-htmlui5.apk`, `audit1`, chave de laboratório, sem registro no histórico e sem instalação) e conferido no navegador interno. Nada foi visto no aparelho.**
 
 **Versão:** o rótulo "v2.5" é só o nome desta frente. `CURRENT_VERSION_CODE`/`CURRENT_DISPLAY_VERSION` (`OfflineActivity`) e `kOfflineDisplayVersion` (`backup_text.h`) continuam em 2.4.18; o bump vem junto da build normal, depois do merge.
 
@@ -74,6 +74,8 @@ Duas telas novas no `WebView` compartilhado. Elas partem de dois protótipos ent
 
 Ele recorta o retângulo de cada sprite (sem o padding do atlas), limita o lado maior a 128 px e grava WebP (q90, alfa sem perda).
 
+Os ícones de habilidade (`hal_*`) são **normalizados** (pedido do usuário: todos do mesmo tamanho na pausa). No jogo eles são cartas em pé (tela de 210×390) com desenhos de tamanhos diferentes e halos variados. Cada um é recortado pelo contorno visível (alfa > 48, sem o brilho fraco) e encaixado numa tela quadrada de 128 px, com o lado maior em 112 px; desenhos altos e finos (as armas secundárias `fu_*`) podem usar os 128 px de altura. Na grade, o ícone ocupa 84% do tile.
+
 Só os ícones que as páginas podem pedir são extraídos (lista `ALLOW` no script): 38 de equipamento dos pools dos baús, 10 dos itens da `chest_item_table` e 64 da `HalidomCfg`, cerca de 0,75 MB. Isso não é só economia: o `offline/build.ps1` passa cada arquivo de `assets/ui` como um argumento do repack, e com os 267 sprites (310 arquivos) o Windows recusou a chamada por linha de comando longa demais. As pedras elementais 60002–60004 não existem no atlas `ItemIcon` do 1.9.1; a carta delas usa a reserva da animação (losango com a inicial).
 
 ## 2. Pausa da partida em HTML
@@ -110,12 +112,12 @@ Só os ícones que as páginas podem pedir são extraídos (lista `ALLOW` no scr
   |---|---|
   | Capítulo | `active_region − 1`, gravado no `EnterFight` |
   | Fase | `FightDataManager.CurrentRegion`/`RegionCount` |
-  | Ouro | `run_gold_payout` (abates) + moedas do chão desde o `EnterFight`, sem o bônus dos Pactos, que só vale na vitória |
   | Pactos | `pacts_rt::run_mask`, com os acúmulos da Fúria (`n/5`) |
   | Habilidades | `SelectHalidomIds`; repetidas viram ×N. Nível de `HalidomCfg.level`, raridade de `qulity`, sprite `hal_<icon>.webp`, nome e descrição por `Util.ToTrans(BuffCfg.buff_name_key / buff_desc_key)` |
   | Áudio e sensibilidade | Os mesmos valores do modal de Configurações |
 
   Linhas sem chave de tradução aparecem com o nome genérico "Habilidade". Linhas sem ícone usam o SVG de reserva.
+- **Sem ouro (pedido do usuário):** a pausa não mostra mais o ouro da partida. O total dos Pactos ("2 Pactos · +55%") fica à direita do rótulo "Pactos ativos", e o JSON não tem mais o campo `gold`.
 - **Ajustes:** usam as ações 301/302/303. Desligar manda volume 0, religar devolve o último volume, como em `settings.html`. Os sliders gravam ao soltar.
 - **Textos:** os textos fixos estão nos 16 idiomas (RTL no árabe). Nomes e efeitos dos Pactos são copiados de `pacts.html`. Só pt e en foram revisados.
 - **Sons:** eventos `ui_*` → `audio_button`.
@@ -140,5 +142,4 @@ Só os ícones que as páginas podem pedir são extraídos (lista `ALLOW` no scr
 4. Compra pela Nova Loja: saldo e inventário corretos depois de reiniciar, "Usar novamente" sem saldo desabilitado, ×10 da Bronze (1010), chaves 1004 nos baús 115/116.
 5. Fluidez da animação no Xiaomi 12T (no navegador interno em segundo plano a animação anda a ~1 quadro/s, o que não diz nada sobre o aparelho).
 6. Nomes traduzidos de todos os itens dos baús nos 16 idiomas.
-7. O ouro mostrado na pausa (abates + moedas do chão, sem bônus) bate com o contador de moedas da partida. Se `FightDataManager.CoinCount` já incluir o ouro dos abates, a pausa conta em dobro; essa dúvida já está aberta no guia (linha "Moedas do chão").
-8. O `EventManager.TriggerEvent<T>` de `DoOpenChest`, que a compra HTML deixa de disparar, não tem consumidor fora da Loja nativa (por exemplo red points).
+7. O `EventManager.TriggerEvent<T>` de `DoOpenChest`, que a compra HTML deixa de disparar, não tem consumidor fora da Loja nativa (por exemplo red points).

@@ -63,6 +63,31 @@ ALLOW = {
     },
 }
 OUT = REPO / 'offline' / 'assets' / 'ui'
+
+# Halidom sprites are drawn at very different sizes inside the game's tall skill card
+# (canvas 210x390) and their atlas rects keep glows of varying size. For the pause
+# grid every skill icon is normalized: cropped to its visible outline (alpha above
+# NORMALIZE_ALPHA, so faint glow does not count), then fitted into the same box on a
+# square transparent canvas. Result: all hal_*.webp are 128x128 with equal margins.
+NORMALIZE = {'Halidom'}
+NORMALIZE_ALPHA = 48
+NORMALIZE_CANVAS = 128
+NORMALIZE_BOX = 112
+
+
+def normalize_icon(img):
+    mask = img.getchannel('A').point(lambda a: 255 if a > NORMALIZE_ALPHA else 0)
+    box = mask.getbbox()
+    if box:
+        img = img.crop(box)
+    # Tall, thin drawings (the "fu_*" secondary weapons: a projectile over a feather) would
+    # look small at the common box height; they may use the full canvas height instead.
+    tall = img.height > img.width * 1.6
+    scale = min(NORMALIZE_BOX / float(img.width), (NORMALIZE_CANVAS if tall else NORMALIZE_BOX) / float(img.height))
+    img = img.resize((max(1, round(img.width * scale)), max(1, round(img.height * scale))), Image.LANCZOS)
+    canvas = Image.new('RGBA', (NORMALIZE_CANVAS, NORMALIZE_CANVAS), (0, 0, 0, 0))
+    canvas.paste(img, ((NORMALIZE_CANVAS - img.width) // 2, (NORMALIZE_CANVAS - img.height) // 2), img)
+    return canvas
 for _i, _a in enumerate(sys.argv):
     if _a == '--out' and _i + 1 < len(sys.argv):
         OUT = pathlib.Path(sys.argv[_i + 1])
@@ -115,6 +140,8 @@ def main():
             # The atlas already trims transparent margins; keep the trimmed rect so every
             # icon (small equipment, large keys) fills the HTML tile the same way.
             full = crop
+            if atlas in NORMALIZE:
+                full = normalize_icon(full)
             # Icons are shown at ~80 CSS px; cap the long side at 128 px to keep the APK small.
             longest = max(full.size)
             if longest > 128:

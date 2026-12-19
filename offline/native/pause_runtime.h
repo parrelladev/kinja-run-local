@@ -151,15 +151,6 @@ inline std::string build_pause_json() {
     if (read_int_getter(data, data_cls, "get_CurrentRegion", current)) s.stage = current > 0 ? current : 1;
     if (read_int_getter(data, data_cls, "get_RegionCount", count)) s.max_stage = count > 0 ? count : 0;
     if (s.max_stage > 0 && s.stage > s.max_stage) s.stage = s.max_stage;
-    // Gold of this run as the offline settlement counts it: kill gold so far plus
-    // ground coins since EnterFight (Pact bonus excluded: it is paid only on victory).
-    int64_t gold = run_gold_payout.load();
-    int64_t coins = 0;
-    if (read_fight_coin_count(coins)) {
-        const int64_t baseline = run_pickup_coin_baseline.load();
-        gold += (baseline >= 0 && coins >= baseline) ? coins - baseline : coins;
-    }
-    s.gold = gold;
     const uint32_t mask = pacts_rt::run_mask.load();
     int32_t fury = 0;
     {
