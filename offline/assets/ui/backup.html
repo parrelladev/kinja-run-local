@@ -204,7 +204,7 @@
                 <img class="stat-ico" src="hal_time.webp" alt="">
                 <div class="stat-lbl" id="uPlayTimeLbl">Play Time</div>
               </div>
-              <div class="stat-val display-txt" id="vPlayTime">0s</div>
+              <div class="stat-val display-txt" id="vPlayTime">0h</div>
             </div>
           </div>
         </div>
@@ -258,11 +258,7 @@ const I18N = [
 function fmtTime(sec) {
   sec = Math.max(0, Math.floor(Number(sec) || 0));
   const h = Math.floor(sec / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  const s = sec % 60;
-  if (h > 0) return h + "h " + (m < 10 ? "0" : "") + m + "m";
-  if (m > 0) return m + "m " + (s < 10 ? "0" : "") + s + "s";
-  return s + "s";
+  return h.toLocaleString() + "h";
 }
 
 function fmt(n) {
