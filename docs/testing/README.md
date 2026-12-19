@@ -6,9 +6,9 @@ Um relatório por sistema ou correção. O estado resumido de cada sistema fica 
 
 | Relatório | Sistema | Evidência mais alta |
 |---|---|---|
-| [COMBAT_SCROLLS_V2_5](COMBAT_SCROLLS_V2_5.md) | Balanceamento de pergaminhos (`20001`–`20006`): Fase 1 em combate (pity Caps. 10+, piso na vitória, consolação no boss) e Fase 2 no HangUp conservador | Fase 1: gameplay (relato do usuário); Fase 2: compilação |
-| [HTML_DEATH_V2_5](HTML_DEATH_V2_5.md) | Tela de morte e ressurreição em HTML (`death.html`, sem `UIResurgenceTips`) via `GameSceneManager.OnHeroDie` | compilação + navegador interno; sem aparelho |
-| [HTML_CHESTS_PAUSE_V2_5](HTML_CHESTS_PAUSE_V2_5.md) | Nova Loja com baús novos e abertura animada em HTML (sem `UIOpenChest`) e pausa da partida em HTML (`pause.html`) | compilação + navegador interno; sem aparelho |
+| [COMBAT_SCROLLS_V2_5](COMBAT_SCROLLS_V2_5.md) | Balanceamento de pergaminhos (`20001`–`20006`): Fase 1 em combate, Fase 2 no HangUp conservador, pergaminhos nas diárias e Pactos Fase 3 | gameplay (validado pelo usuário no aparelho) |
+| [HTML_DEATH_V2_5](HTML_DEATH_V2_5.md) | Tela de morte e ressurreição em HTML (`death.html`, sem `UIResurgenceTips`) via `GameSceneManager.OnHeroDie` | gameplay (validado pelo usuário no aparelho) |
+| [HTML_CHESTS_PAUSE_V2_5](HTML_CHESTS_PAUSE_V2_5.md) | Nova Loja com baús novos e abertura animada em HTML (sem `UIOpenChest`) e pausa da partida em HTML (`pause.html`) | gameplay (validado pelo usuário no aparelho) |
 | [PACTS_V2_4](PACTS_V2_4.md) | Pactos (antes "Pactos de Punição"), v2.4.0–v2.4.18: 5 modificadores, bônus na vitória, janela de capítulos com bloqueio do Jogar, ícone na Home, modal HTML, Backup, selo "+N%" na partida e pílulas do que veio dos Pactos na tela de resultado | gameplay (relatos do usuário até v2.4.18) |
 | [EXPANSION_V2_3](EXPANSION_V2_3.md) | Expansão v2.3: Desafios & Conquistas (39 diárias + 220 conquistas + badge `[!]`), Nova Loja HTML (+ Bronze ×10), Backup HTML e `WebView` único | gameplay (v2.3.2, relato do usuário) |
 | [QOL_VERSION_REVIVE_BOSS_V164](QOL_VERSION_REVIVE_BOSS_V164.md) | Versão no Backup (`1.64`), verificador GitHub Releases (a cada abertura desde v2.3.9), 100% ao chegar no boss e botão único Reviver | compilação + BackupStoreTest; sem jogo |
