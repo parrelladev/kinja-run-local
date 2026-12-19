@@ -2,7 +2,7 @@
 
 Duas telas novas no `WebView` compartilhado. Elas partem de dois protótipos entregues pelo usuário: `kinja_baus_animacao.zip` (animação GSAP com os 3 baús novos) e `pause.html`.
 
-**Estado: compilado, empacotado num APK de laboratório (`build/kinja-run-offline-v2.5.0-lab-htmlui2.apk`, `audit1`, chave de laboratório, sem registro no histórico e sem instalação) e conferido no navegador interno. Nada foi visto no aparelho.**
+**Estado: compilado, empacotado num APK de laboratório (`build/kinja-run-offline-v2.5.0-lab-htmlui3.apk`, `audit1`, chave de laboratório, sem registro no histórico e sem instalação) e conferido no navegador interno. Nada foi visto no aparelho.**
 
 **Versão:** o rótulo "v2.5" é só o nome desta frente. `CURRENT_VERSION_CODE`/`CURRENT_DISPLAY_VERSION` (`OfflineActivity`) e `kOfflineDisplayVersion` (`backup_text.h`) continuam em 2.4.18; o bump vem junto da build normal, depois do merge.
 
@@ -10,12 +10,13 @@ Duas telas novas no `WebView` compartilhado. Elas partem de dois protótipos ent
 
 ### Contrato
 
-- **Cartões da Loja:** os cartões de `shop.html` usam os sprites fechados novos:
-  - Bronze → `bau_madeira_1.webp`
-  - Diamante → `bau_equipamentos_1.webp`
-  - Armas → `bau_armamentos_1.webp`
+- **Cartões da Loja:** os cartões de `shop.html` usam os sprites fechados novos, em 122×114 px saindo um pouco do cartão (pedido do usuário depois do primeiro teste: o baú de 90×86 ficava pequeno):
+  - Baú Simples (antigo Bronze, ids 101/1010) → `bau_madeira_1.webp`
+  - Baú de Equipamentos (antigo Diamante, ids 115/108) → `bau_equipamentos_1.webp`
+  - Baú de Armas (102/116) → `bau_armamentos_1.webp`
 
   Os PNGs antigos (`chest_*.png`) saíram do APK.
+- **Nomes (pedido do usuário):** "Baú de Bronze" passou a "Baú Simples" e "Baú de Diamante" a "Baú de Equipamentos", nos 16 idiomas: títulos dos cartões, modal de taxas e título da abertura (`shop.html`), e textos dos Desafios (`d_chest_bronze`, `d_chest_rare`, `a_chest_bronze`, `a_chest_diamond` em `challenges_i18n.js` e o fallback pt/en de `challenges.h`). As conquistas viraram "Colecionador de Baús" e "Mestre do Equipamento". Ids, estatísticas e saves não mudam. A Loja nativa da Unity e o painel nativo de probabilidades (que a Nova Loja não usa) mantêm os nomes do jogo.
 - **Compra (ação 101):** a compra ×1 ou ×10 não sai mais para a `UIOpenChest`.
   1. A ação chama `html_buy_treasure_chest` com as mesmas guardas do hook: fusão em andamento, reentrância e toque duplo em 650 ms.
   2. A rota é chave primeiro (`payment_state 0`), sem herdar o contexto de `TreasureBoxItem.OnOpenByItem`.
@@ -86,12 +87,13 @@ Só os ícones que as páginas podem pedir são extraídos (lista `ALLOW` no scr
   1. O original pede a `UIFightPause`, que congela a partida ao abrir.
   2. O bridge monta o JSON da pausa (os dados não dependem da instância) e abre `pause.html` na hora (modo modal `pause`, `WebView` transparente, sem margem).
   3. Ele procura a instância por `Object.FindObjectOfType(UIFightPause)` e põe `alpha 0` em todos os `UIPanel` dela.
-  4. Como a carga pode ser assíncrona, a página repete o passo 3 pela ação 503 (`pauseAttach`) a cada 120 ms, por até ~5 s, até o nativo responder `{"attached":true}`. Na primeira pausa da sessão, o painel nativo pode aparecer escurecido por alguns quadros antes de sumir.
+  4. Como a carga pode ser assíncrona, a página repete o passo 3 pela ação 503 (`pauseAttach`) a cada 120 ms. Depois da primeira resposta `{"attached":true}`, continua por mais ~2 s; sem resposta, para em ~5 s. Cada pedido reaplica a ocultação. Na primeira pausa da sessão, o painel nativo pode aparecer escurecido por alguns quadros antes de sumir.
+  5. **Animação de abertura (corrigido depois do teste no aparelho, onde o menu antigo aparecia sobre o novo):** `DoOpen` → `UIBase.PopupObjTween` → `AlphaUpTween` (`0x141E0F0`) põe a escala em 1,1 e inicia `DOTween.To(alpha → 1)` com `SetTarget(this)` e `SetUpdate(true)`, sem depender do tempo do jogo. Isso desfazia o alpha 0 um quadro depois. Agora o bridge chama `DOTween.Kill(UIFightPause, false)` antes de zerar o alpha. O callback dessa animação é um lambda vazio (`<>c.<DoOpen>b__11_0`).
 
   Se o painel não puder ser escondido, a página fecha e a pausa nativa fica.
 - **Continuar (501) e Encerrar (502):**
   - A página se esconde, mas o `WebView` continua por cima, recebendo os toques. Assim nenhum toque chega aos botões invisíveis da pausa nativa (um segundo toque rápido em "Continuar" não pode cair no "Encerrar" nativo).
-  - Na UnityMain, o bridge invoca `<OnClickClose>b__10_0` ou `<OnClickFinish>b__5_0` na mesma instância (guardada por GC handle), restaura `alpha 1` depois (a UI pode ficar em cache e ser reaberta) e só então fecha o overlay.
+  - Na UnityMain, o bridge invoca `<OnClickClose>b__10_0` ou `<OnClickFinish>b__5_0` na mesma instância (guardada por GC handle) e só então fecha o overlay. O alpha não é restaurado: uma `UIFightPause` reaproveitada do cache recebe o alpha de volta do `AlphaUpTween` na próxima abertura, e restaurar antes de uma possível animação de fechamento faria o menu antigo piscar.
   - A `OfflineActivity` aceita um único continuar/encerrar por abertura.
   - Encerrar tem a confirmação interna da página.
   - Voltar fecha a confirmação ou continua a partida. Ele nunca esconde a página deixando o jogo congelado.
@@ -126,7 +128,7 @@ Só os ícones que as páginas podem pedir são extraídos (lista `ALLOW` no scr
 
 ## A confirmar no aparelho
 
-1. O `alpha 0` nos `UIPanel` esconde o painel inteiro. Na primeira pausa da sessão (carga assíncrona), o log `HTML pause opened (… attached=0)` é seguido pelo sucesso de uma tentativa 503, e o painel nativo não fica visível por mais que um instante.
+1. Com o `DOTween.Kill` + `alpha 0`, o menu antigo não aparece mais sobre o novo (na primeira versão ele aparecia, pela causa do passo 5). O log deve mostrar `HTML pause killed N UIFightPause tween(s)` e `UIFightPause alpha=0 on N/N panels`. Na primeira pausa da sessão (carga assíncrona), o log `HTML pause opened (… attached=0)` é seguido pelo sucesso de uma tentativa 503, e o painel nativo não fica visível por mais que um instante.
 2. Continuar retoma sem input preso; Encerrar leva ao resultado de derrota normal; a pausa reabre várias vezes na mesma partida.
 3. A pausa que o jogo abre sozinho (perda de foco) continua nativa, porque não passa pelo botão.
 4. Compra pela Nova Loja: saldo e inventário corretos depois de reiniciar, "Usar novamente" sem saldo desabilitado, ×10 da Bronze (1010), chaves 1004 nos baús 115/116.
