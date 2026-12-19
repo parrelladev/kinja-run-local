@@ -48,6 +48,62 @@ bool hero_cfg_int(Obj object, const char* name, int& value) {
     return true;
 }
 
+// Builds the JSON array of HeroTalentCfg.id unlocked at `star` (talent_lvl <= star_cfg.talent_lvl,
+// point_cost == 0) using HeroManager's own config tables.
+bool build_hero_talent_array(Obj hm, Klass hc, int32_t hero_id, int32_t star, std::string& out_json, Roots& roots) {
+    Method cfg_get = hc ? find_method(hc, "GetHeroCfg", {"System.Int32"}) : nullptr;
+    Method star_get = hc ? find_method(hc, "GetHeroStarCfgOne", {"System.Int32", "System.Int32"}) : nullptr;
+    Method talent_get = hc ? find_method(hc, "GetHeroTalentCfg", {"System.Int32"}) : nullptr;
+    if (!hm || !cfg_get || !star_get || !talent_get) return false;
+    Obj hero_cfg = nullptr;
+    void* id_args[] = {&hero_id};
+    if (!invoke(cfg_get, hm, id_args, "HeroManager.GetHeroCfg for HeroTalent", &hero_cfg) || !hero_cfg) return false;
+    roots.retain(hero_cfg);
+    int32_t group_id = 0;
+    if (!hero_cfg_int(hero_cfg, "talent_id", group_id) || group_id <= 0) {
+        out_json = "[]";
+        return true;
+    }
+    Obj star_cfg = nullptr;
+    void* star_args[] = {&hero_id, &star};
+    if (!invoke(star_get, hm, star_args, "HeroManager.GetHeroStarCfgOne for HeroTalent", &star_cfg) || !star_cfg) return false;
+    roots.retain(star_cfg);
+    int32_t max_talent_lvl = 0;
+    if (!hero_cfg_int(star_cfg, "talent_lvl", max_talent_lvl) || max_talent_lvl <= 0) {
+        out_json = "[]";
+        return true;
+    }
+    Obj list = nullptr;
+    void* grp_args[] = {&group_id};
+    if (!invoke(talent_get, hm, grp_args, "HeroManager.GetHeroTalentCfg", &list) || !list) return false;
+    roots.retain(list);
+    Klass list_cls = api.object_get_class(list);
+    Method get_count = list_cls ? find_method(list_cls, "get_Count", {}, true) : nullptr;
+    Method get_item = list_cls ? find_method(list_cls, "get_Item", {"System.Int32"}, true) : nullptr;
+    int32_t count = 0;
+    if (!get_count || !get_item) return false;
+    Obj count_box = nullptr;
+    if (!invoke(get_count, list, nullptr, "HeroTalentCfg list Count", &count_box) || !count_box) return false;
+    roots.retain(count_box);
+    if (void* raw = api.object_unbox(count_box)) count = *static_cast<int32_t*>(raw);
+    out_json = "[";
+    for (int32_t i = 0; i < count && i < 64; ++i) {
+        Obj item = nullptr;
+        void* idx_args[] = {&i};
+        if (!invoke(get_item, list, idx_args, "HeroTalentCfg list Item", &item) || !item) continue;
+        roots.retain(item);
+        int32_t tid = 0, tlvl = 0, cost = 0;
+        if (!hero_cfg_int(item, "id", tid) || !hero_cfg_int(item, "talent_lvl", tlvl) ||
+            !hero_cfg_int(item, "point_cost", cost)) continue;
+        if (tid > 0 && tlvl >= 1 && tlvl <= max_talent_lvl && cost == 0) {
+            if (out_json.size() > 1) out_json += ',';
+            out_json += std::to_string(tid);
+        }
+    }
+    out_json += "]";
+    return true;
+}
+
 bool repair_legacy_hero_stars(Roots& roots) {
     std::string text = load_seed("seed_heroes.json");
     std::vector<LocalHeroRecord> heroes;
@@ -59,18 +115,30 @@ bool repair_legacy_hero_stars(Roots& roots) {
     Method get = klass ? find_method(klass,"GetHeroStarCfgOne",{"System.Int32","System.Int32"}) : nullptr;
     if (!manager || !get) return false;
     for (auto& hero : heroes) {
-        if (hero.star != 0) continue;
-        int32_t id = hero.id, star = 1;
-        Obj cfg = nullptr;
-        void* args[] = {&id,&star};
-        int limit = 0;
-        if (!invoke(get,manager,args,"Validate minimum original hero star",&cfg) || !cfg ||
-            !hero_cfg_int(cfg,"lv_limit",limit) || hero.level > limit || !json_set_int(hero.json,"Star",1))
-            return fail("Legacy star-zero hero cannot be normalized safely");
-        roots.retain(cfg);
-        LOGI("Normalized legacy hero=%d star=0->1 level=%d; original minimum, no fragments charged",hero.id,hero.level);
-        hero.star = 1;
-        changed = true;
+        if (hero.star == 0) {
+            int32_t id = hero.id, star = 1;
+            Obj cfg = nullptr;
+            void* args[] = {&id,&star};
+            int limit = 0;
+            if (!invoke(get,manager,args,"Validate minimum original hero star",&cfg) || !cfg ||
+                !hero_cfg_int(cfg,"lv_limit",limit) || hero.level > limit || !json_set_int(hero.json,"Star",1))
+                return fail("Legacy star-zero hero cannot be normalized safely");
+            roots.retain(cfg);
+            LOGI("Normalized legacy hero=%d star=0->1 level=%d; original minimum, no fragments charged",hero.id,hero.level);
+            hero.star = 1;
+            changed = true;
+        }
+        std::string expected_talents;
+        if (build_hero_talent_array(manager, klass, hero.id, hero.star, expected_talents, roots)) {
+            const size_t pos = json_member_value(hero.json, "HeroTalent");
+            size_t end = pos != std::string::npos ? hero.json.find(']', pos) : std::string::npos;
+            const std::string cur_talents = (pos != std::string::npos && end != std::string::npos)
+                ? hero.json.substr(pos, end - pos + 1) : std::string();
+            if (cur_talents != expected_talents && json_set_array(hero.json, "HeroTalent", expected_talents)) {
+                LOGI("Synced HeroTalent for hero=%d star=%d -> %s", hero.id, hero.star, expected_talents.c_str());
+                changed = true;
+            }
+        }
     }
     return !changed || (replace_saved_heroes(text,heroes,selected) &&
         write_fusion_snapshot(files_dir+"/offline_save/seed_heroes.json",text));
@@ -194,7 +262,9 @@ bool local_hero_action(int operation, int32_t id, Roots& roots) {
         int32_t initial_star=1; void* initial_args[]={&id,&initial_star}; Obj initial_cfg=nullptr;
         if (!invoke(star_get,hm,initial_args,"Validate acquired hero minimum star",&initial_cfg) || !initial_cfg) return false;
         roots.retain(initial_cfg);
-        heroes.push_back({id,1,1,"{\"HeroId\":"+std::to_string(id)+",\"Level\":1,\"Star\":1,\"HeroTalent\":[]}"});
+        std::string init_talents = "[]";
+        build_hero_talent_array(hm, hc, id, 1, init_talents, roots);
+        heroes.push_back({id,1,1,"{\"HeroId\":"+std::to_string(id)+",\"Level\":1,\"Star\":1,\"HeroTalent\":"+init_talents+"}"});
     }
     if (operation>=2) {
         int32_t star=target->star; Obj current=nullptr; void* sa[]={&id,&star};
@@ -217,6 +287,9 @@ bool local_hero_action(int operation, int32_t id, Roots& roots) {
             if (!hero_cfg_int(cfg,"fragment_id",item) || !hero_cfg_int(current,"item_cost",cost)) return false;
             ++target->star;
             if (!json_set_int(target->json,"Star",target->star)) return false;
+            std::string new_talents;
+            if (build_hero_talent_array(hm, hc, id, target->star, new_talents, roots) &&
+                !json_set_array(target->json, "HeroTalent", new_talents)) return false;
         }
     }
     int64_t count=0; int live_gold=0,live_count=0;

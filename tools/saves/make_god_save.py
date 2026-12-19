@@ -66,7 +66,8 @@ def files(language, account_level, guides):
     heroes = []
     for hero in sorted({h for h, _, _ in HERO_STARS}):
         star, level = max((s, lv) for h, s, lv in HERO_STARS if h == hero)
-        heroes.append({'HeroId': hero, 'Level': level, 'Star': star, 'HeroTalent': []})
+        talents = [hero * 10000 + 100 + s for s in range(1, star + 1)]
+        heroes.append({'HeroId': hero, 'Level': level, 'Star': star, 'HeroTalent': talents})
     prefs = [{'Key': k, 'Present': False, 'Value': 0} for k in ('1fight_fail_count', '1drop_die_hint', 'boxguide_close_1', '_manga_state')]
     prefs.append({'Key': 'game_language', 'Present': True, 'Value': language})
     for key, fallback in (('sound_volume', 1.0), ('music_volume', 1.0), ('operation_sensitivity', 0.33)):
