@@ -130,7 +130,10 @@ Só os ícones que as páginas podem pedir são extraídos (lista `ALLOW` no scr
 - **Sons:** eventos `ui_*` → `audio_button`.
 - **Modo DEMO:** só abre sem `window.KinjaBridge` (navegador). Parâmetros: `?demo=empty`, `?demo=nopacts`, `?lang=N`, `?nodemo`.
 
-- **Botão Voltar do Android em combate (correção pós-v2.5.0):** no 1.9.1, `UIManager.ClickBack` (`0x125f780`) chama `UIManager.Open<UIFightPause>()` diretamente quando `GameSceneManager.InFight` está ativo, sem passar por `UIFightPanel.OnClickPauseFight`. O hook `pause_rt::click_back_hook` espelha as verificações originais (`SceneDataManager.CurRegion != 1`, `InFight`, ausência de `UIActivity7FightPanel`/`UIQuickBuyDiamond`/`UIFightFail`/`UIFightPause` e presença de `UIFightPanel`) para abrir `pause.html` e delegar todos os demais casos ao original. **Compilado (ARM64), aguardando confirmação no aparelho.**
+- **Botão Voltar do Android e perda de rede em combate (correção pós-v2.5.0):** auditoria completa de todos os 12 chamadores de `UIManager.Open<UIFightPause>()` em `libil2cpp.stripes.so` mostrou dois caminhos que contornavam `UIFightPanel.OnClickPauseFight` em partidas normais:
+  1. `UIManager.ClickBack` (`0x125f780`, botão Voltar do Android): o hook `pause_rt::click_back_hook` espelha as verificações originais (`SceneDataManager.CurRegion != 1`, `InFight`, ausência de `UIActivity7FightPanel`/`UIQuickBuyDiamond`/`UIFightFail`/`UIFightPause` e presença de `UIFightPanel`) para abrir `pause.html` e delegar todos os demais casos ao original.
+  2. `GameSceneManager.OnNetworkStateChange` (`0x2694170`): no 1.9.1, só agenda `UIManager.Open<UIFightPause>()` quando a rede cai durante uma luta; neutralizado via `pause_rt::network_state_change_hook` no modo offline.
+  - Os demais chamadores são exclusivos de painéis de outros modos (`UIActivity*FightPanel`, `UIEndlessFightPanel`, `UIBountyOrderFightPanel`, `UIGuideFightProgressPanel`) ou do fallback `UIResurgenceTips.OnClickAd`. **Compilado (ARM64) e empacotado em `v2.5.1-lab-back`, aguardando confirmação no aparelho.**
 
 ## Validação
 

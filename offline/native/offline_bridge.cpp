@@ -7787,6 +7787,16 @@ bool install_hook(void* library) {
             LOGE("Could not install UIManager.ClickBack HTML pause hook: %s", last_error.c_str());
         }
     } else LOGE("Could not allocate UIManager.ClickBack trampoline; Back opens native pause");
+    // Suppress GameSceneManager.OnNetworkStateChange (0x2694170): in 1.9.1 it only schedules
+    // UIManager.Open<UIFightPause>() on network loss during a fight.
+    const std::array<uint8_t,16> net_state_change = {
+        0xf6,0x57,0xbd,0xa9, 0xf4,0x4f,0x01,0xa9,
+        0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91
+    };
+    if (!patch_entry(base, 0x2694170, net_state_change, "GameSceneManager.OnNetworkStateChange",
+                     reinterpret_cast<uintptr_t>(&pause_rt::network_state_change_hook))) {
+        LOGE("Could not install GameSceneManager.OnNetworkStateChange hook: %s", last_error.c_str());
+    }
     // HTML death / resurgence screen (death_runtime.h): intercepts GameSceneManager.OnHeroDie
     // (sole caller of UIManager.Open<UIResurgenceTips>() in 1.9.1) and falls back to original on
     // non-prompt paths or freeze failure. First 16 bytes are stp/stp/stp/add, no PC-relative code.

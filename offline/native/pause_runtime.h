@@ -275,6 +275,10 @@ inline void click_back_hook(Obj ui_mgr, uint8_t is_double, uint8_t is_showing_ti
     if (original_click_back) original_click_back(ui_mgr, is_double, is_showing_tip, method);
 }
 
+// GameSceneManager.OnNetworkStateChange (0x2694170) only exists to schedule UIFightPause
+// when the device loses network during a fight. Offline mode ignores network transitions.
+inline void network_state_change_hook(Obj, uint8_t, Method) {}
+
 // 501 resume, 502 end run. The WebView stays up (eating taps) until this ran.
 inline std::string handle_action(int32_t action) {
     const std::string saved_error = last_error;
