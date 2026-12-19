@@ -34,6 +34,7 @@
 #include "fusion_batch_plan.h"
 #include "account_progression.h"
 #include "combat_exp.h"
+#include "combat_scrolls.h"
 #include "reward_ledger.h"
 #include "challenges.h"
 #include "pacts.h"
@@ -3225,35 +3226,25 @@ bool collect_local_combat_drop(int enemy_id, int enemy_instance_id) {
     api.field_get_value(boxed_pack, item_id_field, &item_id);
     api.field_get_value(boxed_pack, item_num_field, &item_num);
     bool offline_book_pity = false;
-    if (item_id == 0 && item_num > 0 && reward_id >= 100020 && reward_id <= 100990 && reward_id % 10 == 0) {
+    int pity_scroll_id = 0;
+    {
         std::lock_guard<std::mutex> lock(run_item_mutex);
-        ++empty_book_rolls_this_run;
-        if (empty_book_rolls_this_run >= 10) {
-            // Common combat tables devote 96% of their weight to ItemId 0.
-            // Keep the configured book IDs/counts but guarantee one after ten
-            // empty eligible rolls so offline progression does not stall.
-            item_id = 20001 + ((enemy_instance_id % 6 + 6) % 6);
-            item_num = 1;
-            empty_book_rolls_this_run = 0;
-            offline_book_pity = true;
+        offline_book_pity = kinja::scroll_pity_step(
+            reward_id, item_id, item_num, enemy_instance_id, empty_book_rolls_this_run, pity_scroll_id);
+        if (item_id > 0 && item_num > 0) {
+            kinja::merge_reward_item(pending_run_items, item_id, item_num);
         }
-    } else if (item_id >= 20001 && item_id <= 20006) {
-        std::lock_guard<std::mutex> lock(run_item_mutex);
-        empty_book_rolls_this_run = 0;
+        if (offline_book_pity && pity_scroll_id > 0) {
+            kinja::merge_reward_item(pending_run_items, pity_scroll_id, 1);
+        }
     }
     LOGI("Configured combat drop rolled enemy=%d rewardId=%d item=%d count=%d",
          enemy_id, reward_id, item_id, item_num);
     if (offline_book_pity)
-        LOGI("Offline book pity queued after 10 empty eligible rolls item=%d count=1; victory required", item_id);
-    if (item_id > 0 && item_num > 0) {
-        std::lock_guard<std::mutex> lock(run_item_mutex);
-        auto existing = std::find_if(pending_run_items.begin(), pending_run_items.end(),
-            [item_id](const auto& row) { return row.first == item_id; });
-        if (existing == pending_run_items.end()) pending_run_items.emplace_back(item_id, item_num);
-        else existing->second += item_num;
+        LOGI("Offline book pity queued after 10 eligible non-scroll rolls item=%d count=1", pity_scroll_id);
+    if (item_id > 0 && item_num > 0)
         LOGI("Configured combat drop queued enemy=%d rewardId=%d item=%d count=%d",
              enemy_id, reward_id, item_id, item_num);
-    }
     return true;
 }
 
@@ -5509,11 +5500,25 @@ Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfe
     if (!fight_won(stage, roots, passed)) { status("fight_failed", last_error); return nullptr; }
     telemetry.end.passed = passed ? 1 : 0;
     run_success_confirmed.store(passed);
+    const bool boss_partial_payout = !passed && hero_reached_boss(roots);
+    const int played_chapter = region >= 2 ? region - 1 : 1;
     std::vector<std::pair<int, int>> rewards;
     std::vector<EquipReward> equipment_rewards;
     if (passed) {
-        std::lock_guard<std::mutex> lock(run_item_mutex);
-        rewards.insert(rewards.end(), pending_run_items.begin(), pending_run_items.end());
+        {
+            std::lock_guard<std::mutex> lock(run_item_mutex);
+            rewards.insert(rewards.end(), pending_run_items.begin(), pending_run_items.end());
+        }
+        const int scroll_floor = kinja::victory_scroll_floor(played_chapter);
+        kinja::apply_scroll_floor(rewards, scroll_floor);
+        LOGI("Local EndGame victory scroll floor chapter=%d perType=%d", played_chapter, scroll_floor);
+    } else if (boss_partial_payout) {
+        {
+            std::lock_guard<std::mutex> lock(run_item_mutex);
+            kinja::collect_boss_defeat_scrolls(pending_run_items, played_chapter, rewards);
+        }
+        LOGI("Local EndGame boss-defeat scrolls chapter=%d perType=%d stacks=%zu",
+             played_chapter, kinja::boss_defeat_scroll_floor(played_chapter), rewards.size());
     }
     telemetry.end.drops = telemetry_items(rewards);
     const int64_t gold_before_clear = run_gold_payout.load();
@@ -5531,7 +5536,6 @@ Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfe
     telemetry.end.items = telemetry_items(rewards);
     if (kinja::kEnableCombatTelemetry) telemetry.end.max_region_after = telemetry_saved_max_region();
     // Ground coins join the run gold before the response and the settlement.
-    const bool boss_partial_payout = !passed && hero_reached_boss(roots);
     if (passed) {
         const int64_t pickups = victory_pickup_coins(bud_count);
         if (pickups > 0) {
@@ -5585,7 +5589,7 @@ Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfe
     LOGI("Local EndGame settlement passed=%d gold=%d diamonds=%d exp=%d",
          passed ? 1 : 0, gold_reward, diamond_reward, exp_reward);
     if (!apply_local_reward_items(rewards, roots)) { status("fight_failed", last_error); return nullptr; }
-    if (passed) {
+    if (passed || boss_partial_payout) {
         std::lock_guard<std::mutex> lock(run_item_mutex);
         pending_run_items.clear();
     }
