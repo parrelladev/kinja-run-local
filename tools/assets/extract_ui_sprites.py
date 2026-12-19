@@ -7,9 +7,10 @@ rect (the atlas padding is dropped so every icon fills an HTML tile alike) and
 saved as WebP (quality 90, lossless alpha) in offline/assets/ui with a flat name, because
 offline/build.ps1 packages only the top level of assets/ui:
 
-  eq_<EquipCfg.icon>.webp   all EquipIcon sprites (equipment and weapons)
-  it_<ItemCfg.icon>.webp    all ItemIcon sprites (keys, crystals, stones, coins...)
-  hal_<HalidomCfg.icon>.webp all Halidom sprites (run skills shown in the pause menu)
+  eq_<EquipCfg.icon>.webp    equipment/weapons that chests can drop
+  it_<Item.icon>.webp        items that chests can drop (keys, crystals, stones...)
+  hal_<HalidomCfg.icon>.webp run skills shown in the pause menu
+(see ALLOW below)
 
 Read-only on the APK. Usage: python tools/assets/extract_ui_sprites.py [--dry-run] [--out <dir>]
 """
@@ -27,6 +28,39 @@ ATLASES = {
     'EquipIcon': ('assets/AssetBundles/Android/atlasequipicon.ht', 'eq_'),
     'ItemIcon': ('assets/AssetBundles/Android/atlasitemicon.ht', 'it_'),
     'Halidom': ('assets/AssetBundles/Android/atlashalidom.ht', 'hal_'),
+}
+# Only the sprites the pages can request are extracted: offline/build.ps1 passes every
+# assets/ui file as one repack argument and ~300 files exceed the Windows command line.
+# Derived from the 1.9.1 tables (analysis/bundles/tables):
+#   EquipIcon: EquipCfg.icon of every equipment in the chest pools 1011/1021, the Sanguis
+#              rows 5111-5130 and the weapon chest (1001-1008).
+#   ItemIcon:  Item.icon of weapon_chest.h chest_item_table (14 items).
+#   Halidom:   every non-empty HalidomCfg.icon (pause menu skills).
+ALLOW = {
+    'EquipIcon': {
+        '1001', '1002', '1003', '1004', '1005', '1006', '1008', '1009', '2001', '2002', '2003', '2004',
+        '2005', '2006', '3001', '3002', '3003', '3004', '3005', '3006', '4001', '4002', '4003', '4004',
+        '4005', '4006', '5001', '5002', '5003', '5004', '5005', '5006', '6001', '6002', '6003', '6004',
+        '6005', '6006',
+    },
+    'ItemIcon': {
+        '10002', '1001', '1002', '1004', '105', '3002', '40002', '50001', '60001', '60002', '60003',
+        '60004', 'hero_exp',
+    },
+    'Halidom': {
+        'all', 'baoji_3', 'bingzhang', 'coin', 'combo_daoguang', 'combo_shanghai', 'ewailianji',
+        'fantan', 'feibiao', 'fenlie', 'fu_huoqiu', 'fu_huoqiu_s', 'fu_jiguang', 'fu_jiguang_s',
+        'fu_kuwu', 'fu_kuwu_s', 'fu_leiji', 'fu_leiji_s', 'fu_up', 'fuhuo', 'gongjili_3', 'gongsu_3',
+        'gugong', 'huanfufazhang', 'hudun', 'huifuxueliang_2', 'item', 'jinbizengjia', 'juediqiusheng',
+        'leimingqiang', 'liandao', 'lianji_jinengfanbei', 'lianji_sanshe', 'lianji_sanshe_2',
+        'lianji_sanshe_3', 'lianji_yunshi', 'lianji_yunshi_2', 'lianji_yunshi_3', 'lianxusheji',
+        'lindong', 'quanshuxingzengqiang', 'shuangxiangsheji', 'taidao', 'time', 'xiexiangjian',
+        'xixue', 'xuenu_baoji', 'xuenu_baoshang', 'xuenu_gongji', 'xuenu_gongsu',
+        'yingwuzhe_dianqiu_1', 'yingwuzhe_dianqiu_2', 'yingwuzhe_dianqiu_3', 'yingwuzhe_guang',
+        'yingwuzhe_huo', 'yingwuzhe_ji', 'yingwuzhe_paoshe_1', 'yingwuzhe_paoshe_2',
+        'yingwuzhe_paoshe_3', 'yingwuzhe_qianghua', 'yingwuzhe_tanqiu_1', 'yingwuzhe_tanqiu_2',
+        'yingwuzhe_tanqiu_3', 'yiwuzhe_jiguang',
+    },
 }
 OUT = REPO / 'offline' / 'assets' / 'ui'
 for _i, _a in enumerate(sys.argv):
@@ -71,6 +105,8 @@ def main():
             raise SystemExit(atlas + ': expected one Texture2D, found %d' % len(textures))
         sheet = textures[0].image.convert('RGBA')
         for sp in defs[atlas]:
+            if sp['name'] not in ALLOW[atlas]:
+                continue
             x, y, w, h = sp['x'], sp['y'], sp['width'], sp['height']
             if w <= 0 or h <= 0 or x + w > sheet.width or y + h > sheet.height:
                 print('skip out-of-bounds', atlas, sp['name'])
