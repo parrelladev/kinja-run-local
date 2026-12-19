@@ -23,6 +23,7 @@ namespace pause_rt {
 
 using PauseClickOriginal = void (*)(Obj, Obj, Method);
 PauseClickOriginal original_pause_click = nullptr;
+PauseClickOriginal original_activity1_pause_click = nullptr;
 using ClickBackOriginal = void (*)(Obj, uint8_t, uint8_t, Method);
 ClickBackOriginal original_click_back = nullptr;
 uint32_t req_handle = 0;     // GC handle of the UIFightPanel used as pause requester
@@ -195,14 +196,21 @@ inline void pause_click_hook(Obj self, Obj go, Method method) {
     const std::string saved_error = last_error;
     if (page_open || death_rt::is_open()) { last_error = saved_error; return; }
     Roots roots;
-    if (activity_rt::is_in_activity_fight(roots)) {
+    if (!open_html_pause(self, roots, "button")) {
         last_error = saved_error;
         if (original_pause_click) original_pause_click(self, go, method);
         return;
     }
-    if (!open_html_pause(self, roots, "button")) {
+    last_error = saved_error;
+}
+
+inline void activity1_pause_click_hook(Obj self, Obj go, Method method) {
+    const std::string saved_error = last_error;
+    if (page_open || death_rt::is_open()) { last_error = saved_error; return; }
+    Roots roots;
+    if (!open_html_pause(self, roots, "activity1-button")) {
         last_error = saved_error;
-        if (original_pause_click) original_pause_click(self, go, method);
+        if (original_activity1_pause_click) original_activity1_pause_click(self, go, method);
         return;
     }
     last_error = saved_error;
@@ -230,7 +238,6 @@ inline void click_back_hook(Obj ui_mgr, uint8_t is_double, uint8_t is_showing_ti
     Obj fight_panel = nullptr;
     do {
         if (!ui_mgr) break;
-        if (activity_rt::is_in_activity_fight(roots)) break;
         // 1. Tutorial (SceneDataManager.CurRegion == 1): original returns immediately.
         Klass sdm_cls = find_class("", "SceneDataManager");
         Obj sdm = sdm_cls ? singleton(sdm_cls, roots) : nullptr;
@@ -262,12 +269,15 @@ inline void click_back_hook(Obj ui_mgr, uint8_t is_double, uint8_t is_showing_ti
         if (ui_is_open(ui_mgr, check_m, "UIQuickBuyDiamond", roots)) break;
         if (ui_is_open(ui_mgr, check_m, "UIFightFail", roots)) break;
         if (ui_is_open(ui_mgr, check_m, "UIFightPause", roots)) break;
-        if (!ui_is_open(ui_mgr, check_m, "UIFightPanel", roots)) break;
-        Obj fp_name = api.string_new ? roots.retain(api.string_new("UIFightPanel")) : nullptr;
+        const char* active_panel_name = nullptr;
+        if (ui_is_open(ui_mgr, check_m, "UIFightPanel", roots)) active_panel_name = "UIFightPanel";
+        else if (ui_is_open(ui_mgr, check_m, "UIActivity1FightPanel", roots)) active_panel_name = "UIActivity1FightPanel";
+        if (!active_panel_name) break;
+        Obj fp_name = api.string_new ? roots.retain(api.string_new(active_panel_name)) : nullptr;
         if (!fp_name) break;
         void* args[] = {fp_name};
         Obj panel = nullptr;
-        if (!invoke(get_base_m, ui_mgr, args, "UIManager.GetUiBase(UIFightPanel)", &panel) || !panel) break;
+        if (!invoke(get_base_m, ui_mgr, args, "UIManager.GetUiBase(fightPanel)", &panel) || !panel) break;
         roots.retain(panel);
         fight_panel = panel;
         handle_in_html = true;

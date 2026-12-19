@@ -8,6 +8,8 @@
 
 bool patch_entry(uintptr_t base, uintptr_t rva, const std::array<uint8_t, 16>& expected,
                  const char* label, uintptr_t target);
+void* make_entry_trampoline(uintptr_t base, uintptr_t method_va,
+                            const std::array<uint8_t, 16>& expected);
 
 namespace activity_rt {
 
@@ -370,8 +372,9 @@ Obj update_activity_monster_count_hook(int32_t /*enemy_count*/, Method) {
 Obj refresh_activity_skill_hook(uint8_t ad, Method) {
     Roots roots;
     const std::string saved_error = last_error;
-    bool ok = true;
-    if (!ad) ok = grant_local_currency_reward(0, 0, roots, -50);
+    // Offline mode removes the ad-refresh button; only purple-gem refresh (80 gems) is allowed.
+    bool ok = false;
+    if (!ad) ok = grant_local_currency_reward(0, 0, roots, -80);
     last_error = saved_error;
     return complete_bool_task(refresh_skill_task, ok, roots);
 }
@@ -437,14 +440,115 @@ Obj get_activity_extra_reward_hook(Method) {
     return complete_bool_task(extra_reward_task, true, roots);
 }
 
+// ---- UI Hooks (Fugu Buff Modal & Daily Events Visibility) ------------------------
+
+using Activity1RefreshSkillOriginal = void (*)(Obj, Method);
+Activity1RefreshSkillOriginal original_activity1_refresh_skill = nullptr;
+
+inline Obj ui_base_get_go(Obj ui_base, const char* name, Roots& roots) {
+    if (!ui_base || !name || !api.string_new) return nullptr;
+    Klass ui_cls = find_class("", "UIBase");
+    Method get_go = ui_cls ? find_method(ui_cls, "GetGameObject", {"System.String"}, true) : nullptr;
+    if (!get_go) return nullptr;
+    Obj s = roots.retain(api.string_new(name));
+    if (!s) return nullptr;
+    void* args[] = {s};
+    Obj go = nullptr;
+    if (!invoke(get_go, ui_base, args, std::string("UIBase.GetGameObject ") + name, &go) || !go)
+        return nullptr;
+    return roots.retain(go);
+}
+
+inline void set_go_active(Obj go, bool active) {
+    if (!go) return;
+    Klass go_cls = api.object_get_class(go);
+    Method set_act = go_cls ? find_method(go_cls, "SetActive", {"System.Boolean"}) : nullptr;
+    if (!set_act) return;
+    uint8_t flag = active ? 1 : 0;
+    void* args[] = {&flag};
+    invoke(set_act, go, args, "GameObject.SetActive");
+}
+
+// UIActivity1FightPanel.RefreshSkill (0x1165714): hide the blue Ad Refresh button and
+// center the purple Gem x80 Refresh button horizontally.
+void ui_activity1_refresh_skill_hook(Obj self, Method method) {
+    if (original_activity1_refresh_skill) original_activity1_refresh_skill(self, method);
+    const std::string saved_error = last_error;
+    Roots roots;
+    Obj btn_ad = ui_base_get_go(self, "btnAdRefreshBuff", roots);
+    if (btn_ad) set_go_active(btn_ad, false);
+    Obj btn_gem = ui_base_get_go(self, "btnDiamondRefreshBuff", roots);
+    if (btn_gem) {
+        Klass go_cls = api.object_get_class(btn_gem);
+        Method get_tr = go_cls ? find_method(go_cls, "get_transform", {}) : nullptr;
+        Obj tr = nullptr;
+        if (get_tr && invoke(get_tr, btn_gem, nullptr, "btnDiamondRefreshBuff.get_transform", &tr) && tr) {
+            roots.retain(tr);
+            Klass tr_cls = api.object_get_class(tr);
+            Method get_lp = tr_cls ? find_method(tr_cls, "get_localPosition", {}) : nullptr;
+            Method set_lp = tr_cls ? find_method(tr_cls, "set_localPosition", {"UnityEngine.Vector3"}) : nullptr;
+            Obj boxed = nullptr;
+            if (get_lp && set_lp &&
+                invoke(get_lp, tr, nullptr, "btnDiamondRefreshBuff.get_localPosition", &boxed) && boxed) {
+                roots.retain(boxed);
+                if (auto* pos = static_cast<UnityVector3*>(api.object_unbox(boxed))) {
+                    UnityVector3 centered{0.0f, pos->y, pos->z};
+                    void* args[] = {&centered};
+                    invoke(set_lp, tr, args, "btnDiamondRefreshBuff.set_localPosition center");
+                }
+            }
+        }
+    }
+    last_error = saved_error;
+}
+
+// UIActivityPage.UpdatePage (0x1190690, original is a no-op ret called at the end of DoOpen):
+// The 1.9.1 UIActivityPage prefab ships with Activity2001 (Endless Boss) and Activity3001
+// (Daily Challenge) inactive by default. Activate them according to unlock state and
+// reposition ActivityGrid so all unlocked cards display cleanly.
+void ui_activity_page_update_hook(Obj self, Method) {
+    const std::string saved_error = last_error;
+    Roots roots;
+    kinja::ActivityState st;
+    load_and_rollover(st);
+    sync_activity_manager(st, roots);
+
+    Obj boss_go = ui_base_get_go(self, "Activity2001", roots);
+    if (boss_go) set_go_active(boss_go, true);
+
+    Obj daily_go = ui_base_get_go(self, "Activity3001", roots);
+    if (daily_go) set_go_active(daily_go, read_saved_max_region() >= 16);
+
+    Obj grid_go = ui_base_get_go(self, "ActivityGrid", roots);
+    if (grid_go) {
+        Klass grid_cls = find_class("", "UIGrid");
+        Klass go_cls = api.object_get_class(grid_go);
+        Method get_comp = go_cls ? find_method(go_cls, "GetComponent", {"System.Type"}, true) : nullptr;
+        Method reposition = grid_cls ? find_method(grid_cls, "Reposition", {}, true) : nullptr;
+        Obj grid_type = (grid_cls && api.class_get_type && api.type_get_object)
+            ? roots.retain(api.type_get_object(api.class_get_type(grid_cls))) : nullptr;
+        Obj grid_comp = nullptr;
+        if (get_comp && reposition && grid_type) {
+            void* args[] = {grid_type};
+            if (invoke(get_comp, grid_go, args, "ActivityGrid.GetComponent<UIGrid>", &grid_comp) && grid_comp) {
+                roots.retain(grid_comp);
+                invoke(reposition, grid_comp, nullptr, "ActivityGrid.Reposition");
+            }
+        }
+    }
+    LOGI("UIActivityPage.UpdatePage: activated Activity2001 and Activity3001 (maxRegion=%d)",
+         read_saved_max_region());
+    last_error = saved_error;
+}
+
 inline void install_hooks(uintptr_t base) {
     Klass fh = find_class("ET", "FightHelper");
     Klass ah = find_class("ET", "ActivityHelper");
     auto hook_et = [&](Klass cls, LocalTaskApi& task, const char* name,
-                       const std::vector<std::string>& params,
+                       const std::vector<std::string>& params, const char* response_name,
                        uintptr_t rva, const std::array<uint8_t, 16>& pro, uintptr_t fn) {
         if (!cls) return;
-        if (!configure_task(task, cls, name, params, nullptr)) {
+        if (!configure_task(task, cls, name, params, response_name)) {
             LOGE("Activity task config failed for %s: %s", name, last_error.c_str());
             return;
         }
@@ -453,47 +557,67 @@ inline void install_hooks(uintptr_t base) {
         }
     };
 
-    hook_et(fh, enter_activity_task, "EnterActivity", {"System.Int32", "System.Int32"}, 0x29c382c,
+    hook_et(fh, enter_activity_task, "EnterActivity", {"System.Int32", "System.Int32"}, nullptr, 0x29c382c,
             {0xff,0x43,0x01,0xd1, 0xf5,0x13,0x00,0xf9, 0xf4,0x4f,0x03,0xa9, 0xfd,0x7b,0x04,0xa9},
             reinterpret_cast<uintptr_t>(&enter_activity_hook));
     hook_et(fh, kill_activity_task, "KillActivityEnemy",
-            {"System.Int32", "System.Int32", "System.Boolean", "System.Boolean"}, 0x29c4bec,
+            {"System.Int32", "System.Int32", "System.Boolean", "System.Boolean"}, "G2C_KillActivityEnemy", 0x29c4bec,
             {0xff,0xc3,0x01,0xd1, 0xf7,0x1b,0x00,0xf9, 0xf6,0x57,0x04,0xa9, 0xf4,0x4f,0x05,0xa9},
             reinterpret_cast<uintptr_t>(&kill_activity_enemy_hook));
-    hook_et(fh, end_activity_task, "EndActivity", {"System.Int32", "System.Int64", "System.Int32"}, 0x29c4080,
+    hook_et(fh, end_activity_task, "EndActivity", {"System.Int32", "System.Int64", "System.Int32"}, "G2C_EndActivity", 0x29c4080,
             {0xff,0x83,0x01,0xd1, 0xf6,0x57,0x03,0xa9, 0xf4,0x4f,0x04,0xa9, 0xfd,0x7b,0x05,0xa9},
             reinterpret_cast<uintptr_t>(&end_activity_hook));
-    hook_et(fh, update_monster_count_task, "UpdateActivityMonsterCount", {"System.Int32"}, 0x29c3e50,
+    hook_et(fh, update_monster_count_task, "UpdateActivityMonsterCount", {"System.Int32"}, nullptr, 0x29c3e50,
             {0xff,0x43,0x01,0xd1, 0xf4,0x4f,0x03,0xa9, 0xfd,0x7b,0x04,0xa9, 0xfd,0x03,0x01,0x91},
             reinterpret_cast<uintptr_t>(&update_activity_monster_count_hook));
-    hook_et(fh, refresh_skill_task, "RefreshActivitySkill", {"System.Boolean"}, 0x29c49c4,
+    hook_et(fh, refresh_skill_task, "RefreshActivitySkill", {"System.Boolean"}, nullptr, 0x29c49c4,
             {0xff,0x43,0x01,0xd1, 0xf4,0x4f,0x03,0xa9, 0xfd,0x7b,0x04,0xa9, 0xfd,0x03,0x01,0x91},
             reinterpret_cast<uintptr_t>(&refresh_activity_skill_hook));
-    hook_et(fh, enter_globefish_task, "EnterGlobeFish", {"System.Int32", "System.Int32"}, 0x29c3a24,
+    hook_et(fh, enter_globefish_task, "EnterGlobeFish", {"System.Int32", "System.Int32"}, nullptr, 0x29c3a24,
             {0xff,0x43,0x01,0xd1, 0xf5,0x13,0x00,0xf9, 0xf4,0x4f,0x03,0xa9, 0xfd,0x7b,0x04,0xa9},
             reinterpret_cast<uintptr_t>(&enter_globefish_hook));
     hook_et(fh, kill_globefish_task, "KillGlobeFishEnemy",
-            {"System.Int32", "System.Int32", "System.Boolean", "System.Boolean"}, 0x29c4d1c,
+            {"System.Int32", "System.Int32", "System.Boolean", "System.Boolean"}, "G2C_KillGlobefishEnemy", 0x29c4d1c,
             {0xff,0x83,0x01,0xd1, 0xf7,0x13,0x00,0xf9, 0xf6,0x57,0x03,0xa9, 0xf4,0x4f,0x04,0xa9},
             reinterpret_cast<uintptr_t>(&kill_globefish_enemy_hook));
-    hook_et(fh, end_globefish_task, "EndGlobeFish", {"System.Int32"}, 0x29c42a4,
+    hook_et(fh, end_globefish_task, "EndGlobeFish", {"System.Int32"}, "G2C_EndGlobefish", 0x29c42a4,
             {0xff,0x43,0x01,0xd1, 0xf4,0x4f,0x03,0xa9, 0xfd,0x7b,0x04,0xa9, 0xfd,0x03,0x01,0x91},
             reinterpret_cast<uintptr_t>(&end_globefish_hook));
-    hook_et(fh, add_buff_task, "ActivityAddBuff", {"System.Collections.Generic.List<System.Int32>"}, 0x29c53c0,
+    hook_et(fh, add_buff_task, "ActivityAddBuff", {"System.Collections.Generic.List<System.Int32>"}, nullptr, 0x29c53c0,
             {0xff,0x43,0x01,0xd1, 0xf4,0x4f,0x03,0xa9, 0xfd,0x7b,0x04,0xa9, 0xfd,0x03,0x01,0x91},
             reinterpret_cast<uintptr_t>(&activity_add_buff_hook));
-    hook_et(fh, extra_time_task, "ActivityExtraTime", {}, 0x29c55b8,
+    hook_et(fh, extra_time_task, "ActivityExtraTime", {}, nullptr, 0x29c55b8,
             {0xff,0x03,0x01,0xd1, 0xf3,0x13,0x00,0xf9, 0xfd,0x7b,0x03,0xa9, 0xfd,0xc3,0x00,0x91},
             reinterpret_cast<uintptr_t>(&activity_extra_time_hook));
-    hook_et(ah, select_hard_task, "SelectHard", {"System.Int32", "System.Int32"}, 0x2a5e938,
+    hook_et(ah, select_hard_task, "SelectHard", {"System.Int32", "System.Int32"}, nullptr, 0x2a5e938,
             {0xff,0x43,0x01,0xd1, 0xf5,0x13,0x00,0xf9, 0xf4,0x4f,0x03,0xa9, 0xfd,0x7b,0x04,0xa9},
             reinterpret_cast<uintptr_t>(&select_hard_hook));
-    hook_et(ah, gain_reward_task, "GainReward", {"System.Int32", "System.Int32"}, 0x2a5ea3c,
+    hook_et(ah, gain_reward_task, "GainReward", {"System.Int32", "System.Int32"}, nullptr, 0x2a5ea3c,
             {0xff,0x43,0x01,0xd1, 0xf5,0x13,0x00,0xf9, 0xf4,0x4f,0x03,0xa9, 0xfd,0x7b,0x04,0xa9},
             reinterpret_cast<uintptr_t>(&gain_reward_hook));
-    hook_et(ah, extra_reward_task, "GetActivityExtraReward", {}, 0x2a5eb40,
+    hook_et(ah, extra_reward_task, "GetActivityExtraReward", {}, nullptr, 0x2a5eb40,
             {0xff,0x03,0x01,0xd1, 0xf3,0x13,0x00,0xf9, 0xfd,0x7b,0x03,0xa9, 0xfd,0xc3,0x00,0x91},
             reinterpret_cast<uintptr_t>(&get_activity_extra_reward_hook));
+
+    const std::array<uint8_t, 16> act1_refresh_skill = {
+        0xff,0xc3,0x01,0xd1, 0xfc,0x6f,0x01,0xa9, 0xfa,0x67,0x02,0xa9, 0xf8,0x5f,0x03,0xa9
+    };
+    if (void* tr = make_entry_trampoline(base, 0x1165714, act1_refresh_skill)) {
+        original_activity1_refresh_skill = reinterpret_cast<Activity1RefreshSkillOriginal>(tr);
+        if (!patch_entry(base, 0x1165714, act1_refresh_skill, "UIActivity1FightPanel.RefreshSkill",
+                         reinterpret_cast<uintptr_t>(&ui_activity1_refresh_skill_hook))) {
+            original_activity1_refresh_skill = nullptr;
+            LOGE("Could not install UIActivity1FightPanel.RefreshSkill hook: %s", last_error.c_str());
+        }
+    } else LOGE("Could not allocate UIActivity1FightPanel.RefreshSkill trampoline");
+
+    const std::array<uint8_t, 16> act_page_update = {
+        0xf3,0x0f,0x1e,0xf8, 0xfd,0x7b,0x01,0xa9, 0xfd,0x43,0x00,0x91, 0xf3,0x03,0x00,0xaa
+    };
+    if (!patch_entry(base, 0x1190690, act_page_update, "UIActivityPage.UpdatePage",
+                     reinterpret_cast<uintptr_t>(&ui_activity_page_update_hook))) {
+        LOGE("Could not install UIActivityPage.UpdatePage hook: %s", last_error.c_str());
+    }
 }
 
 }  // namespace activity_rt

@@ -7768,6 +7768,18 @@ bool install_hook(void* library) {
             LOGE("Could not install UIFightPanel.OnClickPauseFight HTML pause hook: %s", last_error.c_str());
         }
     } else LOGE("Could not allocate UIFightPanel.OnClickPauseFight trampoline; native pause kept");
+    const std::array<uint8_t,16> act1_pause_click = {
+        0xf5,0x0f,0x1d,0xf8, 0xf4,0x4f,0x01,0xa9, 0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91
+    };
+    void* act1_pause_trampoline = make_entry_trampoline(base, 0x1164bcc, act1_pause_click);
+    if (act1_pause_trampoline) {
+        pause_rt::original_activity1_pause_click = reinterpret_cast<pause_rt::PauseClickOriginal>(act1_pause_trampoline);
+        if (!patch_entry(base, 0x1164bcc, act1_pause_click, "UIActivity1FightPanel.OnClickPauseFight",
+                         reinterpret_cast<uintptr_t>(&pause_rt::activity1_pause_click_hook))) {
+            pause_rt::original_activity1_pause_click = nullptr;
+            LOGE("Could not install UIActivity1FightPanel.OnClickPauseFight HTML pause hook: %s", last_error.c_str());
+        }
+    } else LOGE("Could not allocate UIActivity1FightPanel.OnClickPauseFight trampoline; native pause kept");
     // Android Back during normal fight: UIManager.ClickBack (0x125f780) opens UIFightPause directly.
     // First 16 bytes are sub/stp/stp/stp, no PC-relative code.
     const std::array<uint8_t,16> ui_click_back = {
