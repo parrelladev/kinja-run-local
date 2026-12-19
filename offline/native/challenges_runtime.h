@@ -154,7 +154,7 @@ inline bool shop_reopen_after_chest = false;
 inline bool suppress_shop_reopen_once = false;
 inline int32_t active_overlay_tab = -1;
 
-inline std::string build_shop_ui_json(const char* toast_code = "") {
+inline std::string build_shop_ui_json(const char* toast_code = "", const std::string& reveal_json = "") {
     const std::string player = load_seed("seed_player.json");
     const std::string items = load_seed("seed_items.json");
     int64_t coin = 0, diamond = 0;
@@ -174,8 +174,111 @@ inline std::string build_shop_ui_json(const char* toast_code = "") {
       << ",\"bkey\":" << bkey
       << ",\"dkey\":" << dkey
       << ",\"dailyClaimed\":" << (daily_claimed ? "true" : "false")
-      << ",\"toast\":\"" << (toast_code ? toast_code : "") << "\"}";
+      << ",\"toast\":\"" << (toast_code ? toast_code : "") << "\"";
+    if (!reveal_json.empty()) o << ",\"reveal\":" << reveal_json;
+    o << "}";
     return o.str();
+}
+
+// ---- Nova Loja HTML: chest reveal payload (shop.html + chest_open.js) ----
+
+inline std::string managed_utf8(Obj text) {
+    if (!text || !api.string_length || !api.string_chars) return "";
+    const int32_t length = api.string_length(text);
+    if (length <= 0 || length > 4096) return "";
+    return kinja::utf16_to_utf8(api.string_chars(text), length);
+}
+
+// Original translation of a LanguageCfg key in the current game language (Util.ToTrans).
+inline std::string translate_key(const std::string& key, Roots& roots) {
+    if (key.empty()) return "";
+    static Method to_trans = nullptr;
+    if (!to_trans) {
+        Klass util_cls = find_class("", "Util");
+        to_trans = util_cls ? find_method(util_cls, "ToTrans", {"System.String"}, true) : nullptr;
+    }
+    if (!to_trans) return "";
+    Obj k = roots.retain(api.string_new(key.c_str()));
+    if (!k) return "";
+    void* args[] = {k};
+    Obj translated = nullptr;
+    if (!invoke(to_trans, nullptr, args, "Util.ToTrans UI payload", &translated) || !translated) return "";
+    roots.retain(translated);
+    return managed_utf8(translated);
+}
+
+inline bool read_cfg_int(Obj cfg, const char* field, int32_t& out) {
+    Field f = cfg ? api.class_get_field_from_name(api.object_get_class(cfg), field) : nullptr;
+    if (!f) return false;
+    api.field_get_value(cfg, f, &out);
+    return true;
+}
+
+inline std::string read_cfg_string(Obj cfg, const char* field) {
+    Field f = cfg ? api.class_get_field_from_name(api.object_get_class(cfg), field) : nullptr;
+    if (!f) return "";
+    Obj value = nullptr;
+    api.field_get_value(cfg, f, &value);
+    return managed_utf8(value);
+}
+
+inline Obj config_row(const char* klass, int32_t id, Roots& roots) {
+    Klass cls = find_class("", klass);
+    Method get_cfg = cls ? find_method(cls, "GetCfg", {"System.Int32"}) : nullptr;
+    if (!get_cfg) return nullptr;
+    void* args[] = {&id};
+    Obj row = nullptr;
+    if (!invoke(get_cfg, nullptr, args, std::string(klass) + ".GetCfg UI payload", &row) || !row) return nullptr;
+    return roots.retain(row);
+}
+
+inline kinja::ChestPrice shop_chest_price(int32_t chest_id) {
+    const std::string player = load_seed("seed_player.json");
+    const std::string items = load_seed("seed_items.json");
+    int64_t coin = 0, diamond = 0;
+    json_read_int(player, "Coin", coin);
+    json_read_int(player, "Diamond", diamond);
+    return kinja::chest_price(chest_id, coin, diamond, read_saved_item_qty(items, 1001),
+                              read_saved_item_qty(items, 1002), read_saved_item_qty(items, 1004));
+}
+
+inline std::string build_chest_reveal_json(int32_t chest_id, const std::vector<int32_t>& content_ids) {
+    static int64_t serial = 0;
+    const std::string saved_error = last_error;
+    Roots roots;
+    std::vector<kinja::RevealReward> rewards;
+    for (int32_t content_id : content_ids) {
+        kinja::RevealReward r;
+        r.id = content_id;
+        int32_t type = 0, item_id = 0, quality = 0, count = 1;
+        Obj content = config_row("TBContentCfg", content_id, roots);
+        if (content) {
+            read_cfg_int(content, "type", type);
+            read_cfg_int(content, "item_id", item_id);
+            read_cfg_int(content, "quality", quality);
+            read_cfg_int(content, "count", count);
+        }
+        r.item_id = item_id;
+        r.qty = count > 0 ? count : 1;
+        if (type == 1) {
+            Obj equip = config_row("EquipCfg", item_id, roots);
+            int32_t special = 0;
+            if (equip) read_cfg_int(equip, "special", special);
+            r.rarity = kinja::chest_rarity_key(quality, special);
+            r.sprite = kinja::equip_sprite(read_cfg_string(equip, "icon"));
+            r.name = translate_key(read_cfg_string(equip, "language"), roots);
+        } else {
+            Obj item = config_row("Item", item_id, roots);
+            int32_t item_quality = quality;
+            if (item) read_cfg_int(item, "quality", item_quality);
+            r.rarity = kinja::quality_rarity_key(item_quality);
+            r.sprite = kinja::item_sprite(read_cfg_string(item, "icon"));
+            r.name = translate_key(read_cfg_string(item, "language"), roots);
+        }
+        rewards.push_back(r);
+    }
+    last_error = saved_error;
+    return kinja::reveal_json(chest_id, ++serial, rewards, shop_chest_price(chest_id));
 }
 
 inline std::string build_backup_ui_json() {
@@ -814,24 +917,15 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
     }
     // Shop actions (101: buy chest, 102: daily gold, 103: gem-to-gold exchange)
     if (action == 101) {
+        // Nova Loja HTML: buy without leaving the WebView; the reveal plays in chest_open.js.
         const std::string saved_error = last_error;
-        const std::string player = load_seed("seed_player.json");
-        const std::string items = load_seed("seed_items.json");
-        int64_t coin = 0, diamond = 0;
-        json_read_int(player, "Coin", coin);
-        json_read_int(player, "Diamond", diamond);
-        const int64_t bkey = read_saved_item_qty(items, 1001);
-        const int64_t dkey = read_saved_item_qty(items, 1002);
-        const int64_t ukey = read_saved_item_qty(items, 1004);
-        bool can_afford = false;
         const bool is_bronze = (arg == 101 || arg == 1010);
-        if (arg == 101) can_afford = (bkey >= 1 || coin >= 1000);
-        else if (arg == 1010) can_afford = (bkey >= 10 || coin >= 9000);
-        else if (arg == 115) can_afford = (dkey >= 1 || ukey >= 1 || diamond >= 250);
-        else if (arg == 102) can_afford = (dkey >= 1 || diamond >= 250);
-        else if (arg == 108) can_afford = (dkey >= 10 || diamond >= 2200);
-        else if (arg == 116) can_afford = (dkey >= 10 || ukey >= 10 || diamond >= 2200);
-        if (!can_afford) {
+        const kinja::ChestPrice price = shop_chest_price(arg);
+        if (!price.known) {
+            last_error = saved_error;
+            return build_shop_ui_json();
+        }
+        if (!price.affordable) {
             last_error = saved_error;
             return build_shop_ui_json(is_bronze ? "no_gold" : "no_gem");
         }
@@ -841,25 +935,19 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
         if (!shop) {
             LOGE("Shop HTML chest buy failed: ShopManager singleton unavailable");
             last_error = saved_error;
-            return build_shop_ui_json();
+            return build_shop_ui_json("buy_fail");
         }
-        shop_reopen_after_chest = true;
-        last_chest_purchase_succeeded.store(false);
-        close_overlay_jni(false);
-        local_buy_treasure_chest_hook(shop, arg, false, nullptr, nullptr);
-        if (!last_chest_purchase_succeeded.load()) {
-            // Purchase was rejected or failed before UIOpenChest opened; immediately restore Shop HTML so UI never freezes.
-            shop_reopen_after_chest = false;
-            Klass main_cls = find_class("", "UIMainPanel");
-            Method get_inst = main_cls ? find_method(main_cls, "get_Instance", {}) : nullptr;
-            Obj main_inst = nullptr;
-            if (get_inst && invoke(get_inst, nullptr, nullptr, "UIMainPanel.get_Instance chest fail restore", &main_inst) && main_inst) {
-                roots.retain(main_inst);
-                open_shop_for_panel(main_inst, true);
-            }
+        shop_reopen_after_chest = false;
+        std::vector<int32_t> content_ids;
+        if (!html_buy_treasure_chest(shop, arg, content_ids) || content_ids.empty()) {
+            LOGE("Shop HTML chest buy refused chest=%d: %s", arg, last_error.c_str());
+            last_error = saved_error;
+            return build_shop_ui_json("buy_fail");
         }
+        const std::string reveal = build_chest_reveal_json(arg, content_ids);
+        LOGI("Shop HTML chest reveal chest=%d rewards=%zu", arg, content_ids.size());
         last_error = saved_error;
-        return "";
+        return build_shop_ui_json("", reveal);
     }
     if (action == 102) {
         const std::string saved_error = last_error;

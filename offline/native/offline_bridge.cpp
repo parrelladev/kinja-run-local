@@ -43,6 +43,7 @@
 #include "hero_fragments.h"
 #include "weapon_chest.h"
 #include "chest_rules.h"
+#include "ui_payloads.h"
 #include "backup_regions.h"
 #include "backup_items.h"
 
@@ -3394,8 +3395,15 @@ void ensure_diamond_chest_key_alignment(Klass box_class, Method get_box, Roots& 
     last_error = saved_error;
 }
 
+// html_content_ids != nullptr: HTML reveal of the Nova Loja (shop.html + chest_open.js).
+// Same draw, journal, writes and rollback, but ShopManager.OnBuyTreasureChestSucceed
+// (0x26D7E58) is not called: besides UIOpenChest (DoOpenChest) it only does online
+// analytics (AnalysisManager/MMP/AnalysisChest), AchievementTaskManager.SendUpdateProgress
+// and MissionManager.UpdateMissionProgress, none of which have an offline route.
+// The live managers are refreshed from the saves instead, and the drawn TBContentCfg
+// rows are returned for the reveal. Insufficient balance never opens native UI here.
 bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, Method original_method,
-                          int payment_state, Roots& roots) {
+                          int payment_state, Roots& roots, std::vector<int32_t>* html_content_ids = nullptr) {
     // Verified 1.9.1 local gem offers: bronze single (101), diamond ten-draw (108),
     // and the alternate diamond single (115). The ten-draw count and 2200-gem
     // price are read from TreasureBoxCfg below; rewards still use its original pool.
@@ -3471,6 +3479,10 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
         return false;
     if ((!pay_with_item && (bronze_chest ? gold : diamonds) < cost) ||
         (pay_with_item && payment_item_balance < payment_item_cost)) {
+        if (html_content_ids) {
+            LOGI("HTML chest purchase insufficient balance chest=%d", chest_id);
+            return false;
+        }
         if (pay_with_item) {
             LOGI("Local chest insufficient key count chest=%d item=%d balance=%d cost=%d; forwarding original insufficient-item UI",
                  chest_id, open_item_id, payment_item_balance, payment_item_cost);
@@ -3741,20 +3753,23 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
     const std::string response_json = "{\"Way\":" + std::to_string(way) + ",\"ChestId\":" +
         std::to_string(requested_id) + ",\"Cost\":" + std::to_string(reported_cost) + ",\"ContentIds\":" +
         content_json + ",\"ExtraReward\":[],\"ServerPackItem\":[]}";
-    Klass response_class = find_class("ET", "G2C_BuyChestMsg");
-    Klass json_class = find_class("Newtonsoft.Json", "JsonConvert");
-    Method deserialize_method = json_class ? find_method(json_class, "DeserializeObject", {"System.String", "System.Type"}) : nullptr;
-    Klass shop_manager_class = find_class("", "ShopManager");
-    Method on_bought = shop_manager_class ? find_method(shop_manager_class, "OnBuyTreasureChestSucceed", {"ET.G2C_BuyChestMsg"}) : nullptr;
-    if (!response_class || !deserialize_method || !on_bought) return false;
-    Obj response_text = roots.retain(api.string_new(response_json.c_str()));
-    Obj response_type = roots.retain(api.type_get_object(api.class_get_type(response_class)));
-    void* response_args[] = {response_text, response_type};
+    Method on_bought = nullptr;
     Obj response = nullptr;
-    if (!response_text || !response_type || !invoke(deserialize_method, nullptr, response_args,
-            "Deserialize local G2C_BuyChestMsg", &response) || !response || api.object_get_class(response) != response_class)
-        return false;
-    roots.retain(response);
+    if (!html_content_ids) {
+        Klass response_class = find_class("ET", "G2C_BuyChestMsg");
+        Klass json_class = find_class("Newtonsoft.Json", "JsonConvert");
+        Method deserialize_method = json_class ? find_method(json_class, "DeserializeObject", {"System.String", "System.Type"}) : nullptr;
+        Klass shop_manager_class = find_class("", "ShopManager");
+        on_bought = shop_manager_class ? find_method(shop_manager_class, "OnBuyTreasureChestSucceed", {"ET.G2C_BuyChestMsg"}) : nullptr;
+        if (!response_class || !deserialize_method || !on_bought) return false;
+        Obj response_text = roots.retain(api.string_new(response_json.c_str()));
+        Obj response_type = roots.retain(api.type_get_object(api.class_get_type(response_class)));
+        void* response_args[] = {response_text, response_type};
+        if (!response_text || !response_type || !invoke(deserialize_method, nullptr, response_args,
+                "Deserialize local G2C_BuyChestMsg", &response) || !response || api.object_get_class(response) != response_class)
+            return false;
+        roots.retain(response);
+    }
 
     // Debit through original currency setters. Prepare complete reward saves first,
     // then atomically replace each existing seed; on any failure restore all files.
@@ -3785,8 +3800,11 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
         return fail("Could not commit chest rewards; restored saved balance and inventory");
     }
     void* callback_args[] = {response};
-    if (!invoke(on_bought, shop, callback_args, "ShopManager.OnBuyTreasureChestSucceed local purchase") ||
-        !refresh_local_chest_inventory(roots)) {
+    const bool delivered = html_content_ids
+        ? refresh_local_chest_inventory(roots)
+        : (invoke(on_bought, shop, callback_args, "ShopManager.OnBuyTreasureChestSucceed local purchase") &&
+           refresh_local_chest_inventory(roots));
+    if (!delivered) {
         if (pay_with_item) refresh_local_chest_inventory(roots);
         else if (bronze_chest) grant_local_currency_reward(cost, 0, roots);
         else grant_local_currency_reward(0, 0, roots, cost);
@@ -3798,6 +3816,7 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
         return fail("Original chest reward/UI callback failed; rolled back local purchase");
     }
     finish_chest_purchase_journal();
+    if (html_content_ids) *html_content_ids = content_ids;
     if (pay_with_item)
         LOGI("Local chest purchase committed route=item chest=%d item=%d count=%d->%d contentIds=%s",
              chest_id, open_item_id, payment_item_balance, payment_item_balance - payment_item_cost, content_json.c_str());
@@ -3832,6 +3851,34 @@ void local_buy_treasure_chest_hook(Obj shop, int32_t chest_id, bool free, Obj ef
         challenges_rt::record_chest(chest_id);
     }
     chest_purchase_in_progress.store(false);
+}
+
+// Nova Loja HTML purchase (action 101): same guards as the hook, key-first route
+// (payment_state 0, never a stale TreasureBoxItem.OnOpenByItem context), no UIOpenChest.
+bool html_buy_treasure_chest(Obj shop, int32_t chest_id, std::vector<int32_t>& content_ids) {
+    content_ids.clear();
+    if (equip_compound_in_progress.load()) { LOGE("HTML chest purchase refused during fusion transaction"); return false; }
+    if (chest_purchase_in_progress.exchange(true)) {
+        LOGE("Concurrent/reentrant HTML chest purchase refused chest=%d", chest_id);
+        return false;
+    }
+    const auto now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+    const int64_t previous_ms = last_chest_purchase_ms.load();
+    if (last_chest_purchase_id.load() == chest_id && previous_ms > 0 &&
+        now_ms >= previous_ms && now_ms - previous_ms < 650) {
+        chest_purchase_in_progress.store(false);
+        LOGI("Duplicate HTML chest tap suppressed chest=%d", chest_id);
+        return false;
+    }
+    last_chest_purchase_id.store(chest_id);
+    last_chest_purchase_ms.store(now_ms);
+    Roots roots;
+    const bool ok = local_chest_purchase(shop, chest_id, false, nullptr, nullptr, 0, roots, &content_ids);
+    if (ok) challenges_rt::record_chest(chest_id);
+    else content_ids.clear();
+    chest_purchase_in_progress.store(false);
+    return ok;
 }
 
 Obj local_talent_upgrade_hook(int32_t talent_id, Method /*original_method*/) {
@@ -8143,4 +8190,16 @@ Java_local_kinja_OfflineActivity_handleChallengesAction(JNIEnv* env, jclass, jin
         ? pacts_rt::handle_action(static_cast<int32_t>(action), static_cast<int32_t>(arg))
         : challenges_rt::handle_action_unity(static_cast<int32_t>(action), static_cast<int32_t>(arg));
     return env->NewStringUTF(updated.c_str());
+}
+
+// chest_open.js / pause.html sound hooks: only names of kinja::ui_sound_for_event reach
+// AudioManager.PlaySound. Queued by OfflineActivity on UnityMain.
+extern "C" JNIEXPORT void JNICALL
+Java_local_kinja_OfflineActivity_playUiEvent(JNIEnv* env, jclass, jstring event) {
+    if (!unity_callback_tid.load() || gettid() != unity_callback_tid.load() || !event) return;
+    const char* raw = env->GetStringUTFChars(event, nullptr);
+    if (!raw) return;
+    const std::string name(raw, strnlen(raw, 64));
+    env->ReleaseStringUTFChars(event, raw);
+    if (const char* sound = kinja::ui_sound_for_event(name)) challenges_rt::play_ui_sound(sound);
 }

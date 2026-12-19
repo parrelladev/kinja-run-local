@@ -66,6 +66,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
     private static native void configure(String filesDirectory, AssetManager manager);
     private static native void closeBackupWindow() throws IOException;
     private static native String handleChallengesAction(int action, int arg);
+    private static native void playUiEvent(String event);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -364,6 +365,14 @@ public final class OfflineActivity extends UnityPlayerActivity {
         }
     }
 
+    /** Back goes to the page first (chest reveal, pause confirm); only if it declines is the overlay closed. */
+    private void handleOverlayBack() {
+        if (overlayWebView == null || !overlayPageLoaded) { closeOverlayBack(); return; }
+        overlayWebView.evaluateJavascript(
+            "(function(){try{return !!(window.KinjaUI&&window.KinjaUI.handleBack&&window.KinjaUI.handleBack());}catch(e){return false;}})()",
+            value -> { if (!"true".equals(value) && overlayVisible) closeOverlayBack(); });
+    }
+
     private void evalOverlayStateUi(String stateJson) {
         pendingOverlayState = stateJson;
         if (overlayWebView == null || !overlayPageLoaded || stateJson == null) return;
@@ -394,6 +403,19 @@ public final class OfflineActivity extends UnityPlayerActivity {
         }
         @JavascriptInterface public void shopBuyChest(int chestId) {
             dispatchOverlayAction(101, chestId);
+        }
+        /** chest_open.js / pause.html sound hook; the native side plays only whitelisted game sounds. */
+        @JavascriptInterface public void chestSound(String event) {
+            if (event == null || event.length() > 48) return;
+            final String name = event;
+            queueOnUnityThread(() -> playUiEvent(name));
+        }
+        /** Hides the floating active-tab icon while a full-screen page layer (chest reveal) is up. */
+        @JavascriptInterface public void setTabIconVisible(boolean visible) {
+            runOnUiThread(() -> {
+                if (tabIconView != null && overlayVisible && "shop".equals(activeOverlayMode))
+                    tabIconView.setVisibility(visible ? View.VISIBLE : View.GONE);
+            });
         }
         @JavascriptInterface public void shopClaimDaily() {
             dispatchOverlayAction(102, 0);
@@ -456,13 +478,13 @@ public final class OfflineActivity extends UnityPlayerActivity {
     }
     @Override public boolean onKeyUp(int key,android.view.KeyEvent event){
         if(key==android.view.KeyEvent.KEYCODE_BACK){
-            if(overlayVisible){runOnUiThread(()->closeOverlayBack());return true;}
+            if(overlayVisible){runOnUiThread(()->handleOverlayBack());return true;}
             if(nativeBackupVisible){closeNativeBackup();return true;}
         }
         return super.onKeyUp(key,event);
     }
     @Override public void onBackPressed(){
-        if(overlayVisible)runOnUiThread(()->closeOverlayBack());
+        if(overlayVisible)runOnUiThread(()->handleOverlayBack());
         else if(nativeBackupVisible)closeNativeBackup();
         else super.onBackPressed();
     }

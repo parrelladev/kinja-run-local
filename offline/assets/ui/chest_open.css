@@ -1,0 +1,509 @@
+/* =========================================================
+   Kinja Run — Animação de abertura de baús (×1 / ×10)
+   Segue o Design System Kinja Run v2:
+   - vitrine dramática (roxo radial + faixa magenta com linha dourada)
+   - tiles de recompensa com gradiente + borda da raridade
+   - botões 3D (amarelo / azul), tipografia KinjaUI small-caps
+   Animações só em transform e opacity. Sem blur nem backdrop-filter.
+   ========================================================= */
+
+@font-face {
+  font-family: 'KinjaUI';
+  src: url('kinja_ui.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  /* tokens do Design System usados nesta tela */
+  --k-font-display: 'KinjaUI', 'Arial Black', 'Impact', system-ui, sans-serif;
+  --k-font-text: 'KinjaUI', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --k-ink: #1a1626;
+  --k-vitrine-a: #471d8a;
+  --k-vitrine-b: #100c1c;
+  --k-magenta-a: #c900eb;
+  --k-magenta-b: #a800cc;
+  --k-gold-line: #f5b935;
+  --k-btn-y-a: #ffe71a; --k-btn-y-b: #ffc500; --k-btn-y-lip: #d98b00; --k-btn-y-bd: #4a2e00;
+  --k-btn-b-a: #69aaff; --k-btn-b-b: #3879eb; --k-btn-b-lip: #1f4da8; --k-btn-b-bd: #152f6b;
+}
+
+.cfx {
+  --u: 1vmin;                 /* JS troca por px reais */
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  overflow: hidden;
+  visibility: hidden;
+  opacity: 0;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  font-family: var(--k-font-text);
+  color: #fff;
+  contain: strict;
+}
+
+.cfx * { box-sizing: border-box; }
+
+/* texto display: contorno seco, sem blur */
+.cfx-display {
+  font-family: var(--k-font-display);
+  font-weight: 900;
+  font-variant: small-caps;
+  color: #fff;
+  -webkit-text-stroke: 1.2px var(--k-ink);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 var(--k-ink);
+}
+
+/* vitrine dramática */
+.cfx-bg {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 75% 60% at 50% 55%, var(--k-vitrine-a) 0%, #2a1252 45%, var(--k-vitrine-b) 100%);
+}
+
+.cfx-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(6,8,16,.6) 100%);
+  pointer-events: none;
+}
+
+/* faixa magenta inclinada com linha dourada (atrás do baú) */
+.cfx-band {
+  position: absolute;
+  left: -75vmax;
+  width: 150vmax;
+  top: 0;
+  height: calc(var(--u) * 26);
+  margin-top: calc(var(--u) * -13);
+  background: linear-gradient(180deg, var(--k-magenta-a) 0%, var(--k-magenta-b) 100%);
+  border-top: calc(var(--u) * .7) solid var(--k-gold-line);
+  border-bottom: calc(var(--u) * .7) solid var(--k-gold-line);
+  opacity: 0;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.cfx-shake { position: absolute; inset: 0; will-change: transform; }
+.cfx-center { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+
+/* auras (gradiente estático; anima só opacity/scale) */
+.cfx-aura {
+  position: absolute;
+  width: calc(var(--u) * 140);
+  height: calc(var(--u) * 140);
+  left: calc(var(--u) * -70);
+  top: calc(var(--u) * -70);
+  border-radius: 50%;
+  opacity: 0;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+/* raios de luz (canvas pré-renderizados, só giram) */
+.cfx-rays {
+  position: absolute;
+  width: calc(var(--u) * 170);
+  height: calc(var(--u) * 170);
+  left: calc(var(--u) * -85);
+  top: calc(var(--u) * -85);
+  opacity: 0;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+.cfx-rays canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+
+/* feixe vertical que sai da boca do baú */
+.cfx-beam {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+/* baú */
+.cfx-chest { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.cfx-chest-body {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 80%;
+  will-change: transform;
+}
+.cfx-chest-body img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.cfx-shadow {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 74%;
+  height: 16%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,.75) 0%, rgba(0,0,0,.35) 45%, transparent 70%);
+  will-change: transform, opacity;
+}
+
+/* anel de choque */
+.cfx-ring {
+  position: absolute;
+  width: calc(var(--u) * 30);
+  height: calc(var(--u) * 30);
+  left: calc(var(--u) * -15);
+  top: calc(var(--u) * -15);
+  border-radius: 50%;
+  border: calc(var(--u) * 1.1) solid #fff;
+  opacity: 0;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.cfx-cards { position: absolute; left: 0; top: 0; }
+
+/* camada de partículas (Canvas 2D) */
+.cfx-particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.cfx-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+
+/* ---------- UI ---------- */
+.cfx-top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding: max(calc(var(--u) * 4), env(safe-area-inset-top)) calc(var(--u) * 4) 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.cfx-title {
+  display: flex;
+  align-items: center;
+  gap: .35em;
+  font-size: max(18px, calc(var(--u) * 6.4));
+  letter-spacing: .02em;
+  opacity: 0;
+}
+/* selo ×10 no estilo tile lendário */
+.cfx-title small {
+  display: inline-block;
+  padding: .02em .38em .08em;
+  border-radius: 8px;
+  font-size: .72em;
+  background: linear-gradient(180deg, #ffae19 0%, #d46b00 100%);
+  border: 1.8px solid #ffd24d;
+}
+
+/* botões 3D do Design System */
+.cfx-btn {
+  pointer-events: auto;
+  border-radius: 11px;
+  font-family: var(--k-font-display);
+  font-weight: 900;
+  font-variant: small-caps;
+  color: #fff;
+  -webkit-text-stroke: 1.2px var(--k-ink);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 var(--k-ink);
+  letter-spacing: .02em;
+  line-height: 1;
+}
+.cfx-btn:active { transform: translateY(2px) scale(.97); }
+
+.cfx-skip {
+  position: absolute;
+  right: max(calc(var(--u) * 4), env(safe-area-inset-right));
+  bottom: max(calc(var(--u) * 4), env(safe-area-inset-bottom));
+  padding: .5em 1em .7em;
+  font-size: max(14px, calc(var(--u) * 4));
+  background: linear-gradient(180deg, var(--k-btn-b-a) 0%, var(--k-btn-b-b) 100%);
+  border: 1.5px solid var(--k-btn-b-bd);
+  box-shadow: inset 0 -5px 0 var(--k-btn-b-lip);
+  opacity: 0;
+  visibility: hidden;
+}
+
+.cfx-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(calc(var(--u) * 22), calc(env(safe-area-inset-bottom) + var(--u) * 18));
+  text-align: center;
+  font-weight: 900;
+  font-size: max(15px, calc(var(--u) * 4.6));
+  color: #dce6ff;
+  text-shadow: 0 1.5px 3px rgba(20, 10, 48, .55);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cfx-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(calc(var(--u) * 6), env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.cfx-actions {
+  display: flex;
+  gap: calc(var(--u) * 3);
+  width: min(92vw, calc(var(--u) * 92));
+  pointer-events: auto;
+  opacity: 0;
+  visibility: hidden;
+}
+.cfx-close, .cfx-again {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .18em;
+  min-height: max(52px, calc(var(--u) * 14));
+  padding: .35em .8em .6em;
+  font-size: max(17px, calc(var(--u) * 5));
+}
+.cfx-close {
+  flex: 35;
+  background: linear-gradient(180deg, var(--k-btn-b-a) 0%, var(--k-btn-b-b) 100%);
+  border: 1.5px solid var(--k-btn-b-bd);
+  box-shadow: inset 0 -5px 0 var(--k-btn-b-lip);
+}
+.cfx-again {
+  flex: 65;
+  background: linear-gradient(180deg, var(--k-btn-y-a) 0%, var(--k-btn-y-b) 100%);
+  border: 1.6px solid var(--k-btn-y-bd);
+  box-shadow: inset 0 -5px 0 var(--k-btn-y-lip);
+}
+.cfx-again.is-off { filter: saturate(.25) brightness(.8); }
+.cfx-again-price {
+  display: inline-flex;
+  align-items: center;
+  gap: .25em;
+  font-size: .78em;
+}
+.cfx-again-price img { width: 1.2em; height: 1.2em; object-fit: contain; }
+
+/* ---------- Tiles de recompensa ----------
+   .cfx-card tem o tamanho do tile (quadrado, --cw).
+   A legenda fica logo abaixo, fora do tile. */
+.cfx-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--cw);
+  height: var(--cw);
+  margin-left: calc(var(--cw) * -.5);
+  margin-top: calc(var(--cw) * -.5);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.cfx-halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--cw) * 2.8);
+  height: calc(var(--cw) * 2.8);
+  margin-left: calc(var(--cw) * -1.4);
+  margin-top: calc(var(--cw) * -1.4);
+  background-size: 100% 100%;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.cfx-flip { position: absolute; inset: 0; will-change: transform; }
+
+.cfx-back, .cfx-front {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--cw) * .12);
+  overflow: hidden;
+}
+
+/* verso: roxo do modal de eventos (#7d56f8 / #5728c8), borda tonalizada */
+.cfx-back {
+  background: linear-gradient(180deg, #7d56f8 0%, #5728c8 100%);
+  border: max(1.8px, calc(var(--cw) * .022)) solid #2e1478;
+}
+.cfx-back::before {                     /* arco claro suave, como o cabeçalho */
+  content: "";
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  top: -55%;
+  height: 100%;
+  border-radius: 50%;
+  background: rgba(173, 120, 255, .34);
+}
+.cfx-back-q {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--cw) * .5);
+  -webkit-text-stroke-width: max(1.2px, calc(var(--cw) * .02));
+}
+.cfx-back-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 calc(var(--cw) * .18) calc(var(--cw) * .04) var(--glow);
+  opacity: 0;
+  will-change: opacity;
+}
+
+/* frente: gradiente + borda da raridade */
+.cfx-front {
+  visibility: hidden;
+  background: linear-gradient(180deg, var(--c1) 0%, var(--c2) 100%);
+  border: max(1.8px, calc(var(--cw) * .022)) solid var(--bd);
+}
+.cfx-item-glow {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 2%;
+  bottom: 6%;
+  background: radial-gradient(circle at 50% 48%, rgba(255,255,255,.42) 0%, rgba(255,255,255,0) 62%);
+}
+.cfx-item {
+  position: absolute;
+  left: 12%;
+  width: 76%;
+  top: 9%;
+  height: 74%;
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
+.cfx-item-fallback {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: calc(var(--cw) * .5);
+  height: calc(var(--cw) * .5);
+  margin: calc(var(--cw) * -.25) 0 0 calc(var(--cw) * -.25);
+  transform: rotate(45deg);
+  border-radius: 18%;
+  background: linear-gradient(135deg, #ffffff 0%, var(--bd) 45%, var(--c2) 100%);
+  border: max(1.5px, calc(var(--cw) * .02)) solid var(--k-ink);
+}
+.cfx-item-fallback span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-45deg);
+  font-size: calc(var(--cw) * .24);
+}
+.cfx-shine {
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.5) 50%, rgba(255,255,255,0) 100%);
+  transform: translateX(-160%) skewX(-12deg);
+  will-change: transform;
+  pointer-events: none;
+}
+/* número contornado sobrepondo a base do tile */
+.cfx-qty {
+  position: absolute;
+  right: 6%;
+  bottom: calc(var(--cw) * -.07);
+  font-size: max(11px, calc(var(--cw) * .22));
+  line-height: 1;
+  font-variant: normal;
+  visibility: hidden;
+}
+
+/* legenda abaixo do tile */
+.cfx-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + var(--cw) * .1);
+  text-align: center;
+  opacity: 0;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+.cfx-name {
+  font-weight: 800;
+  font-size: max(10px, calc(var(--cw) * .15));
+  line-height: 1.15;
+  color: #fff;
+  text-shadow: 0 1.5px 3px rgba(20, 10, 48, .55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cfx-rarity { display: none; }
+
+/* ×1: legenda maior, nome em display + raridade na cor inline */
+.cfx-cards.solo .cfx-caption { left: calc(var(--cw) * -.3); right: calc(var(--cw) * -.3); }
+.cfx-cards.solo .cfx-name {
+  font-family: var(--k-font-display);
+  font-weight: 900;
+  font-variant: small-caps;
+  font-size: calc(var(--cw) * .14);
+  -webkit-text-stroke: 1.2px var(--k-ink);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 var(--k-ink);
+  white-space: normal;
+}
+.cfx-cards.solo .cfx-rarity {
+  display: block;
+  margin-top: .25em;
+  font-family: var(--k-font-display);
+  font-weight: 900;
+  font-variant: small-caps;
+  font-size: calc(var(--cw) * .1);
+  color: var(--tx);
+  -webkit-text-stroke: 1.2px var(--k-ink);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 var(--k-ink);
+}
+
+/* Divino (extensão: não existe na tabela do Design System) */
+.cfx-card.r-divine .cfx-front {
+  background:
+    radial-gradient(circle at 50% 42%, #ffffff 0%, rgba(255,246,210,.9) 20%, rgba(255,246,210,0) 58%),
+    conic-gradient(from 210deg at 50% 45%, #7fe6ff, #c9a2ff, #ff9af0, #ffe58a, #9dffc8, #7fe6ff);
+}

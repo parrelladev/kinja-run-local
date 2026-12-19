@@ -122,7 +122,7 @@
 
   .card-title { font-size: 17px; text-align: left; padding-right: 26px; }
   .chest-art {
-    width: 84px; height: 80px; object-fit: contain; flex-shrink: 0;
+    width: 90px; height: 86px; object-fit: contain; flex-shrink: 0;
     filter: drop-shadow(0 5px 8px rgba(10, 14, 42, 0.42));
   }
   .wide-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
@@ -252,6 +252,7 @@
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
+<link rel="stylesheet" href="chest_open.css">
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -269,7 +270,7 @@
 
       <article class="chest-card bronze">
         <button class="info-btn" onclick="Shop.openRules('bronze')">i</button>
-        <img class="chest-art" src="chest_bronze.png" alt="">
+        <img class="chest-art" src="bau_madeira_1.webp" alt="">
         <div class="wide-body">
           <div class="card-title display-txt" id="tBronze">Bronze Chest</div>
           <div class="wide-desc"><span class="tag-pill" id="tagGold">Gold</span><span id="dBronze">Good 75% · Rare 25%</span></div>
@@ -282,7 +283,7 @@
 
       <article class="chest-card diamond">
         <button class="info-btn" onclick="Shop.openRules('diamond')">i</button>
-        <img class="chest-art" src="chest_diamond.png" alt="">
+        <img class="chest-art" src="bau_equipamentos_1.webp" alt="">
         <div class="wide-body">
           <div class="card-title display-txt" id="tDiamond">Diamond Chest</div>
           <div class="wide-desc"><span class="tag-pill" id="tagOff">−12% on ×10</span><span id="dDiamond">Divine 2% · Sanguis 3% · Items 5%</span></div>
@@ -295,7 +296,7 @@
 
       <article class="chest-card gold">
         <button class="info-btn" onclick="Shop.openRules('weapon')">i</button>
-        <img class="chest-art" src="chest_weapon.png" alt="">
+        <img class="chest-art" src="bau_armamentos_1.webp" alt="">
         <div class="wide-body">
           <div class="card-title display-txt" id="tWeapon">Weapon Chest</div>
           <div class="wide-desc"><span class="tag-pill" id="tagWep">Weapons Only</span><span id="dWeapon">All 8 weapons · Divine 2%</span></div>
@@ -354,26 +355,28 @@
     <div class="toast" id="toast"></div>
   </div>
 
+<script src="gsap.min.js"></script>
+<script src="chest_open.js"></script>
 <script>
 // ConfigTool.CurrentLanguageIndex 0..15:
 // 0:zh-CN, 1:zh-TW, 2:en, 3:ko, 4:ja, 5:de, 6:fr, 7:es, 8:pt, 9:ru, 10:it, 11:id, 12:th, 13:vi, 14:ar, 15:tr
 const I18N = [
-  {rChests:"购买宝箱",rGold:"金币",open:"开启",tBronze:"青铜宝箱",tagGold:"金币",dBronze:"精良 75% · 稀有 25%",tDiamond:"钻石宝箱",tagOff:"十连 -12%",dDiamond:"神圣 2% · 血裔 3% · 道具 5%",tWeapon:"武器宝箱",tagWep:"仅限武器",dWeapon:"全8种武器 · 神圣 2%",dailyAmt:"60,000 金币",dailySub:"每日免费领取",claim:"领取",claimed:"✓ 已领取",bonus:"+19% 额外",noGold:"金币不足！",noGem:"钻石不足！",dailyOk:"+60,000 金币！",exOk:"兑换成功！",good:"精良",rare:"稀有",epic:"史诗",divine:"神圣",items:"特殊道具",divWep:"神圣武器 (5)",nBronze:"消耗 1,000 金币(×1) 或 9,000 金币(×10)，有钥匙时优先消耗钥匙。",nDiamond:"包含血裔套装 (3%) 与 14 种实用道具。有神圣钥匙时优先消耗。",nWeapon:"仅掉落武器（含全部 8 种武器）。优先消耗神圣钥匙。"},
-  {rChests:"購買寶箱",rGold:"金幣",open:"開啟",tBronze:"青銅寶箱",tagGold:"金幣",dBronze:"精良 75% · 稀有 25%",tDiamond:"鑽石寶箱",tagOff:"十連 -12%",dDiamond:"神聖 2% · 血裔 3% · 道具 5%",tWeapon:"武器寶箱",tagWep:"僅限武器",dWeapon:"全8種武器 · 神聖 2%",dailyAmt:"60,000 金幣",dailySub:"每日免費領取",claim:"領取",claimed:"✓ 已領取",bonus:"+19% 額外",noGold:"金幣不足！",noGem:"鑽石不足！",dailyOk:"+60,000 金幣！",exOk:"兌換成功！",good:"精良",rare:"稀有",epic:"史詩",divine:"神聖",items:"特殊道具",divWep:"神聖武器 (5)",nBronze:"消耗 1,000 金幣(×1) 或 9,000 金幣(×10)，優先消耗鑰匙。",nDiamond:"包含血裔套裝 (3%) 與 14 種實用道具。優先消耗神聖鑰匙。",nWeapon:"僅掉落武器（含全部 8 種武器）。優先消耗神聖鑰匙。"},
-  {rChests:"Buy Chest",rGold:"Gold",open:"Open",tBronze:"Bronze Chest",tagGold:"Gold",dBronze:"Good 75% · Rare 25%",tDiamond:"Diamond Chest",tagOff:"−12% on ×10",dDiamond:"Divine 2% · Sanguis 3% · Items 5%",tWeapon:"Weapon Chest",tagWep:"Weapons Only",dWeapon:"All 8 weapons · Divine 2%",dailyAmt:"60,000 Gold",dailySub:"Free Daily Claim",claim:"Claim",claimed:"✓ Claimed",bonus:"+19% BONUS",noGold:"Not enough Gold!",noGem:"Not enough Gems!",dailyOk:"+60,000 Gold claimed!",exOk:"Gold exchanged!",good:"Good",rare:"Rare",epic:"Epic",divine:"Divine",items:"Special Items",divWep:"Divine Weapons (5)",nBronze:"Costs 1,000 Gold (×1) or 9,000 Gold (×10), or Common Keys (keys used first).",nDiamond:"Includes Sanguis set (3% of draws) and 14 utility items. Uses Divine Keys first.",nWeapon:"Weapons only (all 8 weapons included). Accepts Divine Keys or Gems."},
-  {rChests:"상자 구매",rGold:"골드",open:"열기",tBronze:"브론즈 상자",tagGold:"골드",dBronze:"고급 75% · 희귀 25%",tDiamond:"다이아 상자",tagOff:"×10 -12%",dDiamond:"신성 2% · 생귀스 3% · 아이템 5%",tWeapon:"무기 상자",tagWep:"무기 전용",dWeapon:"8종 전체 무기 · 신성 2%",dailyAmt:"60,000 골드",dailySub:"일일 무료 수령",claim:"수령",claimed:"✓ 수령됨",bonus:"+19% 보너스",noGold:"골드가 부족합니다!",noGem:"보석이 부족합니다!",dailyOk:"+60,000 골드 수령!",exOk:"골드 교환 완료!",good:"고급",rare:"희귀",epic:"영웅",divine:"신성",items:"특수 아이템",divWep:"신성 무기 (5)",nBronze:"1,000 골드(×1) 또는 9,000 골드(×10), 일반 열쇠 우선 사용.",nDiamond:"생귀스 세트(3%) 및 유용한 아이템 14종 포함. 신성 열쇠 우선 사용.",nWeapon:"무기 전용(8종 모두 포함). 신성 열쇠 또는 보석 사용."},
-  {rChests:"宝箱を購入",rGold:"ゴールド",open:"開く",tBronze:"ブロンズ宝箱",tagGold:"ゴールド",dBronze:"良質 75%・レア 25%",tDiamond:"ダイヤ宝箱",tagOff:"10連 -12%",dDiamond:"神聖 2%・サングイス 3%・アイテム 5%",tWeapon:"武器宝箱",tagWep:"武器のみ",dWeapon:"全8種武器・神聖 2%",dailyAmt:"60,000 ゴールド",dailySub:"毎日無料受取",claim:"受取",claimed:"✓ 受取済",bonus:"+19% ボーナス",noGold:"ゴールド不足！",noGem:"ジェム不足！",dailyOk:"+60,000 ゴールド獲得！",exOk:"ゴールド交換完了！",good:"良質",rare:"レア",epic:"エピック",divine:"神聖",items:"特別アイテム",divWep:"神聖武器 (5)",nBronze:"1,000G(×1) / 9,000G(×10)、鍵がある場合は鍵を優先消費します。",nDiamond:"サングイス装備(3%)と14種のアイテムを含みます。神聖の鍵を優先消費。",nWeapon:"武器のみ排出（全8種）。神聖の鍵またはジェムで開封できます。"},
-  {rChests:"Truhe kaufen",rGold:"Gold",open:"Öffnen",tBronze:"Bronzetruhe",tagGold:"Gold",dBronze:"Gut 75% · Selten 25%",tDiamond:"Diamanttruhe",tagOff:"−12% bei ×10",dDiamond:"Göttlich 2% · Sanguis 3% · Items 5%",tWeapon:"Waffentruhe",tagWep:"Nur Waffen",dWeapon:"Alle 8 Waffen · Göttlich 2%",dailyAmt:"60.000 Gold",dailySub:"Gratis täglich",claim:"Abholen",claimed:"✓ Abgeholt",bonus:"+19% BONUS",noGold:"Nicht genug Gold!",noGem:"Nicht genug Juwelen!",dailyOk:"+60.000 Gold erhalten!",exOk:"Gold getauscht!",good:"Gut",rare:"Selten",epic:"Episch",divine:"Göttlich",items:"Spezialitems",divWep:"Göttliche Waffen (5)",nBronze:"Kostet 1.000 Gold (×1) oder 9.000 Gold (×10) bzw. Schlüssel.",nDiamond:"Enthält Sanguis-Set (3%) und 14 Items. Göttliche Schlüssel zuerst.",nWeapon:"Nur Waffen (alle 8 enthalten). Akzeptiert Göttliche Schlüssel oder Juwelen."},
-  {rChests:"Acheter Coffre",rGold:"Or",open:"Ouvrir",tBronze:"Coffre Bronze",tagGold:"Or",dBronze:"Bon 75% · Rare 25%",tDiamond:"Coffre Diamant",tagOff:"−12% sur ×10",dDiamond:"Divin 2% · Sanguis 3% · Objets 5%",tWeapon:"Coffre Armes",tagWep:"Armes seules",dWeapon:"8 armes · Divin 2%",dailyAmt:"60 000 Or",dailySub:"Cadeau quotidien",claim:"Prendre",claimed:"✓ Pris",bonus:"+19% BONUS",noGold:"Or insuffisant !",noGem:"Gemmes insuffisantes !",dailyOk:"+60 000 Or !",exOk:"Or échangé !",good:"Bon",rare:"Rare",epic:"Épique",divine:"Divin",items:"Objets spéciaux",divWep:"Armes Divines (5)",nBronze:"1 000 Or (×1) ou 9 000 Or (×10), ou Clés Communes en priorité.",nDiamond:"Inclut le set Sanguis (3%) et 14 objets utiles. Clés Divines en priorité.",nWeapon:"Armes uniquement (toutes les 8). Clés Divines ou Gemmes."},
-  {rChests:"Comprar Cofre",rGold:"Oro",open:"Abrir",tBronze:"Cofre de Bronce",tagGold:"Oro",dBronze:"Bueno 75% · Raro 25%",tDiamond:"Cofre de Diamante",tagOff:"−12% en ×10",dDiamond:"Divino 2% · Sanguis 3% · Ítems 5%",tWeapon:"Cofre de Armas",tagWep:"Solo Armas",dWeapon:"8 armas · Divino 2%",dailyAmt:"60.000 Oro",dailySub:"Reclamo Diario Gratis",claim:"Reclamar",claimed:"✓ Listo",bonus:"+19% EXTRA",noGold:"¡Oro insuficiente!",noGem:"¡Gemas insuficientes!",dailyOk:"+60.000 Oro reclamados!",exOk:"¡Oro canjeado!",good:"Bueno",rare:"Raro",epic:"Épico",divine:"Divino",items:"Objetos Especiales",divWep:"Armas Divinas (5)",nBronze:"Cuesta 1.000 Oro (×1) o 9.000 Oro (×10), o Llaves Comunes.",nDiamond:"Incluye el set Sanguis (3%) y 14 objetos útiles. Prioriza Llave Divina.",nWeapon:"Exclusivo de armas (todas las 8). Acepta Llave Divina o Gemas."},
-  {rChests:"Comprar Baú",rGold:"Ouro",open:"Abrir",tBronze:"Baú de Bronze",tagGold:"Ouro",dBronze:"Bom 75% · Raro 25%",tDiamond:"Baú de Diamante",tagOff:"−12% no ×10",dDiamond:"Divino 2% · Sanguis 3% · Itens 5%",tWeapon:"Baú de Armas",tagWep:"Só Armas",dWeapon:"Todas as 8 armas · Divinas 2%",dailyAmt:"60.000 Ouro",dailySub:"Resgate Diário Grátis",claim:"Resgatar",claimed:"✓ Resgatado",bonus:"+19% BÔNUS",noGold:"Ouro insuficiente!",noGem:"Gemas insuficientes!",dailyOk:"+60.000 Ouro resgatado!",exOk:"Ouro trocado!",good:"Bom",rare:"Raro",epic:"Épico",divine:"Divino",items:"Itens Especiais",divWep:"Armas Divinas (5)",nBronze:"Custa 1.000 Ouro (×1) ou 9.000 Ouro (×10), ou Chaves Comuns (prioriza chave).",nDiamond:"Inclui o conjunto Sanguis (3%) e 14 itens úteis. Prioriza Chave Divina.",nWeapon:"Exclusivo de armas (todas as 8, inclusive Abate Cinzento). Aceita Chave Divina ou Gemas."},
-  {rChests:"Купить сундук",rGold:"Золото",open:"Открыть",tBronze:"Бронзовый сундук",tagGold:"Золото",dBronze:"Хорошее 75% · Редкое 25%",tDiamond:"Алмазный сундук",tagOff:"−12% за ×10",dDiamond:"Бож. 2% · Сангвис 3% · Предм. 5%",tWeapon:"Сундук оружия",tagWep:"Только оружие",dWeapon:"Все 8 видов · Бож. 2%",dailyAmt:"60 000 золота",dailySub:"Бесплатно каждый день",claim:"Забрать",claimed:"✓ Забрано",bonus:"+19% БОНУС",noGold:"Недостаточно золота!",noGem:"Недостаточно самоцветов!",dailyOk:"+60 000 золота!",exOk:"Обмен выполнен!",good:"Хорошее",rare:"Редкое",epic:"Эпическое",divine:"Божественное",items:"Особые предметы",divWep:"Бож. оружие (5)",nBronze:"1 000 золота (×1) или 9 000 (×10), либо обычные ключи.",nDiamond:"Включает сет Сангвис (3%) и 14 предметов. Приоритет у Бож. ключей.",nWeapon:"Только оружие (все 8 видов). Божественные ключи или самоцветы."},
-  {rChests:"Compra Baule",rGold:"Oro",open:"Apri",tBronze:"Baule di Bronzo",tagGold:"Oro",dBronze:"Buono 75% · Raro 25%",tDiamond:"Baule di Diamante",tagOff:"−12% su ×10",dDiamond:"Divino 2% · Sanguis 3% · Oggetti 5%",tWeapon:"Baule Armi",tagWep:"Solo Armi",dWeapon:"Tutte le 8 armi · Divino 2%",dailyAmt:"60.000 Oro",dailySub:"Riscatto Giornaliero",claim:"Riscatta",claimed:"✓ Preso",bonus:"+19% BONUS",noGold:"Oro insufficiente!",noGem:"Gemme insufficienti!",dailyOk:"+60.000 Oro!",exOk:"Oro scambiato!",good:"Buono",rare:"Raro",epic:"Epico",divine:"Divino",items:"Oggetti Speciali",divWep:"Armi Divine (5)",nBronze:"Costa 1.000 Oro (×1) o 9.000 Oro (×10), o Chiavi Comuni.",nDiamond:"Include il set Sanguis (3%) e 14 oggetti utili. Usa prima le Chiavi Divine.",nWeapon:"Solo armi (tutte le 8). Accetta Chiavi Divine o Gemme."},
-  {rChests:"Beli Peti",rGold:"Emas",open:"Buka",tBronze:"Peti Perunggu",tagGold:"Emas",dBronze:"Bagus 75% · Langka 25%",tDiamond:"Peti Berlian",tagOff:"−12% ×10",dDiamond:"Ilahi 2% · Sanguis 3% · Item 5%",tWeapon:"Peti Senjata",tagWep:"Khusus Senjata",dWeapon:"Semua 8 senjata · Ilahi 2%",dailyAmt:"60.000 Emas",dailySub:"Klaim Harian Gratis",claim:"Klaim",claimed:"✓ Diklaim",bonus:"+19% BONUS",noGold:"Emas tidak cukup!",noGem:"Permata tidak cukup!",dailyOk:"+60.000 Emas!",exOk:"Emas ditukar!",good:"Bagus",rare:"Langka",epic:"Epik",divine:"Ilahi",items:"Item Khusus",divWep:"Senjata Ilahi (5)",nBronze:"1.000 Emas (×1) atau 9.000 Emas (×10), atau Kunci Biasa.",nDiamond:"Termasuk set Sanguis (3%) & 14 item berguna. Prioritas Kunci Ilahi.",nWeapon:"Khusus senjata (semua 8 senjata). Gunakan Kunci Ilahi atau Permata."},
-  {rChests:"ซื้อหีบสมบัติ",rGold:"ทอง",open:"เปิด",tBronze:"หีบบรอนซ์",tagGold:"ทอง",dBronze:"ดี 75% · หายาก 25%",tDiamond:"หีบเพชร",tagOff:"ลด 12% ×10",dDiamond:"เทพ 2% · ซังกิส 3% · ไอเทม 5%",tWeapon:"หีบอาวุธ",tagWep:"เฉพาะอาวุธ",dWeapon:"อาวุธทั้ง 8 ชนิด · เทพ 2%",dailyAmt:"60,000 ทอง",dailySub:"รับฟรีประจำวัน",claim:"รับ",claimed:"✓ รับแล้ว",bonus:"+19% โบนัส",noGold:"ทองไม่พอ!",noGem:"เพชรไม่พอ!",dailyOk:"รับ +60,000 ทองแล้ว!",exOk:"แลกทองสำเร็จ!",good:"ดี",rare:"หายาก",epic:"มหากาพย์",divine:"เทพ",items:"ไอเทมพิเศษ",divWep:"อาวุธเทพ (5)",nBronze:"ใช้ 1,000 ทอง (×1) หรือ 9,000 ทอง (×10) หรือกุญแจธรรมดา",nDiamond:"รวมชุดซังกิส (3%) และไอเทม 14 ชนิด ใช้กุญแจเทพก่อน",nWeapon:"เฉพาะอาวุธทั้ง 8 ชนิด ใช้กุญแจเทพหรือเพชร"},
-  {rChests:"Mua Rương",rGold:"Vàng",open:"Mở",tBronze:"Rương Đồng",tagGold:"Vàng",dBronze:"Tốt 75% · Hiếm 25%",tDiamond:"Rương Kim Cương",tagOff:"−12% ×10",dDiamond:"Thần 2% · Sanguis 3% · Vật phẩm 5%",tWeapon:"Rương Vũ Khí",tagWep:"Chỉ Vũ Khí",dWeapon:"Cả 8 vũ khí · Thần 2%",dailyAmt:"60.000 Vàng",dailySub:"Nhận Miễn Phí Mỗi Ngày",claim:"Nhận",claimed:"✓ Đã nhận",bonus:"+19% THƯỞNG",noGold:"Không đủ Vàng!",noGem:"Không đủ Kim cương!",dailyOk:"Đã nhận +60.000 Vàng!",exOk:"Đổi Vàng thành công!",good:"Tốt",rare:"Hiếm",epic:"Sử thi",divine:"Thần",items:"Vật phẩm đặc biệt",divWep:"Vũ khí Thần (5)",nBronze:"1.000 Vàng (×1) hoặc 9.000 Vàng (×10), ưu tiên Chìa Thường.",nDiamond:"Gồm bộ Sanguis (3%) và 14 vật phẩm. Ưu tiên Chìa Thần.",nWeapon:"Chỉ rơi vũ khí (đủ 8 loại). Dùng Chìa Thần hoặc Kim cương."},
-  {rChests:"شراء صندوق",rGold:"ذهب",open:"فتح",tBronze:"صندوق برونزي",tagGold:"ذهب",dBronze:"جيد 75% · نادر 25%",tDiamond:"صندوق ألماس",tagOff:"خصم 12% ×10",dDiamond:"إلهي 2% · سانغويس 3% · عناصر 5%",tWeapon:"صندوق الأسلحة",tagWep:"أسلحة فقط",dWeapon:"كل 8 أسلحة · إلهي 2%",dailyAmt:"60,000 ذهب",dailySub:"مطالبة يومية مجانية",claim:"استلام",claimed:"✓ تم",bonus:"+19% مكافأة",noGold:"الذهب غير كافٍ!",noGem:"الجواهر غير كافية!",dailyOk:"+60,000 ذهب!",exOk:"تم تبديل الذهب!",good:"جيد",rare:"نادر",epic:"ملحمي",divine:"إلهي",items:"عناصر خاصة",divWep:"أسلحة إلهية (5)",nBronze:"يكلف 1,000 ذهب (×1) أو 9,000 (×10) أو المفاتيح العادية أولاً.",nDiamond:"يشمل طقم سانغويس (3%) و14 عنصراً مفيداً. أولوية لمفتاح إلهي.",nWeapon:"أسلحة فقط (جميع الأسلحة الـ8). يقبل مفتاح إلهي أو جواهر."},
-  {rChests:"Sandık Al",rGold:"Altın",open:"Aç",tBronze:"Bronz Sandık",tagGold:"Altın",dBronze:"İyi %75 · Nadir %25",tDiamond:"Elmas Sandık",tagOff:"×10 -%12",dDiamond:"İlahi %2 · Sanguis %3 · Eşya %5",tWeapon:"Silah Sandığı",tagWep:"Sadece Silah",dWeapon:"8 silahın tümü · İlahi %2",dailyAmt:"60.000 Altın",dailySub:"Ücretsiz Günlük Ödül",claim:"Al",claimed:"✓ Alındı",bonus:"+%19 BONUS",noGold:"Yetersiz Altın!",noGem:"Yetersiz Elmas!",dailyOk:"+60.000 Altın alındı!",exOk:"Altın takas edildi!",good:"İyi",rare:"Nadir",epic:"Destansı",divine:"İlahi",items:"Özel Eşyalar",divWep:"İlahi Silahlar (5)",nBronze:"1.000 Altın (×1) veya 9.000 Altın (×10) ya da Normal Anahtar.",nDiamond:"Sanguis seti (%3) ve 14 eşya içerir. Önce İlahi Anahtar kullanılır.",nWeapon:"Sadece silah (8 silahın tümü). İlahi Anahtar veya Elmas."}
+  {rChests:"购买宝箱",rGold:"金币",open:"开启",tBronze:"青铜宝箱",tagGold:"金币",dBronze:"精良 75% · 稀有 25%",tDiamond:"钻石宝箱",tagOff:"十连 -12%",dDiamond:"神圣 2% · 血裔 3% · 道具 5%",tWeapon:"武器宝箱",tagWep:"仅限武器",dWeapon:"全8种武器 · 神圣 2%",dailyAmt:"60,000 金币",dailySub:"每日免费领取",claim:"领取",claimed:"✓ 已领取",bonus:"+19% 额外",noGold:"金币不足！",noGem:"钻石不足！",dailyOk:"+60,000 金币！",exOk:"兑换成功！",good:"精良",rare:"稀有",epic:"史诗",divine:"神圣",items:"特殊道具",divWep:"神圣武器 (5)",nBronze:"消耗 1,000 金币(×1) 或 9,000 金币(×10)，有钥匙时优先消耗钥匙。",nDiamond:"包含血裔套装 (3%) 与 14 种实用道具。有神圣钥匙时优先消耗。",nWeapon:"仅掉落武器（含全部 8 种武器）。优先消耗神圣钥匙。",common:"普通",legendary:"传说",mythic:"神话",tapOpen:"点击开启",skip:"跳过 ▸▸",close:"关闭",again:"再开一次",buyFail:"开启失败，请重试"},
+  {rChests:"購買寶箱",rGold:"金幣",open:"開啟",tBronze:"青銅寶箱",tagGold:"金幣",dBronze:"精良 75% · 稀有 25%",tDiamond:"鑽石寶箱",tagOff:"十連 -12%",dDiamond:"神聖 2% · 血裔 3% · 道具 5%",tWeapon:"武器寶箱",tagWep:"僅限武器",dWeapon:"全8種武器 · 神聖 2%",dailyAmt:"60,000 金幣",dailySub:"每日免費領取",claim:"領取",claimed:"✓ 已領取",bonus:"+19% 額外",noGold:"金幣不足！",noGem:"鑽石不足！",dailyOk:"+60,000 金幣！",exOk:"兌換成功！",good:"精良",rare:"稀有",epic:"史詩",divine:"神聖",items:"特殊道具",divWep:"神聖武器 (5)",nBronze:"消耗 1,000 金幣(×1) 或 9,000 金幣(×10)，優先消耗鑰匙。",nDiamond:"包含血裔套裝 (3%) 與 14 種實用道具。優先消耗神聖鑰匙。",nWeapon:"僅掉落武器（含全部 8 種武器）。優先消耗神聖鑰匙。",common:"普通",legendary:"傳說",mythic:"神話",tapOpen:"點擊開啟",skip:"跳過 ▸▸",close:"關閉",again:"再開一次",buyFail:"開啟失敗，請重試"},
+  {rChests:"Buy Chest",rGold:"Gold",open:"Open",tBronze:"Bronze Chest",tagGold:"Gold",dBronze:"Good 75% · Rare 25%",tDiamond:"Diamond Chest",tagOff:"−12% on ×10",dDiamond:"Divine 2% · Sanguis 3% · Items 5%",tWeapon:"Weapon Chest",tagWep:"Weapons Only",dWeapon:"All 8 weapons · Divine 2%",dailyAmt:"60,000 Gold",dailySub:"Free Daily Claim",claim:"Claim",claimed:"✓ Claimed",bonus:"+19% BONUS",noGold:"Not enough Gold!",noGem:"Not enough Gems!",dailyOk:"+60,000 Gold claimed!",exOk:"Gold exchanged!",good:"Good",rare:"Rare",epic:"Epic",divine:"Divine",items:"Special Items",divWep:"Divine Weapons (5)",nBronze:"Costs 1,000 Gold (×1) or 9,000 Gold (×10), or Common Keys (keys used first).",nDiamond:"Includes Sanguis set (3% of draws) and 14 utility items. Uses Divine Keys first.",nWeapon:"Weapons only (all 8 weapons included). Accepts Divine Keys or Gems.",common:"Common",legendary:"Legendary",mythic:"Mythic",tapOpen:"Tap to open",skip:"Skip ▸▸",close:"Close",again:"Open again",buyFail:"Could not open the chest"},
+  {rChests:"상자 구매",rGold:"골드",open:"열기",tBronze:"브론즈 상자",tagGold:"골드",dBronze:"고급 75% · 희귀 25%",tDiamond:"다이아 상자",tagOff:"×10 -12%",dDiamond:"신성 2% · 생귀스 3% · 아이템 5%",tWeapon:"무기 상자",tagWep:"무기 전용",dWeapon:"8종 전체 무기 · 신성 2%",dailyAmt:"60,000 골드",dailySub:"일일 무료 수령",claim:"수령",claimed:"✓ 수령됨",bonus:"+19% 보너스",noGold:"골드가 부족합니다!",noGem:"보석이 부족합니다!",dailyOk:"+60,000 골드 수령!",exOk:"골드 교환 완료!",good:"고급",rare:"희귀",epic:"영웅",divine:"신성",items:"특수 아이템",divWep:"신성 무기 (5)",nBronze:"1,000 골드(×1) 또는 9,000 골드(×10), 일반 열쇠 우선 사용.",nDiamond:"생귀스 세트(3%) 및 유용한 아이템 14종 포함. 신성 열쇠 우선 사용.",nWeapon:"무기 전용(8종 모두 포함). 신성 열쇠 또는 보석 사용.",common:"일반",legendary:"전설",mythic:"신화",tapOpen:"터치하여 열기",skip:"건너뛰기 ▸▸",close:"닫기",again:"다시 열기",buyFail:"상자를 열 수 없습니다"},
+  {rChests:"宝箱を購入",rGold:"ゴールド",open:"開く",tBronze:"ブロンズ宝箱",tagGold:"ゴールド",dBronze:"良質 75%・レア 25%",tDiamond:"ダイヤ宝箱",tagOff:"10連 -12%",dDiamond:"神聖 2%・サングイス 3%・アイテム 5%",tWeapon:"武器宝箱",tagWep:"武器のみ",dWeapon:"全8種武器・神聖 2%",dailyAmt:"60,000 ゴールド",dailySub:"毎日無料受取",claim:"受取",claimed:"✓ 受取済",bonus:"+19% ボーナス",noGold:"ゴールド不足！",noGem:"ジェム不足！",dailyOk:"+60,000 ゴールド獲得！",exOk:"ゴールド交換完了！",good:"良質",rare:"レア",epic:"エピック",divine:"神聖",items:"特別アイテム",divWep:"神聖武器 (5)",nBronze:"1,000G(×1) / 9,000G(×10)、鍵がある場合は鍵を優先消費します。",nDiamond:"サングイス装備(3%)と14種のアイテムを含みます。神聖の鍵を優先消費。",nWeapon:"武器のみ排出（全8種）。神聖の鍵またはジェムで開封できます。",common:"コモン",legendary:"レジェンド",mythic:"ミシック",tapOpen:"タップして開く",skip:"スキップ ▸▸",close:"閉じる",again:"もう一度",buyFail:"宝箱を開けられませんでした"},
+  {rChests:"Truhe kaufen",rGold:"Gold",open:"Öffnen",tBronze:"Bronzetruhe",tagGold:"Gold",dBronze:"Gut 75% · Selten 25%",tDiamond:"Diamanttruhe",tagOff:"−12% bei ×10",dDiamond:"Göttlich 2% · Sanguis 3% · Items 5%",tWeapon:"Waffentruhe",tagWep:"Nur Waffen",dWeapon:"Alle 8 Waffen · Göttlich 2%",dailyAmt:"60.000 Gold",dailySub:"Gratis täglich",claim:"Abholen",claimed:"✓ Abgeholt",bonus:"+19% BONUS",noGold:"Nicht genug Gold!",noGem:"Nicht genug Juwelen!",dailyOk:"+60.000 Gold erhalten!",exOk:"Gold getauscht!",good:"Gut",rare:"Selten",epic:"Episch",divine:"Göttlich",items:"Spezialitems",divWep:"Göttliche Waffen (5)",nBronze:"Kostet 1.000 Gold (×1) oder 9.000 Gold (×10) bzw. Schlüssel.",nDiamond:"Enthält Sanguis-Set (3%) und 14 Items. Göttliche Schlüssel zuerst.",nWeapon:"Nur Waffen (alle 8 enthalten). Akzeptiert Göttliche Schlüssel oder Juwelen.",common:"Gewöhnlich",legendary:"Legendär",mythic:"Mythisch",tapOpen:"Tippen zum Öffnen",skip:"Überspringen ▸▸",close:"Schließen",again:"Nochmal öffnen",buyFail:"Truhe konnte nicht geöffnet werden"},
+  {rChests:"Acheter Coffre",rGold:"Or",open:"Ouvrir",tBronze:"Coffre Bronze",tagGold:"Or",dBronze:"Bon 75% · Rare 25%",tDiamond:"Coffre Diamant",tagOff:"−12% sur ×10",dDiamond:"Divin 2% · Sanguis 3% · Objets 5%",tWeapon:"Coffre Armes",tagWep:"Armes seules",dWeapon:"8 armes · Divin 2%",dailyAmt:"60 000 Or",dailySub:"Cadeau quotidien",claim:"Prendre",claimed:"✓ Pris",bonus:"+19% BONUS",noGold:"Or insuffisant !",noGem:"Gemmes insuffisantes !",dailyOk:"+60 000 Or !",exOk:"Or échangé !",good:"Bon",rare:"Rare",epic:"Épique",divine:"Divin",items:"Objets spéciaux",divWep:"Armes Divines (5)",nBronze:"1 000 Or (×1) ou 9 000 Or (×10), ou Clés Communes en priorité.",nDiamond:"Inclut le set Sanguis (3%) et 14 objets utiles. Clés Divines en priorité.",nWeapon:"Armes uniquement (toutes les 8). Clés Divines ou Gemmes.",common:"Commun",legendary:"Légendaire",mythic:"Mythique",tapOpen:"Touchez pour ouvrir",skip:"Passer ▸▸",close:"Fermer",again:"Rouvrir",buyFail:"Impossible d'ouvrir le coffre"},
+  {rChests:"Comprar Cofre",rGold:"Oro",open:"Abrir",tBronze:"Cofre de Bronce",tagGold:"Oro",dBronze:"Bueno 75% · Raro 25%",tDiamond:"Cofre de Diamante",tagOff:"−12% en ×10",dDiamond:"Divino 2% · Sanguis 3% · Ítems 5%",tWeapon:"Cofre de Armas",tagWep:"Solo Armas",dWeapon:"8 armas · Divino 2%",dailyAmt:"60.000 Oro",dailySub:"Reclamo Diario Gratis",claim:"Reclamar",claimed:"✓ Listo",bonus:"+19% EXTRA",noGold:"¡Oro insuficiente!",noGem:"¡Gemas insuficientes!",dailyOk:"+60.000 Oro reclamados!",exOk:"¡Oro canjeado!",good:"Bueno",rare:"Raro",epic:"Épico",divine:"Divino",items:"Objetos Especiales",divWep:"Armas Divinas (5)",nBronze:"Cuesta 1.000 Oro (×1) o 9.000 Oro (×10), o Llaves Comunes.",nDiamond:"Incluye el set Sanguis (3%) y 14 objetos útiles. Prioriza Llave Divina.",nWeapon:"Exclusivo de armas (todas las 8). Acepta Llave Divina o Gemas.",common:"Común",legendary:"Legendario",mythic:"Mítico",tapOpen:"Toca para abrir",skip:"Saltar ▸▸",close:"Cerrar",again:"Abrir otra vez",buyFail:"No se pudo abrir el cofre"},
+  {rChests:"Comprar Baú",rGold:"Ouro",open:"Abrir",tBronze:"Baú de Bronze",tagGold:"Ouro",dBronze:"Bom 75% · Raro 25%",tDiamond:"Baú de Diamante",tagOff:"−12% no ×10",dDiamond:"Divino 2% · Sanguis 3% · Itens 5%",tWeapon:"Baú de Armas",tagWep:"Só Armas",dWeapon:"Todas as 8 armas · Divinas 2%",dailyAmt:"60.000 Ouro",dailySub:"Resgate Diário Grátis",claim:"Resgatar",claimed:"✓ Resgatado",bonus:"+19% BÔNUS",noGold:"Ouro insuficiente!",noGem:"Gemas insuficientes!",dailyOk:"+60.000 Ouro resgatado!",exOk:"Ouro trocado!",good:"Bom",rare:"Raro",epic:"Épico",divine:"Divino",items:"Itens Especiais",divWep:"Armas Divinas (5)",nBronze:"Custa 1.000 Ouro (×1) ou 9.000 Ouro (×10), ou Chaves Comuns (prioriza chave).",nDiamond:"Inclui o conjunto Sanguis (3%) e 14 itens úteis. Prioriza Chave Divina.",nWeapon:"Exclusivo de armas (todas as 8, inclusive Abate Cinzento). Aceita Chave Divina ou Gemas.",common:"Comum",legendary:"Lendário",mythic:"Mítico",tapOpen:"Toque para abrir",skip:"Pular ▸▸",close:"Fechar",again:"Usar novamente",buyFail:"Não foi possível abrir o baú"},
+  {rChests:"Купить сундук",rGold:"Золото",open:"Открыть",tBronze:"Бронзовый сундук",tagGold:"Золото",dBronze:"Хорошее 75% · Редкое 25%",tDiamond:"Алмазный сундук",tagOff:"−12% за ×10",dDiamond:"Бож. 2% · Сангвис 3% · Предм. 5%",tWeapon:"Сундук оружия",tagWep:"Только оружие",dWeapon:"Все 8 видов · Бож. 2%",dailyAmt:"60 000 золота",dailySub:"Бесплатно каждый день",claim:"Забрать",claimed:"✓ Забрано",bonus:"+19% БОНУС",noGold:"Недостаточно золота!",noGem:"Недостаточно самоцветов!",dailyOk:"+60 000 золота!",exOk:"Обмен выполнен!",good:"Хорошее",rare:"Редкое",epic:"Эпическое",divine:"Божественное",items:"Особые предметы",divWep:"Бож. оружие (5)",nBronze:"1 000 золота (×1) или 9 000 (×10), либо обычные ключи.",nDiamond:"Включает сет Сангвис (3%) и 14 предметов. Приоритет у Бож. ключей.",nWeapon:"Только оружие (все 8 видов). Божественные ключи или самоцветы.",common:"Обычное",legendary:"Легендарное",mythic:"Мифическое",tapOpen:"Нажмите, чтобы открыть",skip:"Пропустить ▸▸",close:"Закрыть",again:"Открыть ещё",buyFail:"Не удалось открыть сундук"},
+  {rChests:"Compra Baule",rGold:"Oro",open:"Apri",tBronze:"Baule di Bronzo",tagGold:"Oro",dBronze:"Buono 75% · Raro 25%",tDiamond:"Baule di Diamante",tagOff:"−12% su ×10",dDiamond:"Divino 2% · Sanguis 3% · Oggetti 5%",tWeapon:"Baule Armi",tagWep:"Solo Armi",dWeapon:"Tutte le 8 armi · Divino 2%",dailyAmt:"60.000 Oro",dailySub:"Riscatto Giornaliero",claim:"Riscatta",claimed:"✓ Preso",bonus:"+19% BONUS",noGold:"Oro insufficiente!",noGem:"Gemme insufficienti!",dailyOk:"+60.000 Oro!",exOk:"Oro scambiato!",good:"Buono",rare:"Raro",epic:"Epico",divine:"Divino",items:"Oggetti Speciali",divWep:"Armi Divine (5)",nBronze:"Costa 1.000 Oro (×1) o 9.000 Oro (×10), o Chiavi Comuni.",nDiamond:"Include il set Sanguis (3%) e 14 oggetti utili. Usa prima le Chiavi Divine.",nWeapon:"Solo armi (tutte le 8). Accetta Chiavi Divine o Gemme.",common:"Comune",legendary:"Leggendario",mythic:"Mitico",tapOpen:"Tocca per aprire",skip:"Salta ▸▸",close:"Chiudi",again:"Apri ancora",buyFail:"Impossibile aprire il baule"},
+  {rChests:"Beli Peti",rGold:"Emas",open:"Buka",tBronze:"Peti Perunggu",tagGold:"Emas",dBronze:"Bagus 75% · Langka 25%",tDiamond:"Peti Berlian",tagOff:"−12% ×10",dDiamond:"Ilahi 2% · Sanguis 3% · Item 5%",tWeapon:"Peti Senjata",tagWep:"Khusus Senjata",dWeapon:"Semua 8 senjata · Ilahi 2%",dailyAmt:"60.000 Emas",dailySub:"Klaim Harian Gratis",claim:"Klaim",claimed:"✓ Diklaim",bonus:"+19% BONUS",noGold:"Emas tidak cukup!",noGem:"Permata tidak cukup!",dailyOk:"+60.000 Emas!",exOk:"Emas ditukar!",good:"Bagus",rare:"Langka",epic:"Epik",divine:"Ilahi",items:"Item Khusus",divWep:"Senjata Ilahi (5)",nBronze:"1.000 Emas (×1) atau 9.000 Emas (×10), atau Kunci Biasa.",nDiamond:"Termasuk set Sanguis (3%) & 14 item berguna. Prioritas Kunci Ilahi.",nWeapon:"Khusus senjata (semua 8 senjata). Gunakan Kunci Ilahi atau Permata.",common:"Biasa",legendary:"Legendaris",mythic:"Mitos",tapOpen:"Ketuk untuk membuka",skip:"Lewati ▸▸",close:"Tutup",again:"Buka lagi",buyFail:"Peti tidak dapat dibuka"},
+  {rChests:"ซื้อหีบสมบัติ",rGold:"ทอง",open:"เปิด",tBronze:"หีบบรอนซ์",tagGold:"ทอง",dBronze:"ดี 75% · หายาก 25%",tDiamond:"หีบเพชร",tagOff:"ลด 12% ×10",dDiamond:"เทพ 2% · ซังกิส 3% · ไอเทม 5%",tWeapon:"หีบอาวุธ",tagWep:"เฉพาะอาวุธ",dWeapon:"อาวุธทั้ง 8 ชนิด · เทพ 2%",dailyAmt:"60,000 ทอง",dailySub:"รับฟรีประจำวัน",claim:"รับ",claimed:"✓ รับแล้ว",bonus:"+19% โบนัส",noGold:"ทองไม่พอ!",noGem:"เพชรไม่พอ!",dailyOk:"รับ +60,000 ทองแล้ว!",exOk:"แลกทองสำเร็จ!",good:"ดี",rare:"หายาก",epic:"มหากาพย์",divine:"เทพ",items:"ไอเทมพิเศษ",divWep:"อาวุธเทพ (5)",nBronze:"ใช้ 1,000 ทอง (×1) หรือ 9,000 ทอง (×10) หรือกุญแจธรรมดา",nDiamond:"รวมชุดซังกิส (3%) และไอเทม 14 ชนิด ใช้กุญแจเทพก่อน",nWeapon:"เฉพาะอาวุธทั้ง 8 ชนิด ใช้กุญแจเทพหรือเพชร",common:"ธรรมดา",legendary:"ตำนาน",mythic:"เทพนิยาย",tapOpen:"แตะเพื่อเปิด",skip:"ข้าม ▸▸",close:"ปิด",again:"เปิดอีกครั้ง",buyFail:"เปิดหีบไม่สำเร็จ"},
+  {rChests:"Mua Rương",rGold:"Vàng",open:"Mở",tBronze:"Rương Đồng",tagGold:"Vàng",dBronze:"Tốt 75% · Hiếm 25%",tDiamond:"Rương Kim Cương",tagOff:"−12% ×10",dDiamond:"Thần 2% · Sanguis 3% · Vật phẩm 5%",tWeapon:"Rương Vũ Khí",tagWep:"Chỉ Vũ Khí",dWeapon:"Cả 8 vũ khí · Thần 2%",dailyAmt:"60.000 Vàng",dailySub:"Nhận Miễn Phí Mỗi Ngày",claim:"Nhận",claimed:"✓ Đã nhận",bonus:"+19% THƯỞNG",noGold:"Không đủ Vàng!",noGem:"Không đủ Kim cương!",dailyOk:"Đã nhận +60.000 Vàng!",exOk:"Đổi Vàng thành công!",good:"Tốt",rare:"Hiếm",epic:"Sử thi",divine:"Thần",items:"Vật phẩm đặc biệt",divWep:"Vũ khí Thần (5)",nBronze:"1.000 Vàng (×1) hoặc 9.000 Vàng (×10), ưu tiên Chìa Thường.",nDiamond:"Gồm bộ Sanguis (3%) và 14 vật phẩm. Ưu tiên Chìa Thần.",nWeapon:"Chỉ rơi vũ khí (đủ 8 loại). Dùng Chìa Thần hoặc Kim cương.",common:"Thường",legendary:"Huyền thoại",mythic:"Thần thoại",tapOpen:"Chạm để mở",skip:"Bỏ qua ▸▸",close:"Đóng",again:"Mở lại",buyFail:"Không thể mở rương"},
+  {rChests:"شراء صندوق",rGold:"ذهب",open:"فتح",tBronze:"صندوق برونزي",tagGold:"ذهب",dBronze:"جيد 75% · نادر 25%",tDiamond:"صندوق ألماس",tagOff:"خصم 12% ×10",dDiamond:"إلهي 2% · سانغويس 3% · عناصر 5%",tWeapon:"صندوق الأسلحة",tagWep:"أسلحة فقط",dWeapon:"كل 8 أسلحة · إلهي 2%",dailyAmt:"60,000 ذهب",dailySub:"مطالبة يومية مجانية",claim:"استلام",claimed:"✓ تم",bonus:"+19% مكافأة",noGold:"الذهب غير كافٍ!",noGem:"الجواهر غير كافية!",dailyOk:"+60,000 ذهب!",exOk:"تم تبديل الذهب!",good:"جيد",rare:"نادر",epic:"ملحمي",divine:"إلهي",items:"عناصر خاصة",divWep:"أسلحة إلهية (5)",nBronze:"يكلف 1,000 ذهب (×1) أو 9,000 (×10) أو المفاتيح العادية أولاً.",nDiamond:"يشمل طقم سانغويس (3%) و14 عنصراً مفيداً. أولوية لمفتاح إلهي.",nWeapon:"أسلحة فقط (جميع الأسلحة الـ8). يقبل مفتاح إلهي أو جواهر.",common:"عادي",legendary:"أسطوري",mythic:"خرافي",tapOpen:"اضغط للفتح",skip:"تخطي ◂◂",close:"إغلاق",again:"افتح مرة أخرى",buyFail:"تعذر فتح الصندوق"},
+  {rChests:"Sandık Al",rGold:"Altın",open:"Aç",tBronze:"Bronz Sandık",tagGold:"Altın",dBronze:"İyi %75 · Nadir %25",tDiamond:"Elmas Sandık",tagOff:"×10 -%12",dDiamond:"İlahi %2 · Sanguis %3 · Eşya %5",tWeapon:"Silah Sandığı",tagWep:"Sadece Silah",dWeapon:"8 silahın tümü · İlahi %2",dailyAmt:"60.000 Altın",dailySub:"Ücretsiz Günlük Ödül",claim:"Al",claimed:"✓ Alındı",bonus:"+%19 BONUS",noGold:"Yetersiz Altın!",noGem:"Yetersiz Elmas!",dailyOk:"+60.000 Altın alındı!",exOk:"Altın takas edildi!",good:"İyi",rare:"Nadir",epic:"Destansı",divine:"İlahi",items:"Özel Eşyalar",divWep:"İlahi Silahlar (5)",nBronze:"1.000 Altın (×1) veya 9.000 Altın (×10) ya da Normal Anahtar.",nDiamond:"Sanguis seti (%3) ve 14 eşya içerir. Önce İlahi Anahtar kullanılır.",nWeapon:"Sadece silah (8 silahın tümü). İlahi Anahtar veya Elmas.",common:"Sıradan",legendary:"Efsanevi",mythic:"Mitik",tapOpen:"Açmak için dokun",skip:"Geç ▸▸",close:"Kapat",again:"Tekrar aç",buyFail:"Sandık açılamadı"}
 ];
 
 function fmt(n) {
@@ -445,7 +448,7 @@ const Shop = {
     db.textContent = s.dailyClaimed ? t.claimed : t.claim;
 
     if (s.toast) {
-      const map = { no_gold: t.noGold, no_gem: t.noGem, daily_ok: t.dailyOk, ex_ok: t.exOk };
+      const map = { no_gold: t.noGold, no_gem: t.noGem, daily_ok: t.dailyOk, ex_ok: t.exOk, buy_fail: t.buyFail };
       this.showToast(map[s.toast] || s.toast);
       s.toast = "";
     }
@@ -481,6 +484,43 @@ const Shop = {
     document.getElementById("rulesBackdrop").classList.add("open");
   },
   closeRules() { document.getElementById("rulesBackdrop").classList.remove("open"); },
+  // ---- Chest reveal (chest_open.js). The purchase is already saved when this runs. ----
+  lastRevealSerial: 0,
+  playReveal(rv) {
+    if (!rv || !rv.serial || rv.serial === this.lastRevealSerial) return;
+    this.lastRevealSerial = rv.serial;
+    if (!window.ChestFX || !Array.isArray(rv.rewards) || !rv.rewards.length) return;
+    const t = this.t();
+    const clean = (txt) => String(txt || "").replace(/\[[0-9a-fA-F]{6}\]|\[-\]/g, "").trim();
+    ChestFX.config.texts = { tapToOpen: t.tapOpen, skip: t.skip, close: t.close, again: t.again };
+    ChestFX.config.rarityLabels = {
+      common: t.common, superior: t.good, rare: t.rare, epic: t.epic,
+      legendary: t.legendary, mythic: t.mythic, divine: t.divine
+    };
+    const titles = { bronze: t.tBronze, diamond: t.tDiamond, weapon: t.tWeapon };
+    const bridge = window.KinjaBridge;
+    if (bridge && bridge.setTabIconVisible) bridge.setTabIconVisible(false);
+    const again = rv.again || {};
+    ChestFX.open({
+      chestType: rv.chestType,
+      title: titles[rv.chestType] || t.tBronze,
+      rewards: rv.rewards.map((r) => ({ id: r.id, name: clean(r.name), sprite: r.sprite || "", rarity: r.rarity, qty: r.qty })),
+      again: { enabled: again.enabled !== false, icon: again.icon || "", cost: again.cost ? fmt(again.cost) : "" }
+    }).then((res) => {
+      if (bridge && bridge.setTabIconVisible) bridge.setTabIconVisible(true);
+      if (res && res.action === "again") this.buyChest(rv.chestId);
+    });
+  },
+  handleBack() {
+    if (window.ChestFX && ChestFX.isOpen && ChestFX.isOpen()) {
+      ChestFX.close();
+      if (window.KinjaBridge && window.KinjaBridge.setTabIconVisible) window.KinjaBridge.setTabIconVisible(true);
+      return true;
+    }
+    const rb = document.getElementById("rulesBackdrop");
+    if (rb && rb.classList.contains("open")) { this.closeRules(); return true; }
+    return false;
+  },
   lastDayKey: null,
   updateDailyTimer() {
     const el = document.getElementById("tDailyTimer");
@@ -517,8 +557,11 @@ window.KinjaUI = {
     try {
       const data = (typeof jsonStr === "string") ? JSON.parse(jsonStr) : jsonStr;
       if (data && typeof data === "object") {
+        const reveal = data.reveal;
+        delete data.reveal;
         Shop.state = Object.assign({}, Shop.state, data);
         Shop.render();
+        if (reveal) Shop.playReveal(reveal);
       }
     } catch (e) {}
   },
@@ -538,7 +581,9 @@ window.KinjaUI = {
     void s.offsetWidth;
     s.classList.remove("no-anim");
   },
+  handleBack() { return Shop.handleBack(); },
   leave() {
+    if (window.ChestFX && ChestFX.isOpen && ChestFX.isOpen()) ChestFX.close();
     const s = document.getElementById("appShell");
     if (!s) return;
     s.classList.remove("no-anim");
@@ -546,6 +591,7 @@ window.KinjaUI = {
   }
 };
 Shop.render();
+if (window.ChestFX && ChestFX.preload) ChestFX.preload();
 </script>
 </body>
 </html>
