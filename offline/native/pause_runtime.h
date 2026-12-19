@@ -4,6 +4,8 @@
 // UIFightPanel.OnClickPauseFight (0x27B0BB0) is trampolined: the original still opens
 // the original UIFightPause (UIManager.Open, which freezes the fight), then the native
 // panel is made invisible (alpha 0 on its UIPanels) and the HTML page is shown on top.
+// The page opens at once; the panel may load asynchronously (FetchPrefabAsync), so it
+// is hidden as soon as it exists (action 503 retries from the page).
 // Disassembly (1.9.1):
 //   - resume  = UIFightPause.<OnClickClose>b__10_0 -> UIManager.Close(this);
 //               UIFightPause.DoClose -> GameSceneManager.ReqPauseFight(this, false).
@@ -12,8 +14,9 @@
 // Both are invoked on the same instance, so the original freeze/unfreeze and quit stay
 // exactly as in the game. UIFightPause.DoOpen/DoClose are NOT hooked (v141 crash rule).
 // The run skills are HalidomManager.SelectHalidomIds, the list UIFightPause.DoOpen reads.
-// Fail-safe: whenever the instance or the page cannot be prepared, the native pause is
-// left visible and untouched. Only UIFightPanel is covered (activity/endless/bounty
+// Fail-safe: if the panel cannot be hidden, the page closes and the native pause stays;
+// resume/end close the WebView only after the original callback ran (no tap reaches
+// the invisible native buttons in between). Only UIFightPanel is covered (activity/endless/bounty
 // fight panels keep the native pause).
 
 namespace pause_rt {
@@ -184,55 +187,70 @@ inline std::string build_pause_json() {
     return kinja::pause_json(s);
 }
 
+// Finds the UIFightPause and hides it. UIManager.Open<T> -> DoLoadUI<T> uses
+// ResourceManager.FetchPrefabAsync when the panel is not cached, so on the first pause
+// of a session the instance may appear a few frames after OnClickPauseFight returns:
+// the page retries through action 503 until this succeeds.
+inline bool try_attach(Roots& roots) {
+    if (pause_handle && api.gchandle_get_target(pause_handle)) return true;
+    release_handle();
+    Obj pause = find_fight_pause(roots);
+    if (!pause) return false;
+    if (!set_pause_alpha(pause, 0.0f, roots)) {
+        // Cannot hide it: give the player the native pause instead of two stacked menus.
+        LOGE("HTML pause: could not hide UIFightPause; closing the page, native pause kept");
+        set_pause_alpha(pause, 1.0f, roots);
+        page_open = false;
+        challenges_rt::close_overlay_jni(false);
+        return false;
+    }
+    pause_handle = api.gchandle_new(pause, false);
+    return true;
+}
+
 inline void pause_click_hook(Obj self, Obj go, Method method) {
     if (original_pause_click) original_pause_click(self, go, method);
     const std::string saved_error = last_error;
     if (page_open) { last_error = saved_error; return; }
-    Roots roots;
-    Obj pause = find_fight_pause(roots);
-    if (!pause) {
-        LOGE("HTML pause: UIFightPause not found after OnClickPauseFight; native pause kept");
-        last_error = saved_error;
-        return;
-    }
-    const std::string json = build_pause_json();
-    if (!set_pause_alpha(pause, 0.0f, roots)) {
-        LOGE("HTML pause: could not hide UIFightPause; native pause kept");
-        set_pause_alpha(pause, 1.0f, roots);
-        last_error = saved_error;
-        return;
-    }
     release_handle();
-    pause_handle = api.gchandle_new(pause, false);
+    const std::string json = build_pause_json();
     page_open = true;
     challenges_rt::open_overlay_jni("pause", json, 0, 0, 0, 0, 0, 0, 0);
-    LOGI("HTML pause opened (%zu bytes)", json.size());
+    Roots roots;
+    const bool attached = try_attach(roots);
+    LOGI("HTML pause opened (%zu bytes, attached=%d)", json.size(), attached ? 1 : 0);
     last_error = saved_error;
 }
 
-// 501 resume, 502 end run. The page is already hidden by OfflineActivity.
+// 501 resume, 502 end run, 503 attach retry from the page.
 inline std::string handle_action(int32_t action) {
     const std::string saved_error = last_error;
     Roots roots;
+    if (action == 503) {
+        const bool attached = page_open && try_attach(roots);
+        last_error = saved_error;
+        return attached ? "{\"attached\":true}" : "";
+    }
     Obj pause = pause_handle ? api.gchandle_get_target(pause_handle) : nullptr;
     if (pause) roots.retain(pause);
     else pause = find_fight_pause(roots);
     page_open = false;
     if (!pause) {
-        LOGE("HTML pause action %d: UIFightPause no longer exists", action);
-        release_handle();
-        last_error = saved_error;
-        return "";
+        LOGE("HTML pause action %d: UIFightPause not found; closing the page only", action);
+    } else {
+        Klass pause_cls = find_class("", "UIFightPause");
+        const char* name = action == 502 ? "<OnClickFinish>b__5_0" : "<OnClickClose>b__10_0";
+        Method m = pause_cls ? find_method(pause_cls, name, {}) : nullptr;
+        if (!m || !invoke(m, pause, nullptr, std::string("UIFightPause.") + name + " from HTML pause"))
+            LOGE("HTML pause action %d failed: %s", action, last_error.c_str());
+        else
+            LOGI("HTML pause action %d -> UIFightPause.%s", action, name);
+        // After the original close: the UI may be pooled and reopened later visible.
+        set_pause_alpha(pause, 1.0f, roots);
     }
-    set_pause_alpha(pause, 1.0f, roots);  // the UI may be pooled and reopened later
-    Klass pause_cls = find_class("", "UIFightPause");
-    const char* name = action == 502 ? "<OnClickFinish>b__5_0" : "<OnClickClose>b__10_0";
-    Method m = pause_cls ? find_method(pause_cls, name, {}) : nullptr;
-    if (!m || !invoke(m, pause, nullptr, std::string("UIFightPause.") + name + " from HTML pause"))
-        LOGE("HTML pause action %d failed: %s", action, last_error.c_str());
-    else
-        LOGI("HTML pause action %d -> UIFightPause.%s", action, name);
     release_handle();
+    // The WebView stayed up (eating taps) until the original callback ran.
+    challenges_rt::close_overlay_jni(false);
     last_error = saved_error;
     return "";
 }

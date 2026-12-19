@@ -8203,7 +8203,7 @@ Java_local_kinja_OfflineActivity_handleChallengesAction(JNIEnv* env, jclass, jin
     }
     const std::string updated = (action >= 400 && action < 500)
         ? pacts_rt::handle_action(static_cast<int32_t>(action), static_cast<int32_t>(arg))
-        : (action == 501 || action == 502)
+        : (action >= 501 && action <= 503)
         ? pause_rt::handle_action(static_cast<int32_t>(action))
         : challenges_rt::handle_action_unity(static_cast<int32_t>(action), static_cast<int32_t>(arg));
     return env->NewStringUTF(updated.c_str());

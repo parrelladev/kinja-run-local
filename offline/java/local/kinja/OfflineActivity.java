@@ -51,6 +51,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
     private Bitmap cupIconBitmap, shopIconBitmap;
     private String pendingOverlayState;
     private String loadedOverlayUrl;
+    private boolean pauseFinishing;
     private boolean overlayPageLoaded;
     private Runnable pendingHideRunnable;
     private BackupStore backups;
@@ -226,6 +227,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
         final int bgColor = isModal ? 0x00000000 : 0xFF1E337A;
         int safeMargin = isModal ? 0 : Math.max(0, Math.round(bottomMarginPx * scaleY));
         boolean wasVisible = overlayVisible && mode.equals(activeOverlayMode);
+        if ("pause".equals(mode)) pauseFinishing = false;
         activeOverlayMode = mode;
         overlayVisible = true;
         if (overlayWebView != null && pendingHideRunnable != null) {
@@ -368,13 +370,13 @@ public final class OfflineActivity extends UnityPlayerActivity {
     }
 
     /**
-     * Leaves the HTML pause: the WebView is hidden at once on the UI thread (the tap that
-     * pressed the button never reaches Unity), then UnityMain runs the original
-     * UIFightPause resume (501) or end-run (502) callback.
+     * Leaves the HTML pause: UnityMain runs the original UIFightPause resume (501) or
+     * end-run (502) callback and only then closes the overlay (pause_runtime.h). Until
+     * then the WebView stays up and eats taps, so none reach the invisible native buttons.
      */
     private void finishPause(int action) {
-        if (!"pause".equals(activeOverlayMode)) return;
-        closeOverlayUi(false);
+        if (!"pause".equals(activeOverlayMode) || pauseFinishing) return;
+        pauseFinishing = true;   // one resume/end per opening, even with a fast double tap
         dispatchOverlayAction(action == 502 ? 502 : 501, 0);
     }
 
@@ -459,6 +461,10 @@ public final class OfflineActivity extends UnityPlayerActivity {
         }
         @JavascriptInterface public void pauseEndRun() {
             runOnUiThread(() -> finishPause(502));
+        }
+        /** Retried by pause.html until the (possibly async-loaded) native panel is hidden. */
+        @JavascriptInterface public void pauseAttach() {
+            dispatchOverlayAction(503, 0);
         }
         @JavascriptInterface public void pactsToggle(int index) {
             dispatchOverlayAction(401, index);
