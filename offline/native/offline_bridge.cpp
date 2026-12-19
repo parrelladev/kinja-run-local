@@ -2823,27 +2823,15 @@ bool persist_local_equipment_wear(int part, int uid, Roots& roots) {
     std::string before;
     read_local_text(path, before);
     if (!write_file(path, equips)) return fail("Could not persist local equipped item");
-    Klass json_class = find_class("Newtonsoft.Json", "JsonConvert");
-    Klass message_class = find_class("ET", "G2C_EquipData");
     Klass manager_class = find_class("", "EquipManager");
-    Method deserialize_method = json_class ? find_method(json_class, "DeserializeObject", {"System.String", "System.Type"}) : nullptr;
-    Method on_equips = manager_class ? find_method(manager_class, "OnEquipDataInitResp", {"ET.G2C_EquipData"}) : nullptr;
+    Method on_wear = manager_class ? find_method(manager_class, "OnWearEquip", {"EquipPart", "System.Int32"}) : nullptr;
     Obj manager = manager_class ? singleton(manager_class, roots) : nullptr;
-    Obj text = roots.retain(api.string_new(equips.c_str()));
-    Obj type = message_class ? roots.retain(api.type_get_object(api.class_get_type(message_class))) : nullptr;
-    Obj response = nullptr;
-    void* deserialize_args[] = {text, type};
-    if (!message_class || !deserialize_method || !on_equips || !manager || !text || !type ||
-        !invoke(deserialize_method, nullptr, deserialize_args, "Deserialize local equipment wear", &response) ||
-        !response || api.object_get_class(response) != message_class) {
+    int32_t part_arg = part;
+    int32_t uid_arg = uid;
+    void* wear_args[] = {&part_arg, &uid_arg};
+    if (!on_wear || !manager || !invoke(on_wear, manager, wear_args, "EquipManager.OnWearEquip local wear")) {
         if (!before.empty()) write_file(path, before);
         return fail("Could not refresh original EquipManager after local wear");
-    }
-    roots.retain(response);
-    void* callback_args[] = {response};
-    if (!invoke(on_equips, manager, callback_args, "EquipManager.OnEquipDataInitResp local wear")) {
-        if (!before.empty()) write_file(path, before);
-        return false;
     }
     LOGI("Local equipment wear persisted part=%d uid=%d", part, uid);
     return true;
