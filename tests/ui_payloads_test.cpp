@@ -90,6 +90,11 @@ int main() {
     assert(std::strcmp(ui_sound_for_event("open"), "audio_open_chest") == 0);
     assert(std::strcmp(ui_sound_for_event("collect"), "audio_qianbi") == 0);
     assert(std::strcmp(ui_sound_for_event("ui_tab"), "audio_button") == 0);
+    assert(std::strcmp(ui_sound_for_event("ui_death_open"), "audio_e_stamp") == 0);
+    assert(std::strcmp(ui_sound_for_event("ui_last_chance"), "audio_e_stamp") == 0);
+    assert(std::strcmp(ui_sound_for_event("ui_countdown_tick"), "audio_resurgence_countdown") == 0);
+    assert(std::strcmp(ui_sound_for_event("ui_countdown_tick_low"), "audio_resurgence_countdown") == 0);
+    assert(std::strcmp(ui_sound_for_event("ui_error"), "audio_button") == 0);
     assert(ui_sound_for_event("reveal_common") == nullptr);
     assert(ui_sound_for_event("audio_button") == nullptr);  // raw game names are not accepted
     assert(ui_sound_for_event("") == nullptr);
@@ -112,6 +117,19 @@ int main() {
     assert(contains(pj, "\"stacks\":3,\"maxStacks\":5"));
     assert(contains(pj, "\"frame\":\"hal_dikuang_s.webp\",\"level\":2,\"maxLevel\":4,\"stacks\":3"));
     assert(contains(pj, "\"audio\":{\"sound\":100,\"music\":100,\"sensitivity\":33}"));
+
+    // Death payload (normal and Hardcore).
+    DeathState ds;
+    ds.lang = 8; ds.chapter = 7; ds.stage = 4; ds.max_stage = 10;
+    ds.revives_max = 2; ds.revives_used = 1; ds.can_revive = true; ds.hardcore = false; ds.countdown = 10;
+    const std::string dj = death_json(ds);
+    assert(contains(dj, "\"langIdx\":8,\"chapter\":7,\"stage\":4,\"maxStage\":10"));
+    assert(contains(dj, "\"revivesMax\":2,\"revivesUsed\":1,\"canRevive\":true,\"hardcore\":false,\"countdown\":10"));
+    DeathState hc;
+    hc.lang = 2; hc.chapter = 3; hc.stage = 9; hc.max_stage = 10;
+    hc.revives_max = 0; hc.revives_used = 0; hc.can_revive = false; hc.hardcore = true; hc.countdown = 10;
+    const std::string hcj = death_json(hc);
+    assert(contains(hcj, "\"revivesMax\":0,\"revivesUsed\":0,\"canRevive\":false,\"hardcore\":true"));
 
     std::puts("ui_payloads_test: OK");
     return 0;

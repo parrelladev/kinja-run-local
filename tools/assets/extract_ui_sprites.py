@@ -28,6 +28,7 @@ ATLASES = {
     'EquipIcon': ('assets/AssetBundles/Android/atlasequipicon.ht', 'eq_'),
     'ItemIcon': ('assets/AssetBundles/Android/atlasitemicon.ht', 'it_'),
     'Halidom': ('assets/AssetBundles/Android/atlashalidom.ht', 'hal_'),
+    'Common_N': ('assets/AssetBundles/Android/atlascommon_n.ht', 'cmn_'),
 }
 # Only the sprites the pages can request are extracted: offline/build.ps1 passes every
 # assets/ui file as one repack argument and ~300 files exceed the Windows command line.
@@ -62,6 +63,9 @@ ALLOW = {
         'yingwuzhe_huo', 'yingwuzhe_ji', 'yingwuzhe_paoshe_1', 'yingwuzhe_paoshe_2',
         'yingwuzhe_paoshe_3', 'yingwuzhe_qianghua', 'yingwuzhe_tanqiu_1', 'yingwuzhe_tanqiu_2',
         'yingwuzhe_tanqiu_3', 'yiwuzhe_jiguang',
+    },
+    'Common_N': {
+        'hpp',
     },
 }
 OUT = REPO / 'offline' / 'assets' / 'ui'

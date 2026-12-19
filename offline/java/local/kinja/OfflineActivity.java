@@ -52,6 +52,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
     private String pendingOverlayState;
     private String loadedOverlayUrl;
     private boolean pauseFinishing;
+    private boolean deathFinishing;
     private boolean overlayPageLoaded;
     private Runnable pendingHideRunnable;
     private BackupStore backups;
@@ -214,6 +215,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
         else if ("settings".equals(mode)) targetUrl = "file:///android_asset/ui/settings.html";
         else if ("pacts".equals(mode)) targetUrl = "file:///android_asset/ui/pacts.html";
         else if ("pause".equals(mode)) targetUrl = "file:///android_asset/ui/pause.html";
+        else if ("death".equals(mode)) targetUrl = "file:///android_asset/ui/death.html";
         else targetUrl = "file:///android_asset/ui/challenges.html";
 
         String finalJson = "backup".equals(mode) ? enrichBackupStateJson(stateJson) : stateJson;
@@ -223,11 +225,12 @@ public final class OfflineActivity extends UnityPlayerActivity {
         int viewH = (content != null) ? content.getHeight() : 0;
         float scaleX = (unityScreenW > 0 && viewW > 0) ? ((float) viewW / unityScreenW) : 1f;
         float scaleY = (unityScreenH > 0 && viewH > 0) ? ((float) viewH / unityScreenH) : 1f;
-        final boolean isModal = "backup".equals(mode) || "settings".equals(mode) || "pacts".equals(mode) || "pause".equals(mode);
+        final boolean isModal = "backup".equals(mode) || "settings".equals(mode) || "pacts".equals(mode) || "pause".equals(mode) || "death".equals(mode);
         final int bgColor = isModal ? 0x00000000 : 0xFF1E337A;
         int safeMargin = isModal ? 0 : Math.max(0, Math.round(bottomMarginPx * scaleY));
         boolean wasVisible = overlayVisible && mode.equals(activeOverlayMode);
         if ("pause".equals(mode)) pauseFinishing = false;
+        if ("death".equals(mode)) deathFinishing = false;
         activeOverlayMode = mode;
         overlayVisible = true;
         if (overlayWebView != null && pendingHideRunnable != null) {
@@ -362,6 +365,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
 
     private void closeOverlayBack() {
         if ("pause".equals(activeOverlayMode)) { finishPause(501); return; }
+        if ("death".equals(activeOverlayMode)) return;  // requires explicit Revive or Give Up
         boolean isModal = "backup".equals(activeOverlayMode) || "settings".equals(activeOverlayMode) || "pacts".equals(activeOverlayMode);
         closeOverlayUi(true);
         if (!isModal) {
@@ -380,6 +384,16 @@ public final class OfflineActivity extends UnityPlayerActivity {
         dispatchOverlayAction(action == 502 ? 502 : 501, 0);
     }
 
+    /**
+     * Leaves the HTML death screen: UnityMain releases the freeze and either revives (601)
+     * or ends the run via QuitMidway (602), closing the overlay only after the native action runs.
+     */
+    private void finishDeath(int action) {
+        if (!"death".equals(activeOverlayMode) || deathFinishing) return;
+        deathFinishing = true;   // one decision per opening; cleared if reviveFailed arrives
+        dispatchOverlayAction(action == 601 ? 601 : 602, 0);
+    }
+
     /** Back goes to the page first (chest reveal, pause confirm); only if it declines is the overlay closed. */
     private void handleOverlayBack() {
         if (overlayWebView == null || !overlayPageLoaded) { closeOverlayBack(); return; }
@@ -390,6 +404,9 @@ public final class OfflineActivity extends UnityPlayerActivity {
 
     private void evalOverlayStateUi(String stateJson) {
         pendingOverlayState = stateJson;
+        if ("death".equals(activeOverlayMode) && stateJson != null && stateJson.contains("\"reviveFailed\"")) {
+            deathFinishing = false;
+        }
         if (overlayWebView == null || !overlayPageLoaded || stateJson == null) return;
         String escaped = stateJson.replace("\\", "\\\\").replace("'", "\\'")
             .replace("\n", "\\n").replace("\r", "");
@@ -461,6 +478,12 @@ public final class OfflineActivity extends UnityPlayerActivity {
         }
         @JavascriptInterface public void pauseEndRun() {
             runOnUiThread(() -> finishPause(502));
+        }
+        @JavascriptInterface public void deathRevive() {
+            runOnUiThread(() -> finishDeath(601));
+        }
+        @JavascriptInterface public void deathGiveUp(String reason) {
+            runOnUiThread(() -> finishDeath(602));
         }
         @JavascriptInterface public void pactsToggle(int index) {
             dispatchOverlayAction(401, index);

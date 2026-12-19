@@ -6,6 +6,7 @@ Um relatório por sistema ou correção. O estado resumido de cada sistema fica 
 
 | Relatório | Sistema | Evidência mais alta |
 |---|---|---|
+| [HTML_DEATH_V2_5](HTML_DEATH_V2_5.md) | Tela de morte e ressurreição em HTML (`death.html`, sem `UIResurgenceTips`) via `GameSceneManager.OnHeroDie` | compilação + navegador interno; sem aparelho |
 | [HTML_CHESTS_PAUSE_V2_5](HTML_CHESTS_PAUSE_V2_5.md) | Nova Loja com baús novos e abertura animada em HTML (sem `UIOpenChest`) e pausa da partida em HTML (`pause.html`) | compilação + navegador interno; sem aparelho |
 | [PACTS_V2_4](PACTS_V2_4.md) | Pactos (antes "Pactos de Punição"), v2.4.0–v2.4.18: 5 modificadores, bônus na vitória, janela de capítulos com bloqueio do Jogar, ícone na Home, modal HTML, Backup, selo "+N%" na partida e pílulas do que veio dos Pactos na tela de resultado | gameplay (relatos do usuário até v2.4.18) |
 | [EXPANSION_V2_3](EXPANSION_V2_3.md) | Expansão v2.3: Desafios & Conquistas (39 diárias + 220 conquistas + badge `[!]`), Nova Loja HTML (+ Bronze ×10), Backup HTML e `WebView` único | gameplay (v2.3.2, relato do usuário) |

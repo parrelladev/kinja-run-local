@@ -196,10 +196,12 @@ inline const char* ui_sound_for_event(const std::string& event) {
     if (event == "reveal_epic" || event == "reveal_legendary") return "audio_artifact_box_get";
     if (event == "reveal_mythic" || event == "reveal_divine") return "audio_huanhu";
     if (event == "collect") return "audio_qianbi";
-    // pause.html
+    // pause.html / death.html
     if (event == "ui_pause_open" || event == "ui_pause_close" || event == "ui_tap" || event == "ui_tab" ||
         event == "ui_select" || event == "ui_toggle" || event == "ui_slider_tick" || event == "ui_cancel" ||
-        event == "ui_warning" || event == "ui_confirm") return "audio_button";
+        event == "ui_warning" || event == "ui_confirm" || event == "ui_error") return "audio_button";
+    if (event == "ui_death_open" || event == "ui_last_chance") return "audio_e_stamp";
+    if (event == "ui_countdown_tick" || event == "ui_countdown_tick_low") return "audio_resurgence_countdown";
     return nullptr;  // reveal_common/superior/rare stay silent (the flip has its own burst)
 }
 
@@ -275,6 +277,34 @@ inline std::vector<int> unique_in_order(const std::vector<int>& ids, std::vector
         if (!found) { out.push_back(id); counts.push_back(1); }
     }
     return out;
+}
+
+// ---- Death / resurgence screen ----
+
+struct DeathState {
+    int lang = 2;
+    int chapter = 1;
+    int stage = 1;
+    int max_stage = 0;
+    int revives_max = 1;
+    int revives_used = 0;
+    bool can_revive = true;
+    bool hardcore = false;
+    int countdown = 10;
+};
+
+inline std::string death_json(const DeathState& s) {
+    std::ostringstream o;
+    o << "{\"langIdx\":" << s.lang
+      << ",\"chapter\":" << s.chapter
+      << ",\"stage\":" << s.stage
+      << ",\"maxStage\":" << s.max_stage
+      << ",\"revivesMax\":" << (s.revives_max > 0 ? s.revives_max : 0)
+      << ",\"revivesUsed\":" << (s.revives_used > 0 ? s.revives_used : 0)
+      << ",\"canRevive\":" << (s.can_revive ? "true" : "false")
+      << ",\"hardcore\":" << (s.hardcore ? "true" : "false")
+      << ",\"countdown\":" << (s.countdown >= 0 ? s.countdown : 0) << "}";
+    return o.str();
 }
 
 }  // namespace kinja

@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Kinja Run · Derrota</title>
+<style>
+/* ============================================================
+   Kinja Run · Tela de Morte / Ressurreição (death.html)
+   Tema: Modal padrão (cabeçalho roxo + corpo azul-lavanda fosco)
+   100% offline · HTML + CSS + JS vanilla · sem backdrop-filter
+   ============================================================ */
+@font-face {
+  font-family: 'KinjaUI';
+  src: url('kinja_ui.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --hdr-a: #7e2ae6; --hdr-b: #8e42f5; --hdr-c: #9b5cff;
+  --hdr-line: #593aa6; --hdr-arc: rgba(173, 120, 255, 0.34);
+  --body-a: #657de6; --body-b: #5c74de;
+  --tray: #405196;
+  --backdrop: rgba(6, 8, 16, 0.72);
+  --track: rgba(16, 22, 54, 0.72);
+
+  --ink: #1a1626;
+  --sub: #dce6ff;
+  --lime: #7ef714;
+  --red: #ff3b30;
+  --soft-shadow: 0 1.5px 3px rgba(20, 10, 48, 0.55);
+
+  --f-display: 'KinjaUI', 'Arial Black', 'Impact', system-ui, sans-serif;
+  --f-body: 'KinjaUI', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  --y-a: #ffe71a; --y-b: #ffc500; --y-lip: #d98b00; --y-bd: #4a2e00;
+  --g-a: #62eb21; --g-b: #39cc14; --g-lip: #1d8f09; --g-bd: #114a06;
+  --c-a: #ff5454; --c-b: #e32b2b; --c-lip: #b31919;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { width: 100%; height: 100%; background: transparent; overflow: hidden; }
+body {
+  font-family: var(--f-body);
+  color: #fff;
+  -webkit-user-select: none; user-select: none;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+body.preview { background: radial-gradient(120% 80% at 50% 30%, #2a4cc9 0%, #10204f 60%, #070b1c 100%); }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+[hidden] { display: none !important; }
+
+/* ---------- Tipografia ---------- */
+.dsp {
+  font-family: var(--f-display);
+  font-weight: 900;
+  font-variant: small-caps;
+  color: #fff;
+  -webkit-text-stroke: 1.2px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 var(--ink);
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+.sub { font-family: var(--f-body); font-weight: 800; color: var(--sub); text-shadow: var(--soft-shadow); }
+.ic { display: inline-flex; flex: none; }
+.ic > svg, .ic > img { width: 100%; height: 100%; }
+.ic > img { object-fit: contain; display: block; }
+.ic-off > img { filter: grayscale(1) brightness(0.75); opacity: 0.8; }
+
+/* ---------- Backdrop + wrapper ---------- */
+.backdrop { position: fixed; inset: 0; background: var(--backdrop); opacity: 0; transition: opacity 0.2s ease-out; }
+.wrap {
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  padding:
+    max(14px, env(safe-area-inset-top))
+    max(14px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+.root.open .backdrop { opacity: 1; }
+.root.open .wrap { pointer-events: auto; }
+
+/* ---------- Modal ---------- */
+.modal {
+  position: relative;
+  width: 100%; max-width: 380px;
+  max-height: 100%;
+  display: flex; flex-direction: column;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--body-a) 0%, var(--body-b) 100%);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: translateY(24px) scale(0.92);
+  transition: transform 0.24s cubic-bezier(.2,.9,.3,1.2), opacity 0.18s ease-out;
+  will-change: transform, opacity;
+}
+.root.open .modal { opacity: 1; transform: none; }
+
+.hdr {
+  position: relative; flex: none;
+  padding: 16px 20px 20px;
+  text-align: center;
+  background: linear-gradient(180deg, var(--hdr-a) 0%, var(--hdr-b) 72%, var(--hdr-c) 100%);
+  border-bottom: 2px solid var(--hdr-line);
+  overflow: hidden;
+}
+.hdr::after {
+  content: ""; position: absolute; left: -12%; right: -12%; bottom: -2px; height: 22px;
+  background: var(--hdr-arc); border-radius: 50% 50% 0 0 / 100% 100% 0 0; pointer-events: none;
+}
+.hdr-title { position: relative; z-index: 1; font-size: 34px; letter-spacing: 0.05em; }
+.hdr-sub { position: relative; z-index: 1; margin-top: 7px; font-size: 14px; color: #fff; }
+
+.body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  padding: 18px 16px 16px;
+}
+
+/* ---------- Anel de contagem ---------- */
+.ring { position: relative; width: 132px; height: 132px; flex: none; }
+.ring svg.track { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .bg { fill: var(--tray); stroke: var(--track); stroke-width: 9; }
+.ring .fg {
+  fill: none; stroke: url(#ringGrad); stroke-width: 9; stroke-linecap: round;
+  transition: stroke 0.2s;
+}
+.ring.danger .fg { stroke: var(--red); }
+.ring-in {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+}
+.ring-in .ic { width: 46px; height: 46px; margin-top: -6px; }
+.count { font-size: 56px; transition: transform 0.12s ease-out, color 0.15s; }
+.count.bump { transform: scale(1.22); }
+.ring.danger .count { color: #ffd0cc; }
+.ring.static .ring-in .ic { width: 64px; height: 64px; margin-top: 0; }
+
+/* ---------- Selo de renascimentos ---------- */
+.lives {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 34px; padding: 0 14px 0 8px;
+  border-radius: 10px;
+  background: var(--tray);
+  font-size: 17px;
+  white-space: nowrap;
+}
+.lives .ic { width: 24px; height: 24px; }
+.lives b { color: var(--lime); }
+.lives.last {
+  background: linear-gradient(180deg, var(--c-a), var(--c-b));
+  box-shadow: inset 0 -3px 0 var(--c-lip);
+  animation: pulse 1s ease-in-out infinite;
+}
+.lives.none { background: #374685; opacity: 0.9; }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+
+/* ---------- Botões 3D ---------- */
+.actions { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.btn {
+  position: relative; width: 100%;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 58px; padding: 0 14px 5px;
+  border-radius: 11px;
+  border: 1.6px solid var(--bd);
+  background: linear-gradient(180deg, var(--a), var(--b));
+  box-shadow: inset 0 -5px 0 var(--lip);
+  transition: transform 0.08s ease-out, opacity 0.15s;
+}
+.btn:active { transform: translateY(2px) scale(0.97); }
+.btn-y { --a: var(--y-a); --b: var(--y-b); --lip: var(--y-lip); --bd: var(--y-bd); }
+.btn-g { --a: var(--g-a); --b: var(--g-b); --lip: var(--g-lip); --bd: var(--g-bd); }
+.btn-m { --a: #5267b9; --b: #44579f; --lip: #2c3a78; --bd: #1f2a57; border-width: 1.5px; min-height: 46px; }
+.btn .lbl { font-size: 24px; }
+.btn-m .lbl { font-size: 17px; }
+.btn .ic { width: 28px; height: 28px; }
+.btn-m .ic { width: 22px; height: 22px; }
+.btn:disabled { opacity: 0.5; pointer-events: none; }
+
+/* Estado ocupado (aguardando resposta nativa) */
+.busy {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 15px;
+}
+.spin {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 3px solid rgba(255,255,255,0.25); border-top-color: #fff;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Aviso curto */
+.toast {
+  position: absolute; left: 50%; bottom: 18px; z-index: 5;
+  transform: translate(-50%, 12px);
+  padding: 8px 14px; border-radius: 10px;
+  background: rgba(20, 25, 44, 0.94);
+  font-size: 14px; white-space: nowrap;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.15s, transform 0.15s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast b { color: var(--red); }
+
+[dir="rtl"] .lives { padding: 0 8px 0 14px; }
+
+@media (max-height: 640px) {
+  .ring { width: 108px; height: 108px; }
+  .count { font-size: 46px; }
+  .btn { min-height: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="root" id="root" aria-hidden="true">
+  <div class="backdrop"></div>
+  <div class="wrap">
+    <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="dTitle">
+
+      <header class="hdr">
+        <h1 class="dsp hdr-title" id="dTitle">Você Caiu!</h1>
+        <p class="sub hdr-sub" id="dSub">Capítulo 1 · Fase 1/10</p>
+      </header>
+
+      <div class="body">
+        <!-- Anel com contagem regressiva -->
+        <div class="ring" id="ring">
+          <svg class="track" viewBox="0 0 100 100" aria-hidden="true">
+            <defs>
+              <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#56d9ff"/><stop offset="1" stop-color="#2492eb"/>
+              </linearGradient>
+            </defs>
+            <circle class="bg" cx="50" cy="50" r="44"/>
+            <circle class="fg" id="ringFg" cx="50" cy="50" r="44"/>
+          </svg>
+          <div class="ring-in">
+            <span data-icon="heart"></span>
+            <span class="dsp count" id="count">10</span>
+          </div>
+        </div>
+
+        <!-- Restantes / Última chance / Sem renascimentos -->
+        <div class="dsp lives" id="lives" aria-live="polite"></div>
+
+        <!-- Ações -->
+        <div class="actions" id="actions">
+          <button class="btn btn-y" id="btnRevive">
+            <span class="dsp lbl" id="reviveLbl">Reviver</span>
+          </button>
+          <button class="btn btn-m" id="btnQuit">
+            <span class="dsp lbl" id="quitLbl">Desistir</span>
+          </button>
+        </div>
+
+        <div class="busy sub" id="busy" hidden><span class="spin"></span><span id="busyTxt">Aguarde…</span></div>
+      </div>
+
+      <div class="toast sub" id="toast"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ==========================================================
+     1. PONTE COM A OfflineActivity (window.KinjaBridge)
+     ----------------------------------------------------------
+     O nativo abre a página com KinjaUI.setState(json) quando o
+     jogador morre em GameSceneManager.OnHeroDie (sem abrir a
+     UIResurgenceTips original; cena congelada via ReqPauseFight).
+       deathRevive()            → ação 601: libera pausa + OnResurgenceSucceed
+       deathGiveUp(reason)      → ação 602: libera pausa + FightRecordManager.QuitMidway
+       chestSound(nome)         → som do jogo, só nomes da lista fixa do nativo
+     O nativo responde com {"closed":true} (sucesso) ou {"reviveFailed":"msg"}.
+     Fora do Android (sem KinjaBridge) a página abre um DEMO de navegador.
+     ========================================================== */
+  var nb = function () { return window.KinjaBridge || null; };
+  function nativeCall(method) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    try {
+      var n = nb();
+      if (n && typeof n[method] === 'function') return n[method].apply(n, args);
+    } catch (e) { console.warn('[death] bridge error', method, e); }
+    if (!nb()) console.log('[death] →', method, args.length ? args : '');
+  }
+
+  var Bridge = window.DeathBridge = {
+    onRevive:    function ()     { nativeCall('deathRevive'); },
+    onGiveUp:    function (why)  { nativeCall('deathGiveUp', String(why)); },
+    onPlaySound: function (name) { nativeCall('chestSound', String(name)); }
+  };
+
+  var SND = {
+    open: 'ui_death_open', tick: 'ui_countdown_tick', tickLow: 'ui_countdown_tick_low',
+    last: 'ui_last_chance', tap: 'ui_tap', error: 'ui_error', giveUp: 'ui_cancel'
+  };
+
+  /* ==========================================================
+     2. TEXTOS (16 idiomas, ConfigTool.CurrentLanguageIndex 0..15)
+     0 zh-CN, 1 zh-TW, 2 en, 3 ko, 4 ja, 5 de, 6 fr, 7 es, 8 pt,
+     9 ru, 10 it, 11 id, 12 th, 13 vi, 14 ar (RTL), 15 tr.
+     Traduções além de pt/en precisam de revisão de falante nativo.
+     ========================================================== */
+  var I18N = [
+    {title:'你倒下了！', chapter:'第 {0} 章', stage:'关卡 {0}/{1}', stageOnly:'关卡 {0}', revive:'复活', giveUp:'放弃', viewResult:'查看结果', lastChance:'最后机会！', remaining:'剩余：', noRevive:'无法复活', hardcore:'硬核契约', reviving:'正在复活…', wait:'请稍候…'},
+    {title:'你倒下了！', chapter:'第 {0} 章', stage:'關卡 {0}/{1}', stageOnly:'關卡 {0}', revive:'復活', giveUp:'放棄', viewResult:'查看結果', lastChance:'最後機會！', remaining:'剩餘：', noRevive:'無法復活', hardcore:'硬核契約', reviving:'正在復活…', wait:'請稍候…'},
+    {title:'You Fell!', chapter:'Chapter {0}', stage:'Stage {0}/{1}', stageOnly:'Stage {0}', revive:'Revive', giveUp:'Give Up', viewResult:'View Result', lastChance:'Last Chance!', remaining:'Remaining: ', noRevive:'No Revives Left', hardcore:'Hardcore Pact', reviving:'Reviving…', wait:'Please wait…'},
+    {title:'쓰러졌습니다!', chapter:'챕터 {0}', stage:'스테이지 {0}/{1}', stageOnly:'스테이지 {0}', revive:'부활', giveUp:'포기', viewResult:'결과 보기', lastChance:'마지막 기회!', remaining:'남음: ', noRevive:'부활 불가', hardcore:'하드코어 계약', reviving:'부활 중…', wait:'잠시만요…'},
+    {title:'倒れてしまった！', chapter:'チャプター {0}', stage:'ステージ {0}/{1}', stageOnly:'ステージ {0}', revive:'復活', giveUp:'あきらめる', viewResult:'結果を見る', lastChance:'ラストチャンス！', remaining:'残り: ', noRevive:'復活不可', hardcore:'ハードコア契約', reviving:'復活中…', wait:'お待ちください…'},
+    {title:'Gefallen!', chapter:'Kapitel {0}', stage:'Stufe {0}/{1}', stageOnly:'Stufe {0}', revive:'Wiederbeleben', giveUp:'Aufgeben', viewResult:'Ergebnis ansehen', lastChance:'Letzte Chance!', remaining:'Übrig: ', noRevive:'Keine Wiederbelebung', hardcore:'Hardcore-Pakt', reviving:'Belebe wieder…', wait:'Bitte warten…'},
+    {title:'Vous êtes tombé !', chapter:'Chapitre {0}', stage:'Niveau {0}/{1}', stageOnly:'Niveau {0}', revive:'Ressusciter', giveUp:'Abandonner', viewResult:'Voir le résultat', lastChance:'Dernière chance !', remaining:'Restants : ', noRevive:'Aucune résurrection', hardcore:'Pacte Hardcore', reviving:'Résurrection…', wait:'Veuillez patienter…'},
+    {title:'¡Has caído!', chapter:'Capítulo {0}', stage:'Fase {0}/{1}', stageOnly:'Fase {0}', revive:'Revivir', giveUp:'Rendirse', viewResult:'Ver resultado', lastChance:'¡Última oportunidad!', remaining:'Restantes: ', noRevive:'Sin resurrecciones', hardcore:'Pacto Hardcore', reviving:'Reviviendo…', wait:'Espera…'},
+    {title:'Você Caiu!', chapter:'Capítulo {0}', stage:'Fase {0}/{1}', stageOnly:'Fase {0}', revive:'Reviver', giveUp:'Desistir', viewResult:'Ver Resultado', lastChance:'Última chance!', remaining:'Restantes: ', noRevive:'Sem renascimentos', hardcore:'Pacto Hardcore', reviving:'Revivendo…', wait:'Aguarde…'},
+    {title:'Вы пали!', chapter:'Глава {0}', stage:'Этап {0}/{1}', stageOnly:'Этап {0}', revive:'Воскреснуть', giveUp:'Сдаться', viewResult:'Посмотреть итог', lastChance:'Последний шанс!', remaining:'Осталось: ', noRevive:'Нет воскрешений', hardcore:'Пакт Хардкор', reviving:'Воскрешение…', wait:'Подождите…'},
+    {title:'Sei caduto!', chapter:'Capitolo {0}', stage:'Fase {0}/{1}', stageOnly:'Fase {0}', revive:'Rivivi', giveUp:'Arrenditi', viewResult:'Vedi risultato', lastChance:'Ultima occasione!', remaining:'Rimasti: ', noRevive:'Nessuna resurrezione', hardcore:'Patto Hardcore', reviving:'Resurrezione…', wait:'Attendi…'},
+    {title:'Kamu Gugur!', chapter:'Bab {0}', stage:'Tahap {0}/{1}', stageOnly:'Tahap {0}', revive:'Bangkit', giveUp:'Menyerah', viewResult:'Lihat Hasil', lastChance:'Kesempatan Terakhir!', remaining:'Tersisa: ', noRevive:'Tidak Ada Kebangkitan', hardcore:'Pakta Hardcore', reviving:'Membangkitkan…', wait:'Mohon tunggu…'},
+    {title:'คุณล้มลงแล้ว!', chapter:'บทที่ {0}', stage:'ด่าน {0}/{1}', stageOnly:'ด่าน {0}', revive:'คืนชีพ', giveUp:'ยอมแพ้', viewResult:'ดูผลลัพธ์', lastChance:'โอกาสสุดท้าย!', remaining:'คงเหลือ: ', noRevive:'ไม่สามารถคืนชีพได้', hardcore:'สัญญาฮาร์ดคอร์', reviving:'กำลังคืนชีพ…', wait:'กรุณารอ…'},
+    {title:'Bạn đã gục ngã!', chapter:'Chương {0}', stage:'Màn {0}/{1}', stageOnly:'Màn {0}', revive:'Hồi sinh', giveUp:'Bỏ cuộc', viewResult:'Xem kết quả', lastChance:'Cơ hội cuối!', remaining:'Còn lại: ', noRevive:'Hết lượt hồi sinh', hardcore:'Khế ước Hardcore', reviving:'Đang hồi sinh…', wait:'Vui lòng đợi…'},
+    {title:'لقد سقطت!', chapter:'الفصل {0}', stage:'المرحلة {0}/{1}', stageOnly:'المرحلة {0}', revive:'إحياء', giveUp:'استسلام', viewResult:'عرض النتيجة', lastChance:'الفرصة الأخيرة!', remaining:'المتبقي: ', noRevive:'لا يوجد إحياء', hardcore:'ميثاق هاردكور', reviving:'جارٍ الإحياء…', wait:'يرجى الانتظار…'},
+    {title:'Yenildin!', chapter:'Bölüm {0}', stage:'Aşama {0}/{1}', stageOnly:'Aşama {0}', revive:'Diril', giveUp:'Pes Et', viewResult:'Sonucu Gör', lastChance:'Son Şans!', remaining:'Kalan: ', noRevive:'Dirilme Yok', hardcore:'Hardcore Paktı', reviving:'Diriliyor…', wait:'Lütfen bekle…'}
+  ];
+  var LANG = 8;
+  function T() { return I18N[(LANG >= 0 && LANG < I18N.length) ? LANG : 2]; }
+  function fmt(s) {
+    var a = arguments;
+    return String(s).replace(/\{(\d)\}/g, function (m, i) { return a[+i + 1] != null ? a[+i + 1] : ''; });
+  }
+
+  /* ==========================================================
+     3. ÍCONES — sprite oficial do coração (cmn_hpp.webp, Common_N)
+     ========================================================== */
+  var K = 'stroke="#1a1626" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
+  var ICONS = {
+    skull: '<path d="M24 6C14 6 8 13 8 21c0 5 2 8 5 10v7h22v-7c3-2 5-5 5-10 0-8-6-15-16-15z" fill="#eef3ff" ' + K + '/><circle cx="17.5" cy="22" r="4.2" fill="#1a1626"/><circle cx="30.5" cy="22" r="4.2" fill="#1a1626"/><path d="M20 38v-5M24 38v-5M28 38v-5" stroke="#1a1626" stroke-width="2.2" stroke-linecap="round"/>',
+    heartFallback: '<path d="M24 40S8 29.5 8 18.2C8 12.5 12.4 8 17.8 8c3.2 0 5.4 1.6 6.2 3.3C24.8 9.6 27 8 30.2 8 35.6 8 40 12.5 40 18.2 40 29.5 24 40 24 40z" fill="#ff3b30" ' + K + '/>'
+  };
+  var HEART_IMG = 'cmn_hpp.webp';
+
+  function svg(name) { return '<svg viewBox="0 0 48 48" aria-hidden="true">' + (ICONS[name] || '') + '</svg>'; }
+  function setIcon(el, name) {
+    if (name === 'heart' || name === 'heartEmpty') {
+      el.innerHTML = '<img class="spr" src="' + HEART_IMG + '" alt="" draggable="false">';
+    } else {
+      el.innerHTML = svg(name);
+    }
+    el.classList.add('ic');
+    el.classList.toggle('ic-off', name === 'heartEmpty');
+    el.dataset.icon = name;
+  }
+  document.addEventListener('error', function (e) {
+    var im = e.target;
+    if (im && im.tagName === 'IMG' && im.classList.contains('spr') && !im.dataset.dead) {
+      im.dataset.dead = '1';
+      var holder = document.createElement('span');
+      holder.innerHTML = svg('heartFallback');
+      im.replaceWith(holder.firstChild);
+    }
+  }, true);
+
+  /* ==========================================================
+     4. HELPERS
+     ========================================================== */
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function escHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  var toastTimer = null;
+  function toast(text) {
+    var t = $('#toast');
+    t.textContent = String(text || '');
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1800);
+  }
+
+  /* ==========================================================
+     5. ESTADO
+     ========================================================== */
+  var CIRC = 2 * Math.PI * 44;
+  var S = {
+    open: false, busy: false, done: false,
+    data: null,
+    total: 10, remainMs: 10000, lastTs: 0, raf: 0, paused: false, lastSec: -1
+  };
+
+  function normalize(d) {
+    d = d || {};
+    var max = Math.max(0, Number(d.revivesMax) || 0);
+    var used = Math.min(max, Math.max(0, Number(d.revivesUsed) || 0));
+    var left = max - used;
+    var hardcore = !!d.hardcore;
+    var canRevive = !hardcore && d.canRevive !== false && left > 0;
+    return {
+      langIdx: d.langIdx != null ? Number(d.langIdx) : LANG,
+      chapter: d.chapter != null ? Number(d.chapter) : 1,
+      stage: d.stage != null ? Number(d.stage) : 1,
+      maxStage: d.maxStage != null ? Number(d.maxStage) : 0,
+      revivesMax: max,
+      revivesUsed: used,
+      revivesLeft: left,
+      hardcore: hardcore,
+      canRevive: canRevive,
+      noReviveReason: d.noReviveReason || '',
+      countdown: d.countdown === 0 ? 0 : Math.max(3, Number(d.countdown) || 10)
+    };
+  }
+
+  /* ==========================================================
+     6. RENDER
+     ========================================================== */
+  function renderLives() {
+    var d = S.data, t = T(), el = $('#lives');
+    el.className = 'dsp lives';
+    if (!d.canRevive) {
+      el.classList.add('none');
+      var reason = d.noReviveReason || (d.hardcore ? t.hardcore : t.noRevive);
+      el.innerHTML = '<span data-icon="heartEmpty"></span><span>' + escHtml(reason) + '</span>';
+    } else if (d.revivesLeft === 1) {
+      el.classList.add('last');
+      el.innerHTML = '<span data-icon="heart"></span><span>' + escHtml(t.lastChance) + '</span>';
+    } else {
+      el.innerHTML = '<span data-icon="heart"></span><span>' + escHtml(t.remaining) + '<b>' + d.revivesLeft + '</b></span>';
+    }
+    $$('[data-icon]', el).forEach(function (n) { setIcon(n, n.dataset.icon); });
+  }
+
+  function render() {
+    var d = S.data;
+    LANG = d.langIdx;
+    document.documentElement.dir = LANG === 14 ? 'rtl' : 'ltr';
+    var t = T();
+    $('#dTitle').textContent = t.title;
+    var chapTxt = fmt(t.chapter, d.chapter);
+    var stageTxt = d.maxStage > 0 ? fmt(t.stage, d.stage, d.maxStage) : fmt(t.stageOnly, d.stage);
+    $('#dSub').textContent = chapTxt + ' · ' + stageTxt;
+    $('#reviveLbl').textContent = t.revive;
+    $('#busyTxt').textContent = t.wait;
+    renderLives();
+
+    var ring = $('#ring'), icon = $('.ring-in .ic', ring);
+    ring.classList.remove('danger');
+    if (d.canRevive) {
+      ring.classList.remove('static');
+      icon.hidden = true;
+      $('#count').hidden = !d.countdown;
+    } else {
+      ring.classList.add('static');
+      icon.hidden = false;
+      setIcon(icon, 'skull');
+      $('#count').hidden = true;
+      setRing(0);
+    }
+
+    $('#btnRevive').hidden = !d.canRevive;
+
+    // Sem reviver: o botão de saída vira o CTA amarelo
+    var quit = $('#btnQuit');
+    quit.className = 'btn ' + (d.canRevive ? 'btn-m' : 'btn-y');
+    $('#quitLbl').textContent = d.canRevive ? t.giveUp : t.viewResult;
+
+    setBusy(false);
+  }
+
+  function setRing(frac) {
+    $('#ringFg').style.strokeDasharray = CIRC;
+    $('#ringFg').style.strokeDashoffset = CIRC * (1 - frac);
+  }
+
+  function setBusy(on, text) {
+    S.busy = on;
+    $$('#actions .btn').forEach(function (b) { b.disabled = on; });
+    $('#busy').hidden = !on;
+    if (text) $('#busyTxt').textContent = text;
+  }
+
+  /* ==========================================================
+     7. CONTAGEM REGRESSIVA (rAF, pausável)
+     ========================================================== */
+  function startTimer() {
+    S.total = S.data.countdown;
+    S.remainMs = S.total * 1000;
+    S.lastSec = -1;
+    S.paused = false;
+    S.lastTs = performance.now();
+    cancelAnimationFrame(S.raf);
+    S.raf = requestAnimationFrame(tick);
+  }
+
+  function tick(ts) {
+    if (!S.open || S.done) return;
+    var dt = Math.min(250, Math.max(0, ts - S.lastTs));
+    S.lastTs = ts;
+    if (!S.paused && !S.busy) S.remainMs -= dt;
+
+    if (S.remainMs <= 0) {
+      S.remainMs = 0;
+      setRing(0);
+      $('#count').textContent = '0';
+      giveUp('timeout');
+      return;
+    }
+
+    setRing(S.remainMs / (S.total * 1000));
+    var sec = Math.ceil(S.remainMs / 1000);
+    if (sec !== S.lastSec) {
+      S.lastSec = sec;
+      var c = $('#count');
+      c.textContent = sec;
+      $('#ring').classList.toggle('danger', sec <= 3);
+      c.classList.add('bump');
+      setTimeout(function () { c.classList.remove('bump'); }, 120);
+      if (sec !== S.total) Bridge.onPlaySound(sec <= 3 ? SND.tickLow : SND.tick);
+    }
+    S.raf = requestAnimationFrame(tick);
+  }
+
+  /* ==========================================================
+     8. AÇÕES
+     ========================================================== */
+  function hide() {
+    S.open = false;
+    cancelAnimationFrame(S.raf);
+    var root = $('#root');
+    root.classList.remove('open');
+    root.setAttribute('aria-hidden', 'true');
+  }
+
+  function giveUp(reason) {
+    if (S.done || S.busy) return;
+    S.done = true;
+    cancelAnimationFrame(S.raf);
+    if (reason !== 'timeout') Bridge.onPlaySound(SND.giveUp);
+    setBusy(true, T().wait);
+    // No Android o WebView só fecha depois que QuitMidway rodar na UnityMain (nenhum toque vaza).
+    if (!nb()) hide();
+    Bridge.onGiveUp(reason);
+  }
+
+  function revive() {
+    if (S.busy || S.done || !S.data || !S.data.canRevive) return;
+    Bridge.onPlaySound(SND.tap);
+    setBusy(true, T().reviving);
+    Bridge.onRevive();
+  }
+
+  function bind() {
+    $$('[data-icon]').forEach(function (n) { setIcon(n, n.dataset.icon); });
+    $('#btnRevive').addEventListener('click', revive);
+    $('#btnQuit').addEventListener('click', function () {
+      giveUp(S.data && S.data.canRevive ? 'button' : 'no_revive');
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !nb()) window.handleBackPressed();
+    });
+    document.addEventListener('visibilitychange', function () {
+      window.pauseDeathTimer(document.hidden);
+    });
+  }
+
+  /* ==========================================================
+     9. API GLOBAL + CONTRATO KinjaUI
+     ========================================================== */
+  window.openDeath = function (data) {
+    S.data = normalize(data);
+    S.done = false;
+    render();
+    var root = $('#root');
+    root.setAttribute('aria-hidden', 'false');
+    void root.offsetWidth;
+    root.classList.add('open');
+    S.open = true;
+    Bridge.onPlaySound(S.data.canRevive && S.data.revivesLeft === 1 ? SND.last : SND.open);
+    if (S.data.canRevive && S.data.countdown) startTimer(); else setRing(S.data.canRevive ? 1 : 0);
+  };
+
+  /* Revive deu certo ou ação encerrada: o jogo fecha a tela sem callback. */
+  window.closeDeath = function () { S.done = true; setBusy(false); hide(); };
+
+  /* Revive falhou: reativa o botão e a contagem. */
+  window.deathReviveFailed = function (msg) {
+    if (!S.open) return;
+    S.done = false;
+    setBusy(false);
+    Bridge.onPlaySound(SND.error);
+    if (msg) toast(msg);
+    S.lastTs = performance.now();
+  };
+
+  /* Pausa a contagem (ex.: app em segundo plano). */
+  window.pauseDeathTimer = function (on) {
+    S.paused = !!on;
+    S.lastTs = performance.now();
+  };
+
+  /* Voltar do Android: não fecha a tela sem decisão. */
+  window.handleBackPressed = function () { return S.open; };
+
+  window.KinjaUI = {
+    setState: function (json) {
+      try {
+        var data = typeof json === 'string' ? JSON.parse(json) : json;
+        if (!data || typeof data !== 'object') return;
+        if (data.closed) { window.closeDeath(); return; }
+        if (data.reviveFailed != null) {
+          var msg = data.reviveFailed === 'hardcore' ? T().hardcore : String(data.reviveFailed);
+          window.deathReviveFailed(msg);
+          return;
+        }
+        if (data.chapter != null) window.openDeath(data);
+      } catch (e) { console.error('[death] estado inválido', e); }
+    },
+    enter: function () {},
+    enterInstant: function () {},
+    leave: function () { window.closeDeath(); },
+    handleBack: function () { return window.handleBackPressed(); }
+  };
+
+  /* ==========================================================
+     10. DEMO (só fora do Android, nunca com KinjaBridge)
+     ?used=0 | ?used=1 | ?used=2 (máx. 2) | ?hardcore | ?notimer | ?lang=N | ?nodemo
+     ========================================================== */
+  function boot() {
+    bind();
+    if (nb()) return;
+    var q = location.search;
+    if (/nodemo/.test(q)) return;
+    document.body.classList.add('preview');
+    var m = q.match(/used=(\d+)/);
+    var lm = q.match(/lang=(\d+)/);
+    var demo = {
+      langIdx: lm ? Number(lm[1]) : 8,
+      chapter: 12, stage: 5, maxStage: 10,
+      revivesMax: 2, revivesUsed: m ? Number(m[1]) : 0,
+      countdown: /notimer/.test(q) ? 0 : 10
+    };
+    if (/hardcore/.test(q)) { demo.canRevive = false; demo.revivesMax = 0; demo.hardcore = true; }
+    setTimeout(function () { window.openDeath(demo); }, 60);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+</body>
+</html>

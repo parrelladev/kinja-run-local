@@ -5134,10 +5134,12 @@ struct TelemetryEndEmitter {
 };
 
 namespace pause_rt { void on_enter_fight(); }
+namespace death_rt { bool is_open(); void on_enter_fight(); }
 
 Obj enter_fight_hook(int32_t region_id, int32_t enemy_count, Method) {
     Roots roots;
     pause_rt::on_enter_fight();
+    death_rt::on_enter_fight();
     if (kinja::kEnableCombatTelemetry) {
         std::lock_guard<std::mutex> lock(telemetry_mutex);
         const int64_t now = telemetry_now_ms();
@@ -5187,8 +5189,7 @@ Obj enter_fight_hook(int32_t region_id, int32_t enemy_count, Method) {
     return task;
 }
 
-Obj resurgence_hook(bool is_ad, Method) {
-    Roots roots;
+Obj execute_local_resurgence(bool is_ad, Roots& roots) {
     LOGI("FightHelper.Resurgence replaced with local response isAd=%d", is_ad ? 1 : 0);
     if (pacts_rt::hardcore_active()) {
         // The Hardcore panel hides the revive button; if a revive still arrives,
@@ -5223,6 +5224,13 @@ Obj resurgence_hook(bool is_ad, Method) {
         status("fight_failed", last_error);
         return nullptr;
     }
+    return response;
+}
+
+Obj resurgence_hook(bool is_ad, Method) {
+    Roots roots;
+    Obj response = execute_local_resurgence(is_ad, roots);
+    if (!response) return nullptr;
     Obj task = complete_local_task(resurgence_task, response, false, roots);
     if (!task) status("fight_failed", last_error);
     return task;
@@ -5985,6 +5993,7 @@ namespace pacts_rt { inline void open_modal(); inline void refresh_home_badge();
 #include "challenges_runtime.h"
 #include "pacts_home.h"
 #include "pause_runtime.h"
+#include "death_runtime.h"
 
 bool initialize_original_player(Obj pdm) {
     last_error.clear();
@@ -7713,6 +7722,22 @@ bool install_hook(void* library) {
             LOGE("Could not install UIFightPanel.OnClickPauseFight HTML pause hook: %s", last_error.c_str());
         }
     } else LOGE("Could not allocate UIFightPanel.OnClickPauseFight trampoline; native pause kept");
+    // HTML death / resurgence screen (death_runtime.h): intercepts GameSceneManager.OnHeroDie
+    // (sole caller of UIManager.Open<UIResurgenceTips>() in 1.9.1) and falls back to original on
+    // non-prompt paths or freeze failure. First 16 bytes are stp/stp/stp/add, no PC-relative code.
+    const std::array<uint8_t,16> hero_die = {
+        0xf6,0x57,0xbd,0xa9, 0xf4,0x4f,0x01,0xa9,
+        0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91
+    };
+    void* hero_die_trampoline = make_entry_trampoline(base, 0x26957dc, hero_die);
+    if (hero_die_trampoline) {
+        death_rt::original_on_hero_die = reinterpret_cast<death_rt::OnHeroDieOriginal>(hero_die_trampoline);
+        if (!patch_entry(base, 0x26957dc, hero_die, "GameSceneManager.OnHeroDie",
+                         reinterpret_cast<uintptr_t>(&death_rt::on_hero_die_hook))) {
+            death_rt::original_on_hero_die = nullptr;
+            LOGE("Could not install GameSceneManager.OnHeroDie HTML death hook: %s", last_error.c_str());
+        }
+    } else LOGE("Could not allocate GameSceneManager.OnHeroDie trampoline; native revive kept");
     void* fight_panel_trampoline = make_entry_trampoline(base, 0x27b1594, fight_panel_open);
     if (fight_panel_trampoline) {
         original_fight_panel_do_open = reinterpret_cast<FightPanelDoOpenOriginal>(fight_panel_trampoline);
@@ -8209,6 +8234,8 @@ Java_local_kinja_OfflineActivity_handleChallengesAction(JNIEnv* env, jclass, jin
         ? pacts_rt::handle_action(static_cast<int32_t>(action), static_cast<int32_t>(arg))
         : (action == 501 || action == 502)
         ? pause_rt::handle_action(static_cast<int32_t>(action))
+        : (action == 601 || action == 602)
+        ? death_rt::handle_action(static_cast<int32_t>(action))
         : challenges_rt::handle_action_unity(static_cast<int32_t>(action), static_cast<int32_t>(arg));
     return env->NewStringUTF(updated.c_str());
 }

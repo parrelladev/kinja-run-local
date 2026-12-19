@@ -177,7 +177,7 @@ inline std::string build_pause_json() {
 
 inline void pause_click_hook(Obj self, Obj go, Method method) {
     const std::string saved_error = last_error;
-    if (page_open) { last_error = saved_error; return; }
+    if (page_open || death_rt::is_open()) { last_error = saved_error; return; }
     Roots roots;
     if (!self || !req_pause(self, true, roots)) {
         LOGE("HTML pause: freeze request failed (%s); native pause instead", last_error.c_str());
