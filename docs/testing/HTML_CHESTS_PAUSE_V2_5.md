@@ -2,7 +2,7 @@
 
 Duas telas novas no `WebView` compartilhado. Elas partem de dois protótipos entregues pelo usuário: `kinja_baus_animacao.zip` (animação GSAP com os 3 baús novos) e `pause.html`.
 
-**Estado: compilado, empacotado num APK de laboratório (`build/kinja-run-offline-v2.5.0-lab-htmlui3.apk`, `audit1`, chave de laboratório, sem registro no histórico e sem instalação) e conferido no navegador interno. Nada foi visto no aparelho.**
+**Estado: compilado, empacotado num APK de laboratório (`build/kinja-run-offline-v2.5.0-lab-htmlui4.apk`, `audit1`, chave de laboratório, sem registro no histórico e sem instalação) e conferido no navegador interno. Nada foi visto no aparelho.**
 
 **Versão:** o rótulo "v2.5" é só o nome desta frente. `CURRENT_VERSION_CODE`/`CURRENT_DISPLAY_VERSION` (`OfflineActivity`) e `kOfflineDisplayVersion` (`backup_text.h`) continuam em 2.4.18; o bump vem junto da build normal, depois do merge.
 
@@ -16,6 +16,12 @@ Duas telas novas no `WebView` compartilhado. Elas partem de dois protótipos ent
   - Baú de Armas (102/116) → `bau_armamentos_1.webp`
 
   Os PNGs antigos (`chest_*.png`) saíram do APK.
+- **Ordem e cores (pedido do usuário):** Simples → Armas → Equipamentos, porque o de Equipamentos é o mais completo. Os fundos seguem essa progressão:
+  - Simples: aço azul `#6f93d6 → #3f5fa8`, onde a madeira contrasta.
+  - Armas: brasa `#ff8a4c → #d2441c`, onde o ferro escuro contrasta.
+  - Equipamentos: roxo real `#b45cff → #6a22cf`, com fio dourado na borda.
+
+  Cada cartão tem um halo claro atrás do baú. O botão ×1 do Simples passou de azul para amarelo, como nos outros cartões, porque o azul sumia no fundo azul.
 - **Nomes (pedido do usuário):** "Baú de Bronze" passou a "Baú Simples" e "Baú de Diamante" a "Baú de Equipamentos", nos 16 idiomas: títulos dos cartões, modal de taxas e título da abertura (`shop.html`), e textos dos Desafios (`d_chest_bronze`, `d_chest_rare`, `a_chest_bronze`, `a_chest_diamond` em `challenges_i18n.js` e o fallback pt/en de `challenges.h`). As conquistas viraram "Colecionador de Baús" e "Mestre do Equipamento". Ids, estatísticas e saves não mudam. A Loja nativa da Unity e o painel nativo de probabilidades (que a Nova Loja não usa) mantêm os nomes do jogo.
 - **Compra (ação 101):** a compra ×1 ou ×10 não sai mais para a `UIOpenChest`.
   1. A ação chama `html_buy_treasure_chest` com as mesmas guardas do hook: fusão em andamento, reentrância e toque duplo em 650 ms.

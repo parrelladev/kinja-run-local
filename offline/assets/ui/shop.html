@@ -19,12 +19,15 @@
     --ribbon-bot: #9b2de0;
     --ribbon-lip: #6f17ab;
 
-    --card-bronze-top: #5eb8ff;
-    --card-bronze-bot: #3783e6;
-    --card-diamond-top: #c57dff;
-    --card-diamond-bot: #8a42e6;
-    --card-gold-top: #ffd259;
-    --card-gold-bot: #ffa81a;
+    /* Fundos dos cartões em progressão (v2.5): Simples (aço azul, a madeira contrasta),
+       Armas (brasa da forja, o ferro escuro contrasta), Equipamentos (roxo real,
+       o ouro alado contrasta e marca o baú mais completo). */
+    --card-simple-top: #6f93d6;
+    --card-simple-bot: #3f5fa8;
+    --card-weapon-top: #ff8a4c;
+    --card-weapon-bot: #d2441c;
+    --card-equip-top: #b45cff;
+    --card-equip-bot: #6a22cf;
     --card-navy: #243b85;
 
     --surface-hud: rgba(20, 25, 44, 0.9);
@@ -108,9 +111,20 @@
     padding: 12px 13px; gap: 11px;
     box-shadow: 0 6px 16px rgba(7, 12, 42, 0.35), inset 0 -4px 0 rgba(14, 18, 56, 0.25);
   }
-  .chest-card.bronze { background: linear-gradient(180deg, var(--card-bronze-top) 0%, var(--card-bronze-bot) 100%); }
-  .chest-card.diamond { background: linear-gradient(180deg, var(--card-diamond-top) 0%, var(--card-diamond-bot) 100%); }
-  .chest-card.gold { background: linear-gradient(180deg, var(--card-gold-top) 0%, var(--card-gold-bot) 100%); }
+  /* Halo claro atrás do baú + gradiente do cartão */
+  .chest-card.simple {
+    background: radial-gradient(circle at 17% 52%, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 34%),
+                linear-gradient(180deg, var(--card-simple-top) 0%, var(--card-simple-bot) 100%);
+  }
+  .chest-card.weapon {
+    background: radial-gradient(circle at 17% 52%, rgba(255, 226, 150, 0.34) 0%, rgba(255, 226, 150, 0) 34%),
+                linear-gradient(180deg, var(--card-weapon-top) 0%, var(--card-weapon-bot) 100%);
+  }
+  .chest-card.equip {
+    background: radial-gradient(circle at 17% 52%, rgba(255, 214, 102, 0.36) 0%, rgba(255, 214, 102, 0) 36%),
+                linear-gradient(180deg, var(--card-equip-top) 0%, var(--card-equip-bot) 100%);
+    box-shadow: 0 6px 16px rgba(7, 12, 42, 0.35), inset 0 -4px 0 rgba(14, 18, 56, 0.25), inset 0 0 0 2px rgba(255, 214, 102, 0.55);
+  }
 
   .info-btn {
     position: absolute; top: 8px; right: 8px; width: 23px; height: 23px;
@@ -269,33 +283,20 @@
     <main class="content">
       <div class="ribbon display-txt" id="rChests">Buy Chest</div>
 
-      <article class="chest-card bronze">
+      <article class="chest-card simple">
         <button class="info-btn" onclick="Shop.openRules('bronze')">i</button>
         <img class="chest-art" src="bau_madeira_1.webp" alt="">
         <div class="wide-body">
           <div class="card-title display-txt" id="tBronze">Simple Chest</div>
           <div class="wide-desc"><span class="tag-pill" id="tagGold">Gold</span><span id="dBronze">Good 75% · Rare 25%</span></div>
           <div class="btn-row">
-            <button class="btn btn-blue flex1 stack" id="btnBronze1" onclick="Shop.buyChest(101)"></button>
+            <button class="btn btn-yellow flex1 stack" id="btnBronze1" onclick="Shop.buyChest(101)"></button>
             <button class="btn btn-green flex1 stack" id="btnBronze10" onclick="Shop.buyChest(1010)"></button>
           </div>
         </div>
       </article>
 
-      <article class="chest-card diamond">
-        <button class="info-btn" onclick="Shop.openRules('diamond')">i</button>
-        <img class="chest-art" src="bau_equipamentos_1.webp" alt="">
-        <div class="wide-body">
-          <div class="card-title display-txt" id="tDiamond">Equipment Chest</div>
-          <div class="wide-desc"><span class="tag-pill" id="tagOff">−12% on ×10</span><span id="dDiamond">Divine 2% · Sanguis 3% · Items 5%</span></div>
-          <div class="btn-row">
-            <button class="btn btn-yellow flex1 stack" id="btnDiamond1" onclick="Shop.buyChest(115)"></button>
-            <button class="btn btn-green flex1 stack" id="btnDiamond10" onclick="Shop.buyChest(108)"></button>
-          </div>
-        </div>
-      </article>
-
-      <article class="chest-card gold">
+      <article class="chest-card weapon">
         <button class="info-btn" onclick="Shop.openRules('weapon')">i</button>
         <img class="chest-art" src="bau_armamentos_1.webp" alt="">
         <div class="wide-body">
@@ -304,6 +305,19 @@
           <div class="btn-row">
             <button class="btn btn-yellow flex1 stack" id="btnWeapon1" onclick="Shop.buyChest(102)"></button>
             <button class="btn btn-green flex1 stack" id="btnWeapon10" onclick="Shop.buyChest(116)"></button>
+          </div>
+        </div>
+      </article>
+
+      <article class="chest-card equip">
+        <button class="info-btn" onclick="Shop.openRules('diamond')">i</button>
+        <img class="chest-art" src="bau_equipamentos_1.webp" alt="">
+        <div class="wide-body">
+          <div class="card-title display-txt" id="tDiamond">Equipment Chest</div>
+          <div class="wide-desc"><span class="tag-pill" id="tagOff">−12% on ×10</span><span id="dDiamond">Divine 2% · Sanguis 3% · Items 5%</span></div>
+          <div class="btn-row">
+            <button class="btn btn-yellow flex1 stack" id="btnDiamond1" onclick="Shop.buyChest(115)"></button>
+            <button class="btn btn-green flex1 stack" id="btnDiamond10" onclick="Shop.buyChest(108)"></button>
           </div>
         </div>
       </article>
