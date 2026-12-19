@@ -355,7 +355,14 @@ img.spr { display: block; width: 100%; height: 100%; object-fit: contain; pointe
 .set-head { display: flex; align-items: center; gap: 10px; }
 .ic { display: inline-flex; flex: none; }
 .ic > svg { width: 100%; height: 100%; }
-.set-ic { width: 30px; height: 30px; }
+/* Mesmos ícones e quadradinho do settings.html (.ctrl-ico) */
+.set-ic {
+  width: 30px; height: 30px; flex: none;
+  border-radius: 8px;
+  background: rgba(18, 26, 66, 0.52);
+  display: grid; place-items: center;
+}
+.set-ic svg { width: 18px; height: 18px; }
 .set-t { flex: 1; min-width: 0; font-size: 18px; }
 .set-row { display: flex; align-items: center; gap: 12px; transition: opacity 0.15s; }
 .set.off .set-row { opacity: 0.45; }
@@ -512,7 +519,7 @@ img.spr { display: block; width: 100%; height: 100%; object-fit: contain; pointe
       <section class="panel panel-set" id="panelSet" role="tabpanel" aria-labelledby="tabSet" hidden>
         <div class="tray set" data-group="sfx">
           <div class="set-head">
-            <span class="set-ic" data-icon="speaker"></span>
+            <span class="set-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M11 5L6 9H3v6h3l5 4V5z" fill="#ffd92e"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></span>
             <span class="dsp set-t" id="tSfx">Efeitos Sonoros</span>
             <button class="tg" role="switch" aria-checked="true" data-k="sfxOn" aria-label="Efeitos sonoros">
               <span class="dsp tg-l">Lig</span><span class="tg-k"></span>
@@ -526,7 +533,7 @@ img.spr { display: block; width: 100%; height: 100%; object-fit: contain; pointe
 
         <div class="tray set" data-group="music">
           <div class="set-head">
-            <span class="set-ic" data-icon="music"></span>
+            <span class="set-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M9 18V6l11-2v12" stroke="#7ef714" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.8" fill="#7ef714"/><circle cx="17.5" cy="16" r="2.8" fill="#7ef714"/></svg></span>
             <span class="dsp set-t" id="tMusic">Música</span>
             <button class="tg" role="switch" aria-checked="true" data-k="musicOn" aria-label="Música">
               <span class="dsp tg-l">Lig</span><span class="tg-k"></span>
@@ -540,7 +547,7 @@ img.spr { display: block; width: 100%; height: 100%; object-fit: contain; pointe
 
         <div class="tray set" data-group="sens">
           <div class="set-head">
-            <span class="set-ic" data-icon="joystick"></span>
+            <span class="set-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="#69aaff" stroke-width="2.2"/><circle cx="12" cy="12" r="3" fill="#ffd92e"/></svg></span>
             <span class="dsp set-t" id="tSens">Sensibilidade</span>
             <button class="btn btn-b btn-sm btn-def" id="btnDef"><span class="dsp" id="tDef">Padrão (33%)</span></button>
           </div>
@@ -660,16 +667,9 @@ img.spr { display: block; width: 100%; height: 100%; object-fit: contain; pointe
      icon_pacts.png); o SVG fica só como reserva segura.
      ========================================================== */
   var K = 'stroke="#1a1626" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
-  function line(d, c, w) {
-    return '<path d="' + d + '" fill="none" stroke="#1a1626" stroke-width="' + (w + 3) + '" stroke-linecap="round"/>' +
-           '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round"/>';
-  }
   var ICONS = {
     star:   '<path d="M24 5l5.6 11.5 12.7 1.8-9.2 9 2.2 12.6L24 34l-11.3 5.9 2.2-12.6-9.2-9 12.7-1.8z" fill="#ffd43b" ' + K + '/>',
     scroll: '<rect x="11" y="6" width="26" height="34" rx="4" fill="#f5e2b0" ' + K + '/><path d="M17 15h14M17 21h14M17 27h8" stroke="#a8692e" stroke-width="2.5" stroke-linecap="round"/><circle cx="31" cy="36" r="6" fill="#ff453a" ' + K + '/>',
-    speaker:'<path d="M8 19h8l10-8v26l-10-8H8z" fill="#ffd43b" ' + K + '/>' + line('M32 18c3 3 3 9 0 12', '#fff', 2.5) + line('M37 13c6 6 6 16 0 22', '#fff', 2.5),
-    music:  '<path d="M18 34V10l20-4v24" fill="none" stroke="#1a1626" stroke-width="5" stroke-linejoin="round"/><path d="M18 34V10l20-4v24" fill="none" stroke="#7cc4ff" stroke-width="2" stroke-linejoin="round"/><ellipse cx="13" cy="35" rx="6" ry="5" fill="#7cc4ff" ' + K + '/><ellipse cx="33" cy="31" rx="6" ry="5" fill="#7cc4ff" ' + K + '/>',
-    joystick:'<rect x="8" y="30" width="32" height="10" rx="4" fill="#7cc4ff" ' + K + '/>' + line('M24 30V18', '#eef3ff', 3) + '<circle cx="24" cy="14" r="7" fill="#ff5454" ' + K + '/>',
     empty:  '<path d="M24 5l5.6 11.5 12.7 1.8-9.2 9 2.2 12.6L24 34l-11.3 5.9 2.2-12.6-9.2-9 12.7-1.8z" fill="none" stroke="#dce6ff" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="4 4"/>'
   };
   var IMG_ICON = { pacts: 'icon_pacts.png' };
