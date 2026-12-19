@@ -4930,11 +4930,18 @@ bool settle_completed_run_currency(Roots& roots, const char* source) {
     return true;
 }
 
-std::string hangup_items_json(int gold, int exp) {
+std::string hangup_items_json(int gold, int exp, const std::vector<std::pair<int, int>>& extra_items = {}) {
     std::string items = "[";
-    if (gold > 0) items += "{\"ItemId\":101,\"ItemCount\":" + std::to_string(gold) + "}";
-    if (gold > 0 && exp > 0) items += ",";
-    if (exp > 0) items += "{\"ItemId\":104,\"ItemCount\":" + std::to_string(exp) + "}";
+    bool first = true;
+    auto append = [&](int id, int count) {
+        if (id <= 0 || count <= 0) return;
+        if (!first) items += ",";
+        items += "{\"ItemId\":" + std::to_string(id) + ",\"ItemCount\":" + std::to_string(count) + "}";
+        first = false;
+    };
+    append(101, gold);
+    append(104, exp);
+    for (const auto& row : extra_items) append(row.first, row.second);
     items += "]";
     return items;
 }
@@ -5239,13 +5246,15 @@ Obj hangup_data_hook(Method) {
         if (!response) { status("offline_feature_failed", last_error); return nullptr; }
         return complete_local_task(hangup_task, response, false, roots);
     }
-    const int64_t elapsed = std::max<int64_t>(0, std::min<int64_t>(now - state.last_claim, 6 * 60 * 60));
+    const int64_t elapsed = std::max<int64_t>(0, std::min<int64_t>(now - state.last_claim, kinja::kHangUpMaxSeconds));
     const int gold = static_cast<int>((static_cast<int64_t>(hour_gold) * elapsed) / 3600);
     const int exp = static_cast<int>((static_cast<int64_t>(hour_exp) * elapsed) / 3600);
-    std::string items = hangup_items_json(gold, exp);
+    const int displayed_chapter = chapter >= 2 ? chapter - 1 : 1;
+    const auto scrolls = kinja::hangup_scrolls(displayed_chapter, elapsed, state.last_claim);
+    std::string items = hangup_items_json(gold, exp, scrolls);
     std::string json = hangup_data_json(items, state, now, update_period);
-    LOGI("Local HangUp data chapter=%d elapsed=%llds gold=%d exp=%d quickReturns=%d/3",
-         chapter, static_cast<long long>(elapsed), gold, exp, state.quick_return_count);
+    LOGI("Local HangUp data chapter=%d (disp=%d) elapsed=%llds gold=%d exp=%d scrollStacks=%zu quickReturns=%d/3",
+         chapter, displayed_chapter, static_cast<long long>(elapsed), gold, exp, scrolls.size(), state.quick_return_count);
     Obj response = deserialize_local_payload(hangup_task.json_method, hangup_task.response_class, json, roots);
     if (!response) { status("offline_feature_failed", last_error); return nullptr; }
     Obj task = complete_local_task(hangup_task, response, false, roots);
@@ -5262,13 +5271,16 @@ Obj reward_hangup_hook(int16_t reward_type, Method) {
     bool rates_ok = get_hangup_rates(chapter, hour_gold, hour_exp, update_period);
     int error = 0;
     int gold = 0, exp = 0;
+    const int displayed_chapter = chapter >= 2 ? chapter - 1 : 1;
+    std::vector<std::pair<int, int>> scrolls;
     if (!state_ok || !rates_ok) {
         error = 1;
     } else if (reward_type == 0) {
-        const int64_t elapsed = std::max<int64_t>(0, std::min<int64_t>(now - state.last_claim, 6 * 60 * 60));
+        const int64_t elapsed = std::max<int64_t>(0, std::min<int64_t>(now - state.last_claim, kinja::kHangUpMaxSeconds));
         gold = static_cast<int>((static_cast<int64_t>(hour_gold) * elapsed) / 3600);
         exp = static_cast<int>((static_cast<int64_t>(hour_exp) * elapsed) / 3600);
-        if (gold == 0 && exp == 0) error = 1;
+        scrolls = kinja::hangup_scrolls(displayed_chapter, elapsed, state.last_claim);
+        if (gold == 0 && exp == 0 && scrolls.empty()) error = 1;
         else state.last_claim = now;
     } else if (reward_type == 1) {
         if (state.quick_return_count >= 3) error = 1;
@@ -5276,6 +5288,7 @@ Obj reward_hangup_hook(int16_t reward_type, Method) {
             // The original localization calls this a six-hour quick idle reward.
             gold = hour_gold * 6;
             exp = hour_exp * 6;
+            scrolls = kinja::hangup_scrolls(displayed_chapter, kinja::kHangUpMaxSeconds, state.last_claim);
             state.last_claim = now;
             ++state.quick_return_count;
         }
@@ -5284,22 +5297,55 @@ Obj reward_hangup_hook(int16_t reward_type, Method) {
         error = 1;
     }
 
+    // Prepare updated seed_items.json in memory before crediting anything.
+    std::string items_before, items_after;
+    if (!error && !scrolls.empty()) {
+        items_before = load_seed("seed_items.json");
+        items_after = items_before;
+        if (items_before.empty()) {
+            error = 1;
+            fail("Cannot read seed_items.json for HangUp scroll reward");
+        } else {
+            for (const auto& row : scrolls) {
+                if (!json_add_item(items_after, "ItemsInfo", row.first, row.second, "ItemId", "Count")) {
+                    error = 1;
+                    fail("Cannot add HangUp scrolls to saved offline inventory");
+                    break;
+                }
+            }
+        }
+    }
     if (!error && !grant_local_currency_reward(gold, exp, roots)) {
         error = 1;
         gold = exp = 0;
+        scrolls.clear();
+    }
+    if (!error && !scrolls.empty()) {
+        if (!write_file(files_dir + "/offline_save/seed_items.json", items_after) ||
+            !apply_local_reward_items(scrolls, roots)) {
+            write_file(files_dir + "/offline_save/seed_items.json", items_before);
+            error = 1;
+            gold = exp = 0;
+            scrolls.clear();
+        }
     }
     if (!error && !save_hangup_state(state)) {
+        if (!items_before.empty()) {
+            write_file(files_dir + "/offline_save/seed_items.json", items_before);
+            apply_local_reward_items(scrolls, roots);
+        }
         error = 1;
         gold = exp = 0;
+        scrolls.clear();
         fail("Cannot persist HangUp claim state after applying reward; inspect for duplicate risk");
     }
     const std::string items = "[]";
-    const std::string rewards = error ? "[]" : hangup_items_json(gold, exp);
+    const std::string rewards = error ? "[]" : hangup_items_json(gold, exp, scrolls);
     std::string json = hangup_reward_json(reward_type, error, error ?
         "Esta opção não está disponível offline; nenhum custo foi aplicado." : "",
         items, rewards, state, now, update_period);
-    LOGI("Local HangUp reward type=%d chapter=%d error=%d gold=%d exp=%d quickReturns=%d/3",
-         reward_type, chapter, error, gold, exp, state.quick_return_count);
+    LOGI("Local HangUp reward type=%d chapter=%d (disp=%d) error=%d gold=%d exp=%d scrollStacks=%zu quickReturns=%d/3",
+         reward_type, chapter, displayed_chapter, error, gold, exp, scrolls.size(), state.quick_return_count);
     if (error == 0) challenges_rt::record_hangup();
     Obj response = deserialize_local_payload(reward_hangup_task.json_method,
                                              reward_hangup_task.response_class, json, roots);

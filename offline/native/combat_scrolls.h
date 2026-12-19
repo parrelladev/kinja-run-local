@@ -104,4 +104,44 @@ inline void collect_boss_defeat_scrolls(const std::vector<std::pair<int, int>>& 
     apply_scroll_floor(out_rewards, boss_defeat_scroll_floor(chapter));
 }
 
+// Phase 2 (HangUp conservative passive scrolls, ~25%-33% of original online rate):
+// Scrolls of EACH type (20001-20006) granted per full 6-hour block (or Quick Return):
+//   Ch 1-9: 1/type (6/6h = 1/h) | Ch 10-19: 2/type (12/6h = 2/h) | Ch 20-29: 3/type (18/6h = 3/h)
+//   Ch 30-39: 4/type (24/6h = 4/h) | Ch 40+: 5/type (30/6h = 5/h)
+constexpr int64_t kHangUpMaxSeconds = 6 * 3600;
+
+inline int hangup_scrolls_per_6h_per_type(int chapter) {
+    if (chapter <= 9) return 1;
+    if (chapter <= 19) return 2;
+    if (chapter <= 29) return 3;
+    if (chapter <= 39) return 4;
+    return 5;
+}
+
+// Deterministic accrual for both GetHangUpData preview and RewardHangUp claim.
+// elapsed_seconds is clamped to [0, 21600]. For partial 6h blocks, the remainder
+// rotates across 20001-20006 using (seed_timestamp / 3600) % 6 so preview == claim
+// for a given claim window without always favoring 20001.
+inline std::vector<std::pair<int, int>> hangup_scrolls(int chapter, int64_t elapsed_seconds,
+                                                       int64_t seed_timestamp) {
+    std::vector<std::pair<int, int>> out;
+    const int64_t clamped = std::max<int64_t>(0, std::min<int64_t>(elapsed_seconds, kHangUpMaxSeconds));
+    const int per_6h_type = hangup_scrolls_per_6h_per_type(chapter);
+    // total = (per_6h_type * 6 * clamped) / 21600 == (per_6h_type * clamped) / 3600
+    const int total = static_cast<int>((static_cast<int64_t>(per_6h_type) * clamped) / 3600);
+    if (total <= 0) return out;
+    const int base = total / kScrollTypeCount;
+    const int rem = total % kScrollTypeCount;
+    const int64_t hour_bucket = seed_timestamp >= 0 ? (seed_timestamp / 3600) : 0;
+    const int offset = static_cast<int>(hour_bucket % kScrollTypeCount);
+    for (int i = 0; i < kScrollTypeCount; ++i) {
+        int count = base;
+        // Distribute the remainder across types starting at `offset` (wrapping around 0..5).
+        const int dist = (i - offset + kScrollTypeCount) % kScrollTypeCount;
+        if (dist < rem) ++count;
+        if (count > 0) out.emplace_back(kScrollItemMin + i, count);
+    }
+    return out;
+}
+
 }  // namespace kinja

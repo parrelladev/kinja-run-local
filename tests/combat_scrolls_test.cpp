@@ -90,6 +90,37 @@ int main() {
     assert(count_of(boss_rewards, 6001) == 0);
     assert(count_of(boss_rewards, 40001) == 0);
 
+    // 6. Phase 2: HangUp conservative scroll rates (~25%-33% of original).
+    assert(hangup_scrolls_per_6h_per_type(1) == 1);
+    assert(hangup_scrolls_per_6h_per_type(9) == 1);
+    assert(hangup_scrolls_per_6h_per_type(10) == 2);
+    assert(hangup_scrolls_per_6h_per_type(19) == 2);
+    assert(hangup_scrolls_per_6h_per_type(20) == 3);
+    assert(hangup_scrolls_per_6h_per_type(29) == 3);
+    assert(hangup_scrolls_per_6h_per_type(30) == 4);
+    assert(hangup_scrolls_per_6h_per_type(39) == 4);
+    assert(hangup_scrolls_per_6h_per_type(40) == 5);
+
+    // Full 6h / Quick Return in Ch 15 -> exact +2 of every scroll type (12 total).
+    auto h6 = hangup_scrolls(15, kHangUpMaxSeconds, 7200);
+    assert(h6.size() == 6);
+    for (int id = kScrollItemMin; id <= kScrollItemMax; ++id) assert(count_of(h6, id) == 2);
+
+    // Elapsed > 6h clamps to 6h.
+    auto h12 = hangup_scrolls(15, 12 * 3600, 7200);
+    assert(h12 == h6);
+
+    // Short elapsed (10 min in Ch 15) -> 0 scrolls.
+    assert(hangup_scrolls(15, 600, 7200).empty());
+
+    // Partial elapsed (1h in Ch 15 -> 2 scrolls) rotates deterministically by last_claim hour.
+    auto h1_a = hangup_scrolls(15, 3600, 0);      // offset 0 -> 20001, 20002
+    assert(h1_a.size() == 2 && count_of(h1_a, 20001) == 1 && count_of(h1_a, 20002) == 1);
+    auto h1_b = hangup_scrolls(15, 3600, 2 * 3600);  // offset 2 -> 20003, 20004
+    assert(h1_b.size() == 2 && count_of(h1_b, 20003) == 1 && count_of(h1_b, 20004) == 1);
+    // Preview == claim for the same seed_timestamp.
+    assert(h1_b == hangup_scrolls(15, 3600, 2 * 3600));
+
     std::puts("combat_scrolls_test: OK");
     return 0;
 }
