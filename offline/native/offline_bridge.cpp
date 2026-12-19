@@ -38,6 +38,7 @@
 #include "reward_ledger.h"
 #include "challenges.h"
 #include "pacts.h"
+#include "activity_modes.h"
 #include "backup_text.h"
 #include "combat_telemetry.h"
 #include "chapter_rewards.h"
@@ -5888,6 +5889,10 @@ bool set_local_opening_functions(Method json_method, Roots& roots) {
     if (!local_hero_function_open(hero_open,roots)) return false;
     if (hero_open) opened.push_back(107);
     opened.push_back(125); // Rightmost bottom tab (OnClickPet checks Func 125) -> Offline Challenges & Achievements.
+    int64_t max_region_val = 2;
+    json_read_int(regions, "MaxRegion", max_region_val);
+    if (max_region_val >= 8) opened.push_back(104);    // UIActivityPanel (Endless Boss, Fugu, Daily Challenge): Ch. 7+.
+    if (max_region_val >= 16) opened.push_back(10001); // Daily Challenge (ActivityCfg 3001): Ch. 15+.
     // Server-only and purchase-driven entries (guild, first charge, cards,
     // funds, chapter gifts and hero offers) stay out of the offline menu list.
 
@@ -6027,11 +6032,13 @@ int current_game_language() {
 
 namespace challenges_rt { inline void open_backup_modal(); }
 namespace pacts_rt { inline void open_modal(); inline void refresh_home_badge(); }
+namespace activity_rt { inline bool is_in_activity_fight(Roots& roots); }
 #include "backup_ui.h"
 #include "challenges_runtime.h"
 #include "pacts_home.h"
 #include "pause_runtime.h"
 #include "death_runtime.h"
+#include "activity_runtime.h"
 
 bool initialize_original_player(Obj pdm) {
     last_error.clear();
@@ -6153,6 +6160,7 @@ bool initialize_original_player(Obj pdm) {
 #endif
     log_fusion_baseline(deliveries[1].receiver, roots, "before-function-unlocks", false);
     if (!set_local_opening_functions(json_method, roots)) return false;
+    activity_rt::on_bootstrap(roots);
     // Original DoUpdateEquipData calculates eligibility only while FuncIsOpen(102).
     // Inventory was loaded earlier; rebuild its caches after the opening-function response.
     log_fusion_baseline(deliveries[1].receiver, roots, "after-function-unlocks", true);
@@ -8106,6 +8114,7 @@ bool install_hook(void* library) {
                          reinterpret_cast<uintptr_t>(&local_equip_onekey_compound_hook)))
             LOGE("Could not replace online collective fusion helper: %s", last_error.c_str());
     } else LOGE("Could not configure collective equipment-fusion task: %s", last_error.c_str());
+    activity_rt::install_hooks(base);
     Klass fusion_ui = find_class("", "UICompoundEquipTips");
     Method selection_update = fusion_ui ? find_method(fusion_ui, "UpdateCompoundList", {}) : nullptr;
     const std::array<uint8_t,16> fusion_selection_entry = {

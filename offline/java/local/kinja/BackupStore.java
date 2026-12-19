@@ -12,7 +12,7 @@ final class BackupStore {
     static final String[] FILES = {"seed_player.json", "seed_regions.json", "seed_items.json",
         "seed_equipment.json", "seed_talents.json", "seed_heroes.json", "seed_guide.json",
         "seed_shop_chests.json", "hangup_local_state.json", "shop_daily_claim.json", "local_preferences.json",
-        "chapter_rewards.json", "reward_ledger.json", "challenges_state.json", "pacts_state.json"};
+        "chapter_rewards.json", "reward_ledger.json", "challenges_state.json", "pacts_state.json", "activity_state.json"};
     static final String[] JOURNALS = {"talent_purchase_pending.json", "equip_upgrade_pending",
         "chest_purchase_pending", "hero_pending", "shop_daily_claim_pending.json"};
     interface Disk {
@@ -309,7 +309,8 @@ final class BackupStore {
         if (models.containsKey(FILES[13])) {
             // Offline Challenges & Achievements state (50/220 legacy or 54/237 with Pacts). Optional: older backups lack it.
             Map<String,Object> v=models.get(FILES[13]);
-            if(v.size()!=9 || num(v,"Version",1,1)!=1)throw invalid();
+            int expectedChFields = v.containsKey("PlayTimeSec") ? 10 : 9;
+            if(v.size()!=expectedChFields || num(v,"Version",1,1)!=1)throw invalid();
             long day=num(v,"DailyDay",0,99991231); if(day!=0 && day<20000101)throw invalid();
             bool(v,"DailyBonusClaimed");
             List<Object> dprog=list(v,"DailyProgress"); if(dprog.size()!=3)throw invalid(); ints(dprog);
@@ -332,6 +333,19 @@ final class BackupStore {
             Map<String,Object> v=models.get(FILES[14]);
             if(v.size()!=2 || num(v,"Version",1,1)!=1)throw invalid();
             num(v,"ActiveMask",0,31);
+        }
+        if (models.containsKey(FILES[15])) {
+            // Activity Modes Phase 1 state (Endless Boss, Fugu, Daily Challenge). Optional: older backups lack it.
+            Map<String,Object> v=models.get(FILES[15]);
+            if(v.size()!=12 || num(v,"Version",1,1)!=1)throw invalid();
+            long day=num(v,"Day",0,20991231); if(day!=0 && day<20000101)throw invalid();
+            num(v,"FuguTimes",0,100); num(v,"FuguLevel",1,1000);
+            num(v,"BossTimes",0,100); num(v,"BossLevel",1,1000);
+            num(v,"DailyTimes",0,100); num(v,"DailySelectHard",0,3);
+            num(v,"DailyRegionId",2,1000); num(v,"DailyStage",0,1000);
+            List<Object> buffs=list(v,"DailyBuffs"); if(buffs.size()!=4)throw invalid(); ints(buffs);
+            List<Object> actChests=list(v,"DailyChestStatus"); if(actChests.size()!=3)throw invalid();
+            for(Object c:actChests){ if(!(c instanceof Long))throw invalid(); long cv=(Long)c; if(cv<0 || cv>1)throw invalid(); }
         }
         Set<String> keys=new HashSet<>();
         for(Object entry:list(models.get(FILES[10]),"Values")) {

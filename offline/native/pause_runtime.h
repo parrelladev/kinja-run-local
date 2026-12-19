@@ -195,6 +195,11 @@ inline void pause_click_hook(Obj self, Obj go, Method method) {
     const std::string saved_error = last_error;
     if (page_open || death_rt::is_open()) { last_error = saved_error; return; }
     Roots roots;
+    if (activity_rt::is_in_activity_fight(roots)) {
+        last_error = saved_error;
+        if (original_pause_click) original_pause_click(self, go, method);
+        return;
+    }
     if (!open_html_pause(self, roots, "button")) {
         last_error = saved_error;
         if (original_pause_click) original_pause_click(self, go, method);
@@ -225,6 +230,7 @@ inline void click_back_hook(Obj ui_mgr, uint8_t is_double, uint8_t is_showing_ti
     Obj fight_panel = nullptr;
     do {
         if (!ui_mgr) break;
+        if (activity_rt::is_in_activity_fight(roots)) break;
         // 1. Tutorial (SceneDataManager.CurRegion == 1): original returns immediately.
         Klass sdm_cls = find_class("", "SceneDataManager");
         Obj sdm = sdm_cls ? singleton(sdm_cls, roots) : nullptr;
