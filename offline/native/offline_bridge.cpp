@@ -5981,6 +5981,7 @@ namespace pacts_rt { inline void open_modal(); inline void refresh_home_badge();
 #include "backup_ui.h"
 #include "challenges_runtime.h"
 #include "pacts_home.h"
+#include "pause_runtime.h"
 
 bool initialize_original_player(Obj pdm) {
     last_error.clear();
@@ -7694,6 +7695,20 @@ bool install_hook(void* library) {
         0xff,0x03,0x03,0xd1, 0xe8,0x2b,0x00,0xfd,
         0xfc,0x6f,0x06,0xa9, 0xfa,0x67,0x07,0xa9
     };
+    // HTML pause menu (pause_runtime.h): first 16 bytes are str/stp/stp/add, no PC-relative code.
+    const std::array<uint8_t,16> pause_click = {
+        0xf5,0x0f,0x1d,0xf8, 0xf4,0x4f,0x01,0xa9,
+        0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91
+    };
+    void* pause_click_trampoline = make_entry_trampoline(base, 0x27b0bb0, pause_click);
+    if (pause_click_trampoline) {
+        pause_rt::original_pause_click = reinterpret_cast<pause_rt::PauseClickOriginal>(pause_click_trampoline);
+        if (!patch_entry(base, 0x27b0bb0, pause_click, "UIFightPanel.OnClickPauseFight",
+                         reinterpret_cast<uintptr_t>(&pause_rt::pause_click_hook))) {
+            pause_rt::original_pause_click = nullptr;
+            LOGE("Could not install UIFightPanel.OnClickPauseFight HTML pause hook: %s", last_error.c_str());
+        }
+    } else LOGE("Could not allocate UIFightPanel.OnClickPauseFight trampoline; native pause kept");
     void* fight_panel_trampoline = make_entry_trampoline(base, 0x27b1594, fight_panel_open);
     if (fight_panel_trampoline) {
         original_fight_panel_do_open = reinterpret_cast<FightPanelDoOpenOriginal>(fight_panel_trampoline);
@@ -8188,6 +8203,8 @@ Java_local_kinja_OfflineActivity_handleChallengesAction(JNIEnv* env, jclass, jin
     }
     const std::string updated = (action >= 400 && action < 500)
         ? pacts_rt::handle_action(static_cast<int32_t>(action), static_cast<int32_t>(arg))
+        : (action == 501 || action == 502)
+        ? pause_rt::handle_action(static_cast<int32_t>(action))
         : challenges_rt::handle_action_unity(static_cast<int32_t>(action), static_cast<int32_t>(arg));
     return env->NewStringUTF(updated.c_str());
 }

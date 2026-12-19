@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Kinja Run · Pausa</title>
+<style>
+/* ============================================================
+   Kinja Run · Menu de Pausa (pause.html)
+   Tema: Modal padrão (cabeçalho roxo + corpo azul-lavanda fosco)
+   100% offline · HTML + CSS + JS vanilla · sem backdrop-filter
+   Aberto pelo bridge (pause_runtime.h) sobre a partida congelada;
+   WebView transparente (modo modal "pause" da OfflineActivity).
+   ============================================================ */
+@font-face {
+  font-family: 'KinjaUI';
+  src: url('kinja_ui.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  /* Superfícies */
+  --hdr-a: #7e2ae6; --hdr-b: #8e42f5; --hdr-c: #9b5cff;
+  --hdr-line: #593aa6; --hdr-arc: rgba(173, 120, 255, 0.34);
+  --body-a: #657de6; --body-b: #5c74de;
+  --tray: #405196; --tray-ready: #5268bd; --tray-done: #374685;
+  --backdrop: rgba(6, 8, 16, 0.72);
+  --track: rgba(16, 22, 54, 0.72);
+
+  /* Texto */
+  --ink: #1a1626;
+  --sub: #dce6ff;
+  --lime: #7ef714;
+  --red: #ff3b30;
+  --soft-shadow: 0 1.5px 3px rgba(20, 10, 48, 0.55);
+
+  /* Fontes */
+  --f-display: 'KinjaUI', 'Arial Black', 'Impact', system-ui, sans-serif;
+  --f-body: 'KinjaUI', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Botões 3D */
+  --y-a: #ffe71a; --y-b: #ffc500; --y-lip: #d98b00; --y-bd: #4a2e00;
+  --g-a: #62eb21; --g-b: #39cc14; --g-lip: #1d8f09; --g-bd: #114a06;
+  --b-a: #69aaff; --b-b: #3879eb; --b-lip: #1f4da8; --b-bd: #152f6b;
+  --c-a: #ff5454; --c-b: #e32b2b; --c-lip: #b31919;
+
+  /* Raridades: fundo A → B · borda · texto inline */
+  --common-a: #5a72ab; --common-b: #3c4f80; --common-bd: #1d2642; --common-tx: #dce6ff;
+  --sup-a: #3ec955; --sup-b: #1c8532; --sup-bd: #7cf08f; --sup-tx: #6eff3d;
+  --rare-a: #369cff; --rare-b: #1a5cd6; --rare-bd: #7cc4ff; --rare-tx: #54a8ff;
+  --epic-a: #c64cff; --epic-b: #7d1fd9; --epic-bd: #e599ff; --epic-tx: #f55cff;
+  --leg-a: #ffae19; --leg-b: #d46b00; --leg-bd: #ffd24d; --leg-tx: #ffd43b;
+  --myth-a: #e82222; --myth-b: #9c0d14; --myth-bd: #ff5c5c; --myth-tx: #ff453a;
+  --pact-a: #8e42f5; --pact-b: #5728c8; --pact-bd: #c9a6ff; --pact-tx: #e0c8ff;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { width: 100%; height: 100%; background: transparent; overflow: hidden; }
+body {
+  font-family: var(--f-body);
+  color: #fff;
+  -webkit-user-select: none; user-select: none;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+/* Fundo falso só para preview no navegador (modo demo) */
+body.preview { background: radial-gradient(120% 80% at 50% 30%, #2a4cc9 0%, #10204f 60%, #070b1c 100%); }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+[hidden] { display: none !important; }
+/* Sprites originais do jogo (hal_*.webp, icon_coin.png, icon_pacts.png) */
+img.spr { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
+.tile > img.spr { position: absolute; left: 15%; top: 9%; width: 70%; height: 70%; }
+.chip img.spr { width: 26px; height: 26px; }
+[dir="rtl"] .btn-x { right: auto; left: 12px; }
+
+/* ---------- Tipografia ---------- */
+.dsp {
+  font-family: var(--f-display);
+  font-weight: 900;
+  font-variant: small-caps;
+  color: #fff;
+  -webkit-text-stroke: 1.2px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 var(--ink);
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+.sub {
+  font-family: var(--f-body);
+  font-weight: 800;
+  color: var(--sub);
+  text-shadow: var(--soft-shadow);
+}
+.pos { color: var(--lime); font-weight: 900; }
+.neg { color: var(--red); font-weight: 900; }
+.num { color: #fff; font-weight: 900; }
+
+/* ---------- Backdrop + wrapper ---------- */
+.backdrop {
+  position: fixed; inset: 0;
+  background: var(--backdrop);
+  opacity: 0;
+  transition: opacity 0.18s ease-out;
+}
+.wrap {
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  padding:
+    max(14px, env(safe-area-inset-top))
+    max(10px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+.root.open .backdrop { opacity: 1; }
+.root.open .wrap { pointer-events: auto; }
+
+/* ---------- Modal ---------- */
+.modal {
+  position: relative;
+  width: 100%; max-width: 420px;
+  height: 100%; max-height: 860px;
+  display: flex; flex-direction: column;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--body-a) 0%, var(--body-b) 100%);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: translateY(18px) scale(0.94);
+  transition: transform 0.2s cubic-bezier(.2,.9,.3,1.2), opacity 0.16s ease-out;
+  will-change: transform, opacity;
+}
+.root.open .modal { opacity: 1; transform: none; }
+
+/* Cabeçalho roxo */
+.hdr {
+  position: relative;
+  flex: none;
+  padding: 16px 60px 20px;
+  text-align: center;
+  background: linear-gradient(180deg, var(--hdr-a) 0%, var(--hdr-b) 72%, var(--hdr-c) 100%);
+  border-bottom: 2px solid var(--hdr-line);
+  overflow: hidden;
+}
+.hdr::after {
+  content: "";
+  position: absolute; left: -12%; right: -12%; bottom: -2px;
+  height: 22px;
+  background: var(--hdr-arc);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  pointer-events: none;
+}
+.hdr-title { position: relative; z-index: 1; font-size: 34px; letter-spacing: 0.06em; }
+.hdr-sub { position: relative; z-index: 1; margin-top: 7px; font-size: 14px; color: #fff; }
+
+/* Botão fechar */
+.btn-x {
+  position: absolute; top: 12px; right: 12px; z-index: 2;
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, var(--c-a), var(--c-b));
+  box-shadow: inset 0 -4px 0 var(--c-lip);
+  display: grid; place-items: center;
+  padding-bottom: 3px;
+  transition: transform 0.08s ease-out;
+}
+.btn-x svg { width: 18px; height: 18px; }
+.btn-x:active { transform: translateY(2px) scale(0.95); }
+
+/* ---------- Botões 3D ---------- */
+.btn {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 46px;
+  padding: 0 14px 5px;
+  border-radius: 11px;
+  border: 1.6px solid var(--bd);
+  background: linear-gradient(180deg, var(--a), var(--b));
+  box-shadow: inset 0 -5px 0 var(--lip);
+  transition: transform 0.08s ease-out;
+}
+.btn:active { transform: translateY(2px) scale(0.97); }
+.btn svg { flex: none; }
+.btn-y { --a: var(--y-a); --b: var(--y-b); --lip: var(--y-lip); --bd: var(--y-bd); }
+.btn-g { --a: var(--g-a); --b: var(--g-b); --lip: var(--g-lip); --bd: var(--g-bd); }
+.btn-b { --a: var(--b-a); --b: var(--b-b); --lip: var(--b-lip); --bd: var(--b-bd); border-width: 1.5px; }
+.btn-c { --a: var(--c-a); --b: var(--c-b); --lip: var(--c-lip); --bd: #5c0b0b; }
+/* Secundário / alerta: índigo fosco, ícone vermelho */
+.btn-m { --a: #5267b9; --b: #44579f; --lip: #2c3a78; --bd: #1f2a57; border-width: 1.5px; }
+.btn-sm { min-height: 34px; padding: 0 10px 4px; border-radius: 10px; box-shadow: inset 0 -4px 0 var(--lip); }
+
+/* ---------- Abas internas ---------- */
+.tabs {
+  flex: none;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  padding: 12px 14px 4px;
+}
+.tab { min-height: 42px; font-size: 18px; }
+.tab[aria-selected="false"] {
+  --a: #4c61b2; --b: #43569f; --lip: #33437f; --bd: #26336a;
+}
+.tab[aria-selected="false"] .dsp { opacity: 0.78; }
+
+/* ---------- Painéis ---------- */
+.panel {
+  flex: 1 1 auto; min-height: 0;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 10px 14px 4px;
+  animation: fade 0.16s ease-out;
+}
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.tray { background: var(--tray); border-radius: 10px; }
+.label {
+  display: flex; align-items: baseline; justify-content: space-between;
+  font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 0 2px;
+}
+
+/* Faixa de resumo */
+.summary {
+  flex: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 12px;
+  min-height: 46px;
+}
+.gold { display: flex; align-items: center; gap: 8px; }
+.gold svg { width: 28px; height: 28px; flex: none; }
+.gold-n { font-size: 22px; }
+.pact-sum {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(16, 22, 54, 0.45);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.pact-sum b { color: var(--lime); }
+
+/* Pactos ativos */
+.pacts { flex: none; display: flex; flex-direction: column; gap: 6px; }
+.pact-row {
+  display: flex; gap: 8px;
+  overflow-x: auto; overflow-y: hidden;
+  padding: 2px 2px 6px;
+  scrollbar-width: none;
+}
+.pact-row::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none;
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 38px;
+  padding: 0 12px 3px 6px;
+  border-radius: 10px;
+  border: 1.5px solid #3b137a;
+  background: linear-gradient(180deg, var(--pact-a), var(--pact-b));
+  box-shadow: inset 0 -3px 0 #3d1a96;
+  font-size: 14px;
+  transition: transform 0.08s ease-out;
+}
+.chip svg { width: 26px; height: 26px; }
+.chip:active { transform: translateY(2px) scale(0.97); }
+.chip.sel { box-shadow: inset 0 -3px 0 #3d1a96, 0 0 0 2.5px #fff, 0 0 0 5px rgba(126, 247, 20, 0.7); }
+
+/* Grade de habilidades */
+.skills { flex: 1 1 auto; min-height: 96px; display: flex; flex-direction: column; gap: 6px; }
+.grid-box {
+  flex: 1 1 auto; min-height: 0;
+  overflow-y: auto; overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 10px 10px 14px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px 8px;
+}
+.tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  border: 1.8px solid var(--bd);
+  background: linear-gradient(180deg, var(--a), var(--b));
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2);
+  display: grid; place-items: center;
+  transition: transform 0.1s ease-out;
+}
+.tile > svg { width: 62%; height: 62%; margin-top: -10%; }
+.tile:active { transform: scale(0.94); }
+.tile.sel {
+  transform: translateY(-2px);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2), 0 0 0 2.5px #fff, 0 0 0 5px rgba(126, 247, 20, 0.75);
+}
+.badge {
+  position: absolute; left: 50%; bottom: -7px;
+  transform: translateX(-50%);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.r-common { --a: var(--common-a); --b: var(--common-b); --bd: var(--common-bd); --tx: var(--common-tx); }
+.r-superior { --a: var(--sup-a); --b: var(--sup-b); --bd: var(--sup-bd); --tx: var(--sup-tx); }
+.r-rare { --a: var(--rare-a); --b: var(--rare-b); --bd: var(--rare-bd); --tx: var(--rare-tx); }
+.r-epic { --a: var(--epic-a); --b: var(--epic-b); --bd: var(--epic-bd); --tx: var(--epic-tx); }
+.r-legendary { --a: var(--leg-a); --b: var(--leg-b); --bd: var(--leg-bd); --tx: var(--leg-tx); }
+.r-mythic { --a: var(--myth-a); --b: var(--myth-b); --bd: var(--myth-bd); --tx: var(--myth-tx); }
+.r-pact { --a: var(--pact-a); --b: var(--pact-b); --bd: var(--pact-bd); --tx: var(--pact-tx); }
+
+/* Estado vazio */
+.empty {
+  height: 100%; min-height: 90px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  text-align: center;
+  opacity: 0.85;
+}
+.empty svg { width: 44px; height: 44px; opacity: 0.7; }
+.empty .sub { font-size: 14px; }
+
+/* Cartão de inspeção */
+.inspect {
+  flex: none;
+  display: flex; gap: 12px; align-items: flex-start;
+  min-height: 96px;
+  padding: 12px;
+}
+.inspect .tile { width: 60px; flex: none; pointer-events: none; }
+.ins-body { flex: 1; min-width: 0; }
+.ins-name { font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 2px 0 3px; }
+.ins-meta { margin-top: 5px; font-size: 12px; letter-spacing: 0.03em; }
+.ins-meta .rar { color: var(--tx); }
+.ins-desc {
+  margin-top: 6px;
+  font-size: 13.5px; line-height: 1.35;
+  color: #fff;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.ins-hint { align-self: center; width: 100%; text-align: center; font-size: 13px; }
+
+/* ---------- Ajustes ---------- */
+.panel-set { overflow-y: auto; gap: 12px; padding-top: 12px; }
+.set { padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 12px; flex: none; }
+.set-head { display: flex; align-items: center; gap: 10px; }
+.ic { display: inline-flex; flex: none; }
+.ic > svg { width: 100%; height: 100%; }
+.set-ic { width: 30px; height: 30px; }
+.gold .ic { width: 28px; height: 28px; }
+.btn-end .ic, .btn-go .ic { width: 22px; height: 22px; }
+.cf-body .ic { width: 54px; height: 54px; }
+.set-t { flex: 1; min-width: 0; font-size: 18px; }
+.set-row { display: flex; align-items: center; gap: 12px; transition: opacity 0.15s; }
+.set.off .set-row { opacity: 0.45; }
+.val { width: 48px; text-align: right; font-size: 17px; flex: none; }
+
+/* Toggle LIG/DES */
+.tg {
+  position: relative; flex: none;
+  width: 80px; height: 34px;
+  border-radius: 10px;
+  background: #2b3770;
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.25);
+  transition: background-color 0.15s;
+}
+.tg .tg-l { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); font-size: 14px; }
+.tg .tg-k {
+  position: absolute; top: 4px; left: 4px;
+  width: 26px; height: 26px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #fff, #dfe6fb);
+  box-shadow: inset 0 -3px 0 #b3c0e6;
+  transition: transform 0.15s ease-out;
+}
+.tg[aria-checked="true"] {
+  background: linear-gradient(180deg, var(--g-a), var(--g-b));
+  box-shadow: inset 0 -3px 0 var(--g-lip);
+  border: 1.5px solid var(--g-bd);
+}
+.tg[aria-checked="true"] .tg-l { right: auto; left: 10px; }
+.tg[aria-checked="true"] .tg-k { top: 2.5px; transform: translateX(43px); }
+
+/* Slider */
+.rng {
+  -webkit-appearance: none; appearance: none;
+  flex: 1; min-width: 0;
+  height: 12px;
+  border-radius: 6px;
+  background:
+    linear-gradient(90deg, #56d9ff, #2492eb) left / var(--p, 50%) 100% no-repeat,
+    var(--track);
+  outline: none;
+}
+.rng::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 28px; height: 28px;
+  border-radius: 9px;
+  border: 1.6px solid var(--b-bd);
+  background: linear-gradient(180deg, #fff, #e3eaff);
+  box-shadow: inset 0 -3px 0 #b8c6ef;
+}
+.rng::-moz-range-thumb {
+  width: 26px; height: 26px;
+  border-radius: 9px;
+  border: 1.6px solid var(--b-bd);
+  background: linear-gradient(180deg, #fff, #e3eaff);
+  box-shadow: inset 0 -3px 0 #b8c6ef;
+}
+.rng:active::-webkit-slider-thumb { transform: scale(1.1); }
+.btn-def { font-size: 14px; white-space: nowrap; flex: none; }
+
+/* ---------- Rodapé ---------- */
+.foot {
+  flex: none;
+  display: grid; grid-template-columns: 35fr 65fr; gap: 10px;
+  padding: 10px 14px 14px;
+}
+.foot .btn { min-height: 56px; }
+.btn-end { font-size: 17px; }
+.btn-end svg { width: 22px; height: 22px; }
+.btn-go { font-size: 24px; }
+.btn-go svg { width: 22px; height: 22px; }
+
+/* ---------- Confirmação interna ---------- */
+.confirm {
+  position: absolute; inset: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+  background: rgba(6, 8, 16, 0.62);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.15s ease-out;
+}
+.confirm.show { opacity: 1; pointer-events: auto; }
+.cf-card {
+  width: 100%; max-width: 320px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--body-a), var(--body-b));
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  transform: scale(0.9);
+  transition: transform 0.18s cubic-bezier(.2,.9,.3,1.25);
+}
+.confirm.show .cf-card { transform: none; }
+.cf-hdr {
+  position: relative;
+  padding: 14px 16px 16px;
+  text-align: center;
+  background: linear-gradient(180deg, var(--hdr-a), var(--hdr-b) 72%, var(--hdr-c));
+  border-bottom: 2px solid var(--hdr-line);
+  font-size: 22px;
+}
+.cf-body { padding: 18px 16px 16px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.cf-body svg { width: 54px; height: 54px; }
+.cf-btns { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cf-btns .btn { font-size: 18px; min-height: 48px; }
+
+/* ---------- Telas baixas ---------- */
+@media (max-height: 680px) {
+  .hdr { padding: 12px 56px 16px; }
+  .hdr-title { font-size: 28px; }
+  .inspect { min-height: 84px; padding: 10px; }
+  .inspect .tile { width: 50px; }
+  .foot .btn { min-height: 50px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="root" id="root" aria-hidden="true">
+  <div class="backdrop"></div>
+
+  <div class="wrap">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+
+      <!-- 1. Cabeçalho roxo -->
+      <header class="hdr">
+        <h1 class="dsp hdr-title" id="pTitle">Pausa</h1>
+        <p class="sub hdr-sub" id="pSub"></p>
+        <button class="btn-x" id="btnX" aria-label="Fechar e continuar">
+          <svg viewBox="0 0 20 20" fill="none"><path d="M4 4l12 12M16 4L4 16" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+
+      <!-- 2. Abas internas -->
+      <nav class="tabs" role="tablist">
+        <button class="btn btn-b tab" role="tab" id="tabMatch" data-tab="match" aria-selected="true" aria-controls="panelMatch"><span class="dsp" id="tTabMatch">Partida</span></button>
+        <button class="btn btn-b tab" role="tab" id="tabSet" data-tab="settings" aria-selected="false" aria-controls="panelSet"><span class="dsp" id="tTabSet">Ajustes</span></button>
+      </nav>
+
+      <!-- 3. Aba Partida -->
+      <section class="panel" id="panelMatch" role="tabpanel" aria-labelledby="tabMatch">
+        <div class="tray summary">
+          <div class="gold">
+            <span data-icon="coin"></span>
+            <span class="dsp gold-n" id="goldN">0</span>
+          </div>
+          <div class="pact-sum sub" id="pactSum" hidden></div>
+        </div>
+
+        <div class="pacts" id="pactsBox" hidden>
+          <div class="label sub"><span id="tPacts">Pactos ativos</span></div>
+          <div class="pact-row" id="pactRow"></div>
+        </div>
+
+        <div class="skills">
+          <div class="label sub"><span id="tSkills">Habilidades</span><span id="skillCount"></span></div>
+          <div class="tray grid-box" id="gridBox">
+            <div class="grid" id="grid"></div>
+          </div>
+        </div>
+
+        <div class="tray inspect" id="inspect" aria-live="polite"></div>
+      </section>
+
+      <!-- 4. Aba Ajustes -->
+      <section class="panel panel-set" id="panelSet" role="tabpanel" aria-labelledby="tabSet" hidden>
+        <div class="tray set" data-group="sfx">
+          <div class="set-head">
+            <span class="set-ic" data-icon="speaker"></span>
+            <span class="dsp set-t" id="tSfx">Efeitos Sonoros</span>
+            <button class="tg" role="switch" aria-checked="true" data-k="sfxOn" aria-label="Efeitos sonoros">
+              <span class="dsp tg-l">Lig</span><span class="tg-k"></span>
+            </button>
+          </div>
+          <div class="set-row">
+            <input class="rng" type="range" min="0" max="100" step="1" data-k="sfxVol" aria-label="Volume dos efeitos">
+            <span class="dsp val" data-v="sfxVol">0%</span>
+          </div>
+        </div>
+
+        <div class="tray set" data-group="music">
+          <div class="set-head">
+            <span class="set-ic" data-icon="music"></span>
+            <span class="dsp set-t" id="tMusic">Música</span>
+            <button class="tg" role="switch" aria-checked="true" data-k="musicOn" aria-label="Música">
+              <span class="dsp tg-l">Lig</span><span class="tg-k"></span>
+            </button>
+          </div>
+          <div class="set-row">
+            <input class="rng" type="range" min="0" max="100" step="1" data-k="musicVol" aria-label="Volume da música">
+            <span class="dsp val" data-v="musicVol">0%</span>
+          </div>
+        </div>
+
+        <div class="tray set" data-group="sens">
+          <div class="set-head">
+            <span class="set-ic" data-icon="joystick"></span>
+            <span class="dsp set-t" id="tSens">Sensibilidade</span>
+            <button class="btn btn-b btn-sm btn-def" id="btnDef"><span class="dsp" id="tDef">Padrão (33%)</span></button>
+          </div>
+          <div class="set-row">
+            <input class="rng" type="range" min="0" max="100" step="1" data-k="sensitivity" aria-label="Sensibilidade">
+            <span class="dsp val" data-v="sensitivity">0%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Rodapé fixo -->
+      <footer class="foot">
+        <button class="btn btn-m btn-end" id="btnEnd">
+          <span data-icon="door"></span><span class="dsp" id="tEnd">Encerrar</span>
+        </button>
+        <button class="btn btn-y btn-go" id="btnGo">
+          <span data-icon="play"></span><span class="dsp" id="tGo">Continuar</span>
+        </button>
+      </footer>
+
+      <!-- Confirmação interna -->
+      <div class="confirm" id="confirm" role="alertdialog" aria-modal="true" aria-labelledby="cfTitle" aria-hidden="true">
+        <div class="cf-card">
+          <div class="dsp cf-hdr" id="cfTitle">Encerrar esta partida?</div>
+          <div class="cf-body">
+            <span data-icon="flag"></span>
+            <div class="cf-btns">
+              <button class="btn btn-b" id="cfCancel"><span class="dsp" id="tCancel">Cancelar</span></button>
+              <button class="btn btn-c" id="cfOk"><span class="dsp" id="tConfirm">Confirmar</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ==========================================================
+     1. PONTE COM A OfflineActivity (window.KinjaBridge)
+     ----------------------------------------------------------
+     O nativo abre a página com KinjaUI.setState(json) quando o
+     jogador toca na pausa da partida (UIFightPanel.OnClickPauseFight);
+     a UIFightPause original fica aberta, congelando a cena, mas invisível.
+       pauseResume()            → UIFightPause.<OnClickClose>b__10_0 (UnityMain)
+       pauseEndRun()            → UIFightPause.<OnClickFinish>b__5_0 (UnityMain)
+       settingsSetSound/Music(pct), settingsSetSensitivity(pct)
+                                → mesmas ações 301/302/303 do settings.html
+       chestSound(nome)         → som do jogo, só nomes da lista fixa do nativo
+     Fora do Android (sem KinjaBridge) a página abre um DEMO de navegador.
+     ========================================================== */
+  var nb = function () { return window.KinjaBridge || null; };
+  function nativeCall(method) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    try {
+      var n = nb();
+      if (n && typeof n[method] === 'function') return n[method].apply(n, args);
+    } catch (e) { console.warn('[pause] bridge error', method, e); }
+    if (!nb()) console.log('[pause] →', method, args.length ? args : '');
+  }
+
+  var Bridge = {
+    onResume: function () { nativeCall('pauseResume'); },
+    onEndRun: function () { nativeCall('pauseEndRun'); },
+    onSound: function (pct) { nativeCall('settingsSetSound', pct | 0); },
+    onMusic: function (pct) { nativeCall('settingsSetMusic', pct | 0); },
+    onSensitivityChange: function (val) { nativeCall('settingsSetSensitivity', val | 0); },
+    onPlaySound: function (name) { nativeCall('chestSound', String(name)); }
+  };
+
+  /* Eventos de som (o nativo mapeia ui_* → audio_button do jogo) */
+  var SND = {
+    open: 'ui_pause_open', close: 'ui_pause_close', tap: 'ui_tap', tab: 'ui_tab',
+    select: 'ui_select', toggle: 'ui_toggle', tick: 'ui_slider_tick',
+    warn: 'ui_warning', cancel: 'ui_cancel', confirm: 'ui_confirm'
+  };
+
+  /* ==========================================================
+     2. TEXTOS (16 idiomas, ConfigTool.CurrentLanguageIndex 0..15)
+     0 zh-CN, 1 zh-TW, 2 en, 3 ko, 4 ja, 5 de, 6 fr, 7 es, 8 pt,
+     9 ru, 10 it, 11 id, 12 th, 13 vi, 14 ar (RTL), 15 tr.
+     Nomes e efeitos dos Pactos: os mesmos do pacts.html.
+     Nomes/descrições das habilidades chegam traduzidos pelo jogo.
+     Traduções além de pt/en precisam de revisão de falante nativo.
+     ========================================================== */
+  const I18N = [
+    {"title": "暂停", "chapter": "第 {0} 章", "stage": "关卡 {0}/{1}", "tabMatch": "战斗", "tabSet": "设置", "pacts": "生效的契约", "skills": "技能", "end": "结束", "go": "继续", "cfTitle": "结束本局？", "cancel": "取消", "confirm": "确认", "sfx": "音效", "music": "音乐", "sens": "灵敏度", "def": "默认", "on": "开", "off": "关", "hint": "点击查看效果", "hintEmpty": "战斗中获得技能", "empty": "暂无技能", "close": "关闭并继续", "pact1": "个契约", "pactN": "个契约", "stacks": "层数", "lv": "等级", "common": "普通", "superior": "精良", "rare": "稀有", "epic": "史诗", "legendary": "传说", "skill": "技能", "pactNames": ["硬核", "玻璃大炮", "装甲敌人", "残暴打击", "狂怒"], "pactFx": ["本局不可复活，死亡即结束。", "你造成 +75% 伤害，但受到 2 倍伤害。", "敌人受到的伤害减少 30%。", "敌人和陷阱造成 +60% 伤害。", "每 10 次无伤击杀 +10% 伤害（最多 +50%）。受伤时连击清零，该次受击改为 +25% 伤害。"]},
+    {"title": "暫停", "chapter": "第 {0} 章", "stage": "關卡 {0}/{1}", "tabMatch": "戰鬥", "tabSet": "設定", "pacts": "生效的契約", "skills": "技能", "end": "結束", "go": "繼續", "cfTitle": "結束本局？", "cancel": "取消", "confirm": "確認", "sfx": "音效", "music": "音樂", "sens": "靈敏度", "def": "預設", "on": "開", "off": "關", "hint": "點擊查看效果", "hintEmpty": "戰鬥中獲得技能", "empty": "暫無技能", "close": "關閉並繼續", "pact1": "個契約", "pactN": "個契約", "stacks": "層數", "lv": "等級", "common": "普通", "superior": "精良", "rare": "稀有", "epic": "史詩", "legendary": "傳說", "skill": "技能", "pactNames": ["硬核", "玻璃大砲", "裝甲敵人", "殘暴打擊", "狂怒"], "pactFx": ["本局不可復活，死亡即結束。", "你造成 +75% 傷害，但受到 2 倍傷害。", "敵人受到的傷害減少 30%。", "敵人和陷阱造成 +60% 傷害。", "每 10 次無傷擊殺 +10% 傷害（最多 +50%）。受傷時連擊歸零，該次受擊改為 +25% 傷害。"]},
+    {"title": "Paused", "chapter": "Chapter {0}", "stage": "Stage {0}/{1}", "tabMatch": "Run", "tabSet": "Settings", "pacts": "Active Pacts", "skills": "Skills", "end": "Quit", "go": "Continue", "cfTitle": "Quit this run?", "cancel": "Cancel", "confirm": "Confirm", "sfx": "Sound Effects", "music": "Music", "sens": "Sensitivity", "def": "Default", "on": "On", "off": "Off", "hint": "Tap an item to see its effect", "hintEmpty": "Collect skills during the run", "empty": "No skills yet", "close": "Close and continue", "pact1": "Pact", "pactN": "Pacts", "stacks": "Stacks", "lv": "Lv.", "common": "Common", "superior": "Good", "rare": "Rare", "epic": "Epic", "legendary": "Legendary", "skill": "Skill", "pactNames": ["Hardcore", "Glass Cannon", "Armored Foes", "Brutal Blow", "Fury"], "pactFx": ["No revival during the run.", "You deal +75% damage and take 2x damage.", "Enemies take 30% less damage.", "Enemies and traps deal +60% damage.", "Every 10 kills without taking damage: +10% damage (max +50%). Taking damage with the bonus active resets the combo and that hit deals +25% damage."]},
+    {"title": "일시정지", "chapter": "챕터 {0}", "stage": "스테이지 {0}/{1}", "tabMatch": "전투", "tabSet": "설정", "pacts": "활성 계약", "skills": "스킬", "end": "종료", "go": "계속", "cfTitle": "이번 판을 종료할까요?", "cancel": "취소", "confirm": "확인", "sfx": "효과음", "music": "음악", "sens": "감도", "def": "기본값", "on": "켬", "off": "끔", "hint": "항목을 눌러 효과 보기", "hintEmpty": "전투 중 스킬을 획득하세요", "empty": "스킬 없음", "close": "닫고 계속", "pact1": "계약", "pactN": "계약", "stacks": "중첩", "lv": "Lv.", "common": "일반", "superior": "고급", "rare": "희귀", "epic": "영웅", "legendary": "전설", "skill": "스킬", "pactNames": ["하드코어", "유리 대포", "장갑 적", "잔혹한 일격", "분노"], "pactFx": ["판 중 부활 없음.", "공격력 +75%, 받는 피해 2배.", "적이 받는 피해 30% 감소.", "적과 함정의 피해 +60%.", "피해 없이 10회 처치마다 피해 +10% (최대 +50%). 보너스 중 피해를 입으면 연속 처치가 초기화되고 그 공격은 피해 +25%."]},
+    {"title": "ポーズ", "chapter": "チャプター {0}", "stage": "ステージ {0}/{1}", "tabMatch": "バトル", "tabSet": "設定", "pacts": "有効な契約", "skills": "スキル", "end": "終了", "go": "続ける", "cfTitle": "このバトルを終了しますか？", "cancel": "キャンセル", "confirm": "確認", "sfx": "効果音", "music": "音楽", "sens": "感度", "def": "初期値", "on": "オン", "off": "オフ", "hint": "タップで効果を表示", "hintEmpty": "バトル中にスキルを獲得", "empty": "スキルなし", "close": "閉じて続ける", "pact1": "契約", "pactN": "契約", "stacks": "スタック", "lv": "Lv.", "common": "コモン", "superior": "良質", "rare": "レア", "epic": "エピック", "legendary": "レジェンド", "skill": "スキル", "pactNames": ["ハードコア", "ガラス大砲", "装甲の敵", "残虐な一撃", "狂気"], "pactFx": ["ラン中の復活なし。", "与ダメージ+75%、受けるダメージ2倍。", "敵のダメージ30%減少。", "敵と罠のダメージ+60%。", "被弾せず10回撃破するごとに与ダメージ+10%（最大+50%）。ボーナス中に被弾するとコンボが0になり、その一撃は被ダメージ+25%。"]},
+    {"title": "Pause", "chapter": "Kapitel {0}", "stage": "Stufe {0}/{1}", "tabMatch": "Lauf", "tabSet": "Einstellungen", "pacts": "Aktive Pakte", "skills": "Fähigkeiten", "end": "Beenden", "go": "Weiter", "cfTitle": "Diesen Lauf beenden?", "cancel": "Abbrechen", "confirm": "Bestätigen", "sfx": "Soundeffekte", "music": "Musik", "sens": "Empfindlichkeit", "def": "Standard", "on": "An", "off": "Aus", "hint": "Tippe auf ein Element für den Effekt", "hintEmpty": "Sammle Fähigkeiten im Lauf", "empty": "Noch keine Fähigkeiten", "close": "Schließen und weiter", "pact1": "Pakt", "pactN": "Pakte", "stacks": "Stapel", "lv": "St.", "common": "Gewöhnlich", "superior": "Gut", "rare": "Selten", "epic": "Episch", "legendary": "Legendär", "skill": "Fähigkeit", "pactNames": ["Hardcore", "Glaskanone", "Gepanzerte Gegner", "Brutaler Schlag", "Wut"], "pactFx": ["Keine Wiederbelebung im Durchlauf.", "Du verursachst +75% Schaden und erleidest den 2-fachen Schaden.", "Gegner erleiden 30% weniger Schaden.", "Gegner und Fallen verursachen +60% Schaden.", "Alle 10 Abschüsse ohne Schaden: +10% Schaden (max. +50%). Schaden nehmen mit aktivem Bonus setzt die Kombo zurück, und dieser Treffer verursacht +25% Schaden."]},
+    {"title": "Pause", "chapter": "Chapitre {0}", "stage": "Niveau {0}/{1}", "tabMatch": "Partie", "tabSet": "Réglages", "pacts": "Pactes actifs", "skills": "Compétences", "end": "Quitter", "go": "Continuer", "cfTitle": "Quitter cette partie ?", "cancel": "Annuler", "confirm": "Confirmer", "sfx": "Effets sonores", "music": "Musique", "sens": "Sensibilité", "def": "Défaut", "on": "Oui", "off": "Non", "hint": "Touchez un élément pour voir son effet", "hintEmpty": "Obtenez des compétences pendant la partie", "empty": "Aucune compétence", "close": "Fermer et continuer", "pact1": "Pacte", "pactN": "Pactes", "stacks": "Cumuls", "lv": "Niv.", "common": "Commun", "superior": "Bon", "rare": "Rare", "epic": "Épique", "legendary": "Légendaire", "skill": "Compétence", "pactNames": ["Hardcore", "Canon de verre", "Ennemis blindés", "Coup brutal", "Furie"], "pactFx": ["Aucune résurrection pendant la partie.", "Vous infligez +75% de dégâts et recevez 2x les dégâts.", "Les ennemis subissent 30% de dégâts en moins.", "Ennemis et pièges infligent +60% de dégâts.", "Tous les 10 ennemis tués sans subir de dégâts : +10% de dégâts (max +50%). Subir des dégâts avec le bonus actif annule la série, et ce coup inflige +25% de dégâts."]},
+    {"title": "Pausa", "chapter": "Capítulo {0}", "stage": "Fase {0}/{1}", "tabMatch": "Partida", "tabSet": "Ajustes", "pacts": "Pactos activos", "skills": "Habilidades", "end": "Salir", "go": "Continuar", "cfTitle": "¿Salir de esta partida?", "cancel": "Cancelar", "confirm": "Confirmar", "sfx": "Efectos", "music": "Música", "sens": "Sensibilidad", "def": "Predet.", "on": "Sí", "off": "No", "hint": "Toca un elemento para ver su efecto", "hintEmpty": "Consigue habilidades durante la partida", "empty": "Sin habilidades", "close": "Cerrar y continuar", "pact1": "Pacto", "pactN": "Pactos", "stacks": "Acumulaciones", "lv": "Nv.", "common": "Común", "superior": "Bueno", "rare": "Raro", "epic": "Épico", "legendary": "Legendario", "skill": "Habilidad", "pactNames": ["Hardcore", "Cañón de cristal", "Enemigos blindados", "Golpe brutal", "Furia"], "pactFx": ["Sin revivir durante la partida.", "Causas +75% de daño y recibes 2x daño.", "Los enemigos sufren 30% menos daño.", "Enemigos y trampas causan +60% de daño.", "Cada 10 bajas sin recibir daño: +10% de daño (máx. +50%). Recibir daño con el bonus activo reinicia el combo y ese golpe causa +25% de daño."]},
+    {"title": "Pausa", "chapter": "Capítulo {0}", "stage": "Fase {0}/{1}", "tabMatch": "Partida", "tabSet": "Ajustes", "pacts": "Pactos ativos", "skills": "Habilidades", "end": "Encerrar", "go": "Continuar", "cfTitle": "Encerrar esta partida?", "cancel": "Cancelar", "confirm": "Confirmar", "sfx": "Efeitos Sonoros", "music": "Música", "sens": "Sensibilidade", "def": "Padrão", "on": "Lig", "off": "Des", "hint": "Toque em um item para ver o efeito", "hintEmpty": "Colete habilidades durante a partida", "empty": "Nenhuma habilidade ainda", "close": "Fechar e continuar", "pact1": "Pacto", "pactN": "Pactos", "stacks": "Acúmulos", "lv": "Nv.", "common": "Comum", "superior": "Bom", "rare": "Raro", "epic": "Épico", "legendary": "Lendário", "skill": "Habilidade", "pactNames": ["Hardcore", "Canhão de Vidro", "Inimigos Blindados", "Golpe Brutal", "Fúria"], "pactFx": ["Sem revivência durante a partida.", "Você causa +75% de dano e recebe 2x dano.", "Inimigos sofrem 30% menos dano.", "Inimigos e armadilhas causam +60% de dano.", "A cada 10 abates sem levar dano, +10% de dano (até +50%). Levar dano com o bônus ativo zera o combo e aquele golpe causa +25% de dano."]},
+    {"title": "Пауза", "chapter": "Глава {0}", "stage": "Этап {0}/{1}", "tabMatch": "Забег", "tabSet": "Настройки", "pacts": "Активные пакты", "skills": "Навыки", "end": "Выйти", "go": "Продолжить", "cfTitle": "Завершить забег?", "cancel": "Отмена", "confirm": "Подтвердить", "sfx": "Звуки", "music": "Музыка", "sens": "Чувствительность", "def": "По умолч.", "on": "Вкл", "off": "Выкл", "hint": "Нажмите на предмет, чтобы увидеть эффект", "hintEmpty": "Получайте навыки во время забега", "empty": "Навыков пока нет", "close": "Закрыть и продолжить", "pact1": "пакт", "pactN": "пактов", "stacks": "Стаки", "lv": "Ур.", "common": "Обычное", "superior": "Хорошее", "rare": "Редкое", "epic": "Эпическое", "legendary": "Легендарное", "skill": "Навык", "pactNames": ["Хардкор", "Стеклянная пушка", "Бронированные враги", "Жестокий удар", "Ярость"], "pactFx": ["Воскрешения во время забега нет.", "Вы наносите +75% урона и получаете 2x урона.", "Враги получают на 30% меньше урона.", "Враги и ловушки наносят +60% урона.", "Каждые 10 убийств без получения урона: +10% урона (макс. +50%). Получение урона при активном бонусе сбрасывает серию, и этот удар наносит +25% урона."]},
+    {"title": "Pausa", "chapter": "Capitolo {0}", "stage": "Fase {0}/{1}", "tabMatch": "Partita", "tabSet": "Impostazioni", "pacts": "Patti attivi", "skills": "Abilità", "end": "Esci", "go": "Continua", "cfTitle": "Uscire da questa partita?", "cancel": "Annulla", "confirm": "Conferma", "sfx": "Effetti sonori", "music": "Musica", "sens": "Sensibilità", "def": "Predef.", "on": "On", "off": "Off", "hint": "Tocca un elemento per vedere l'effetto", "hintEmpty": "Ottieni abilità durante la partita", "empty": "Nessuna abilità", "close": "Chiudi e continua", "pact1": "Patto", "pactN": "Patti", "stacks": "Cariche", "lv": "Liv.", "common": "Comune", "superior": "Buono", "rare": "Raro", "epic": "Epico", "legendary": "Leggendario", "skill": "Abilità", "pactNames": ["Hardcore", "Cannone di vetro", "Nemici corazzati", "Colpo brutale", "Furia"], "pactFx": ["Nessuna resurrezione durante la partita.", "Infliggi +75% di danno e ricevi danno x2.", "I nemici subiscono il 30% di danno in meno.", "Nemici e trappole infliggono +60% di danno.", "Ogni 10 uccisioni senza subire danni: +10% di danno (max +50%). Subire danni con il bonus attivo azzera la serie e quel colpo infligge +25% di danno."]},
+    {"title": "Jeda", "chapter": "Bab {0}", "stage": "Tahap {0}/{1}", "tabMatch": "Permainan", "tabSet": "Pengaturan", "pacts": "Pakta aktif", "skills": "Skill", "end": "Keluar", "go": "Lanjut", "cfTitle": "Keluar dari permainan ini?", "cancel": "Batal", "confirm": "Konfirmasi", "sfx": "Efek Suara", "music": "Musik", "sens": "Sensitivitas", "def": "Default", "on": "On", "off": "Off", "hint": "Ketuk item untuk melihat efeknya", "hintEmpty": "Kumpulkan skill selama permainan", "empty": "Belum ada skill", "close": "Tutup dan lanjut", "pact1": "Pakta", "pactN": "Pakta", "stacks": "Tumpukan", "lv": "Lv.", "common": "Biasa", "superior": "Bagus", "rare": "Langka", "epic": "Epik", "legendary": "Legendaris", "skill": "Skill", "pactNames": ["Hardcore", "Meriam Kaca", "Musuh Berlapis Baja", "Pukulan Brutal", "Amarah"], "pactFx": ["Tidak ada kebangkitan selama run.", "Kamu memberi +75% damage dan menerima 2x damage.", "Musuh menerima 30% damage lebih sedikit.", "Musuh dan jebakan memberi +60% damage.", "Setiap 10 kill tanpa terkena damage: +10% damage (maks +50%). Terkena damage saat bonus aktif mereset combo, dan pukulan itu memberi +25% damage."]},
+    {"title": "หยุดชั่วคราว", "chapter": "บทที่ {0}", "stage": "ด่าน {0}/{1}", "tabMatch": "การต่อสู้", "tabSet": "ตั้งค่า", "pacts": "สัญญาที่ใช้งาน", "skills": "สกิล", "end": "ออก", "go": "เล่นต่อ", "cfTitle": "ออกจากรอบนี้?", "cancel": "ยกเลิก", "confirm": "ยืนยัน", "sfx": "เสียงเอฟเฟกต์", "music": "เพลง", "sens": "ความไว", "def": "ค่าเริ่มต้น", "on": "เปิด", "off": "ปิด", "hint": "แตะไอเทมเพื่อดูผล", "hintEmpty": "รับสกิลระหว่างการต่อสู้", "empty": "ยังไม่มีสกิล", "close": "ปิดและเล่นต่อ", "pact1": "สัญญา", "pactN": "สัญญา", "stacks": "สแตก", "lv": "Lv.", "common": "ธรรมดา", "superior": "ดี", "rare": "หายาก", "epic": "มหากาพย์", "legendary": "ตำนาน", "skill": "สกิล", "pactNames": ["ฮาร์ดคอร์", "ปืนใหญ่แก้ว", "ศัตรูหุ้มเกราะ", "การโจมตีโหด", "ความพิโรธ"], "pactFx": ["ไม่มีการชุบชีวิตในรอบนี้", "คุณสร้างดาเมจ +75% และรับดาเมจ 2 เท่า", "ศัตรูรับดาเมจลดลง 30%", "ศัตรูและกับดักสร้างดาเมจ +60%", "ทุก 10 การสังหารโดยไม่โดนดาเมจ: ดาเมจ +10% (สูงสุด +50%) โดนดาเมจขณะโบนัสทำงานจะรีเซ็ตคอมโบ และการโจมตีนั้นสร้างดาเมจ +25%"]},
+    {"title": "Tạm dừng", "chapter": "Chương {0}", "stage": "Màn {0}/{1}", "tabMatch": "Trận", "tabSet": "Cài đặt", "pacts": "Khế ước đang bật", "skills": "Kỹ năng", "end": "Thoát", "go": "Tiếp tục", "cfTitle": "Thoát trận này?", "cancel": "Hủy", "confirm": "Xác nhận", "sfx": "Hiệu ứng âm thanh", "music": "Nhạc", "sens": "Độ nhạy", "def": "Mặc định", "on": "Bật", "off": "Tắt", "hint": "Chạm vào vật phẩm để xem hiệu ứng", "hintEmpty": "Nhận kỹ năng trong trận", "empty": "Chưa có kỹ năng", "close": "Đóng và tiếp tục", "pact1": "Khế ước", "pactN": "Khế ước", "stacks": "Cộng dồn", "lv": "Cấp", "common": "Thường", "superior": "Tốt", "rare": "Hiếm", "epic": "Sử thi", "legendary": "Huyền thoại", "skill": "Kỹ năng", "pactNames": ["Hardcore", "Đại bác thủy tinh", "Địch giáp trụ", "Đòn tàn bạo", "Cuồng nộ"], "pactFx": ["Không hồi sinh trong lượt chơi.", "Gây +75% sát thương và nhận 2 lần sát thương.", "Địch nhận ít hơn 30% sát thương.", "Địch và bẫy gây +60% sát thương.", "Cứ 10 lần hạ gục mà không bị thương: +10% sát thương (tối đa +50%). Bị thương khi đang có thưởng sẽ đặt lại chuỗi, và đòn đó gây +25% sát thương."]},
+    {"title": "إيقاف مؤقت", "chapter": "الفصل {0}", "stage": "المرحلة {0}/{1}", "tabMatch": "الجولة", "tabSet": "الإعدادات", "pacts": "المواثيق النشطة", "skills": "المهارات", "end": "إنهاء", "go": "متابعة", "cfTitle": "إنهاء هذه الجولة؟", "cancel": "إلغاء", "confirm": "تأكيد", "sfx": "المؤثرات الصوتية", "music": "الموسيقى", "sens": "الحساسية", "def": "افتراضي", "on": "تشغيل", "off": "إيقاف", "hint": "اضغط على عنصر لرؤية تأثيره", "hintEmpty": "اجمع المهارات أثناء الجولة", "empty": "لا توجد مهارات بعد", "close": "إغلاق ومتابعة", "pact1": "ميثاق", "pactN": "مواثيق", "stacks": "التكديس", "lv": "مستوى", "common": "عادي", "superior": "جيد", "rare": "نادر", "epic": "ملحمي", "legendary": "أسطوري", "skill": "مهارة", "pactNames": ["هاردكور", "مدفع زجاجي", "أعداء مدرّعون", "ضربة وحشية", "الغضب"], "pactFx": ["لا إحياء خلال الجولة.", "تُلحق +75% ضرراً وتتلقى ضعف الضرر.", "يتلقى الأعداء ضرراً أقل بنسبة 30%.", "الأعداء والفخاخ يلحقون +60% ضرراً.", "كل 10 هزائم دون تلقي ضرر: +10% ضرر (بحد أقصى +50%). تلقي الضرر والمكافأة فعالة يصفّر السلسلة، وتلك الضربة تلحق +25% ضرراً."]},
+    {"title": "Duraklatıldı", "chapter": "Bölüm {0}", "stage": "Aşama {0}/{1}", "tabMatch": "Oyun", "tabSet": "Ayarlar", "pacts": "Aktif Paktlar", "skills": "Yetenekler", "end": "Bitir", "go": "Devam", "cfTitle": "Bu oyunu bitir?", "cancel": "İptal", "confirm": "Onayla", "sfx": "Ses Efektleri", "music": "Müzik", "sens": "Hassasiyet", "def": "Varsayılan", "on": "Açık", "off": "Kapalı", "hint": "Etkisini görmek için bir öğeye dokun", "hintEmpty": "Oyun sırasında yetenek topla", "empty": "Henüz yetenek yok", "close": "Kapat ve devam et", "pact1": "Pakt", "pactN": "Pakt", "stacks": "Yığın", "lv": "Sv.", "common": "Sıradan", "superior": "İyi", "rare": "Nadir", "epic": "Destansı", "legendary": "Efsanevi", "skill": "Yetenek", "pactNames": ["Hardcore", "Cam Top", "Zırhlı Düşmanlar", "Acımasız Darbe", "Öfke"], "pactFx": ["Tur boyunca dirilme yok.", "+%75 hasar verirsin ama 2 kat hasar alırsın.", "Düşmanlar %30 daha az hasar alır.", "Düşmanlar ve tuzaklar +%60 hasar verir.", "Hasar almadan her 10 öldürmede +%10 hasar (en fazla +%50). Bonus aktifken hasar almak kombo'yu sıfırlar ve o vuruş +%25 hasar verir."]}
+  ];
+  var LANG = 8;
+  function T() { return I18N[(LANG >= 0 && LANG < I18N.length) ? LANG : 2]; }
+  function fmt(s) {
+    var a = arguments;
+    return String(s).replace(/\{(\d)\}/g, function (m, i) { return a[+i + 1] != null ? a[+i + 1] : ''; });
+  }
+
+  /* ==========================================================
+     3. ÍCONES — sprites originais (hal_*.webp, icon_coin.png,
+     icon_pacts.png); o SVG fica só como reserva segura.
+     ========================================================== */
+  var K = 'stroke="#1a1626" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
+  function line(d, c, w) {
+    return '<path d="' + d + '" fill="none" stroke="#1a1626" stroke-width="' + (w + 3) + '" stroke-linecap="round"/>' +
+           '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round"/>';
+  }
+  var ICONS = {
+    star:   '<path d="M24 5l5.6 11.5 12.7 1.8-9.2 9 2.2 12.6L24 34l-11.3 5.9 2.2-12.6-9.2-9 12.7-1.8z" fill="#ffd43b" ' + K + '/>',
+    coin:   '<circle cx="24" cy="24" r="18" fill="#ffc83d" ' + K + '/><circle cx="24" cy="24" r="11.5" fill="none" stroke="#d98b00" stroke-width="3"/><path d="M24 17v14" stroke="#fff6c2" stroke-width="3.5" stroke-linecap="round"/>',
+    scroll: '<rect x="11" y="6" width="26" height="34" rx="4" fill="#f5e2b0" ' + K + '/><path d="M17 15h14M17 21h14M17 27h8" stroke="#a8692e" stroke-width="2.5" stroke-linecap="round"/><circle cx="31" cy="36" r="6" fill="#ff453a" ' + K + '/>',
+    speaker:'<path d="M8 19h8l10-8v26l-10-8H8z" fill="#ffd43b" ' + K + '/>' + line('M32 18c3 3 3 9 0 12', '#fff', 2.5) + line('M37 13c6 6 6 16 0 22', '#fff', 2.5),
+    music:  '<path d="M18 34V10l20-4v24" fill="none" stroke="#1a1626" stroke-width="5" stroke-linejoin="round"/><path d="M18 34V10l20-4v24" fill="none" stroke="#7cc4ff" stroke-width="2" stroke-linejoin="round"/><ellipse cx="13" cy="35" rx="6" ry="5" fill="#7cc4ff" ' + K + '/><ellipse cx="33" cy="31" rx="6" ry="5" fill="#7cc4ff" ' + K + '/>',
+    joystick:'<rect x="8" y="30" width="32" height="10" rx="4" fill="#7cc4ff" ' + K + '/>' + line('M24 30V18', '#eef3ff', 3) + '<circle cx="24" cy="14" r="7" fill="#ff5454" ' + K + '/>',
+    door:   '<rect x="12" y="6" width="22" height="36" rx="3" fill="#ff7a6e" ' + K + '/><circle cx="28.5" cy="25" r="2.2" fill="#1a1626"/>' + line('M8 42h32', '#ff7a6e', 3),
+    play:   '<path d="M14 8l26 16-26 16z" fill="#fff" ' + K + '/>',
+    flag:   line('M12 44V6', '#eef3ff', 3) + '<path d="M13 8h24l-5 8 5 8H13z" fill="#ff5454" ' + K + '/>',
+    empty:  '<path d="M24 5l5.6 11.5 12.7 1.8-9.2 9 2.2 12.6L24 34l-11.3 5.9 2.2-12.6-9.2-9 12.7-1.8z" fill="none" stroke="#dce6ff" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="4 4"/>'
+  };
+  var IMG_ICON = { coin: 'icon_coin.png', pacts: 'icon_pacts.png' };
+  function svg(name) {
+    return '<svg viewBox="0 0 48 48" aria-hidden="true">' + (ICONS[name] || ICONS.star) + '</svg>';
+  }
+  /* <img> do jogo; se o arquivo faltar, troca pelo SVG de reserva. */
+  function sprite(src, fallback) {
+    if (!src || !/^[\w.-]+\.(webp|png)$/.test(src)) return svg(fallback);
+    return '<img class="spr" src="' + src + '" alt="" draggable="false" data-fb="' + fallback + '">';
+  }
+  document.addEventListener('error', function (e) {
+    var im = e.target;
+    if (im && im.tagName === 'IMG' && im.classList.contains('spr') && !im.dataset.dead) {
+      im.dataset.dead = '1';
+      var holder = document.createElement('span');
+      holder.innerHTML = svg(im.dataset.fb || 'star');
+      im.replaceWith(holder.firstChild);
+    }
+  }, true);
+
+  /* ==========================================================
+     4. HELPERS
+     ========================================================== */
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function esc(t) {
+    return String(t == null ? '' : t)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  /* Tira as tags de cor do NGUI ([ff0000] … [-]) dos textos do jogo. */
+  function clean(t) { return String(t == null ? '' : t).replace(/\[[0-9a-fA-F]{6}\]|\[-\]|\[[bius]\]|\[\/[bius]\]/g, '').trim(); }
+
+  /* Destaques: {g:x} verde · {r:x} vermelho · +N/+N% verde · −N vermelho · N× em destaque */
+  function fx(text) {
+    var t = esc(clean(text));
+    t = t.replace(/\{g:([^}]+)\}/g, '<b class="pos">$1</b>')
+         .replace(/\{r:([^}]+)\}/g, '<b class="neg">$1</b>');
+    t = t.replace(/(^|[\s(])(\+\d+(?:[.,]\d+)?%?)/g, '$1<b class="pos">$2</b>');
+    t = t.replace(/(^|[\s(])([-−]\d+(?:[.,]\d+)?%?)/g, '$1<b class="neg">$2</b>');
+    t = t.replace(/(^|[\s(])(\d+(?:[.,]\d+)?[x×]|×\d+(?:[.,]\d+)?)(?=[\s.,)]|$)/g, '$1<b class="num">$2</b>');
+    return t;
+  }
+  function shortNum(n) {
+    n = Number(n) || 0;
+    if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M';
+    if (n >= 1e5) return Math.round(n / 1e3) + 'K';
+    return n.toLocaleString();
+  }
+  var RAR_CLS = { common: 'common', superior: 'superior', rare: 'rare', epic: 'epic', legendary: 'legendary', mythic: 'mythic' };
+  function rar(key) {
+    var k = RAR_CLS[String(key || '').toLowerCase()] || 'common';
+    var t = T();
+    return { cls: k, label: t[k] || t.common };
+  }
+  function clamp100(v, d) {
+    v = Number(v);
+    if (!isFinite(v)) return d;
+    return Math.max(0, Math.min(100, Math.round(v)));
+  }
+
+  /* ==========================================================
+     5. ESTADO
+     ========================================================== */
+  var DEFAULT_SENS = 33;
+  var S = {
+    open: false, closing: false, data: null, tab: 'match', sel: null,
+    audio: { sfxOn: true, sfxVol: 80, musicOn: true, musicVol: 50 },
+    sensitivity: DEFAULT_SENS
+  };
+
+  /* JSON do nativo (ui_payloads.h pause_json):
+     {langIdx, chapter, stage, maxStage, gold,
+      pacts:[{id,index,bonusPct,stacks?,maxStacks?}],
+      skills:[{id,name,desc,sprite,rarity,level?,stacks?}],
+      audio:{sound,music,sensitivity}} — volume 0 = desligado, como no settings.html. */
+  function normalize(d) {
+    d = d || {};
+    var a = d.audio || {};
+    var snd = clamp100(a.sound != null ? a.sound : 100, 100);
+    var mus = clamp100(a.music != null ? a.music : 100, 100);
+    return {
+      chapter: d.chapter != null ? d.chapter : 1,
+      stage: d.stage != null ? d.stage : 1,
+      maxStage: d.maxStage | 0,
+      gold: Number(d.gold) || 0,
+      pacts: Array.isArray(d.pacts) ? d.pacts.filter(Boolean) : [],
+      skills: Array.isArray(d.skills) ? d.skills.filter(Boolean) : [],
+      lastSkillId: d.lastSkillId,
+      audio: {
+        sfxOn: snd > 0, sfxVol: snd > 0 ? snd : (S.audio.sfxVol || 100),
+        musicOn: mus > 0, musicVol: mus > 0 ? mus : (S.audio.musicVol || 100)
+      },
+      sensitivity: clamp100(a.sensitivity, DEFAULT_SENS)
+    };
+  }
+  function pactName(p) { var n = T().pactNames; return (n && n[p.index]) || p.name || p.id || ''; }
+  function pactDesc(p) { var n = T().pactFx; return (n && n[p.index]) || p.desc || ''; }
+  function skillName(s) { return clean(s.name) || T().skill; }
+
+  /* ==========================================================
+     6. TEXTOS FIXOS
+     ========================================================== */
+  function applyTexts() {
+    var t = T();
+    document.documentElement.dir = LANG === 14 ? 'rtl' : 'ltr';
+    document.documentElement.lang = ['zh-CN','zh-TW','en','ko','ja','de','fr','es','pt','ru','it','id','th','vi','ar','tr'][LANG] || 'en';
+    $('#pTitle').textContent = t.title;
+    $('#tTabMatch').textContent = t.tabMatch;
+    $('#tTabSet').textContent = t.tabSet;
+    $('#tPacts').textContent = t.pacts;
+    $('#tSkills').textContent = t.skills;
+    $('#tEnd').textContent = t.end;
+    $('#tGo').textContent = t.go;
+    $('#cfTitle').textContent = t.cfTitle;
+    $('#tCancel').textContent = t.cancel;
+    $('#tConfirm').textContent = t.confirm;
+    $('#tSfx').textContent = t.sfx;
+    $('#tMusic').textContent = t.music;
+    $('#tSens').textContent = t.sens;
+    $('#tDef').textContent = t.def + ' (' + DEFAULT_SENS + '%)';
+    $('#btnX').setAttribute('aria-label', t.close);
+    $('.tg[data-k="sfxOn"]').setAttribute('aria-label', t.sfx);
+    $('.tg[data-k="musicOn"]').setAttribute('aria-label', t.music);
+    $('.rng[data-k="sfxVol"]').setAttribute('aria-label', t.sfx);
+    $('.rng[data-k="musicVol"]').setAttribute('aria-label', t.music);
+    $('.rng[data-k="sensitivity"]').setAttribute('aria-label', t.sens);
+  }
+
+  /* ==========================================================
+     7. RENDER · ABA PARTIDA
+     ========================================================== */
+  function renderHeader() {
+    var d = S.data, t = T();
+    var stage = d.maxStage > 0 ? fmt(t.stage, d.stage, d.maxStage) : fmt(t.stage, d.stage, '?').replace('/?', '');
+    $('#pSub').textContent = fmt(t.chapter, d.chapter) + ' · ' + stage;
+  }
+
+  function renderSummary() {
+    var d = S.data, t = T();
+    $('#goldN').textContent = shortNum(d.gold);
+    var sum = $('#pactSum');
+    if (d.pacts.length) {
+      var total = d.pacts.reduce(function (acc, p) { return acc + (Number(p.bonusPct) || 0); }, 0);
+      var n = d.pacts.length;
+      sum.innerHTML = n + ' ' + esc(n > 1 ? t.pactN : t.pact1) + ' · <b>+' + total + '%</b>';
+      sum.hidden = false;
+    } else {
+      sum.hidden = true;
+    }
+  }
+
+  function renderPacts() {
+    var d = S.data, box = $('#pactsBox');
+    if (!d.pacts.length) { box.hidden = true; $('#pactRow').innerHTML = ''; return; }
+    box.hidden = false;
+    $('#pactRow').innerHTML = d.pacts.map(function (p, i) {
+      return '<button class="chip" data-pact="' + i + '" aria-pressed="false">' +
+               sprite(IMG_ICON.pacts, 'scroll') + '<span class="dsp">' + esc(pactName(p)) + '</span>' +
+             '</button>';
+    }).join('');
+  }
+
+  function skillBadge(s) {
+    if (s.stacks != null && s.stacks > 1) return '×' + s.stacks;
+    if (s.level != null && s.level > 0) return T().lv + s.level;
+    return '';
+  }
+
+  function renderSkills() {
+    var d = S.data, grid = $('#grid');
+    $('#skillCount').textContent = d.skills.length ? String(d.skills.length) : '';
+    if (!d.skills.length) {
+      grid.style.display = 'block'; grid.style.height = '100%';
+      grid.innerHTML = '<div class="empty">' + svg('empty') + '<p class="sub">' + esc(T().empty) + '</p></div>';
+      return;
+    }
+    grid.style.display = ''; grid.style.height = '';
+    grid.innerHTML = d.skills.map(function (s, i) {
+      var r = rar(s.rarity), b = skillBadge(s);
+      return '<button class="tile r-' + r.cls + '" data-skill="' + i + '" aria-pressed="false" aria-label="' + esc(skillName(s)) + '">' +
+               sprite(s.sprite, 'star') +
+               (b ? '<span class="dsp badge">' + esc(b) + '</span>' : '') +
+             '</button>';
+    }).join('');
+  }
+
+  function renderInspect() {
+    var el = $('#inspect'), d = S.data, sel = S.sel, t = T();
+    $$('.tile.sel, .chip.sel').forEach(function (n) { n.classList.remove('sel'); n.setAttribute('aria-pressed', 'false'); });
+    if (!sel) {
+      el.innerHTML = '<p class="sub ins-hint">' + esc(d.skills.length || d.pacts.length ? t.hint : t.hintEmpty) + '</p>';
+      return;
+    }
+    var html;
+    if (sel.type === 'skill') {
+      var s = d.skills[sel.idx], r = rar(s.rarity), b = skillBadge(s);
+      var node = $('.tile[data-skill="' + sel.idx + '"]');
+      if (node) { node.classList.add('sel'); node.setAttribute('aria-pressed', 'true'); }
+      var meta = '<span class="rar">' + esc(r.label) + '</span>';
+      if (s.level != null && s.level > 0) meta += ' · ' + esc(t.lv + s.level);
+      if (s.stacks != null && s.stacks > 1) meta += ' · ×' + esc(s.stacks);
+      html =
+        '<div class="tile r-' + r.cls + '">' + sprite(s.sprite, 'star') + (b ? '<span class="dsp badge">' + esc(b) + '</span>' : '') + '</div>' +
+        '<div class="ins-body r-' + r.cls + '">' +
+          '<div class="dsp ins-name">' + esc(skillName(s)) + '</div>' +
+          '<div class="sub ins-meta">' + meta + '</div>' +
+          '<p class="sub ins-desc">' + fx(s.desc || '—') + '</p>' +
+        '</div>';
+    } else {
+      var p = d.pacts[sel.idx];
+      var chip = $('.chip[data-pact="' + sel.idx + '"]');
+      if (chip) { chip.classList.add('sel'); chip.setAttribute('aria-pressed', 'true'); }
+      var pm = '<span class="rar">' + esc(t.pact1) + '</span>';
+      if (p.bonusPct) pm += ' · <b class="pos">+' + esc(p.bonusPct) + '%</b>';
+      if (p.stacks != null) pm += ' · ' + esc(t.stacks) + ' <b class="num">' + esc(p.stacks) + (p.maxStacks ? '/' + esc(p.maxStacks) : '') + '</b>';
+      html =
+        '<div class="tile r-pact">' + sprite(IMG_ICON.pacts, 'scroll') + '</div>' +
+        '<div class="ins-body r-pact">' +
+          '<div class="dsp ins-name">' + esc(pactName(p)) + '</div>' +
+          '<div class="sub ins-meta">' + pm + '</div>' +
+          '<p class="sub ins-desc">' + fx(pactDesc(p)) + '</p>' +
+        '</div>';
+    }
+    el.innerHTML = html;
+  }
+
+  function select(type, idx, silent) {
+    if (S.sel && S.sel.type === type && S.sel.idx === idx) return;
+    S.sel = { type: type, idx: idx };
+    renderInspect();
+    if (!silent) Bridge.onPlaySound(SND.select);
+  }
+
+  function initialSelection() {
+    var d = S.data;
+    if (d.skills.length) {
+      var idx = d.skills.length - 1;   // última obtida = último item
+      if (d.lastSkillId != null) {
+        var f = d.skills.findIndex(function (s) { return s.id === d.lastSkillId; });
+        if (f >= 0) idx = f;
+      }
+      return { type: 'skill', idx: idx };
+    }
+    if (d.pacts.length) return { type: 'pact', idx: 0 };
+    return null;
+  }
+
+  function scrollSelectedIntoView() {
+    if (!S.sel || S.sel.type !== 'skill') return;
+    var node = $('.tile[data-skill="' + S.sel.idx + '"]');
+    var box = $('#gridBox');
+    if (!node || !box) return;
+    var nb2 = node.offsetTop + node.offsetHeight + 16;
+    box.scrollTop = nb2 > box.clientHeight ? nb2 - box.clientHeight : 0;
+  }
+
+  /* ==========================================================
+     8. RENDER · ABA AJUSTES (mesma regra do settings.html:
+     desligar = volume 0; religar = último volume não nulo)
+     ========================================================== */
+  function setRange(key, val) {
+    var input = $('.rng[data-k="' + key + '"]');
+    input.value = val;
+    input.style.setProperty('--p', val + '%');
+    $('.val[data-v="' + key + '"]').textContent = val + '%';
+  }
+  function setToggle(key, on) {
+    var t = $('.tg[data-k="' + key + '"]');
+    t.setAttribute('aria-checked', on ? 'true' : 'false');
+    $('.tg-l', t).textContent = on ? T().on : T().off;
+    t.closest('.set').classList.toggle('off', !on);
+  }
+  function renderSettings() {
+    setToggle('sfxOn', S.audio.sfxOn);
+    setToggle('musicOn', S.audio.musicOn);
+    setRange('sfxVol', S.audio.sfxVol);
+    setRange('musicVol', S.audio.musicVol);
+    setRange('sensitivity', S.sensitivity);
+  }
+  function sendSound() { Bridge.onSound(S.audio.sfxOn ? S.audio.sfxVol : 0); }
+  function sendMusic() { Bridge.onMusic(S.audio.musicOn ? S.audio.musicVol : 0); }
+
+  /* ==========================================================
+     9. ABAS, CONFIRMAÇÃO, ABRIR/FECHAR
+     ========================================================== */
+  function setTab(tab, silent) {
+    if (S.tab === tab && !silent) return;
+    S.tab = tab;
+    $$('.tab').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
+    $('#panelMatch').hidden = tab !== 'match';
+    $('#panelSet').hidden = tab !== 'settings';
+    if (!silent) Bridge.onPlaySound(SND.tab);
+    if (tab === 'match') requestAnimationFrame(scrollSelectedIntoView);
+  }
+
+  function confirmOpen() { return $('#confirm').classList.contains('show'); }
+  function showConfirm(show) {
+    var c = $('#confirm');
+    c.classList.toggle('show', show);
+    c.setAttribute('aria-hidden', show ? 'false' : 'true');
+  }
+
+  function openPause(data) {
+    if (data && data.langIdx != null) LANG = data.langIdx | 0;
+    S.data = normalize(data);
+    S.audio = S.data.audio;
+    S.sensitivity = S.data.sensitivity;
+    S.closing = false;
+
+    applyTexts();
+    renderHeader();
+    renderSummary();
+    renderPacts();
+    renderSkills();
+    S.sel = initialSelection();
+    renderInspect();
+    renderSettings();
+    showConfirm(false);
+    setTab('match', true);
+
+    var root = $('#root');
+    root.setAttribute('aria-hidden', 'false');
+    root.classList.remove('open');
+    void root.offsetWidth;   // reflow: a transição de entrada roda sempre
+    root.classList.add('open');
+    S.open = true;
+    requestAnimationFrame(scrollSelectedIntoView);
+    Bridge.onPlaySound(SND.open);
+  }
+
+  function hide() {
+    var root = $('#root');
+    root.classList.remove('open');
+    root.setAttribute('aria-hidden', 'true');
+    S.open = false;
+  }
+
+  function resume() {
+    if (!S.open || S.closing) return;
+    S.closing = true;
+    Bridge.onPlaySound(SND.close);
+    hide();
+    Bridge.onResume();
+  }
+
+  function endRun() {
+    if (!S.open || S.closing) return;
+    S.closing = true;
+    Bridge.onPlaySound(SND.confirm);
+    showConfirm(false);
+    hide();
+    Bridge.onEndRun();
+  }
+
+  /* ==========================================================
+     10. EVENTOS
+     ========================================================== */
+  function bind() {
+    $$('[data-icon]').forEach(function (el) {
+      var k = el.dataset.icon;
+      el.innerHTML = IMG_ICON[k] ? sprite(IMG_ICON[k], k) : svg(k);
+      el.classList.add('ic');
+    });
+
+    $('#btnX').addEventListener('click', resume);
+    $('#btnGo').addEventListener('click', resume);
+    $('#btnEnd').addEventListener('click', function () { Bridge.onPlaySound(SND.warn); showConfirm(true); });
+    $('#cfCancel').addEventListener('click', function () { Bridge.onPlaySound(SND.cancel); showConfirm(false); });
+    $('#cfOk').addEventListener('click', endRun);
+    $('#confirm').addEventListener('click', function (e) {
+      if (e.target === e.currentTarget) { Bridge.onPlaySound(SND.cancel); showConfirm(false); }
+    });
+    $$('.tab').forEach(function (b) { b.addEventListener('click', function () { setTab(b.dataset.tab); }); });
+    $('#grid').addEventListener('click', function (e) {
+      var t = e.target.closest('.tile');
+      if (t) select('skill', Number(t.dataset.skill));
+    });
+    $('#pactRow').addEventListener('click', function (e) {
+      var c = e.target.closest('.chip');
+      if (c) select('pact', Number(c.dataset.pact));
+    });
+
+    $$('.tg').forEach(function (t) {
+      t.addEventListener('click', function () {
+        var k = t.dataset.k;
+        S.audio[k] = !S.audio[k];
+        setToggle(k, S.audio[k]);
+        Bridge.onPlaySound(SND.toggle);
+        if (k === 'sfxOn') sendSound(); else sendMusic();
+      });
+    });
+
+    /* Sliders: visual ao arrastar; grava ao soltar (como o settings.html não repete o som por passo). */
+    $$('.rng').forEach(function (r) {
+      var k = r.dataset.k;
+      r.addEventListener('input', function () {
+        var v = clamp100(r.value, 0);
+        setRange(k, v);
+        if (k === 'sensitivity') S.sensitivity = v;
+        else S.audio[k] = v;
+      });
+      r.addEventListener('change', function () {
+        if (k === 'sensitivity') Bridge.onSensitivityChange(S.sensitivity);
+        else if (k === 'sfxVol') { if (S.audio.sfxVol > 0 && !S.audio.sfxOn) { S.audio.sfxOn = true; setToggle('sfxOn', true); } sendSound(); }
+        else { if (S.audio.musicVol > 0 && !S.audio.musicOn) { S.audio.musicOn = true; setToggle('musicOn', true); } sendMusic(); }
+        Bridge.onPlaySound(SND.tick);
+      });
+    });
+
+    $('#btnDef').addEventListener('click', function () {
+      S.sensitivity = DEFAULT_SENS;
+      setRange('sensitivity', DEFAULT_SENS);
+      Bridge.onPlaySound(SND.tap);
+      Bridge.onSensitivityChange(DEFAULT_SENS);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !nb()) window.handleBackPressed();
+    });
+  }
+
+  /* ==========================================================
+     11. API GLOBAL (contrato do WebView compartilhado)
+     ========================================================== */
+  /* Voltar do Android: OfflineActivity chama KinjaUI.handleBack(). true = consumido. */
+  window.handleBackPressed = function () {
+    if (!S.open) return false;
+    if (confirmOpen()) { Bridge.onPlaySound(SND.cancel); showConfirm(false); return true; }
+    resume();
+    return true;
+  };
+
+  window.KinjaUI = {
+    setState: function (json) {
+      try {
+        var data = typeof json === 'string' ? JSON.parse(json) : json;
+        if (data && typeof data === 'object') openPause(data);
+      } catch (e) { console.error('[pause] estado inválido', e); }
+    },
+    enter: function () {},
+    enterInstant: function () {},
+    leave: function () { S.closing = false; showConfirm(false); hide(); },
+    handleBack: function () { return window.handleBackPressed(); }
+  };
+
+  /* ==========================================================
+     12. BOOT + DEMO (só no navegador, nunca com KinjaBridge)
+     ?demo=empty · ?demo=nopacts · ?nodemo · ?lang=N
+     ========================================================== */
+  var DEMO = {
+    langIdx: 8, chapter: 12, stage: 5, maxStage: 10, gold: 2340,
+    pacts: [
+      { id: 'hardcore', index: 0, bonusPct: 30 },
+      { id: 'fury', index: 4, bonusPct: 25, stacks: 3, maxStacks: 5 }
+    ],
+    skills: [
+      { id: 30012, name: 'Atualização de arma', rarity: 'superior', sprite: 'hal_feibiao.webp', desc: 'Projéteis +1', stacks: 2 },
+      { id: 50023, name: 'Escudo', rarity: 'rare', sprite: 'hal_hudun.webp', desc: 'Ganha escudo a cada 10s' },
+      { id: 60017, name: 'Improviso - Bola de Fogo', rarity: 'common', level: 3, sprite: 'hal_fu_huoqiu.webp', desc: 'Lança +1 Bola de Fogo' },
+      { id: 1333, name: 'Vento de Recuperação', rarity: 'rare', sprite: '', desc: 'Quando HP está abaixo de 40%, restaura 1% de HP por segundo' },
+      { id: 40013, name: 'Improviso - Luz Santa', rarity: 'common', level: 3, sprite: 'hal_fu_jiguang.webp', desc: 'Dano da Luz Santa dobrado' }
+    ],
+    audio: { sound: 80, music: 0, sensitivity: 33 }
+  };
+
+  function boot() {
+    bind();
+    if (nb()) return;                       // no jogo: espera KinjaUI.setState()
+    var q = location.search;
+    if (/nodemo/.test(q)) return;
+    document.body.classList.add('preview');
+    var demo = JSON.parse(JSON.stringify(DEMO));
+    var lm = /lang=(\d+)/.exec(q);
+    if (lm) demo.langIdx = +lm[1];
+    if (/demo=empty/.test(q)) { demo.skills = []; demo.pacts = []; demo.gold = 0; demo.stage = 1; }
+    if (/demo=nopacts/.test(q)) { demo.pacts = []; }
+    setTimeout(function () { openPause(demo); }, 60);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+
+</body>
+</html>

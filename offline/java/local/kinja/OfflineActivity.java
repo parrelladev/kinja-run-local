@@ -212,6 +212,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
         else if ("backup".equals(mode)) targetUrl = "file:///android_asset/ui/backup.html";
         else if ("settings".equals(mode)) targetUrl = "file:///android_asset/ui/settings.html";
         else if ("pacts".equals(mode)) targetUrl = "file:///android_asset/ui/pacts.html";
+        else if ("pause".equals(mode)) targetUrl = "file:///android_asset/ui/pause.html";
         else targetUrl = "file:///android_asset/ui/challenges.html";
 
         String finalJson = "backup".equals(mode) ? enrichBackupStateJson(stateJson) : stateJson;
@@ -221,7 +222,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
         int viewH = (content != null) ? content.getHeight() : 0;
         float scaleX = (unityScreenW > 0 && viewW > 0) ? ((float) viewW / unityScreenW) : 1f;
         float scaleY = (unityScreenH > 0 && viewH > 0) ? ((float) viewH / unityScreenH) : 1f;
-        final boolean isModal = "backup".equals(mode) || "settings".equals(mode) || "pacts".equals(mode);
+        final boolean isModal = "backup".equals(mode) || "settings".equals(mode) || "pacts".equals(mode) || "pause".equals(mode);
         final int bgColor = isModal ? 0x00000000 : 0xFF1E337A;
         int safeMargin = isModal ? 0 : Math.max(0, Math.round(bottomMarginPx * scaleY));
         boolean wasVisible = overlayVisible && mode.equals(activeOverlayMode);
@@ -358,11 +359,23 @@ public final class OfflineActivity extends UnityPlayerActivity {
     }
 
     private void closeOverlayBack() {
+        if ("pause".equals(activeOverlayMode)) { finishPause(501); return; }
         boolean isModal = "backup".equals(activeOverlayMode) || "settings".equals(activeOverlayMode) || "pacts".equals(activeOverlayMode);
         closeOverlayUi(true);
         if (!isModal) {
             dispatchOverlayAction(99, 0);
         }
+    }
+
+    /**
+     * Leaves the HTML pause: the WebView is hidden at once on the UI thread (the tap that
+     * pressed the button never reaches Unity), then UnityMain runs the original
+     * UIFightPause resume (501) or end-run (502) callback.
+     */
+    private void finishPause(int action) {
+        if (!"pause".equals(activeOverlayMode)) return;
+        closeOverlayUi(false);
+        dispatchOverlayAction(action == 502 ? 502 : 501, 0);
     }
 
     /** Back goes to the page first (chest reveal, pause confirm); only if it declines is the overlay closed. */
@@ -440,6 +453,12 @@ public final class OfflineActivity extends UnityPlayerActivity {
         }
         @JavascriptInterface public void settingsSetLanguage(int langIdx) {
             dispatchOverlayAction(304, langIdx);
+        }
+        @JavascriptInterface public void pauseResume() {
+            runOnUiThread(() -> finishPause(501));
+        }
+        @JavascriptInterface public void pauseEndRun() {
+            runOnUiThread(() -> finishPause(502));
         }
         @JavascriptInterface public void pactsToggle(int index) {
             dispatchOverlayAction(401, index);
