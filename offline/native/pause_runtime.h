@@ -110,6 +110,8 @@ inline std::vector<int> read_run_skill_ids(Roots& roots) {
     return ids;
 }
 
+inline std::vector<int32_t> bonus_buff_ids;
+
 inline std::string build_pause_json() {
     const std::string saved_error = last_error;
     Roots roots;
@@ -168,6 +170,34 @@ inline std::string build_pause_json() {
             if (!desc.empty() && desc != desc_key) k.desc = desc;
         }
         s.skills.push_back(k);
+    }
+    if (!bonus_buff_ids.empty()) {
+        std::vector<int> bcounts;
+        const std::vector<int> buniq = kinja::unique_in_order(bonus_buff_ids, bcounts);
+        for (size_t i = 0; i < buniq.size(); ++i) {
+            Obj buff = challenges_rt::config_row("BuffCfg", buniq[i], roots);
+            if (!buff) continue;
+            kinja::PauseSkill k;
+            k.id = buniq[i];
+            k.stacks = bcounts[i];
+            int32_t lv = 1, qual = 1;
+            challenges_rt::read_cfg_int(buff, "level", lv);
+            challenges_rt::read_cfg_int(buff, "quality", qual);
+            k.level = lv > 0 ? lv : 1;
+            k.max_level = k.level;
+            k.rarity = kinja::halidom_rarity_key(qual);
+            k.frame = "hal_dikuang";
+            k.sprite = kinja::halidom_sprite(challenges_rt::read_cfg_string(buff, "buff_icon"));
+            const std::string name_key = challenges_rt::read_cfg_string(buff, "buff_name_key");
+            const std::string desc_key = challenges_rt::read_cfg_string(buff, "buff_desc_key");
+            const std::string name = challenges_rt::translate_key(name_key, roots);
+            const std::string desc = challenges_rt::translate_key(desc_key, roots);
+            if (!name.empty() && name != name_key && name != "#ERROR!") k.name = name;
+            else k.name = challenges_rt::read_cfg_string(buff, "buff_name");
+            if (!desc.empty() && desc != desc_key && desc != "#ERROR!") k.desc = desc;
+            else k.desc = challenges_rt::read_cfg_string(buff, "buff_desc");
+            s.skills.push_back(k);
+        }
     }
     // Same audio/sensitivity values the Settings modal shows (actions 301/302/303 persist them).
     const std::string settings = challenges_rt::build_settings_ui_json();
@@ -343,6 +373,7 @@ inline std::string handle_action(int32_t action) {
 
 // New fight: drop a request left by a pause that never got resume/end.
 void on_enter_fight() {
+    bonus_buff_ids.clear();
     if (!page_open && !req_handle) return;
     Roots roots;
     LOGE("HTML pause: stale pause request at EnterFight; released");

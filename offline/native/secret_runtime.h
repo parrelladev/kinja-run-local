@@ -203,6 +203,7 @@ Obj enter_secret_hook(int32_t secret_id, int32_t /*enemy_count*/, Method) {
     Roots roots;
     const std::string saved_error = last_error;
     activity_rt::reset_pacts_for_activity();
+    pause_rt::bonus_buff_ids.clear();
     current_run = SecretRunTotals{};
     current_run.is_big = false;
     current_run.secret_id = secret_id;
@@ -385,6 +386,7 @@ Obj enter_big_secret_hook(int32_t /*enemy_count*/, Method) {
     Roots roots;
     const std::string saved_error = last_error;
     activity_rt::reset_pacts_for_activity();
+    pause_rt::bonus_buff_ids.clear();
     kinja::SecretState st;
     load_and_rollover(st);
     current_run = SecretRunTotals{};
@@ -508,15 +510,26 @@ inline int32_t read_player_gems() {
 
 inline std::string describe_buff(int32_t buff_id, Roots& roots) {
     if (buff_id <= 0) return "";
+    const bool pt = (current_game_language() == 8);
+    // Patch two missing/broken entries in 1.9.1 LanguageCfgData (651001 empty PT, 661006 "#ERROR!").
+    if (buff_id == 651001) {
+        return pt ? "Remova uma resposta errada: Escolhas de habilidade reduzidas para 2"
+                  : "Remove a wrong answer: Skill choices reduced to 2";
+    }
+    if (buff_id == 661006) {
+        return pt ? "Velocidade de ataque do herói aumentada" : "Player ASPD UP";
+    }
     Obj buff = challenges_rt::config_row("BuffCfg", buff_id, roots);
     if (!buff) return "Buff #" + std::to_string(buff_id);
     const std::string name_key = challenges_rt::read_cfg_string(buff, "buff_name_key");
     const std::string desc_key = challenges_rt::read_cfg_string(buff, "buff_desc_key");
     const std::string name = challenges_rt::translate_key(name_key, roots);
     const std::string desc = challenges_rt::translate_key(desc_key, roots);
-    if (!name.empty() && name != name_key && !desc.empty() && desc != desc_key) return name + ": " + desc;
-    if (!desc.empty() && desc != desc_key) return desc;
-    if (!name.empty() && name != name_key) return name;
+    const bool ok_n = !name.empty() && name != name_key && name != "#ERROR!";
+    const bool ok_d = !desc.empty() && desc != desc_key && desc != "#ERROR!";
+    if (ok_n && ok_d) return name + ": " + desc;
+    if (ok_d) return desc;
+    if (ok_n) return name;
     return "Buff #" + std::to_string(buff_id);
 }
 
@@ -814,6 +827,64 @@ void main_panel_do_start_hook(Obj self, Method method) {
     }
 }
 
+// Wraps BigSecretActivity.<>c__DisplayClass4_0.<OnUnchartedGetSkill>b__0 (0xf9bf30):
+// In 1.9.1, Habby passed the raw Chinese developer strings buffCfg.buff_name / buffCfg.buff_desc
+// to UIUnchartedSkillTips.UpdateTips instead of translating buff_name_key / buff_desc_key.
+// We localize those fields on buffCfg via official IL2CPP APIs before calling the original
+// callback, and record the bonus buff ID so the HTML Pause menu also displays it.
+using UnchartedSkillCbOriginal = void (*)(Obj, Obj, Method);
+UnchartedSkillCbOriginal original_uncharted_skill_cb = nullptr;
+
+void uncharted_skill_cb_hook(Obj closure, Obj ui, Method method) {
+    if (closure) {
+        const std::string saved_error = last_error;
+        Roots roots;
+        Klass cls = api.object_get_class(closure);
+        Field f_cfg = cls ? api.class_get_field_from_name(cls, "buffCfg") : nullptr;
+        Obj buff_cfg = nullptr;
+        if (f_cfg) api.field_get_value(closure, f_cfg, &buff_cfg);
+        if (buff_cfg) {
+            roots.retain(buff_cfg);
+            int32_t bid = 0;
+            challenges_rt::read_cfg_int(buff_cfg, "id", bid);
+            if (bid > 0) pause_rt::bonus_buff_ids.push_back(bid);
+
+            const std::string name_key = challenges_rt::read_cfg_string(buff_cfg, "buff_name_key");
+            const std::string desc_key = challenges_rt::read_cfg_string(buff_cfg, "buff_desc_key");
+            std::string name = challenges_rt::translate_key(name_key, roots);
+            std::string desc = challenges_rt::translate_key(desc_key, roots);
+            const bool ok_n = !name.empty() && name != name_key && name != "#ERROR!";
+            const bool ok_d = !desc.empty() && desc != desc_key && desc != "#ERROR!";
+            Klass bcls = api.object_get_class(buff_cfg);
+            if (bcls && ok_n) {
+                if (Field fn = api.class_get_field_from_name(bcls, "buff_name")) {
+                    Obj s = roots.retain(api.string_new(name.c_str()));
+                    if (s) api.field_set_value(buff_cfg, fn, s);
+                }
+            } else if (bcls && ok_d) {
+                // If buff_name_key has no translation (e.g. 5100902), show a clean localized label instead of Chinese.
+                const bool pt = (current_game_language() == 8);
+                if (Field fn = api.class_get_field_from_name(bcls, "buff_name")) {
+                    Obj s = roots.retain(api.string_new(pt ? "Bônus do Grande Reino" : "Grand Realm Bonus"));
+                    if (s) api.field_set_value(buff_cfg, fn, s);
+                }
+            }
+            if (bcls && ok_d) {
+                if (Field fd = api.class_get_field_from_name(bcls, "buff_desc")) {
+                    Obj s = roots.retain(api.string_new(desc.c_str()));
+                    if (s) api.field_set_value(buff_cfg, fd, s);
+                }
+            }
+            LOGI("BigSecret bonus buff %d localized: name='%s' desc='%s'", bid,
+                 ok_n ? name.c_str() : "(fallback)", ok_d ? desc.c_str() : "(raw)");
+        }
+        last_error = saved_error;
+    }
+    if (original_uncharted_skill_cb) {
+        original_uncharted_skill_cb(closure, ui, method);
+    }
+}
+
 inline void install_hooks(uintptr_t base) {
     Klass fh = find_class("ET", "FightHelper");
     Klass ah = find_class("ET", "ActivityHelper");
@@ -888,6 +959,21 @@ inline void install_hooks(uintptr_t base) {
         }
     } else {
         LOGE("Could not allocate UIMainPanel.DoStart trampoline");
+    }
+
+    const std::array<uint8_t, 16> uncharted_cb = {
+        0xf5,0x0f,0x1d,0xf8, 0xf4,0x4f,0x01,0xa9, 0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91
+    };
+    void* uncharted_trampoline = make_entry_trampoline(base, 0xf9bf30, uncharted_cb);
+    if (uncharted_trampoline) {
+        original_uncharted_skill_cb = reinterpret_cast<UnchartedSkillCbOriginal>(uncharted_trampoline);
+        if (!patch_entry(base, 0xf9bf30, uncharted_cb, "BigSecretActivity.<OnUnchartedGetSkill>b__0",
+                         reinterpret_cast<uintptr_t>(&uncharted_skill_cb_hook))) {
+            original_uncharted_skill_cb = nullptr;
+            LOGE("Could not install BigSecret bonus buff localization hook: %s", last_error.c_str());
+        }
+    } else {
+        LOGE("Could not allocate BigSecret bonus buff trampoline");
     }
 }
 
