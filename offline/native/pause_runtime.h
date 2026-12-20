@@ -187,8 +187,13 @@ inline std::string build_pause_json() {
             k.level = lv > 0 ? lv : 1;
             k.max_level = k.level;
             k.rarity = kinja::halidom_rarity_key(qual);
-            k.frame = "hal_dikuang";
-            k.sprite = kinja::halidom_sprite(challenges_rt::read_cfg_string(buff, "buff_icon"));
+            k.frame = "dikuang";
+            std::string bicon = challenges_rt::read_cfg_string(buff, "buff_icon");
+            if (bicon == "gongjili_1" || bicon == "gongjili_2") bicon = "gongjili_3";
+            else if (bicon == "gongsu_1" || bicon == "gongsu_2") bicon = "gongsu_3";
+            else if (bicon == "baoji_1" || bicon == "baoji_2") bicon = "baoji_3";
+            else if (bicon == "huifuxueliang_1") bicon = "huifuxueliang_2";
+            k.sprite = kinja::halidom_sprite(bicon);
             const std::string name_key = challenges_rt::read_cfg_string(buff, "buff_name_key");
             const std::string desc_key = challenges_rt::read_cfg_string(buff, "buff_desc_key");
             const std::string name = challenges_rt::translate_key(name_key, roots);

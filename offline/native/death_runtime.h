@@ -158,12 +158,7 @@ inline void on_hero_die_hook(Obj self, Method method) {
         return;
     }
 
-    // 4. FightRecordManager.CanRelay (endless pvp relay) or Activity run -> original
-    if (activity_rt::is_in_activity_fight(roots)) {
-        last_error = saved_error;
-        if (original_on_hero_die) original_on_hero_die(self, method);
-        return;
-    }
+    // 4. FightRecordManager.CanRelay (endless pvp relay) -> original
     Klass frm_cls = find_class("", "FightRecordManager");
     Obj frm = frm_cls ? singleton(frm_cls, roots) : nullptr;
     bool can_relay = false;

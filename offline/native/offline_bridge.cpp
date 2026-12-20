@@ -7241,7 +7241,9 @@ void main_panel_do_open_hook(Obj self, Method method) {
     }
     const bool returning = !in_activity_fight && !any_result_open &&
                            challenges_rt::returning_from_activity_run;
-    challenges_rt::suppress_auto_tab_open = returning;
+    // Never allow UIMainPanel.DoOpen's saved-tab restore to auto-open Desafios/Loja HTML
+    // overlays (which otherwise cover native fight result screens); tabs only open on click.
+    challenges_rt::suppress_auto_tab_open = true;
     if (original_main_panel_do_open) original_main_panel_do_open(self, method);
     challenges_rt::suppress_auto_tab_open = false;
     set_infinite_power_cost_indicator(self);

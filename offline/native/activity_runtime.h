@@ -217,6 +217,7 @@ Obj enter_activity_hook(int32_t activity_id, int32_t /*enemy_count*/, Method) {
     const std::string saved_error = last_error;
     reset_pacts_for_activity();
     pause_rt::on_enter_fight();
+    death_rt::on_enter_fight();
     kinja::ActivityState st;
     load_and_rollover(st);
     if (activity_id == kinja::kActivityIdEndlessBoss && !is_endless_boss_open_now()) {
@@ -251,6 +252,7 @@ Obj enter_globefish_hook(int32_t activity_id, int32_t /*enemy_count*/, Method) {
     const std::string saved_error = last_error;
     reset_pacts_for_activity();
     pause_rt::on_enter_fight();
+    death_rt::on_enter_fight();
     kinja::ActivityState st;
     load_and_rollover(st);
     if (kinja::activity_entry_gem_cost(st, kinja::kActivityIdFugu) < 0) {

@@ -237,6 +237,7 @@ Obj enter_secret_hook(int32_t secret_id, int32_t /*enemy_count*/, Method) {
     const std::string saved_error = last_error;
     activity_rt::reset_pacts_for_activity();
     pause_rt::on_enter_fight();
+    death_rt::on_enter_fight();
     current_run = SecretRunTotals{};
     current_run.is_big = false;
     current_run.secret_id = secret_id;
@@ -433,6 +434,7 @@ Obj enter_big_secret_hook(int32_t /*enemy_count*/, Method) {
     const std::string saved_error = last_error;
     activity_rt::reset_pacts_for_activity();
     pause_rt::on_enter_fight();
+    death_rt::on_enter_fight();
     kinja::SecretState st;
     load_and_rollover(st);
     current_run = SecretRunTotals{};
