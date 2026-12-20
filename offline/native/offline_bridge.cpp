@@ -8333,6 +8333,8 @@ Java_local_kinja_OfflineActivity_handleChallengesAction(JNIEnv* env, jclass, jin
         ? pause_rt::handle_action(static_cast<int32_t>(action))
         : (action == 601 || action == 602)
         ? death_rt::handle_action(static_cast<int32_t>(action))
+        : (action >= 700 && action < 800)
+        ? secret_rt::handle_activities_action(static_cast<int32_t>(action), static_cast<int32_t>(arg))
         : challenges_rt::handle_action_unity(static_cast<int32_t>(action), static_cast<int32_t>(arg));
     return env->NewStringUTF(updated.c_str());
 }

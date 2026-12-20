@@ -229,6 +229,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
         else if ("pacts".equals(mode)) targetUrl = "file:///android_asset/ui/pacts.html";
         else if ("pause".equals(mode)) targetUrl = "file:///android_asset/ui/pause.html";
         else if ("death".equals(mode)) targetUrl = "file:///android_asset/ui/death.html";
+        else if ("activities".equals(mode)) targetUrl = "file:///android_asset/ui/activities.html";
         else targetUrl = "file:///android_asset/ui/challenges.html";
 
         String finalJson = "backup".equals(mode) ? enrichBackupStateJson(stateJson) : stateJson;
@@ -238,7 +239,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
         int viewH = (content != null) ? content.getHeight() : 0;
         float scaleX = (unityScreenW > 0 && viewW > 0) ? ((float) viewW / unityScreenW) : 1f;
         float scaleY = (unityScreenH > 0 && viewH > 0) ? ((float) viewH / unityScreenH) : 1f;
-        final boolean isModal = "backup".equals(mode) || "settings".equals(mode) || "pacts".equals(mode) || "pause".equals(mode) || "death".equals(mode);
+        final boolean isModal = "backup".equals(mode) || "settings".equals(mode) || "pacts".equals(mode) || "pause".equals(mode) || "death".equals(mode) || "activities".equals(mode);
         final int bgColor = isModal ? 0x00000000 : 0xFF1E337A;
         int safeMargin = isModal ? 0 : Math.max(0, Math.round(bottomMarginPx * scaleY));
         boolean wasVisible = overlayVisible && mode.equals(activeOverlayMode);
@@ -379,7 +380,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
     private void closeOverlayBack() {
         if ("pause".equals(activeOverlayMode)) { finishPause(501); return; }
         if ("death".equals(activeOverlayMode)) return;  // requires explicit Revive or Give Up
-        boolean isModal = "backup".equals(activeOverlayMode) || "settings".equals(activeOverlayMode) || "pacts".equals(activeOverlayMode);
+        boolean isModal = "backup".equals(activeOverlayMode) || "settings".equals(activeOverlayMode) || "pacts".equals(activeOverlayMode) || "activities".equals(activeOverlayMode);
         closeOverlayUi(true);
         if (!isModal) {
             dispatchOverlayAction(99, 0);
@@ -500,6 +501,9 @@ public final class OfflineActivity extends UnityPlayerActivity {
         }
         @JavascriptInterface public void pactsToggle(int index) {
             dispatchOverlayAction(401, index);
+        }
+        @JavascriptInterface public void activityAction(int action, int arg) {
+            if (action >= 700 && action < 800) dispatchOverlayAction(action, arg);
         }
         @JavascriptInterface public void settingsOpenBackup() {
             dispatchOverlayAction(305, 0);

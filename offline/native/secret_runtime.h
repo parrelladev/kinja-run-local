@@ -17,12 +17,6 @@ LocalTaskApi end_big_secret_task;
 LocalTaskApi top1_rank_task;
 LocalTaskApi rank_info_task;
 
-using UIActivityPanelDoAwakeOriginal = void (*)(Obj, Method);
-UIActivityPanelDoAwakeOriginal original_activity_panel_awake = nullptr;
-using ActivityItemClickOriginal = void (*)(Obj, Obj, Method);
-ActivityItemClickOriginal original_activity_item_click = nullptr;
-uint32_t daily_entry_item_handle = 0;
-
 struct SecretRunTotals {
     bool is_big = false;
     int32_t secret_id = 0;
@@ -438,292 +432,295 @@ Obj rank_info_hook(int32_t /*rank_id*/, Method) {
                                           "{\"Error\":0,\"PlayerCount\":0,\"Ranks\":[]}", roots);
 }
 
-// ---- UIActivityPanel Activation Hooks (unlock Small Secret & Big Secret tabs) ----
+// ---- HTML Activities Hub (assets/ui/activities.html) ----------------------------
 
-inline void invoke_panel_void(Obj panel, const char* method_name) {
-    if (!panel) return;
-    Klass cls = api.object_get_class(panel);
-    Method m = cls ? find_method(cls, method_name, {}, true) : nullptr;
-    if (m) invoke(m, panel, nullptr, std::string("UIActivityPanel.") + method_name);
-}
-
-inline void invoke_panel_tab_update(Obj panel, int32_t index) {
-    if (!panel) return;
-    Klass cls = api.object_get_class(panel);
-    Method m = cls ? find_method(cls, "OnActivityItemUpdate", {"System.Int32"}, true) : nullptr;
-    if (!m) return;
-    int32_t idx = index;
-    void* args[] = {&idx};
-    invoke(m, panel, args, "UIActivityPanel.OnActivityItemUpdate");
-}
-
-// Opens the native UIActivityPage (which holds the full Activity3001 Daily Challenge card
-// with difficulty selector, 3 gem chests, and 4 daily modifiers).
-inline void open_native_activity_page(Roots& roots) {
-    Klass ui_mgr_cls = find_class("", "UIManager");
-    Obj ui_mgr = ui_mgr_cls ? singleton(ui_mgr_cls, roots) : nullptr;
-    Method get_base = ui_mgr_cls ? find_method(ui_mgr_cls, "GetUiBase", {"System.String"}) : nullptr;
-    Klass main_cls = find_class("", "UIMainPanel");
-    Method on_click = main_cls ? find_method(main_cls, "OnClickActivity", {"UnityEngine.GameObject"}, true) : nullptr;
-    if (!ui_mgr || !get_base || !on_click || !api.string_new) return;
-    Obj mp_name = roots.retain(api.string_new("UIMainPanel"));
-    if (!mp_name) return;
-    void* gargs[] = {mp_name};
-    Obj main_panel = nullptr;
-    if (!invoke(get_base, ui_mgr, gargs, "UIManager.GetUiBase(UIMainPanel)", &main_panel) || !main_panel)
-        return;
-    roots.retain(main_panel);
-    Obj null_go = nullptr;
-    void* cargs[] = {null_go};
-    invoke(on_click, main_panel, cargs, "UIMainPanel.OnClickActivity");
-}
-
-void activity_item_on_click_hook(Obj self, Obj go, Method method) {
-    if (daily_entry_item_handle != 0 && self == api.gchandle_get_target(daily_entry_item_handle)) {
-        const std::string saved_error = last_error;
-        Roots roots;
-        open_native_activity_page(roots);
-        last_error = saved_error;
-        return;
+inline std::string json_esc(const std::string& in) {
+    std::string out;
+    out.reserve(in.size() + 8);
+    for (unsigned char c : in) {
+        if (c == '\"') out += "\\\"";
+        else if (c == '\\') out += "\\\\";
+        else if (c == '\n') out += "\\n";
+        else if (c == '\r') continue;
+        else if (c < 0x20) out += ' ';
+        else out.push_back(static_cast<char>(c));
     }
-    if (original_activity_item_click) original_activity_item_click(self, go, method);
+    return out;
 }
 
-inline Obj clone_activity_card(Obj template_go, Obj parent_go, float y_pos, Roots& roots) {
-    if (!template_go || !parent_go) return nullptr;
-    Klass obj_cls = find_class("UnityEngine", "Object");
-    Method inst = obj_cls
-        ? find_method(obj_cls, "Instantiate", {"UnityEngine.Object", "UnityEngine.Transform", "System.Boolean"}, true)
-        : nullptr;
-    Klass go_cls = api.object_get_class(parent_go);
-    Method get_tr = go_cls ? find_method(go_cls, "get_transform", {}, true) : nullptr;
-    if (!inst || !get_tr) return nullptr;
-    Obj parent_tr = nullptr;
-    if (!invoke(get_tr, parent_go, nullptr, "ActivityChild.get_transform", &parent_tr) || !parent_tr)
-        return nullptr;
-    roots.retain(parent_tr);
-    uint8_t in_world_space = 0;
-    void* iargs[] = {template_go, parent_tr, &in_world_space};
-    Obj clone = nullptr;
-    if (!invoke(inst, nullptr, iargs, "Object.Instantiate(ActivityFish,parent,false)", &clone) || !clone)
-        return nullptr;
-    roots.retain(clone);
-    Obj clone_tr = nullptr;
-    if (invoke(get_tr, clone, nullptr, "clone.get_transform", &clone_tr) && clone_tr) {
-        roots.retain(clone_tr);
-        Klass tr_cls = api.object_get_class(clone_tr);
-        Method set_pos = tr_cls ? find_method(tr_cls, "set_localPosition", {"UnityEngine.Vector3"}) : nullptr;
-        Method set_scl = tr_cls ? find_method(tr_cls, "set_localScale", {"UnityEngine.Vector3"}) : nullptr;
-        if (set_scl) {
-            UnityVector3 one{1.0f, 1.0f, 1.0f};
-            void* sargs[] = {&one};
-            invoke(set_scl, clone_tr, sargs, "clone.set_localScale");
-        }
-        if (set_pos) {
-            UnityVector3 pos{0.0f, y_pos, 0.0f};
-            void* pargs[] = {&pos};
-            invoke(set_pos, clone_tr, pargs, "clone.set_localPosition");
-        }
-    }
-    return clone;
+inline int32_t local_iso_day_of_week() {
+    const std::time_t now = std::time(nullptr);
+    std::tm tm_local{};
+    localtime_r(&now, &tm_local);
+    // C tm_wday: 0=Sun..6=Sat -> ISO 1=Mon..7=Sun (matches ActivityCfg.open_day [2,4,6,7])
+    return tm_local.tm_wday == 0 ? 7 : tm_local.tm_wday;
 }
 
-inline Obj find_first_child_go(Obj parent_go, Roots& roots) {
-    if (!parent_go) return nullptr;
-    Klass go_cls = api.object_get_class(parent_go);
-    Method get_tr = go_cls ? find_method(go_cls, "get_transform", {}, true) : nullptr;
-    if (!get_tr) return nullptr;
-    Obj ptr = nullptr;
-    if (!invoke(get_tr, parent_go, nullptr, "parent.get_transform", &ptr) || !ptr) return nullptr;
-    roots.retain(ptr);
-    Klass tr_cls = api.object_get_class(ptr);
-    Method get_cnt = tr_cls ? find_method(tr_cls, "get_childCount", {}, true) : nullptr;
-    Method get_ch = tr_cls ? find_method(tr_cls, "GetChild", {"System.Int32"}, true) : nullptr;
-    Method tr_go = tr_cls ? find_method(tr_cls, "get_gameObject", {}, true) : nullptr;
-    if (!get_cnt || !get_ch || !tr_go) return nullptr;
-    Obj box = nullptr;
-    if (!invoke(get_cnt, ptr, nullptr, "Transform.get_childCount", &box) || !box) return nullptr;
-    roots.retain(box);
-    auto* cnt = static_cast<int32_t*>(api.object_unbox(box));
-    if (!cnt || *cnt <= 0) return nullptr;
-    int32_t zero = 0;
-    void* args[] = {&zero};
-    Obj ch_tr = nullptr;
-    if (!invoke(get_ch, ptr, args, "Transform.GetChild(0)", &ch_tr) || !ch_tr) return nullptr;
-    roots.retain(ch_tr);
-    Obj ch_go = nullptr;
-    if (!invoke(tr_go, ch_tr, nullptr, "Transform.get_gameObject", &ch_go) || !ch_go) return nullptr;
-    return roots.retain(ch_go);
+inline bool is_endless_boss_open_today() {
+    const int32_t d = local_iso_day_of_week();
+    return d == 2 || d == 4 || d == 6 || d == 7;
 }
 
-inline Obj get_activity_item_component(Obj card_go, Roots& roots) {
-    if (!card_go || !api.string_new) return nullptr;
-    Klass go_cls = api.object_get_class(card_go);
-    Method get_comp = go_cls ? find_method(go_cls, "GetComponent", {"System.String"}, true) : nullptr;
-    if (!get_comp) return nullptr;
-    Obj cname = roots.retain(api.string_new("ActivityItem"));
-    if (!cname) return nullptr;
-    void* args[] = {cname};
-    Obj comp = nullptr;
-    if (!invoke(get_comp, card_go, args, "GameObject.GetComponent(ActivityItem)", &comp) || !comp)
-        return nullptr;
-    return roots.retain(comp);
+inline int32_t read_player_gems() {
+    int64_t g = 0;
+    json_read_int(load_seed("seed_player.json"), "Diamond", g);
+    return static_cast<int32_t>(std::max<int64_t>(0, g));
 }
 
-inline void set_card_title_label(Obj card_go, const char* text, Roots& roots) {
-    if (!card_go || !text || !api.string_new) return;
-    Obj title_go = activity_rt::find_child_go(card_go, "txtActivityTitle", roots);
-    if (!title_go) return;
-    Klass go_cls = api.object_get_class(title_go);
-    Method get_comp = go_cls ? find_method(go_cls, "GetComponent", {"System.String"}, true) : nullptr;
-    if (!get_comp) return;
-    // Disable UILocalize so it doesn't overwrite our custom title back to "Puffer Sushi Clash".
-    if (Obj loc_name = roots.retain(api.string_new("UILocalize"))) {
-        void* largs[] = {loc_name};
-        Obj loc = nullptr;
-        if (invoke(get_comp, title_go, largs, "txtActivityTitle.GetComponent(UILocalize)", &loc) && loc) {
-            roots.retain(loc);
-            Klass loc_cls = api.object_get_class(loc);
-            Method set_en = loc_cls ? find_method(loc_cls, "set_enabled", {"System.Boolean"}, true) : nullptr;
-            if (set_en) {
-                uint8_t off = 0;
-                void* eargs[] = {&off};
-                invoke(set_en, loc, eargs, "UILocalize.set_enabled(false)");
-            }
-        }
-    }
-    Obj lname = roots.retain(api.string_new("UILabel"));
-    if (!lname) return;
-    void* gargs[] = {lname};
-    Obj lbl = nullptr;
-    if (!invoke(get_comp, title_go, gargs, "txtActivityTitle.GetComponent(UILabel)", &lbl) || !lbl)
-        return;
-    roots.retain(lbl);
-    Klass lbl_cls = api.object_get_class(lbl);
-    Method set_txt = lbl_cls ? find_method(lbl_cls, "set_text", {"System.String"}, true) : nullptr;
-    Obj val = roots.retain(api.string_new(text));
-    if (set_txt && val) {
-        void* sargs[] = {val};
-        invoke(set_txt, lbl, sargs, "UILabel.set_text");
+inline std::string describe_buff(int32_t buff_id, Roots& roots) {
+    if (buff_id <= 0) return "";
+    Obj buff = challenges_rt::config_row("BuffCfg", buff_id, roots);
+    if (!buff) return "Buff #" + std::to_string(buff_id);
+    const std::string name_key = challenges_rt::read_cfg_string(buff, "buff_name_key");
+    const std::string desc_key = challenges_rt::read_cfg_string(buff, "buff_desc_key");
+    const std::string name = challenges_rt::translate_key(name_key, roots);
+    const std::string desc = challenges_rt::translate_key(desc_key, roots);
+    if (!name.empty() && name != name_key && !desc.empty() && desc != desc_key) return name + ": " + desc;
+    if (!desc.empty() && desc != desc_key) return desc;
+    if (!name.empty() && name != name_key) return name;
+    return "Buff #" + std::to_string(buff_id);
+}
+
+inline std::string format_secret_condition(int32_t cond_type, int32_t param, bool pt) {
+    switch (cond_type) {
+        case 1: return pt ? "Concluir a fase" : "Clear the stage";
+        case 2: return pt ? ("Concluir em até " + std::to_string(param) + " min")
+                          : ("Clear within " + std::to_string(param) + " min");
+        case 3: return pt ? ("Sofrer dano ≤ " + std::to_string(param) + " vezes")
+                          : ("Take ≤ " + std::to_string(param) + " hits total");
+        case 4: return pt ? ("Derrotar o chefe em até " + std::to_string(param) + "s")
+                          : ("Defeat boss within " + std::to_string(param) + "s");
+        case 5: return pt ? ("Dano no chefe ≤ " + std::to_string(param) + " vezes")
+                          : ("Take ≤ " + std::to_string(param) + " hits vs boss");
+        case 6: return pt ? ("Dano na corrida ≤ " + std::to_string(param) + " vezes")
+                          : ("Take ≤ " + std::to_string(param) + " run hits");
+        case 7: return pt ? ("Cair ≤ " + std::to_string(param) + " vez(es)")
+                          : ("Fall off ≤ " + std::to_string(param) + " time(s)");
+        default: return pt ? "Completar objetivo" : "Complete objective";
     }
 }
 
-// UIActivityPanel.DoAwake (0x11915a0):
-// 1. Activate the prefab's disabled Bottom tab bar (Events / Small Secret / Big Secret).
-// 2. Activate BigSecretIcon inside moduleGrid and call BigSecretAwake().
-// 3. Populate Tab 0 (ActivityChild) with Endless Boss (type 5) and Daily Challenge entry
-//    (when MaxRegion >= 16) alongside Puffer Sushi Clash.
-void ui_activity_panel_awake_hook(Obj self, Method method) {
-    if (original_activity_panel_awake) original_activity_panel_awake(self, method);
+inline std::string build_activities_hub_json() {
     const std::string saved_error = last_error;
     Roots roots;
-    kinja::SecretState st;
-    load_and_rollover(st);
-    sync_small_secrets_all(st, roots);
-    sync_big_secret(st, roots);
+    kinja::ActivityState act;
+    activity_rt::load_and_rollover(act);
+    kinja::SecretState sec;
+    load_and_rollover(sec);
 
-    // 1. Reveal the bottom 3-tab bar (inactive by default in 1.9.1 UIActivityPanel prefab).
-    if (Obj bottom_go = activity_rt::find_child_go(self, "Bottom", roots)) {
-        activity_rt::set_go_active(bottom_go, true);
+    const int32_t lang = current_game_language();
+    const bool pt = (lang == 6);
+    const int32_t mr = activity_rt::read_saved_max_region();
+    const int32_t ch = activity_rt::current_chapter();
+    const int32_t gems = read_player_gems();
+    const int32_t dow = local_iso_day_of_week();
+    const bool boss_open = is_endless_boss_open_today();
+
+    std::ostringstream o;
+    o << "{\"lang\":" << lang
+      << ",\"maxRegion\":" << mr
+      << ",\"chapter\":" << ch
+      << ",\"gems\":" << gems
+      << ",\"dayOfWeek\":" << dow
+      << ",\"bossOpenToday\":" << (boss_open ? "true" : "false")
+      << ",\"fugu\":{\"times\":" << act.fugu_times << ",\"max\":2}"
+      << ",\"boss\":{\"times\":" << act.boss_times << ",\"max\":2}"
+      << ",\"daily\":{\"unlocked\":" << (mr >= 16 ? "true" : "false")
+      << ",\"times\":" << act.daily_times
+      << ",\"free\":2,\"max\":3"
+      << ",\"hard\":" << (act.daily_select_hard >= 1 ? act.daily_select_hard : 1)
+      << ",\"stage\":" << act.daily_stage
+      << ",\"chests\":[" << act.daily_chest_status[0] << "," << act.daily_chest_status[1] << "," << act.daily_chest_status[2] << "]"
+      << ",\"buffs\":[";
+    for (int i = 0; i < 4; ++i) {
+        if (i) o << ",";
+        o << "\"" << json_esc(describe_buff(act.daily_buffs[static_cast<size_t>(i)], roots)) << "\"";
+    }
+    o << "]},\"smallSecret\":[";
+
+    for (int32_t i = 0; i < kinja::kSmallSecretCount; ++i) {
+        if (i) o << ",";
+        const int32_t sid = kinja::kSmallSecretFirstId + i;
+        int32_t unlock_reg = 4 + i * 3;
+        std::vector<int32_t> cond_ids;
+        if (Obj cfg = get_secret_cfg(sid, roots)) {
+            read_cfg_int(cfg, "ChapterRegionId", unlock_reg, true);
+            read_int_array_field(cfg, "ConditionGroup", cond_ids, roots);
+        }
+        const bool unlocked = (mr >= unlock_reg);
+        const auto& prog = sec.small[static_cast<size_t>(i)];
+        o << "{\"id\":" << sid
+          << ",\"unlockRegion\":" << unlock_reg
+          << ",\"unlocked\":" << (unlocked ? "true" : "false")
+          << ",\"stars\":" << static_cast<int>(prog.stars_mask & 0x7u)
+          << ",\"claimed\":" << static_cast<int>(prog.claimed_mask & 0x7u)
+          << ",\"conds\":[";
+        for (size_t c = 0; c < 3; ++c) {
+            if (c) o << ",";
+            std::string desc = pt ? "Concluir a fase" : "Clear the stage";
+            if (c < cond_ids.size()) {
+                if (Obj cc = get_condition_cfg(cond_ids[c], roots)) {
+                    int32_t ctype = 1, cparam = 0;
+                    read_cfg_int(cc, "ConditionType", ctype, true);
+                    read_cfg_int(cc, "ConditionParam", cparam, true);
+                    desc = format_secret_condition(ctype, cparam, pt);
+                }
+            }
+            o << "\"" << json_esc(desc) << "\"";
+        }
+        o << "]}";
     }
 
-    // 2. Enable BigSecret page container inside moduleGrid, fix its vertical offset
-    //    (in 1.9.1 prefab BigSecretIcon1 sits at y=-299, pushing btnBigSecretBattle off-screen),
-    //    and call BigSecretAwake().
-    Obj mod_grid = activity_rt::ui_base_get_go(self, "moduleGrid", roots);
-    Obj big_page = mod_grid ? activity_rt::find_child_go(mod_grid, "BigSecretIcon", roots) : nullptr;
-    if (!big_page) big_page = activity_rt::ui_base_get_go(self, "BigSecretIcon", roots);
-    if (big_page) {
-        activity_rt::set_go_active(big_page, true);
-        if (Obj big_inner = activity_rt::find_child_go(big_page, "BigSecretIcon1", roots)) {
-            Klass go_cls = api.object_get_class(big_inner);
-            Method get_tr = go_cls ? find_method(go_cls, "get_transform", {}, true) : nullptr;
-            Obj tr = nullptr;
-            if (get_tr && invoke(get_tr, big_inner, nullptr, "BigSecretIcon1.get_transform", &tr) && tr) {
-                roots.retain(tr);
-                Klass tr_cls = api.object_get_class(tr);
-                Method set_pos = tr_cls ? find_method(tr_cls, "set_localPosition", {"UnityEngine.Vector3"}) : nullptr;
-                if (set_pos) {
-                    UnityVector3 pos{0.0f, 240.0f, 0.0f};
-                    void* pargs[] = {&pos};
-                    invoke(set_pos, tr, pargs, "BigSecretIcon1.set_localPosition");
+    const int32_t big_tier = std::max<int32_t>(1, sec.big_secret_id - kinja::kBigSecretFirstId + 1);
+    o << "],\"bigSecret\":{\"id\":" << sec.big_secret_id
+      << ",\"tier\":" << big_tier
+      << ",\"maxStage\":" << sec.big_max_stage
+      << ",\"playerBuff\":\"" << json_esc(describe_buff(sec.big_daily_buff, roots)) << "\""
+      << ",\"monsterBuff\":\"" << json_esc(describe_buff(sec.big_daily_monster_buff, roots)) << "\"}}";
+
+    last_error = saved_error;
+    return o.str();
+}
+
+inline bool req_enter_fight_cfg(Obj cfg, Roots& roots) {
+    if (!cfg) return false;
+    Klass frm_cls = find_class("", "FightRecordManager");
+    Obj frm = frm_cls ? singleton(frm_cls, roots) : nullptr;
+    Method req = frm_cls ? find_method(frm_cls, "ReqEnterFight", {"ConfigBase", "System.Boolean"}, true) : nullptr;
+    if (!frm || !req) {
+        LOGE("FightRecordManager.ReqEnterFight unavailable");
+        return false;
+    }
+    uint8_t is_restart = 0;
+    void* args[] = {cfg, &is_restart};
+    return invoke(req, frm, args, "FightRecordManager.ReqEnterFight(ConfigBase, false)");
+}
+
+inline Obj get_activity_cfg(int32_t activity_id, Roots& roots) {
+    Klass cls = find_class("", "ActivityCfg");
+    Method get = cls ? find_method(cls, "GetCfg", {"System.Int32"}, true) : nullptr;
+    if (!get) return nullptr;
+    int32_t id = activity_id;
+    void* args[] = {&id};
+    Obj cfg = nullptr;
+    if (!invoke(get, nullptr, args, "ActivityCfg.GetCfg", &cfg) || !cfg) return nullptr;
+    return roots.retain(cfg);
+}
+
+inline std::string handle_activities_action(int32_t action, int32_t arg) {
+    const std::string saved_error = last_error;
+    Roots roots;
+
+    if (action == 701) {
+        // Enter Daily Event: 1002 (Fugu), 2001 (Endless Boss), 3001 (Daily Challenge)
+        kinja::ActivityState st;
+        activity_rt::load_and_rollover(st);
+        if (arg == kinja::kActivityIdEndlessBoss && !is_endless_boss_open_today()) {
+            last_error = saved_error;
+            return build_activities_hub_json();
+        }
+        if (arg == kinja::kActivityIdDailyChallenge) {
+            if (activity_rt::read_saved_max_region() < 16) {
+                last_error = saved_error;
+                return build_activities_hub_json();
+            }
+            if (st.daily_select_hard < 1 || st.daily_select_hard > 3) {
+                st.daily_select_hard = 1;
+                activity_rt::save_state(st);
+            }
+        }
+        if (kinja::activity_entry_gem_cost(st, arg) < 0) {
+            last_error = saved_error;
+            return build_activities_hub_json();
+        }
+        activity_rt::sync_activity_manager(st, roots);
+        if (Obj cfg = get_activity_cfg(arg, roots)) {
+            challenges_rt::close_overlay_jni(false);
+            req_enter_fight_cfg(cfg, roots);
+            last_error = saved_error;
+            return "";
+        }
+    } else if (action == 702) {
+        // Select Daily Challenge difficulty (1..3)
+        if (arg >= 1 && arg <= 3) {
+            kinja::ActivityState st;
+            activity_rt::load_and_rollover(st);
+            st.daily_select_hard = arg;
+            activity_rt::save_state(st);
+            activity_rt::sync_activity_manager(st, roots);
+        }
+    } else if (action == 703) {
+        // Claim Daily Challenge chest (0..2)
+        kinja::ActivityState st;
+        activity_rt::load_and_rollover(st);
+        if (kinja::can_claim_daily_box(st, arg)) {
+            const int32_t diff = st.daily_select_hard >= 1 ? st.daily_select_hard : 1;
+            const int32_t gems = kinja::daily_challenge_box_gems(diff, arg);
+            st.daily_chest_status[static_cast<size_t>(arg)] = 1;
+            if (grant_local_currency_reward(0, 0, roots, gems) && activity_rt::save_state(st)) {
+                activity_rt::sync_activity_manager(st, roots);
+                LOGI("HTML Activities: claimed Daily box %d (+%d gems)", arg, gems);
+            }
+        }
+    } else if (action == 704) {
+        // Enter Small Secret stage (101..130)
+        kinja::SecretState st;
+        load_and_rollover(st);
+        sync_small_secrets_all(st, roots);
+        if (Obj cfg = get_secret_cfg(arg, roots)) {
+            challenges_rt::close_overlay_jni(false);
+            req_enter_fight_cfg(cfg, roots);
+            last_error = saved_error;
+            return "";
+        }
+    } else if (action == 705) {
+        // Claim Small Secret chest: arg = secret_id * 10 + chest_number
+        const int32_t secret_id = arg / 10;
+        const int32_t chest_number = arg % 10;
+        kinja::SecretState st;
+        load_and_rollover(st);
+        if (kinja::can_claim_secret_chest(st, secret_id, chest_number)) {
+            std::vector<int32_t> reward_ids;
+            int32_t reward_id = 0;
+            if (Obj cfg = get_secret_cfg(secret_id, roots)) {
+                if (read_int_array_field(cfg, "RewardId", reward_ids, roots) &&
+                    static_cast<size_t>(chest_number) < reward_ids.size()) {
+                    reward_id = reward_ids[static_cast<size_t>(chest_number)];
+                }
+            }
+            if (reward_id > 0 && grant_reward_cfg_row(reward_id, roots)) {
+                const int32_t idx = kinja::small_secret_index(secret_id);
+                st.small[static_cast<size_t>(idx)].claimed_mask |= static_cast<uint8_t>(1u << chest_number);
+                if (save_state(st)) {
+                    sync_small_secret_one(st, secret_id, roots);
+                    LOGI("HTML Activities: claimed Secret %d chest %d (reward %d)", secret_id, chest_number, reward_id);
                 }
             }
         }
-    }
-    if (Obj btn_big = activity_rt::ui_base_get_go(self, "btnBigSecret", roots)) {
-        if (Obj clock_go = activity_rt::find_child_go(btn_big, "imgClock", roots))
-            activity_rt::set_go_active(clock_go, false);
-        if (Obj icon_go = activity_rt::find_child_go(btn_big, "imgMijingIcon", roots))
-            activity_rt::set_go_active(icon_go, true);
-    }
-    invoke_panel_void(self, "BigSecretAwake");
-    if (mod_grid) {
-        Klass grid_cls = find_class("", "UIGrid");
-        Klass go_cls = api.object_get_class(mod_grid);
-        Method get_comp = go_cls ? find_method(go_cls, "GetComponent", {"System.Type"}, true) : nullptr;
-        Method reposition = grid_cls ? find_method(grid_cls, "Reposition", {}, true) : nullptr;
-        Obj grid_type = (grid_cls && api.class_get_type && api.type_get_object)
-            ? roots.retain(api.type_get_object(api.class_get_type(grid_cls))) : nullptr;
-        Obj grid_comp = nullptr;
-        if (get_comp && reposition && grid_type) {
-            void* args[] = {grid_type};
-            if (invoke(get_comp, mod_grid, args, "moduleGrid.GetComponent<UIGrid>", &grid_comp) && grid_comp) {
-                roots.retain(grid_comp);
-                invoke(reposition, grid_comp, nullptr, "moduleGrid.Reposition");
-            }
+    } else if (action == 706) {
+        // Enter Big Secret
+        kinja::SecretState st;
+        load_and_rollover(st);
+        sync_big_secret(st, roots);
+        if (Obj cfg = get_secret_cfg(st.big_secret_id, roots)) {
+            challenges_rt::close_overlay_jni(false);
+            req_enter_fight_cfg(cfg, roots);
+            last_error = saved_error;
+            return "";
         }
     }
 
-    // 3. Add a single clean launcher card below ActivityFish (y=-345, safely above the
-    //    bottom tab bar) that opens the full native UIActivityPage (with real artwork &
-    //    widgets for Endless Boss 2001 and Daily Challenge 3001).
-    Obj act_child = activity_rt::find_child_go(self, "obj/modulePanel/moduleGrid/Activity/ActivityChild", roots);
-    Obj fish_go = act_child ? find_first_child_go(act_child, roots) : nullptr;
-    if (act_child && fish_go) {
-        if (daily_entry_item_handle != 0) {
-            api.gchandle_free(daily_entry_item_handle);
-            daily_entry_item_handle = 0;
-        }
-        if (Obj more_card = clone_activity_card(fish_go, act_child, -345.0f, roots)) {
-            if (Obj more_item = get_activity_item_component(more_card, roots)) {
-                daily_entry_item_handle = api.gchandle_new(more_item, false);
-            }
-            const bool pt = current_game_language() == 6;  // Portuguese
-            set_card_title_label(more_card,
-                                 pt ? "Boss Infinito & Desafio Diário" : "Endless Boss & Daily Challenge",
-                                 roots);
-            if (Obj g = activity_rt::find_child_go(more_card, "imgFish", roots))
-                activity_rt::set_go_active(g, false);
-            if (Obj g = activity_rt::find_child_go(more_card, "imgRemainTimeIcon", roots))
-                activity_rt::set_go_active(g, false);
-            if (Obj g = activity_rt::find_child_go(more_card, "ActivityUnLock/txtRemainTimesHint", roots))
-                activity_rt::set_go_active(g, false);
-        }
-    }
     last_error = saved_error;
+    return build_activities_hub_json();
 }
 
-// Replace the 1.9.1 "c_stay_tuned" stubs on btnSecret & btnBigSecret with real tab switches.
-void ui_activity_panel_click_secret_hook(Obj self, Obj /*go*/, Method) {
+// Replaces UIMainPanel.OnClickActivityPage (0xfca0b4) so tapping the gamepad icon on Home
+// opens our clean HTML Activities hub (activities.html).
+void open_activities_hub_hook(Obj /*self*/, Obj /*go*/, Method) {
     const std::string saved_error = last_error;
-    Roots roots;
-    kinja::SecretState st;
-    load_and_rollover(st);
-    sync_small_secrets_all(st, roots);
-    invoke_panel_void(self, "SmallSecret");
-    invoke_panel_tab_update(self, 1);
-    last_error = saved_error;
-}
-
-void ui_activity_panel_click_big_secret_hook(Obj self, Obj /*go*/, Method) {
-    const std::string saved_error = last_error;
-    Roots roots;
-    kinja::SecretState st;
-    load_and_rollover(st);
-    sync_big_secret(st, roots);
-    invoke_panel_void(self, "BigSecret");
-    invoke_panel_tab_update(self, 2);
+    const std::string json = build_activities_hub_json();
+    challenges_rt::open_overlay_jni("activities", json, 0, 0, 0, 0, 0, 0, 0);
+    LOGI("HTML Activities hub opened (%zu bytes)", json.size());
     last_error = saved_error;
 }
 
@@ -776,41 +773,13 @@ inline void install_hooks(uintptr_t base) {
             {0xff,0x43,0x01,0xd1, 0xf4,0x4f,0x03,0xa9, 0xfd,0x7b,0x04,0xa9, 0xfd,0x03,0x01,0x91},
             reinterpret_cast<uintptr_t>(&rank_info_hook));
 
-    const std::array<uint8_t, 16> panel_awake = {
+    const std::array<uint8_t, 16> open_act_page = {
         0xf6,0x57,0xbd,0xa9, 0xf4,0x4f,0x01,0xa9, 0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91
     };
-    if (void* tr = make_entry_trampoline(base, 0x11915a0, panel_awake)) {
-        original_activity_panel_awake = reinterpret_cast<UIActivityPanelDoAwakeOriginal>(tr);
-        if (!patch_entry(base, 0x11915a0, panel_awake, "UIActivityPanel.DoAwake",
-                         reinterpret_cast<uintptr_t>(&ui_activity_panel_awake_hook))) {
-            original_activity_panel_awake = nullptr;
-            LOGE("Could not install UIActivityPanel.DoAwake hook: %s", last_error.c_str());
-        }
-    } else LOGE("Could not allocate UIActivityPanel.DoAwake trampoline");
-
-    const std::array<uint8_t, 16> click_secret = {
-        0xf5,0x0f,0x1d,0xf8, 0xf4,0x4f,0x01,0xa9, 0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91
-    };
-    if (!patch_entry(base, 0x1192b58, click_secret, "UIActivityPanel.OnClickSecret",
-                     reinterpret_cast<uintptr_t>(&ui_activity_panel_click_secret_hook))) {
-        LOGE("Could not install UIActivityPanel.OnClickSecret hook: %s", last_error.c_str());
+    if (!patch_entry(base, 0xfca0b4, open_act_page, "UIMainPanel.OnClickActivityPage HTML hub",
+                     reinterpret_cast<uintptr_t>(&open_activities_hub_hook))) {
+        LOGE("Could not install UIMainPanel.OnClickActivityPage HTML hook: %s", last_error.c_str());
     }
-    if (!patch_entry(base, 0x1192c50, click_secret, "UIActivityPanel.OnClickBigSecret",
-                     reinterpret_cast<uintptr_t>(&ui_activity_panel_click_big_secret_hook))) {
-        LOGE("Could not install UIActivityPanel.OnClickBigSecret hook: %s", last_error.c_str());
-    }
-
-    const std::array<uint8_t, 16> act_item_click = {
-        0xff,0xc3,0x01,0xd1, 0xf6,0x57,0x04,0xa9, 0xf4,0x4f,0x05,0xa9, 0xfd,0x7b,0x06,0xa9
-    };
-    if (void* tr = make_entry_trampoline(base, 0x2a61b2c, act_item_click)) {
-        original_activity_item_click = reinterpret_cast<ActivityItemClickOriginal>(tr);
-        if (!patch_entry(base, 0x2a61b2c, act_item_click, "ActivityItem.OnClickSelf",
-                         reinterpret_cast<uintptr_t>(&activity_item_on_click_hook))) {
-            original_activity_item_click = nullptr;
-            LOGE("Could not install ActivityItem.OnClickSelf hook: %s", last_error.c_str());
-        }
-    } else LOGE("Could not allocate ActivityItem.OnClickSelf trampoline");
 }
 
 }  // namespace secret_rt

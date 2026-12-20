@@ -502,73 +502,6 @@ void ui_activity1_refresh_skill_hook(Obj self, Method method) {
     last_error = saved_error;
 }
 
-// Finds a child GameObject by relative Transform path from either a Component or GameObject
-// (works even for inactive prefab nodes that are not registered in UIBase's widget cache).
-inline Obj find_child_go(Obj obj, const char* path, Roots& roots) {
-    if (!obj || !path || !api.string_new) return nullptr;
-    Klass obj_cls = api.object_get_class(obj);
-    Klass tr_cls = find_class("UnityEngine", "Transform");
-    Method get_tr = obj_cls ? find_method(obj_cls, "get_transform", {}, true) : nullptr;
-    Method find_tr = tr_cls ? find_method(tr_cls, "Find", {"System.String"}) : nullptr;
-    Method get_go = tr_cls ? find_method(tr_cls, "get_gameObject", {}, true) : nullptr;
-    if (!get_tr || !find_tr || !get_go) return nullptr;
-    Obj root_tr = nullptr;
-    if (!invoke(get_tr, obj, nullptr, "Object.get_transform", &root_tr) || !root_tr)
-        return nullptr;
-    roots.retain(root_tr);
-    Obj p = roots.retain(api.string_new(path));
-    if (!p) return nullptr;
-    void* args[] = {p};
-    Obj child_tr = nullptr;
-    if (!invoke(find_tr, root_tr, args, std::string("Transform.Find ") + path, &child_tr) || !child_tr)
-        return nullptr;
-    roots.retain(child_tr);
-    Obj go = nullptr;
-    if (!invoke(get_go, child_tr, nullptr, "Transform.get_gameObject", &go) || !go)
-        return nullptr;
-    return roots.retain(go);
-}
-
-// UIActivityPage.UpdatePage (0x1190690, original is a no-op ret called at the end of DoOpen):
-// The 1.9.1 UIActivityPage prefab ships with Activity2001 (Endless Boss) and Activity3001
-// (Daily Challenge) inactive by default and outside UIBase.Coms. Activate them via
-// Transform.Find according to unlock state and reposition ActivityGrid.
-void ui_activity_page_update_hook(Obj self, Method) {
-    const std::string saved_error = last_error;
-    Roots roots;
-    kinja::ActivityState st;
-    load_and_rollover(st);
-    sync_activity_manager(st, roots);
-
-    Obj boss_go = find_child_go(self, "Content/ContentPanel/Top/ActivityGrid/Activity2001", roots);
-    if (boss_go) set_go_active(boss_go, true);
-
-    Obj daily_go = find_child_go(self, "Content/ContentPanel/Top/ActivityGrid/Activity3001", roots);
-    if (daily_go) set_go_active(daily_go, read_saved_max_region() >= 16);
-
-    Obj grid_go = find_child_go(self, "Content/ContentPanel/Top/ActivityGrid", roots);
-    if (grid_go) {
-        Klass grid_cls = find_class("", "UIGrid");
-        Klass go_cls = api.object_get_class(grid_go);
-        Method get_comp = go_cls ? find_method(go_cls, "GetComponent", {"System.Type"}, true) : nullptr;
-        Method reposition = grid_cls ? find_method(grid_cls, "Reposition", {}, true) : nullptr;
-        Obj grid_type = (grid_cls && api.class_get_type && api.type_get_object)
-            ? roots.retain(api.type_get_object(api.class_get_type(grid_cls))) : nullptr;
-        Obj grid_comp = nullptr;
-        if (get_comp && reposition && grid_type) {
-            void* args[] = {grid_type};
-            if (invoke(get_comp, grid_go, args, "ActivityGrid.GetComponent<UIGrid>", &grid_comp) && grid_comp) {
-                roots.retain(grid_comp);
-                invoke(reposition, grid_comp, nullptr, "ActivityGrid.Reposition");
-            }
-        }
-    }
-    LOGI("UIActivityPage.UpdatePage: bossFound=%d dailyFound=%d gridFound=%d maxRegion=%d",
-         boss_go != nullptr ? 1 : 0, daily_go != nullptr ? 1 : 0,
-         grid_go != nullptr ? 1 : 0, read_saved_max_region());
-    last_error = saved_error;
-}
-
 inline void install_hooks(uintptr_t base) {
     Klass fh = find_class("ET", "FightHelper");
     Klass ah = find_class("ET", "ActivityHelper");
@@ -638,14 +571,6 @@ inline void install_hooks(uintptr_t base) {
             LOGE("Could not install UIActivity1FightPanel.RefreshSkill hook: %s", last_error.c_str());
         }
     } else LOGE("Could not allocate UIActivity1FightPanel.RefreshSkill trampoline");
-
-    const std::array<uint8_t, 16> act_page_update = {
-        0xf3,0x0f,0x1e,0xf8, 0xfd,0x7b,0x01,0xa9, 0xfd,0x43,0x00,0x91, 0xf3,0x03,0x00,0xaa
-    };
-    if (!patch_entry(base, 0x1190690, act_page_update, "UIActivityPage.UpdatePage",
-                     reinterpret_cast<uintptr_t>(&ui_activity_page_update_hook))) {
-        LOGE("Could not install UIActivityPage.UpdatePage hook: %s", last_error.c_str());
-    }
 }
 
 }  // namespace activity_rt
