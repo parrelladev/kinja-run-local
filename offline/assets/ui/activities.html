@@ -366,25 +366,253 @@
   .chest-lbl img { width: 12px; height: 12px; }
   @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
 
-  /* Small Secret stage card */
-  .stage-card {
-    background: linear-gradient(180deg, #4f70db 0%, #3d5cc2 100%);
-    border: 2px solid rgba(18, 28, 74, 0.78); border-radius: 14px;
-    padding: 9px 11px; display: flex; flex-direction: column; gap: 6px;
-    box-shadow: 0 3px 0 rgba(16, 26, 68, 0.55);
+  /* === 1:1 Original Small Secret (Santuário da Coragem) === */
+  .sec-layout {
+    flex: 1; display: flex; flex-direction: column; gap: 10px;
+    min-height: 100%;
   }
-  .stage-card.locked { opacity: 0.62; }
-  .stage-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .stars { display: flex; gap: 3px; margin-top: 3px; }
-  .stars img { width: 16px; height: 16px; object-fit: contain; }
-  .stars img.off { opacity: 0.25; filter: grayscale(1); }
-  .cond-list { display: flex; flex-direction: column; gap: 3px; }
-  .cond-item {
-    font-size: 11px; color: #e4ebff; display: flex; align-items: center; gap: 5px;
+  .sec-banner-bar {
+    position: relative;
+    background: linear-gradient(180deg, #1655a8 0%, #0d3b7d 100%);
+    border: 2px solid #092554; border-radius: 999px;
+    box-shadow: 0 3px 0 rgba(8, 22, 58, 0.65), inset 0 1px 0 rgba(130, 200, 255, 0.35);
+    padding: 7px 38px 7px 14px; text-align: center;
   }
-  .cond-item img { width: 13px; height: 13px; object-fit: contain; flex-shrink: 0; }
-  .cond-item img.off { opacity: 0.32; filter: grayscale(1); }
-  .cond-item.done { color: var(--accent-lime); font-weight: 800; }
+  .sec-banner-bar .info-btn { top: 50%; right: 6px; transform: translateY(-50%); }
+  .sec-banner-bar .info-btn:active { transform: translateY(calc(-50% + 1px)) scale(0.94); }
+  .sec-banner-title { font-size: 16.5px; line-height: 1.1; }
+  .sec-banner-sub {
+    display: inline-flex; align-items: center; gap: 4px;
+    margin-top: 2px; font-size: 11px; font-weight: 800; color: #ffe37a;
+  }
+  .sec-banner-sub img { width: 13px; height: 13px; object-fit: contain; }
+
+  .sec-hero {
+    display: flex; align-items: flex-start; gap: 10px; padding: 2px 0;
+  }
+  .sec-map-frame {
+    position: relative; width: 124px; height: 128px; flex-shrink: 0;
+    border-radius: 16px; padding: 5px 5px 14px;
+    background: linear-gradient(180deg, #3a4459 0%, #222938 100%);
+    border: 2.5px solid #151a26;
+    box-shadow: 0 5px 0 rgba(14, 20, 46, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .sec-map-frame.locked img.sec-map-art { filter: grayscale(0.85) brightness(0.62); }
+  .sec-map-art {
+    width: 100%; height: 100%; object-fit: cover; border-radius: 10px; display: block;
+    background: #1a2444;
+  }
+  .sec-map-stars {
+    position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 2px;
+  }
+  .sec-map-stars img {
+    width: 24px; height: 24px; object-fit: contain;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.75));
+  }
+  .sec-map-stars img.off { filter: grayscale(1) brightness(0.75) drop-shadow(0 2px 2px rgba(0,0,0,0.65)); opacity: 0.78; }
+
+  .sec-right {
+    flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px;
+  }
+  .sec-chest-bar {
+    position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+    padding: 4px 6px 5px; margin-top: 8px; border-radius: 10px;
+    background: linear-gradient(180deg, #9d54cc 0%, #7733a8 100%);
+    border: 2px solid #351554;
+    box-shadow: 0 3px 0 #3f1863, inset 0 1px 0 rgba(255, 210, 255, 0.35);
+  }
+  .sec-chest-item {
+    position: relative; border: none; background: transparent; padding: 0;
+    display: flex; flex-direction: column; align-items: center; cursor: default;
+  }
+  .sec-chest-item img {
+    width: 44px; height: 38px; object-fit: contain; margin-top: -14px;
+    filter: grayscale(0.88) brightness(0.92) drop-shadow(0 2px 2px rgba(0,0,0,0.65));
+    transition: transform 140ms ease;
+  }
+  .sec-chest-item.ready { cursor: pointer; }
+  .sec-chest-item.ready img {
+    filter: drop-shadow(0 0 8px rgba(255, 224, 71, 0.95)) drop-shadow(0 2px 2px rgba(0,0,0,0.65));
+    animation: pulse 1.3s ease-in-out infinite;
+  }
+  .sec-chest-item.ready:active img { transform: scale(0.92); }
+  .sec-chest-item.claimed img { filter: grayscale(0.55) opacity(0.58); }
+  .sec-chest-tag {
+    font-size: 9px; font-weight: 900; line-height: 1; margin-top: 1px;
+    color: #efe3ff; text-shadow: 0 1px 2px rgba(20, 8, 40, 0.85);
+  }
+  .sec-chest-item.ready .sec-chest-tag { color: #ffe44d; }
+  .sec-chest-item.claimed .sec-chest-tag { color: #8dff75; }
+  .sec-chest-dot {
+    position: absolute; top: -15px; right: 2px; width: 15px; height: 15px;
+    border-radius: 4px; background: linear-gradient(180deg, #ff4b4b, #cc1414);
+    border: 1.5px solid #fff; color: #fff; font-size: 10px; font-weight: 900;
+    display: grid; place-items: center; pointer-events: none;
+  }
+
+  .sec-cond-pill {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 8px; border-radius: 12px;
+    background: linear-gradient(180deg, #328be3 0%, #1e6dc4 100%);
+    border: 1.5px solid #134a8c;
+    box-shadow: 0 2px 0 #103c75, inset 0 1px 0 rgba(160, 220, 255, 0.32);
+    font-family: var(--font-display); font-size: 11px; font-weight: 900; line-height: 1.15;
+    color: #fff; -webkit-text-stroke: 0.9px var(--stroke-ink); paint-order: stroke fill;
+  }
+  .sec-cond-pill.done {
+    background: linear-gradient(180deg, #31a858 0%, #1f8041 100%);
+    border-color: #125229; box-shadow: 0 2px 0 #0e4020;
+  }
+  .sec-cond-pill img {
+    width: 17px; height: 17px; object-fit: contain; flex-shrink: 0;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,0.6));
+  }
+  .sec-cond-pill img.off { filter: grayscale(1) brightness(0.8); opacity: 0.75; }
+
+  .sec-play-center {
+    display: flex; justify-content: center; padding: 2px 0;
+  }
+  .sec-big-btn {
+    min-width: 172px; padding: 11px 26px; border-radius: 14px;
+    border: 2.5px solid #4d2c00;
+    background: linear-gradient(180deg, #ffe64d 0%, #f5b300 100%);
+    box-shadow: 0 5px 0 #a66900, inset 0 2px 0 rgba(255, 255, 255, 0.65);
+    font-family: var(--font-display); font-size: 19px; font-weight: 900; color: #fff;
+    -webkit-text-stroke: 1.4px var(--stroke-ink); paint-order: stroke fill;
+    text-shadow: 0 2px 0 rgba(40, 20, 0, 0.7);
+    cursor: pointer; text-align: center;
+  }
+  .sec-big-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #a66900; }
+  .sec-big-btn.disabled {
+    border-color: #363e52; color: #e2e7f5;
+    background: linear-gradient(180deg, #98a4c4 0%, #727fa3 100%);
+    box-shadow: 0 5px 0 #48526e; cursor: default;
+  }
+
+  .sec-carousel-band {
+    margin: auto -12px -14px; padding: 12px 12px 14px;
+    background: linear-gradient(180deg, #1b3d9c 0%, #163284 100%);
+    border-top: 2px solid rgba(110, 175, 255, 0.28);
+  }
+  .sec-carousel {
+    display: flex; gap: 10px; overflow-x: auto; padding: 6px 4px 10px;
+    -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity;
+  }
+  .sec-carousel::-webkit-scrollbar { height: 4px; }
+  .sec-carousel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.28); border-radius: 4px; }
+
+  .sec-thumb {
+    position: relative; width: 88px; height: 96px; flex-shrink: 0;
+    scroll-snap-align: center;
+    border-radius: 13px; padding: 4px 4px 12px;
+    background: linear-gradient(180deg, #3c465c 0%, #232a3a 100%);
+    border: 2.5px solid #161b29;
+    box-shadow: 0 4px 0 rgba(10, 16, 42, 0.72);
+    cursor: pointer; transition: transform 140ms ease, border-color 140ms ease;
+  }
+  .sec-thumb.selected {
+    border-color: #62ecff; transform: translateY(-3px) scale(1.04);
+    box-shadow: 0 5px 0 #0d4b8c, 0 0 14px rgba(84, 232, 255, 0.65);
+  }
+  .sec-thumb.locked { opacity: 0.7; }
+  .sec-thumb.locked .sec-thumb-art { filter: grayscale(0.9) brightness(0.55); }
+  .sec-thumb-art {
+    width: 100%; height: 100%; object-fit: cover; border-radius: 8px; display: block;
+    background: #1a2444;
+  }
+  .sec-thumb-lbl {
+    position: absolute; left: 4px; right: 4px; bottom: 14px; text-align: center;
+    font-family: var(--font-display); font-size: 10.5px; font-weight: 900; color: #fff;
+    -webkit-text-stroke: 1px var(--stroke-ink); paint-order: stroke fill;
+    text-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.9); line-height: 1.05;
+    pointer-events: none;
+  }
+  .sec-thumb-stars {
+    position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%);
+    display: flex; gap: 1px; pointer-events: none;
+  }
+  .sec-thumb-stars img {
+    width: 17px; height: 17px; object-fit: contain;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,0.75));
+  }
+  .sec-thumb-stars img.off { filter: grayscale(1) brightness(0.75); opacity: 0.75; }
+  .sec-thumb-dot {
+    position: absolute; top: -5px; right: -4px; width: 17px; height: 17px;
+    border-radius: 5px; background: linear-gradient(180deg, #ff4b4b, #cc1414);
+    border: 1.6px solid #fff; color: #fff; font-size: 11px; font-weight: 900;
+    display: grid; place-items: center; box-shadow: 0 2px 3px rgba(0,0,0,0.45);
+    pointer-events: none;
+  }
+
+  /* === 1:1 Original Big Secret (Grande Reino Secreto) === */
+  .big-layout {
+    flex: 1; display: flex; flex-direction: column; gap: 11px;
+    min-height: 100%;
+  }
+  .big-hero-card {
+    position: relative; border-radius: 18px; overflow: hidden;
+    height: 172px; border: 3px solid #2b1852;
+    background: #1a1f44;
+    box-shadow: 0 6px 0 rgba(16, 20, 56, 0.72), inset 0 2px 0 rgba(255, 224, 120, 0.4);
+    display: flex; align-items: flex-end; justify-content: space-between; padding: 10px 12px;
+  }
+  .big-hero-bg {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    filter: brightness(0.88) saturate(1.08);
+  }
+  .big-hero-card::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(16, 12, 42, 0.25) 0%, rgba(14, 10, 38, 0.1) 45%, rgba(12, 10, 36, 0.84) 100%);
+  }
+  .big-tier-badge {
+    position: relative; z-index: 2;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px; border-radius: 11px;
+    background: linear-gradient(180deg, #3264d8 0%, #1d3f9c 100%);
+    border: 2px solid #ffd54a;
+    box-shadow: 0 3px 0 #102463;
+  }
+  .big-tier-badge img { width: 22px; height: 22px; object-fit: contain; }
+  .big-tier-txt { font-size: 13px; line-height: 1.05; }
+  .big-tier-sub { font-size: 10px; font-weight: 800; color: #ffe480; }
+
+  .big-buff-card {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 11px; border-radius: 14px;
+    border: 2px solid #162e70;
+    background: linear-gradient(180deg, #3462cc 0%, #2449a8 100%);
+    box-shadow: 0 3px 0 #122866, inset 0 1px 0 rgba(170, 215, 255, 0.28);
+  }
+  .big-buff-card.player {
+    border-color: #165938;
+    background: linear-gradient(180deg, #278a5b 0%, #1b6944 100%);
+    box-shadow: 0 3px 0 #10422a, inset 0 1px 0 rgba(160, 255, 200, 0.28);
+  }
+  .big-buff-card.monster {
+    border-color: #6b1d36;
+    background: linear-gradient(180deg, #a63355 0%, #7d223e 100%);
+    box-shadow: 0 3px 0 #4d1225, inset 0 1px 0 rgba(255, 175, 195, 0.28);
+  }
+  .big-buff-ico {
+    width: 44px; height: 44px; border-radius: 11px; flex-shrink: 0;
+    background: rgba(14, 16, 40, 0.48); border: 2px solid rgba(255, 255, 255, 0.25);
+    display: grid; place-items: center;
+  }
+  .big-buff-ico img {
+    width: 34px; height: 34px; object-fit: contain;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6));
+  }
+  .big-buff-text { flex: 1; min-width: 0; }
+  .big-buff-label {
+    font-family: var(--font-display); font-size: 12px; font-weight: 900;
+    color: #ffe782; -webkit-text-stroke: 0.9px var(--stroke-ink); paint-order: stroke fill;
+  }
+  .big-buff-val {
+    font-size: 12.5px; font-weight: 800; color: #fff; margin-top: 2px; line-height: 1.25;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  }
 
   /* Info overlay modal */
   .info-backdrop {
@@ -475,6 +703,7 @@
 <script>
 let STATE = null;
 let ACTIVE_TAB = 'events';
+let SELECTED_SECRET_IDX = -1;
 
 const I18N = {
   pt: {
@@ -517,7 +746,8 @@ const I18N = {
       'Escolha a dificuldade (Normal, Difícil ou Pesadelo) antes de iniciar.',
       'Avance até os estágios 2, 5 e 8 para liberar os 3 baús de gemas do dia.'
     ],
-    secretTitle: (n) => `Santuário da Coragem — Nível ${n}`,
+    secretTitle: (n) => `Santuário da Coragem Nível ${n}`,
+    secretShortLbl: (n) => `Nível ${n}`,
     secretInfoTitle: 'Reino Secreto (30 Fases)',
     secretInfo: [
       '30 fases de desafio desbloqueadas conforme você avança nos capítulos.',
@@ -578,7 +808,8 @@ const I18N = {
       'Pick a difficulty (Normal, Hard, or Nightmare) before entering.',
       'Reach stages 2, 5, and 8 to claim all 3 daily gem chests.'
     ],
-    secretTitle: (n) => `Sanctuary of Courage — Stage ${n}`,
+    secretTitle: (n) => `Sanctuary of Courage Stage ${n}`,
+    secretShortLbl: (n) => `Stage ${n}`,
     secretInfoTitle: 'Secret Realm (30 Stages)',
     secretInfo: [
       '30 challenge stages unlocked progressively as you clear main chapters.',
@@ -810,105 +1041,182 @@ function renderEvents(body) {
   }
 }
 
+function pickDefaultSecretIdx(list) {
+  if (!list.length) return 0;
+  // Prefer first unlocked stage with an unclaimed chest
+  const unclaimed = list.findIndex(s => ((s.stars & ~s.claimed) & 7) !== 0);
+  if (unclaimed >= 0) return unclaimed;
+  // Otherwise first unlocked stage not yet 3-starred
+  const incomplete = list.findIndex(s => s.unlocked && ((s.stars & 7) !== 7));
+  if (incomplete >= 0) return incomplete;
+  // Otherwise last unlocked stage
+  let last = 0;
+  for (let i = 0; i < list.length; i++) if (list[i].unlocked) last = i;
+  return last;
+}
+
 function renderSmallSecret(body) {
   const t = T();
   const list = STATE.smallSecret || [];
-  const totalStars = list.reduce((a,s) => a + ((s.stars&1)+(s.stars>>1&1)+(s.stars>>2&1)), 0);
+  if (!list.length) return;
 
-  const intro = document.createElement('div');
-  intro.className = 'card';
-  intro.innerHTML = `
-    <button class="info-btn" id="btnSecretInfo">!</button>
-    <div class="card-top">
-      <div class="mode-icon-box"><img src="act_kunnan.png" alt=""></div>
-      <div class="card-title-wrap">
-        <div class="card-title display-txt">${esc(t.secretInfoTitle)}</div>
-        <div class="card-meta">
-          <span class="pill warn"><img src="icon_star.png" alt=""> ${totalStars} / ${list.length * 3}</span>
-        </div>
-      </div>
+  if (SELECTED_SECRET_IDX < 0 || SELECTED_SECRET_IDX >= list.length) {
+    SELECTED_SECRET_IDX = pickDefaultSecretIdx(list);
+  }
+  const st = list[SELECTED_SECRET_IDX];
+  const n = SELECTED_SECRET_IDX + 1;
+  const totalStars = list.reduce((a, s) => a + ((s.stars & 1) + ((s.stars >> 1) & 1) + ((s.stars >> 2) & 1)), 0);
+  const mapImg = `sec_Land_${st.id}.webp`;
+
+  const wrap = document.createElement('div');
+  wrap.className = 'sec-layout';
+
+  const starsHtml = [0, 1, 2].map(b =>
+    `<img src="icon_star.png" class="${(st.stars & (1 << b)) ? '' : 'off'}" alt="">`
+  ).join('');
+
+  const chestsHtml = [0, 1, 2].map(b => {
+    const earned = (st.stars & (1 << b)) !== 0;
+    const claimed = (st.claimed & (1 << b)) !== 0;
+    const ready = earned && !claimed;
+    const cls = claimed ? 'claimed' : (ready ? 'ready' : '');
+    const img = b === 2 ? 'act_starbox_2.png' : 'act_starbox_1.png';
+    const tag = claimed ? t.claimed : (ready ? t.claim : t.boxStar(b + 1));
+    return `<button class="sec-chest-item ${cls}" data-sbox="${st.id * 10 + b}">
+      <img src="${img}" alt="">
+      ${ready ? '<span class="sec-chest-dot">!</span>' : ''}
+      <span class="sec-chest-tag">${esc(tag)}</span>
+    </button>`;
+  }).join('');
+
+  const condsHtml = (st.conds || []).map((c, b) => {
+    const done = (st.stars & (1 << b)) !== 0;
+    return `<div class="sec-cond-pill ${done ? 'done' : ''}">
+      <img src="icon_star.png" class="${done ? '' : 'off'}" alt="">
+      <span>${esc(c)}</span>
     </div>`;
-  body.appendChild(intro);
-  intro.querySelector('#btnSecretInfo').onclick = () => openInfo(t.secretInfoTitle, t.secretInfo);
+  }).join('');
 
-  list.forEach((st, i) => {
-    const n = i + 1;
-    const card = document.createElement('div');
-    card.className = 'stage-card' + (st.unlocked ? '' : ' locked');
-    const starsHtml = [0,1,2].map(b =>
-      `<img src="icon_star.png" class="${(st.stars & (1<<b)) ? '' : 'off'}" alt="">`
+  const carouselHtml = list.map((item, i) => {
+    const idxNum = i + 1;
+    const sel = i === SELECTED_SECRET_IDX;
+    const hasUnclaimed = ((item.stars & ~item.claimed) & 7) !== 0;
+    const needsStars = item.unlocked && ((item.stars & 7) !== 7);
+    const showDot = hasUnclaimed || needsStars;
+    const miniStars = [0, 1, 2].map(b =>
+      `<img src="icon_star.png" class="${(item.stars & (1 << b)) ? '' : 'off'}" alt="">`
     ).join('');
-    const condsHtml = (st.conds || []).map((c, b) => {
-      const done = (st.stars & (1<<b)) !== 0;
-      return `<div class="cond-item ${done ? 'done' : ''}"><img src="icon_star.png" class="${done ? '' : 'off'}" alt=""><span>${esc(c)}</span></div>`;
-    }).join('');
-    const chestsHtml = [0,1,2].map(b => {
-      const earned = (st.stars & (1<<b)) !== 0;
-      const claimed = (st.claimed & (1<<b)) !== 0;
-      const ready = earned && !claimed;
-      const cls = claimed ? 'claimed' : (ready ? 'ready' : '');
-      const img = b === 2 ? 'act_starbox_2.png' : 'act_starbox_1.png';
-      const lbl = claimed ? t.claimed : (ready ? t.claim : t.boxStar(b+1));
-      return `<button class="chest-btn ${cls}" data-sbox="${st.id * 10 + b}">
-        <img src="${img}" alt="">
-        <span class="chest-lbl">${esc(lbl)}</span>
-      </button>`;
-    }).join('');
+    const lbl = item.unlocked
+      ? t.secretShortLbl(idxNum)
+      : t.unlockCh(Math.max(1, item.unlockRegion - 1));
+    return `<div class="sec-thumb ${sel ? 'selected' : ''} ${item.unlocked ? '' : 'locked'}" data-sidx="${i}">
+      <img class="sec-thumb-art" src="sec_Land_${item.id}.webp" alt="" loading="lazy">
+      ${showDot ? '<span class="sec-thumb-dot">!</span>' : ''}
+      <div class="sec-thumb-lbl">${esc(lbl)}</div>
+      <div class="sec-thumb-stars">${miniStars}</div>
+    </div>`;
+  }).join('');
 
-    card.innerHTML = `
-      <div class="stage-head">
-        <div>
-          <div class="display-txt" style="font-size:14px">${esc(t.secretTitle(n))}</div>
-          <div class="stars">${starsHtml}</div>
-        </div>
-        <button class="act-btn small ${st.unlocked ? '' : 'disabled'}" data-splay="${st.id}">
-          ${esc(st.unlocked ? t.play : t.unlockCh(Math.max(1, st.unlockRegion - 1)))}
-        </button>
+  wrap.innerHTML = `
+    <div class="sec-banner-bar">
+      <div class="sec-banner-title display-txt">${esc(t.secretTitle(n))}</div>
+      <div class="sec-banner-sub"><img src="icon_star.png" alt=""> ${totalStars} / ${list.length * 3}</div>
+      <button class="info-btn" id="btnSecretInfo">!</button>
+    </div>
+
+    <div class="sec-hero">
+      <div class="sec-map-frame ${st.unlocked ? '' : 'locked'}">
+        <img class="sec-map-art" src="${mapImg}" alt="">
+        <div class="sec-map-stars">${starsHtml}</div>
       </div>
-      <div class="cond-list">${condsHtml}</div>
-      <div class="chest-row">${chestsHtml}</div>`;
-    body.appendChild(card);
+      <div class="sec-right">
+        <div class="sec-chest-bar">${chestsHtml}</div>
+        ${condsHtml}
+      </div>
+    </div>
 
-    card.querySelector('[data-splay]').onclick = () => {
-      if (st.unlocked) callNative(704, st.id);
+    <div class="sec-play-center">
+      <button class="sec-big-btn ${st.unlocked ? '' : 'disabled'}" id="btnPlaySecret">
+        ${esc(st.unlocked ? t.play : t.unlockCh(Math.max(1, st.unlockRegion - 1)))}
+      </button>
+    </div>
+
+    <div class="sec-carousel-band">
+      <div class="sec-carousel" id="secCarousel">${carouselHtml}</div>
+    </div>`;
+
+  body.appendChild(wrap);
+
+  wrap.querySelector('#btnSecretInfo').onclick = () => openInfo(t.secretInfoTitle, t.secretInfo);
+  wrap.querySelector('#btnPlaySecret').onclick = () => {
+    if (st.unlocked) callNative(704, st.id);
+  };
+  wrap.querySelectorAll('[data-sbox]').forEach(btn => {
+    btn.onclick = () => {
+      if (btn.classList.contains('ready')) callNative(705, parseInt(btn.getAttribute('data-sbox'), 10));
     };
-    card.querySelectorAll('[data-sbox]').forEach(btn => {
-      btn.onclick = () => {
-        if (btn.classList.contains('ready')) callNative(705, parseInt(btn.getAttribute('data-sbox'), 10));
-      };
-    });
   });
+  wrap.querySelectorAll('[data-sidx]').forEach(el => {
+    el.onclick = () => {
+      playClick();
+      SELECTED_SECRET_IDX = parseInt(el.getAttribute('data-sidx'), 10);
+      render();
+    };
+  });
+
+  const selThumb = wrap.querySelector('.sec-thumb.selected');
+  if (selThumb) {
+    requestAnimationFrame(() => selThumb.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' }));
+  }
 }
 
 function renderBigSecret(body) {
   const t = T();
   const bs = STATE.bigSecret || { id: 201, tier: 1, maxStage: 0, playerBuff: '', monsterBuff: '' };
+  const artId = 131 + ((Math.max(1, bs.tier) - 1) % 9);
 
-  const card = document.createElement('div');
-  card.className = 'card';
-  card.innerHTML = `
-    <button class="info-btn" id="btnBigInfo">!</button>
-    <div class="card-top">
-      <div class="mode-icon-box"><img src="act_fuben.png" alt=""></div>
-      <div class="card-title-wrap">
-        <div class="card-title display-txt">${esc(t.bigName(bs.tier))}</div>
-        <div class="card-meta">
-          <span class="pill warn"><img src="icon_trophy.png" alt=""> ${esc(t.bigBest(bs.maxStage))}</span>
+  const wrap = document.createElement('div');
+  wrap.className = 'big-layout';
+  wrap.innerHTML = `
+    <div class="sec-banner-bar">
+      <div class="sec-banner-title display-txt">${esc(t.bigName(bs.tier))}</div>
+      <button class="info-btn" id="btnBigInfo">!</button>
+    </div>
+
+    <div class="big-hero-card">
+      <img class="big-hero-bg" src="sec_Land_${artId}.webp" alt="">
+      <div class="big-tier-badge">
+        <img src="icon_trophy.png" alt="">
+        <div>
+          <div class="big-tier-txt display-txt">${esc(t.bigBest(bs.maxStage))}</div>
+          <div class="big-tier-sub">${esc(t.secretShortLbl(bs.tier))} / 20</div>
         </div>
       </div>
     </div>
-    <div class="card-desc">
-      <div style="font-weight:800;color:#d5ffad;margin-bottom:3px">${esc(t.bigPlayerBuff)}</div>
-      <div style="margin-bottom:8px">${esc(bs.playerBuff || '—')}</div>
-      <div style="font-weight:800;color:#ffd1d8;margin-bottom:3px">${esc(t.bigMonsterBuff)}</div>
-      <div>${esc(bs.monsterBuff || '—')}</div>
+
+    <div class="big-buff-card player">
+      <div class="big-buff-ico"><img src="hal_all.webp" alt=""></div>
+      <div class="big-buff-text">
+        <div class="big-buff-label">${esc(t.bigPlayerBuff)}</div>
+        <div class="big-buff-val">${esc(bs.playerBuff || '—')}</div>
+      </div>
     </div>
-    <div class="btn-row">
-      <button class="act-btn gold" id="btnPlayBig">${esc(t.play)}</button>
+
+    <div class="big-buff-card monster">
+      <div class="big-buff-ico"><img src="act_damijing.png" alt=""></div>
+      <div class="big-buff-text">
+        <div class="big-buff-label">${esc(t.bigMonsterBuff)}</div>
+        <div class="big-buff-val">${esc(bs.monsterBuff || '—')}</div>
+      </div>
+    </div>
+
+    <div class="sec-play-center" style="margin-top:auto;padding-bottom:6px">
+      <button class="sec-big-btn" id="btnPlayBig">${esc(t.play)}</button>
     </div>`;
-  body.appendChild(card);
-  card.querySelector('#btnBigInfo').onclick = () => openInfo(t.bigInfoTitle, t.bigInfo);
-  card.querySelector('#btnPlayBig').onclick = () => callNative(706, 0);
+
+  body.appendChild(wrap);
+  wrap.querySelector('#btnBigInfo').onclick = () => openInfo(t.bigInfoTitle, t.bigInfo);
+  wrap.querySelector('#btnPlayBig').onclick = () => callNative(706, 0);
 }
 
 function updateDots() {
