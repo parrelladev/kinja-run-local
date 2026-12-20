@@ -236,7 +236,7 @@ Obj enter_secret_hook(int32_t secret_id, int32_t /*enemy_count*/, Method) {
     Roots roots;
     const std::string saved_error = last_error;
     activity_rt::reset_pacts_for_activity();
-    pause_rt::bonus_buff_ids.clear();
+    pause_rt::on_enter_fight();
     current_run = SecretRunTotals{};
     current_run.is_big = false;
     current_run.secret_id = secret_id;
@@ -320,9 +320,13 @@ Obj end_secret_hook(int32_t stage, int32_t damage_count, int64_t kill_boss_time,
         if (gsm && f_drop) api.field_get_value(gsm, f_drop, &drop_die);
     }
     const bool hero_alive = (player_hp > 0 && drop_die == 0);
-    const bool passed = hero_alive && (region_count > 0 ? (current_region >= region_count || stage >= region_count) : (stage >= 1));
-    LOGI("EndSecret(%d) check: stage=%d cur=%d cnt=%d hp=%d dropDie=%d -> passed=%d",
-         sid, stage, current_region, region_count, player_hp, static_cast<int>(drop_die), passed ? 1 : 0);
+    // Match normal campaign fight_won: CurrentRegion advances past RegionCount only after clearing
+    // the final boss, and Pause->Quit calls QuitMidway() while hero_alive is still true.
+    const bool passed = !pause_rt::quit_requested && hero_alive &&
+                        (region_count > 0 ? (current_region > region_count || stage > region_count) : (stage >= 1));
+    LOGI("EndSecret(%d) check: stage=%d cur=%d cnt=%d hp=%d dropDie=%d quit=%d -> passed=%d",
+         sid, stage, current_region, region_count, player_hp, static_cast<int>(drop_die),
+         pause_rt::quit_requested ? 1 : 0, passed ? 1 : 0);
 
     std::array<bool, 3> stars = {false, false, false};
     if (passed) {
@@ -427,7 +431,7 @@ Obj enter_big_secret_hook(int32_t /*enemy_count*/, Method) {
     Roots roots;
     const std::string saved_error = last_error;
     activity_rt::reset_pacts_for_activity();
-    pause_rt::bonus_buff_ids.clear();
+    pause_rt::on_enter_fight();
     kinja::SecretState st;
     load_and_rollover(st);
     current_run = SecretRunTotals{};
@@ -479,12 +483,15 @@ Obj end_big_secret_hook(int32_t stage, Method) {
         ? current_run.secret_id : st.big_secret_id;
     int32_t effective_stage = stage;
     int32_t region_count = 0;
+    int32_t player_hp = 1;
+    uint8_t drop_die = 0;
     {
         Klass fdm_cls = find_class("", "FightDataManager");
         Obj fdm = fdm_cls ? singleton(fdm_cls, roots) : nullptr;
         if (fdm) {
             Method get_cnt = find_method(fdm_cls, "get_RegionCount", {});
             Method get_cur = find_method(fdm_cls, "get_CurrentRegion", {});
+            Method get_hp  = find_method(fdm_cls, "GetCurPlayerHp", {});
             Obj box = nullptr;
             if (get_cnt && invoke(get_cnt, fdm, nullptr, "FDM.get_RegionCount big", &box) && box && api.object_unbox(box)) {
                 roots.retain(box);
@@ -495,8 +502,20 @@ Obj end_big_secret_hook(int32_t stage, Method) {
                 roots.retain(box);
                 effective_stage = *static_cast<int32_t*>(api.object_unbox(box));
             }
+            box = nullptr;
+            if (get_hp && invoke(get_hp, fdm, nullptr, "FDM.GetCurPlayerHp big", &box) && box && api.object_unbox(box)) {
+                roots.retain(box);
+                player_hp = *static_cast<int32_t*>(api.object_unbox(box));
+            }
         }
+        Klass gsm_cls = find_class("", "GameSceneManager");
+        Obj gsm = gsm_cls ? singleton(gsm_cls, roots) : nullptr;
+        Field f_drop = gsm_cls ? api.class_get_field_from_name(gsm_cls, "DropDie") : nullptr;
+        if (gsm && f_drop) api.field_get_value(gsm, f_drop, &drop_die);
     }
+    const bool hero_alive = (player_hp > 0 && drop_die == 0);
+    const bool passed = !pause_rt::quit_requested && hero_alive &&
+                        (region_count > 0 && effective_stage > region_count);
     if (region_count > 0 && effective_stage > region_count) effective_stage = region_count;
     if (!current_run.ended) {
         current_run.ended = true;
@@ -508,7 +527,6 @@ Obj end_big_secret_hook(int32_t stage, Method) {
         }
         int32_t total_items = 0;
         for (const auto& kv : current_run.items) total_items += kv.second;
-        const bool passed = (region_count > 0 && effective_stage >= region_count);
         last_run_summary = LastSecretRunSummary{
             true, true, passed, bid, effective_stage, 0,
             current_run.gold, current_run.gems, current_run.exp, total_items
@@ -698,6 +716,7 @@ inline std::string build_activities_hub_json(const char* initial_tab = nullptr) 
 
     const int32_t big_tier = std::max<int32_t>(1, sec.big_secret_id - kinja::kBigSecretFirstId + 1);
     o << "],\"bigSecret\":{\"id\":" << sec.big_secret_id
+      << ",\"unlocked\":" << (mr >= 6 ? "true" : "false")
       << ",\"tier\":" << big_tier
       << ",\"maxStage\":" << sec.big_max_stage
       << ",\"playerBuff\":\"" << json_esc(describe_buff(sec.big_daily_buff, roots)) << "\""
@@ -804,7 +823,8 @@ inline std::string handle_activities_action(int32_t action, int32_t arg) {
                 activity_rt::save_state(st);
             }
         }
-        if (kinja::activity_entry_gem_cost(st, arg) < 0) {
+        const int32_t gem_cost = kinja::activity_entry_gem_cost(st, arg);
+        if (gem_cost < 0 || (gem_cost > 0 && read_player_gems() < gem_cost)) {
             last_error = saved_error;
             return build_activities_hub_json();
         }
@@ -817,13 +837,15 @@ inline std::string handle_activities_action(int32_t action, int32_t arg) {
             return "";
         }
     } else if (action == 702) {
-        // Select Daily Challenge difficulty (1..3)
+        // Select Daily Challenge difficulty (1..3) — locked once 1st entry/progress is made today
         if (arg >= 1 && arg <= 3) {
             kinja::ActivityState st;
             activity_rt::load_and_rollover(st);
-            st.daily_select_hard = arg;
-            activity_rt::save_state(st);
-            activity_rt::sync_activity_manager(st, roots);
+            if (st.daily_times == 0 && st.daily_stage == 0) {
+                st.daily_select_hard = arg;
+                activity_rt::save_state(st);
+                activity_rt::sync_activity_manager(st, roots);
+            }
         }
     } else if (action == 703) {
         // Claim Daily Challenge chest (0..2)
@@ -882,7 +904,11 @@ inline std::string handle_activities_action(int32_t action, int32_t arg) {
             }
         }
     } else if (action == 706) {
-        // Enter Big Secret
+        // Enter Big Secret (unlocks at Chapter 5, ChapterRegionId == 6)
+        if (activity_rt::read_saved_max_region() < 6) {
+            last_error = saved_error;
+            return build_activities_hub_json();
+        }
         kinja::SecretState st;
         load_and_rollover(st);
         sync_big_secret(st, roots);
@@ -920,10 +946,7 @@ void open_activities_hub_hook(Obj /*self*/, Obj /*go*/, Method) {
 using MainPanelDoStartOriginal = void (*)(Obj, Method);
 MainPanelDoStartOriginal original_main_panel_do_start = nullptr;
 
-static bool main_panel_do_open_ran_for_return = false;
-
 void main_panel_do_start_hook(Obj self, Method method) {
-    bool returning_from_activity = false;
     {
         const std::string saved_error = last_error;
         Roots roots;
@@ -936,28 +959,14 @@ void main_panel_do_start_hook(Obj self, Method method) {
             if (val != 0) {
                 uint8_t zero = 0;
                 api.field_set_value(gsm, f_end, &zero);
-                returning_from_activity = true;
+                challenges_rt::returning_from_activity_run = true;
             }
         }
         last_error = saved_error;
     }
 
-    if (returning_from_activity && !main_panel_do_open_ran_for_return) {
-        // DoStart runs BEFORE DoOpen: suppress DoOpen's auto-tab restore (Desafios/Loja)
-        // and open our HTML Activities hub right after DoOpen finishes.
-        challenges_rt::suppress_auto_tab_open = true;
-        challenges_rt::reopen_activities_after_do_open = true;
-    }
-
     if (original_main_panel_do_start) {
         original_main_panel_do_start(self, method);
-    }
-
-    if (returning_from_activity && main_panel_do_open_ran_for_return) {
-        main_panel_do_open_ran_for_return = false;
-        LOGI("UIMainPanel.DoStart (after DoOpen) -> opening HTML Activities hub (tab=%s)",
-             last_launched_tab.c_str());
-        open_activities_hub_now(last_launched_tab.c_str());
     }
 }
 

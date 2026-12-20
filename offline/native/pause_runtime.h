@@ -111,6 +111,7 @@ inline std::vector<int> read_run_skill_ids(Roots& roots) {
 }
 
 inline std::vector<int32_t> bonus_buff_ids;
+inline bool quit_requested = false;
 
 inline std::string build_pause_json() {
     const std::string saved_error = last_error;
@@ -316,6 +317,7 @@ inline void click_back_hook(Obj ui_mgr, uint8_t is_double, uint8_t is_showing_ti
         if (ui_is_open(ui_mgr, check_m, "UIFightPanel", roots)) active_panel_name = "UIFightPanel";
         else if (ui_is_open(ui_mgr, check_m, "UIActivity1FightPanel", roots)) active_panel_name = "UIActivity1FightPanel";
         else if (ui_is_open(ui_mgr, check_m, "UIActivityFightPanel", roots)) active_panel_name = "UIActivityFightPanel";
+        else if (ui_is_open(ui_mgr, check_m, "UIActivityBossFightPanel", roots)) active_panel_name = "UIActivityBossFightPanel";
         if (!active_panel_name) break;
         Obj fp_name = api.string_new ? roots.retain(api.string_new(active_panel_name)) : nullptr;
         if (!fp_name) break;
@@ -335,6 +337,28 @@ inline void click_back_hook(Obj ui_mgr, uint8_t is_double, uint8_t is_showing_ti
     if (original_click_back) original_click_back(ui_mgr, is_double, is_showing_tip, method);
 }
 
+// Replaces UIActivityBossFightPanel.<>c.<DoAwake>b__30_0 (0x100dc8c) so Endless Boss's pause
+// button opens pause.html instead of the legacy native UIFightPause.
+inline void activity_boss_pause_click_hook(Obj /*closure*/, Obj /*go*/, Method) {
+    const std::string saved_error = last_error;
+    Roots roots;
+    Klass ui_cls = find_class("", "UIManager");
+    Obj ui_mgr = ui_cls ? singleton(ui_cls, roots) : nullptr;
+    Method get_base_m = ui_cls ? find_method(ui_cls, "GetUiBase", {"System.String"}) : nullptr;
+    Obj panel = nullptr;
+    if (ui_mgr && get_base_m && api.string_new) {
+        Obj name = roots.retain(api.string_new("UIActivityBossFightPanel"));
+        if (name) {
+            void* args[] = {name};
+            if (invoke(get_base_m, ui_mgr, args, "UIManager.GetUiBase(UIActivityBossFightPanel)", &panel) && panel) {
+                roots.retain(panel);
+            }
+        }
+    }
+    if (panel) open_html_pause(panel, roots, "boss_btn");
+    last_error = saved_error;
+}
+
 // GameSceneManager.OnNetworkStateChange (0x2694170) only exists to schedule UIFightPause
 // when the device loses network during a fight. Offline mode ignores network transitions.
 inline void network_state_change_hook(Obj, uint8_t, Method) {}
@@ -346,6 +370,7 @@ inline std::string handle_action(int32_t action) {
     page_open = false;
     release_request(roots);
     if (action == 502) {
+        quit_requested = true;
         Klass frm_cls = find_class("", "FightRecordManager");
         Obj frm = frm_cls ? singleton(frm_cls, roots) : nullptr;
         Method quit = frm_cls ? find_method(frm_cls, "QuitMidway", {}) : nullptr;
@@ -374,6 +399,7 @@ inline std::string handle_action(int32_t action) {
 // New fight: drop a request left by a pause that never got resume/end.
 void on_enter_fight() {
     bonus_buff_ids.clear();
+    quit_requested = false;
     if (!page_open && !req_handle) return;
     Roots roots;
     LOGE("HTML pause: stale pause request at EnterFight; released");

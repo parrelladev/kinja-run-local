@@ -825,7 +825,7 @@ const I18N = {
     dailyInfo: [
       'Desbloqueado a partir do Capítulo 15 (2 entradas grátis + 1 extra por 100 gemas por dia).',
       'Escolha a dificuldade (Normal, Difícil ou Pesadelo) antes de iniciar.',
-      'Avance até os estágios 2, 5 e 8 para liberar os 3 baús de gemas do dia.'
+      'Avance até os estágios 2, 5 e 11 para liberar os 3 baús de gemas do dia.'
     ],
     secretTitle: (n) => `Santuário da Coragem Nível ${n}`,
     secretShortLbl: (n) => `Nível ${n}`,
@@ -894,7 +894,7 @@ const I18N = {
     dailyInfo: [
       'Unlocks at Chapter 15 (2 free entries + 1 extra for 100 gems per day).',
       'Pick a difficulty (Normal, Hard, or Nightmare) before entering.',
-      'Reach stages 2, 5, and 8 to claim all 3 daily gem chests.'
+      'Reach stages 2, 5, and 11 to claim all 3 daily gem chests.'
     ],
     secretTitle: (n) => `Sanctuary of Courage Stage ${n}`,
     secretShortLbl: (n) => `Stage ${n}`,
@@ -1057,7 +1057,8 @@ function renderEvents(body) {
   const canExtra = d.unlocked && freeLeft === 0 && d.times < d.max;
   const canPlayDaily = d.unlocked && d.times < d.max;
   const selHard = d.hard >= 1 && d.hard <= 3 ? d.hard : 1;
-  const reqStages = [2, 5, 8];
+  const diffLocked = (d.times > 0 || d.stage > 0);
+  const reqStages = [2, 5, 11];
 
   const dailyCard = document.createElement('div');
   dailyCard.className = 'ev-card' + (d.unlocked ? '' : ' locked');
@@ -1092,7 +1093,7 @@ function renderEvents(body) {
   if (d.unlocked) {
     dailyInner += `<div class="ev-extra">`;
     dailyInner += `<div class="diff-row">` + [1,2,3].map(lv =>
-      `<button class="diff-btn ${selHard === lv ? 'sel' : ''}" data-diff="${lv}">${esc(t.diffs[lv-1])}</button>`
+      `<button class="diff-btn ${selHard === lv ? 'sel' : ''}" data-diff="${lv}" ${diffLocked && selHard !== lv ? 'disabled style="opacity:0.45;cursor:default"' : ''}>${esc(t.diffs[lv-1])}</button>`
     ).join('') + `</div>`;
 
     if (d.buffs && d.buffs.length) {
@@ -1119,7 +1120,7 @@ function renderEvents(body) {
   body.appendChild(dailyCard);
   dailyCard.querySelector('[data-info="daily"]').onclick = () => openInfo(t.dailyName, t.dailyInfo);
   dailyCard.querySelectorAll('[data-diff]').forEach(btn => {
-    btn.onclick = () => callNative(702, parseInt(btn.getAttribute('data-diff'), 10));
+    btn.onclick = () => { if (!diffLocked) callNative(702, parseInt(btn.getAttribute('data-diff'), 10)); };
   });
   dailyCard.querySelectorAll('[data-dbox]').forEach(btn => {
     btn.onclick = () => {
@@ -1267,7 +1268,8 @@ function renderSmallSecret(body) {
 
 function renderBigSecret(body) {
   const t = T();
-  const bs = STATE.bigSecret || { id: 201, tier: 1, maxStage: 0, playerBuff: '', monsterBuff: '' };
+  const bs = STATE.bigSecret || { id: 201, unlocked: true, tier: 1, maxStage: 0, playerBuff: '', monsterBuff: '' };
+  const unlocked = (bs.unlocked !== false);
   const artId = 131 + ((Math.max(1, bs.tier) - 1) % 9);
 
   const wrap = document.createElement('div');
@@ -1279,7 +1281,7 @@ function renderBigSecret(body) {
     </div>
 
     <div class="big-hero-card">
-      <img class="big-hero-bg" src="sec_Land_${artId}.webp" alt="">
+      <img class="big-hero-bg" src="sec_Land_${artId}.webp" alt="" style="${unlocked ? '' : 'filter:grayscale(0.9) brightness(0.5)'}">
       <div class="big-tier-badge">
         <img src="icon_trophy.png" alt="">
         <div>
@@ -1306,17 +1308,17 @@ function renderBigSecret(body) {
     </div>
 
     <div class="sec-play-center" style="margin-top:auto;padding-bottom:6px">
-      <button class="sec-big-btn" id="btnPlayBig">${esc(t.play)}</button>
+      <button class="sec-big-btn ${unlocked ? '' : 'disabled'}" id="btnPlayBig">${esc(unlocked ? t.play : t.unlockCh(5))}</button>
     </div>`;
 
   body.appendChild(wrap);
   wrap.querySelector('#btnBigInfo').onclick = () => openInfo(t.bigInfoTitle, t.bigInfo);
-  wrap.querySelector('#btnPlayBig').onclick = () => callNative(706, 0);
+  wrap.querySelector('#btnPlayBig').onclick = () => { if (unlocked) callNative(706, 0); };
 }
 
 function updateDots() {
   const d = STATE.daily || {};
-  const req = [2,5,8];
+  const req = [2,5,11];
   const dailyReady = d.unlocked && [0,1,2].some(i => d.chests && d.chests[i] === 0 && d.stage >= req[i]);
   const fuguLeft = (STATE.fugu && STATE.fugu.times < STATE.fugu.max);
   const bossReady = STATE.bossOpenToday && STATE.boss && STATE.boss.times < STATE.boss.max;

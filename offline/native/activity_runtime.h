@@ -154,9 +154,11 @@ inline std::string serialize_items_array(const std::vector<std::pair<int32_t, in
 
 inline bool credit_run_rewards(int32_t gold, int32_t exp, int32_t gems,
                                const std::vector<std::pair<int32_t, int32_t>>& items, Roots& roots) {
+    bool all_ok = true;
     if (gold > 0 || exp > 0 || gems > 0) {
         if (!grant_local_currency_reward(gold, exp, roots, gems)) {
             LOGE("Activity currency credit failed: %s", last_error.c_str());
+            all_ok = false;
         }
     }
     if (!items.empty()) {
@@ -169,9 +171,10 @@ inline bool credit_run_rewards(int32_t gold, int32_t exp, int32_t gems,
             refresh_local_chest_inventory(roots);
         } else {
             LOGE("Activity item credit failed");
+            all_ok = false;
         }
     }
-    return true;
+    return all_ok;
 }
 
 inline void notify_activity_update(int32_t activity_id, int32_t times, int32_t level, Roots& roots) {
@@ -201,12 +204,26 @@ inline Obj complete_obj_task(LocalTaskApi& task, const char* msg_name, const std
 
 // ---- 13 ET RPC Hooks -------------------------------------------------------------
 
+inline bool is_endless_boss_open_now() {
+    const std::time_t now = std::time(nullptr);
+    std::tm tm_local{};
+    localtime_r(&now, &tm_local);
+    const int d = (tm_local.tm_wday == 0) ? 7 : tm_local.tm_wday;
+    return d == 2 || d == 4 || d == 6 || d == 7;
+}
+
 Obj enter_activity_hook(int32_t activity_id, int32_t /*enemy_count*/, Method) {
     Roots roots;
     const std::string saved_error = last_error;
     reset_pacts_for_activity();
+    pause_rt::on_enter_fight();
     kinja::ActivityState st;
     load_and_rollover(st);
+    if (activity_id == kinja::kActivityIdEndlessBoss && !is_endless_boss_open_now()) {
+        LOGI("EnterActivity(2001) refused: Endless Boss closed today");
+        last_error = saved_error;
+        return complete_bool_task(enter_activity_task, false, roots);
+    }
     const int32_t gem_cost = kinja::activity_entry_gem_cost(st, activity_id);
     if (gem_cost < 0) {
         LOGI("EnterActivity(%d) refused: daily limit reached", activity_id);
@@ -231,6 +248,7 @@ Obj enter_globefish_hook(int32_t activity_id, int32_t /*enemy_count*/, Method) {
     Roots roots;
     const std::string saved_error = last_error;
     reset_pacts_for_activity();
+    pause_rt::on_enter_fight();
     kinja::ActivityState st;
     load_and_rollover(st);
     if (kinja::activity_entry_gem_cost(st, kinja::kActivityIdFugu) < 0) {
@@ -299,6 +317,7 @@ Obj kill_globefish_enemy_hook(int32_t /*enemy_id*/, int32_t instance_id, uint8_t
 Obj end_activity_hook(int32_t stage, int64_t /*score*/, int32_t /*bud_count*/, Method) {
     Roots roots;
     const std::string saved_error = last_error;
+    challenges_rt::returning_from_activity_run = true;
     kinja::ActivityState st;
     load_and_rollover(st);
     const int32_t aid = current_run.activity_id > 0 ? current_run.activity_id : kinja::kActivityIdEndlessBoss;
@@ -396,11 +415,13 @@ Obj select_hard_hook(int32_t activity_id, int32_t hard_num, Method) {
     if (activity_id == kinja::kActivityIdDailyChallenge && hard_num >= 1 && hard_num <= 3) {
         kinja::ActivityState st;
         load_and_rollover(st);
-        st.daily_select_hard = hard_num;
-        if (save_state(st)) {
-            sync_activity_manager(st, roots);
-            ok = true;
-            LOGI("DailyChallenge SelectHard=%d saved", hard_num);
+        if (st.daily_times == 0 && st.daily_stage == 0) {
+            st.daily_select_hard = hard_num;
+            if (save_state(st)) {
+                sync_activity_manager(st, roots);
+                ok = true;
+                LOGI("DailyChallenge SelectHard=%d saved", hard_num);
+            }
         }
     }
     last_error = saved_error;

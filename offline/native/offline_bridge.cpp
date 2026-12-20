@@ -2006,9 +2006,11 @@ bool grant_local_currency_reward(int gold, int exp, Roots& roots, int diamonds) 
     if (!read_count(101, gold_before, "ItemManager.GetOwnItemNum gold before local reward") ||
         !read_count(104, exp_before, "ItemManager.GetOwnItemNum exp before local reward") ||
         !read_count(102, diamonds_before, "ItemManager.GetOwnItemNum diamonds before local reward")) return false;
-    if (gold_before < 0 || exp_before < 0 || diamonds_before < 0 || gold > INT32_MAX - gold_before ||
-        exp > INT32_MAX - exp_before || diamonds > INT32_MAX - diamonds_before)
-        return fail("Invalid current inventory count or overflow while applying local currency reward");
+    if (gold_before < 0 || exp_before < 0 || diamonds_before < 0 ||
+        gold > INT32_MAX - gold_before || (gold < 0 && gold_before < -gold) ||
+        exp > INT32_MAX - exp_before ||
+        diamonds > INT32_MAX - diamonds_before || (diamonds < 0 && diamonds_before < -diamonds))
+        return fail("Invalid current inventory count, underflow, or overflow while applying local currency reward");
 
     // IDs 101, 102 and 104 are backed by PlayerDataManager.PlayerGold/
     // PlayerDiamond/PlayerExp in
@@ -7201,28 +7203,27 @@ void center_chapter_button_label(Obj self) {
 }
 
 void main_panel_do_open_hook(Obj self, Method method) {
+    bool in_activity_fight = false;
     bool end_activity_flag = false;
     {
         const std::string saved_error = last_error;
         Roots roots;
-        Klass gsm_cls = find_class("", "GameSceneManager");
-        Obj gsm = gsm_cls ? singleton(gsm_cls, roots) : nullptr;
-        Field f_end = gsm_cls ? api.class_get_field_from_name(gsm_cls, "EndActivity") : nullptr;
-        uint8_t val = 0;
-        if (gsm && f_end) {
-            api.field_get_value(gsm, f_end, &val);
-            if (val != 0) {
-                end_activity_flag = true;
-                uint8_t zero = 0;
-                api.field_set_value(gsm, f_end, &zero);
+        in_activity_fight = activity_rt::is_in_activity_fight(roots);
+        if (!in_activity_fight) {
+            Klass gsm_cls = find_class("", "GameSceneManager");
+            Obj gsm = gsm_cls ? singleton(gsm_cls, roots) : nullptr;
+            Field f_end = gsm_cls ? api.class_get_field_from_name(gsm_cls, "EndActivity") : nullptr;
+            uint8_t val = 0;
+            if (gsm && f_end) {
+                api.field_get_value(gsm, f_end, &val);
+                if (val != 0) {
+                    end_activity_flag = true;
+                    uint8_t zero = 0;
+                    api.field_set_value(gsm, f_end, &zero);
+                }
             }
         }
         last_error = saved_error;
-    }
-    bool in_activity_fight = false;
-    {
-        Roots roots;
-        in_activity_fight = activity_rt::is_in_activity_fight(roots);
     }
     const bool returning = !in_activity_fight &&
                            (end_activity_flag || challenges_rt::returning_from_activity_run ||
@@ -7827,6 +7828,13 @@ bool install_hook(void* library) {
             LOGE("Could not install UIActivityFightPanel.OnClickPauseFight HTML pause hook: %s", last_error.c_str());
         }
     } else LOGE("Could not allocate UIActivityFightPanel.OnClickPauseFight trampoline; native pause kept");
+    const std::array<uint8_t,16> boss_pause_click = {
+        0xf3,0x0f,0x1e,0xf8, 0xfd,0x7b,0x01,0xa9, 0xfd,0x43,0x00,0x91, 0xf3,0xd3,0x01,0x90
+    };
+    if (!patch_entry(base, 0x100dc8c, boss_pause_click, "UIActivityBossFightPanel pause button",
+                     reinterpret_cast<uintptr_t>(&pause_rt::activity_boss_pause_click_hook))) {
+        LOGE("Could not install UIActivityBossFightPanel HTML pause hook: %s", last_error.c_str());
+    }
     // Android Back during normal fight: UIManager.ClickBack (0x125f780) opens UIFightPause directly.
     // First 16 bytes are sub/stp/stp/stp, no PC-relative code.
     const std::array<uint8_t,16> ui_click_back = {

@@ -80,6 +80,7 @@ inline bool ensure_secret_day(SecretState& s, int32_t today, int32_t max_region)
         changed = true;
     } else if (unlocked_big > s.big_secret_id) {
         s.big_secret_id = unlocked_big;
+        s.big_max_stage = 0;
         changed = true;
     }
     if (valid_secret_day(today) && s.day != today) {
