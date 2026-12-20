@@ -7209,6 +7209,7 @@ void main_panel_do_open_hook(Obj self, Method method) {
         Roots roots;
         in_activity_fight = activity_rt::is_in_activity_fight(roots);
         if (!in_activity_fight) {
+            secret_rt::close_stale_fight_uis(roots);
             Klass gsm_cls = find_class("", "GameSceneManager");
             Obj gsm = gsm_cls ? singleton(gsm_cls, roots) : nullptr;
             Field f_end = gsm_cls ? api.class_get_field_from_name(gsm_cls, "EndActivity") : nullptr;

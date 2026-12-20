@@ -956,10 +956,40 @@ MainPanelDoStartOriginal original_main_panel_do_start = nullptr;
 using GameSceneExitOriginal = void (*)(Obj, Method);
 GameSceneExitOriginal original_game_scene_exit = nullptr;
 
+inline void close_stale_fight_uis(Roots& roots) {
+    Klass ui_cls = find_class("", "UIManager");
+    Obj ui_mgr = ui_cls ? singleton(ui_cls, roots) : nullptr;
+    Method check_m = ui_cls ? find_method(ui_cls, "CheckUiIsOpen", {"System.String"}) : nullptr;
+    Method close_m = ui_cls ? find_method(ui_cls, "Close", {"System.String"}) : nullptr;
+    if (!ui_mgr || !check_m || !close_m) return;
+    static const char* kFightOnlyPanels[] = {
+        "UISelectHalidomPanel",
+        "UIRollHalidomPanel",
+        "UIRandomBuffPanel",
+        "UIUnchartedSkillTips"
+    };
+    for (const char* name : kFightOnlyPanels) {
+        if (pause_rt::ui_is_open(ui_mgr, check_m, name, roots)) {
+            Obj s = roots.retain(api.string_new(name));
+            if (s) {
+                void* args[] = {s};
+                invoke(close_m, ui_mgr, args, "UIManager.Close stale fight UI");
+                LOGI("Closed stale fight UI panel: %s", name);
+            }
+        }
+    }
+}
+
 void game_scene_exit_hook(Obj self, Method method) {
     if (challenges_rt::in_activity_or_secret_run) {
         challenges_rt::in_activity_or_secret_run = false;
         LOGI("GameSceneManager.Exit from Activity/Secret run -> returning cleanly to Home");
+    }
+    {
+        const std::string saved_error = last_error;
+        Roots roots;
+        close_stale_fight_uis(roots);
+        last_error = saved_error;
     }
     if (original_game_scene_exit) {
         original_game_scene_exit(self, method);
