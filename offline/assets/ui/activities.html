@@ -648,6 +648,27 @@
     transition: opacity 180ms ease; white-space: nowrap;
   }
   .toast.show { opacity: 1; }
+
+  /* Post-run summary banner (shown on return from Reino Secreto / Grande Reino) */
+  .run-summary {
+    position: relative; border-radius: 14px; padding: 9px 32px 9px 11px;
+    background: linear-gradient(180deg, #278a5b 0%, #19613f 100%);
+    border: 2px solid #8dffb0;
+    box-shadow: 0 4px 0 #0d3b24, inset 0 1px 0 rgba(255,255,255,0.28);
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .run-summary.fail {
+    background: linear-gradient(180deg, #566399 0%, #3d4878 100%);
+    border-color: #9cb0ff; box-shadow: 0 4px 0 #232a4d;
+  }
+  .run-summary-title { font-size: 13.5px; line-height: 1.1; }
+  .run-summary-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+  .run-summary-close {
+    position: absolute; top: 6px; right: 6px; width: 22px; height: 22px;
+    border: none; background: rgba(0,0,0,0.32); border-radius: 50%;
+    color: #fff; font-weight: 900; font-size: 12px; cursor: pointer;
+    display: grid; place-items: center;
+  }
 </style>
 </head>
 <body>
@@ -766,7 +787,12 @@ const I18N = {
     ],
     boxStage: (s, g) => `Est. ${s} · ${g}`,
     boxStar: (n) => `Baú ${n}`,
-    noGems: 'Gemas insuficientes!'
+    noGems: 'Gemas insuficientes!',
+    runWinSecret: (st) => `Fase concluída! (${st}/3 estrelas)`,
+    runFailSecret: 'Tentativa encerrada (sem vitória)',
+    runWinBig: (s) => `Grande Reino concluído! Estágio ${s}`,
+    runEndBig: (s) => `Grande Reino — Estágio alcançado: ${s}`,
+    lblScrolls: 'pergaminhos'
   },
   en: {
     title: 'Activities',
@@ -828,7 +854,12 @@ const I18N = {
     ],
     boxStage: (s, g) => `Stg ${s} · ${g}`,
     boxStar: (n) => `Chest ${n}`,
-    noGems: 'Not enough gems!'
+    noGems: 'Not enough gems!',
+    runWinSecret: (st) => `Stage cleared! (${st}/3 stars)`,
+    runFailSecret: 'Run ended (not cleared)',
+    runWinBig: (s) => `Grand Realm cleared! Stage ${s}`,
+    runEndBig: (s) => `Grand Realm — Reached stage ${s}`,
+    lblScrolls: 'scrolls'
   }
 };
 
@@ -1231,6 +1262,32 @@ function updateDots() {
   document.getElementById('dotSecret').classList.toggle('show', secReady);
 }
 
+function renderLastRunBanner(body) {
+  const r = STATE && STATE.lastRun;
+  if (!r) return;
+  const t = T();
+  const title = r.isBig
+    ? (r.passed ? t.runWinBig(r.stage) : t.runEndBig(r.stage))
+    : (r.passed ? t.runWinSecret(r.stars) : t.runFailSecret);
+  const pills = [];
+  if (r.gold > 0) pills.push(`<span class="pill warn"><img src="icon_coin.png" alt=""> +${r.gold}</span>`);
+  if (r.gems > 0) pills.push(`<span class="pill ok"><img src="icon_diamond.png" alt=""> +${r.gems}</span>`);
+  if (r.items > 0) pills.push(`<span class="pill warn"><img src="icon_book.png" alt=""> +${r.items} ${esc(t.lblScrolls)}</span>`);
+  if (r.exp > 0) pills.push(`<span class="pill">+${r.exp} EXP</span>`);
+  const box = document.createElement('div');
+  box.className = 'run-summary' + (r.passed || r.isBig ? '' : ' fail');
+  box.innerHTML = `
+    <button class="run-summary-close" id="btnCloseRunSum">x</button>
+    <div class="run-summary-title display-txt">${esc(title)}</div>
+    <div class="run-summary-pills">${pills.join('')}</div>`;
+  body.appendChild(box);
+  box.querySelector('#btnCloseRunSum').onclick = () => {
+    playClick();
+    STATE.lastRun = null;
+    box.remove();
+  };
+}
+
 function render() {
   if (!STATE) return;
   const t = T();
@@ -1247,6 +1304,7 @@ function render() {
   const body = document.getElementById('body');
   body.innerHTML = '';
   body.scrollTop = 0;
+  renderLastRunBanner(body);
   if (ACTIVE_TAB === 'events') renderEvents(body);
   else if (ACTIVE_TAB === 'secret') renderSmallSecret(body);
   else renderBigSecret(body);

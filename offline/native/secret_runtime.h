@@ -30,7 +30,21 @@ struct SecretRunTotals {
     std::vector<std::pair<int32_t, int32_t>> items;
 };
 
+struct LastSecretRunSummary {
+    bool valid = false;
+    bool is_big = false;
+    bool passed = false;
+    int32_t id = 0;
+    int32_t stage = 0;
+    int32_t stars = 0;
+    int32_t gold = 0;
+    int32_t gems = 0;
+    int32_t exp = 0;
+    int32_t items = 0;
+};
+
 SecretRunTotals current_run;
+LastSecretRunSummary last_run_summary;
 
 inline std::string state_path() {
     return files_dir + "/offline_save/secret_state.json";
@@ -328,6 +342,13 @@ Obj end_secret_hook(int32_t stage, int32_t damage_count, int64_t kill_boss_time,
             sync_small_secret_one(st, sid, roots);
             raise_secret_update_event(roots);
         }
+        int32_t total_items = 0;
+        for (const auto& kv : current_run.items) total_items += kv.second;
+        int32_t earned_stars = (stars[0] ? 1 : 0) + (stars[1] ? 1 : 0) + (stars[2] ? 1 : 0);
+        last_run_summary = LastSecretRunSummary{
+            true, false, passed, sid, current_region, earned_stars,
+            current_run.gold, current_run.gems, current_run.exp, total_items
+        };
         LOGI("EndSecret(%d) stage=%d pass=%d stars=[%d,%d,%d] cost=%lld gold=%d items=%zu",
              sid, stage, passed ? 1 : 0, stars[0] ? 1 : 0, stars[1] ? 1 : 0, stars[2] ? 1 : 0,
              static_cast<long long>(cost_time), current_run.gold, current_run.items.size());
@@ -435,23 +456,52 @@ Obj end_big_secret_hook(int32_t stage, Method) {
     load_and_rollover(st);
     const int32_t bid = current_run.secret_id >= kinja::kBigSecretFirstId
         ? current_run.secret_id : st.big_secret_id;
+    int32_t effective_stage = stage;
+    int32_t region_count = 0;
+    {
+        Klass fdm_cls = find_class("", "FightDataManager");
+        Obj fdm = fdm_cls ? singleton(fdm_cls, roots) : nullptr;
+        if (fdm) {
+            Method get_cnt = find_method(fdm_cls, "get_RegionCount", {});
+            Method get_cur = find_method(fdm_cls, "get_CurrentRegion", {});
+            Obj box = nullptr;
+            if (get_cnt && invoke(get_cnt, fdm, nullptr, "FDM.get_RegionCount big", &box) && box && api.object_unbox(box)) {
+                roots.retain(box);
+                region_count = *static_cast<int32_t*>(api.object_unbox(box));
+            }
+            box = nullptr;
+            if (effective_stage <= 0 && get_cur && invoke(get_cur, fdm, nullptr, "FDM.get_CurrentRegion big", &box) && box && api.object_unbox(box)) {
+                roots.retain(box);
+                effective_stage = *static_cast<int32_t*>(api.object_unbox(box));
+            }
+        }
+    }
+    if (region_count > 0 && effective_stage > region_count) effective_stage = region_count;
     if (!current_run.ended) {
         current_run.ended = true;
         activity_rt::credit_run_rewards(current_run.gold, current_run.exp, current_run.gems, current_run.items, roots);
-        if (stage > st.big_max_stage) {
-            st.big_max_stage = stage;
+        if (effective_stage > st.big_max_stage) {
+            st.big_max_stage = effective_stage;
             save_state(st);
             sync_big_secret(st, roots);
         }
-        LOGI("EndBigSecret(%d) stage=%d best=%d gold=%d gems=%d items=%zu",
-             bid, stage, st.big_max_stage, current_run.gold, current_run.gems, current_run.items.size());
+        int32_t total_items = 0;
+        for (const auto& kv : current_run.items) total_items += kv.second;
+        const bool passed = (region_count > 0 && effective_stage >= region_count);
+        last_run_summary = LastSecretRunSummary{
+            true, true, passed, bid, effective_stage, 0,
+            current_run.gold, current_run.gems, current_run.exp, total_items
+        };
+        LOGI("EndBigSecret(%d) stage=%d eff=%d cnt=%d best=%d gold=%d gems=%d items=%zu",
+             bid, stage, effective_stage, region_count, st.big_max_stage,
+             current_run.gold, current_run.gems, current_run.items.size());
     }
     std::ostringstream o;
     o << "{\"Error\":0,\"Gold\":" << current_run.gold
       << ",\"Diamond\":" << current_run.gems
       << ",\"Exp\":" << current_run.exp
       << ",\"BigSecretId\":" << bid
-      << ",\"Rank\":1,\"Stage\":" << stage
+      << ",\"Rank\":1,\"Stage\":" << effective_stage
       << ",\"Items\":" << activity_rt::serialize_items_array(current_run.items)
       << ",\"EquipsUid\":[]}";
     last_error = saved_error;
@@ -634,6 +684,19 @@ inline std::string build_activities_hub_json(const char* initial_tab = nullptr) 
     if (initial_tab && *initial_tab) {
         o << ",\"initialTab\":\"" << json_esc(initial_tab) << "\"";
     }
+    if (last_run_summary.valid) {
+        const auto& r = last_run_summary;
+        o << ",\"lastRun\":{\"isBig\":" << (r.is_big ? "true" : "false")
+          << ",\"passed\":" << (r.passed ? "true" : "false")
+          << ",\"id\":" << r.id
+          << ",\"stage\":" << r.stage
+          << ",\"stars\":" << r.stars
+          << ",\"gold\":" << r.gold
+          << ",\"gems\":" << r.gems
+          << ",\"exp\":" << r.exp
+          << ",\"items\":" << r.items << "}";
+        last_run_summary.valid = false;
+    }
     o << "}";
 
     last_error = saved_error;
@@ -796,6 +859,8 @@ void open_activities_hub_hook(Obj /*self*/, Obj /*go*/, Method) {
 using MainPanelDoStartOriginal = void (*)(Obj, Method);
 MainPanelDoStartOriginal original_main_panel_do_start = nullptr;
 
+static bool main_panel_do_open_ran_for_return = false;
+
 void main_panel_do_start_hook(Obj self, Method method) {
     bool returning_from_activity = false;
     {
@@ -816,12 +881,20 @@ void main_panel_do_start_hook(Obj self, Method method) {
         last_error = saved_error;
     }
 
+    if (returning_from_activity && !main_panel_do_open_ran_for_return) {
+        // DoStart runs BEFORE DoOpen: suppress DoOpen's auto-tab restore (Desafios/Loja)
+        // and open our HTML Activities hub right after DoOpen finishes.
+        challenges_rt::suppress_auto_tab_open = true;
+        challenges_rt::reopen_activities_after_do_open = true;
+    }
+
     if (original_main_panel_do_start) {
         original_main_panel_do_start(self, method);
     }
 
-    if (returning_from_activity) {
-        LOGI("UIMainPanel.DoStart intercepted EndActivity return -> opening HTML Activities hub (tab=%s)",
+    if (returning_from_activity && main_panel_do_open_ran_for_return) {
+        main_panel_do_open_ran_for_return = false;
+        LOGI("UIMainPanel.DoStart (after DoOpen) -> opening HTML Activities hub (tab=%s)",
              last_launched_tab.c_str());
         open_activities_hub_now(last_launched_tab.c_str());
     }

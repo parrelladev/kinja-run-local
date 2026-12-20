@@ -154,6 +154,7 @@ inline bool shop_reopen_after_chest = false;
 inline bool suppress_shop_reopen_once = false;
 inline int32_t active_overlay_tab = -1;
 inline bool suppress_auto_tab_open = false;
+inline bool reopen_activities_after_do_open = false;
 
 inline std::string build_shop_ui_json(const char* toast_code = "", const std::string& reveal_json = "") {
     const std::string player = load_seed("seed_player.json");
