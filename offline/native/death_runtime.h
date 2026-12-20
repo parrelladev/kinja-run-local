@@ -250,7 +250,7 @@ inline void on_hero_die_hook(Obj self, Method method) {
     kinja::DeathState s;
     s.lang = current_game_language();
     const int32_t region = active_region.load();
-    s.chapter = region >= 2 ? region - 1 : 1;
+    s.chapter = challenges_rt::in_activity_or_secret_run ? 0 : (region >= 2 ? region - 1 : 1);
     int32_t current = 0, count = 0;
     if (pause_rt::read_int_getter(fdm, fdm_cls, "get_CurrentRegion", current)) s.stage = current > 0 ? current : 1;
     if (pause_rt::read_int_getter(fdm, fdm_cls, "get_RegionCount", count)) s.max_stage = count > 0 ? count : 0;

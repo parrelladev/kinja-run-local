@@ -153,6 +153,10 @@ inline std::string build_ui_json(const kinja::ChallengesState& state) {
 inline bool shop_reopen_after_chest = false;
 inline bool suppress_shop_reopen_once = false;
 inline int32_t active_overlay_tab = -1;
+inline bool suppress_auto_tab_open = false;
+inline bool reopen_activities_after_do_open = false;
+inline bool in_activity_or_secret_run = false;
+inline bool returning_from_activity_run = false;
 
 inline std::string build_shop_ui_json(const char* toast_code = "", const std::string& reveal_json = "") {
     const std::string player = load_seed("seed_player.json");
@@ -830,20 +834,10 @@ inline void measure_tab_layout_px(Obj main_panel, const char* bar_path, const ch
     last_error = saved_error;
 }
 
+inline void switch_panel_to_main_tab(Obj main_panel);
+
 inline void return_to_main_tab() {
-    const std::string saved_error = last_error;
-    Roots roots;
-    Klass main_cls = find_class("", "UIMainPanel");
-    Method get_inst = main_cls ? find_method(main_cls, "get_Instance", {}) : nullptr;
-    Method on_main = main_cls ? find_method(main_cls, "OnClickMain", {"UnityEngine.GameObject"}) : nullptr;
-    Obj inst = nullptr;
-    if (get_inst && on_main && invoke(get_inst, nullptr, nullptr, "UIMainPanel.get_Instance", &inst) && inst) {
-        roots.retain(inst);
-        Obj null_go = nullptr;
-        void* args[] = {null_go};
-        invoke(on_main, inst, args, "UIMainPanel.OnClickMain from Challenges back");
-    }
-    last_error = saved_error;
+    switch_panel_to_main_tab(nullptr);
 }
 
 inline void on_reset_tab(Obj self, Obj go, int32_t cur_tab_index, Method method) {
@@ -872,7 +866,49 @@ inline void open_shop_for_panel(Obj main_panel, bool instant = false) {
     open_overlay_jni(instant ? "shop_instant" : "shop", build_shop_ui_json(), bottom_px, screen_w, screen_h, icon_x, icon_y, icon_w, icon_h);
 }
 
+inline void switch_panel_to_main_tab(Obj main_panel) {
+    const std::string saved_error = last_error;
+    Roots roots;
+    Klass main_cls = find_class("", "UIMainPanel");
+    Obj inst = main_panel;
+    if (!inst && main_cls) {
+        Method get_inst = find_method(main_cls, "get_Instance", {});
+        if (get_inst && invoke(get_inst, nullptr, nullptr, "UIMainPanel.get_Instance", &inst) && inst) {
+            roots.retain(inst);
+        }
+    }
+    if (inst && main_cls) {
+        // SelectMainTab(2) resolves the real internal togMain GameObject from UIMainPanel's
+        // tab array and invokes OnClickMain(togMain) without hiding the parent tabMain container.
+        Method select_tab = nullptr;
+        for (void* it = nullptr; Method m = api.class_get_methods(main_cls, &it);) {
+            if (std::strcmp(api.method_get_name(m), "SelectMainTab") == 0 &&
+                api.method_get_param_count(m) == 1) {
+                select_tab = m;
+                break;
+            }
+        }
+        if (select_tab) {
+            int32_t main_tab_index = 2;
+            void* args[] = {&main_tab_index};
+            invoke(select_tab, inst, args, "UIMainPanel.SelectMainTab(2) restore Battle tab");
+        } else {
+            Method on_main = find_method(main_cls, "OnClickMain", {"UnityEngine.GameObject"});
+            if (on_main) {
+                Obj null_go = nullptr;
+                void* args[] = {null_go};
+                invoke(on_main, inst, args, "UIMainPanel.OnClickMain fallback restore Battle tab");
+            }
+        }
+    }
+    last_error = saved_error;
+}
+
 inline void on_shop_tab_click(Obj self, Obj go, Method /*method*/) {
+    if (suppress_auto_tab_open) {
+        switch_panel_to_main_tab(self);
+        return;
+    }
     const std::string saved_error = last_error;
     shop_reopen_after_chest = false;
     suppress_shop_reopen_once = false;
@@ -905,6 +941,10 @@ inline void reopen_shop_if_pending() {
 }
 
 inline void on_tab_click(Obj self, Obj go, Method /*method*/) {
+    if (suppress_auto_tab_open) {
+        switch_panel_to_main_tab(self);
+        return;
+    }
     const std::string saved_error = last_error;
     shop_reopen_after_chest = false;
     apply_tab_icon_and_label(self);

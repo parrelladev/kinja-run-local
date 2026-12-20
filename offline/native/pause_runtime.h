@@ -23,6 +23,8 @@ namespace pause_rt {
 
 using PauseClickOriginal = void (*)(Obj, Obj, Method);
 PauseClickOriginal original_pause_click = nullptr;
+PauseClickOriginal original_activity1_pause_click = nullptr;
+PauseClickOriginal original_activity_fight_pause_click = nullptr;
 using ClickBackOriginal = void (*)(Obj, uint8_t, uint8_t, Method);
 ClickBackOriginal original_click_back = nullptr;
 uint32_t req_handle = 0;     // GC handle of the UIFightPanel used as pause requester
@@ -108,13 +110,16 @@ inline std::vector<int> read_run_skill_ids(Roots& roots) {
     return ids;
 }
 
+inline std::vector<int32_t> bonus_buff_ids;
+inline bool quit_requested = false;
+
 inline std::string build_pause_json() {
     const std::string saved_error = last_error;
     Roots roots;
     kinja::PauseState s;
     s.lang = current_game_language();
     const int32_t region = active_region.load();
-    s.chapter = region >= 2 ? region - 1 : 1;
+    s.chapter = challenges_rt::in_activity_or_secret_run ? 0 : (region >= 2 ? region - 1 : 1);
     Klass data_cls = find_class("", "FightDataManager");
     Obj data = data_cls ? singleton(data_cls, roots) : nullptr;
     int32_t current = 0, count = 0;
@@ -167,6 +172,39 @@ inline std::string build_pause_json() {
         }
         s.skills.push_back(k);
     }
+    if (!bonus_buff_ids.empty()) {
+        std::vector<int> bcounts;
+        const std::vector<int> buniq = kinja::unique_in_order(bonus_buff_ids, bcounts);
+        for (size_t i = 0; i < buniq.size(); ++i) {
+            Obj buff = challenges_rt::config_row("BuffCfg", buniq[i], roots);
+            if (!buff) continue;
+            kinja::PauseSkill k;
+            k.id = buniq[i];
+            k.stacks = bcounts[i];
+            int32_t lv = 1, qual = 1;
+            challenges_rt::read_cfg_int(buff, "level", lv);
+            challenges_rt::read_cfg_int(buff, "quality", qual);
+            k.level = lv > 0 ? lv : 1;
+            k.max_level = k.level;
+            k.rarity = kinja::halidom_rarity_key(qual);
+            k.frame = "dikuang";
+            std::string bicon = challenges_rt::read_cfg_string(buff, "buff_icon");
+            if (bicon == "gongjili_1" || bicon == "gongjili_2") bicon = "gongjili_3";
+            else if (bicon == "gongsu_1" || bicon == "gongsu_2") bicon = "gongsu_3";
+            else if (bicon == "baoji_1" || bicon == "baoji_2") bicon = "baoji_3";
+            else if (bicon == "huifuxueliang_1") bicon = "huifuxueliang_2";
+            k.sprite = kinja::halidom_sprite(bicon);
+            const std::string name_key = challenges_rt::read_cfg_string(buff, "buff_name_key");
+            const std::string desc_key = challenges_rt::read_cfg_string(buff, "buff_desc_key");
+            const std::string name = challenges_rt::translate_key(name_key, roots);
+            const std::string desc = challenges_rt::translate_key(desc_key, roots);
+            if (!name.empty() && name != name_key && name != "#ERROR!") k.name = name;
+            else k.name = challenges_rt::read_cfg_string(buff, "buff_name");
+            if (!desc.empty() && desc != desc_key && desc != "#ERROR!") k.desc = desc;
+            else k.desc = challenges_rt::read_cfg_string(buff, "buff_desc");
+            s.skills.push_back(k);
+        }
+    }
     // Same audio/sensitivity values the Settings modal shows (actions 301/302/303 persist them).
     const std::string settings = challenges_rt::build_settings_ui_json();
     int64_t v = 0;
@@ -198,6 +236,30 @@ inline void pause_click_hook(Obj self, Obj go, Method method) {
     if (!open_html_pause(self, roots, "button")) {
         last_error = saved_error;
         if (original_pause_click) original_pause_click(self, go, method);
+        return;
+    }
+    last_error = saved_error;
+}
+
+inline void activity1_pause_click_hook(Obj self, Obj go, Method method) {
+    const std::string saved_error = last_error;
+    if (page_open || death_rt::is_open()) { last_error = saved_error; return; }
+    Roots roots;
+    if (!open_html_pause(self, roots, "activity1-button")) {
+        last_error = saved_error;
+        if (original_activity1_pause_click) original_activity1_pause_click(self, go, method);
+        return;
+    }
+    last_error = saved_error;
+}
+
+inline void activity_fight_pause_click_hook(Obj self, Obj go, Method method) {
+    const std::string saved_error = last_error;
+    if (page_open || death_rt::is_open()) { last_error = saved_error; return; }
+    Roots roots;
+    if (!open_html_pause(self, roots, "secret-button")) {
+        last_error = saved_error;
+        if (original_activity_fight_pause_click) original_activity_fight_pause_click(self, go, method);
         return;
     }
     last_error = saved_error;
@@ -256,12 +318,17 @@ inline void click_back_hook(Obj ui_mgr, uint8_t is_double, uint8_t is_showing_ti
         if (ui_is_open(ui_mgr, check_m, "UIQuickBuyDiamond", roots)) break;
         if (ui_is_open(ui_mgr, check_m, "UIFightFail", roots)) break;
         if (ui_is_open(ui_mgr, check_m, "UIFightPause", roots)) break;
-        if (!ui_is_open(ui_mgr, check_m, "UIFightPanel", roots)) break;
-        Obj fp_name = api.string_new ? roots.retain(api.string_new("UIFightPanel")) : nullptr;
+        const char* active_panel_name = nullptr;
+        if (ui_is_open(ui_mgr, check_m, "UIFightPanel", roots)) active_panel_name = "UIFightPanel";
+        else if (ui_is_open(ui_mgr, check_m, "UIActivity1FightPanel", roots)) active_panel_name = "UIActivity1FightPanel";
+        else if (ui_is_open(ui_mgr, check_m, "UIActivityFightPanel", roots)) active_panel_name = "UIActivityFightPanel";
+        else if (ui_is_open(ui_mgr, check_m, "UIActivityBossFightPanel", roots)) active_panel_name = "UIActivityBossFightPanel";
+        if (!active_panel_name) break;
+        Obj fp_name = api.string_new ? roots.retain(api.string_new(active_panel_name)) : nullptr;
         if (!fp_name) break;
         void* args[] = {fp_name};
         Obj panel = nullptr;
-        if (!invoke(get_base_m, ui_mgr, args, "UIManager.GetUiBase(UIFightPanel)", &panel) || !panel) break;
+        if (!invoke(get_base_m, ui_mgr, args, "UIManager.GetUiBase(fightPanel)", &panel) || !panel) break;
         roots.retain(panel);
         fight_panel = panel;
         handle_in_html = true;
@@ -275,6 +342,28 @@ inline void click_back_hook(Obj ui_mgr, uint8_t is_double, uint8_t is_showing_ti
     if (original_click_back) original_click_back(ui_mgr, is_double, is_showing_tip, method);
 }
 
+// Replaces UIActivityBossFightPanel.<>c.<DoAwake>b__30_0 (0x100dc8c) so Endless Boss's pause
+// button opens pause.html instead of the legacy native UIFightPause.
+inline void activity_boss_pause_click_hook(Obj /*closure*/, Obj /*go*/, Method) {
+    const std::string saved_error = last_error;
+    Roots roots;
+    Klass ui_cls = find_class("", "UIManager");
+    Obj ui_mgr = ui_cls ? singleton(ui_cls, roots) : nullptr;
+    Method get_base_m = ui_cls ? find_method(ui_cls, "GetUiBase", {"System.String"}) : nullptr;
+    Obj panel = nullptr;
+    if (ui_mgr && get_base_m && api.string_new) {
+        Obj name = roots.retain(api.string_new("UIActivityBossFightPanel"));
+        if (name) {
+            void* args[] = {name};
+            if (invoke(get_base_m, ui_mgr, args, "UIManager.GetUiBase(UIActivityBossFightPanel)", &panel) && panel) {
+                roots.retain(panel);
+            }
+        }
+    }
+    if (panel) open_html_pause(panel, roots, "boss_btn");
+    last_error = saved_error;
+}
+
 // GameSceneManager.OnNetworkStateChange (0x2694170) only exists to schedule UIFightPause
 // when the device loses network during a fight. Offline mode ignores network transitions.
 inline void network_state_change_hook(Obj, uint8_t, Method) {}
@@ -286,6 +375,7 @@ inline std::string handle_action(int32_t action) {
     page_open = false;
     release_request(roots);
     if (action == 502) {
+        quit_requested = true;
         Klass frm_cls = find_class("", "FightRecordManager");
         Obj frm = frm_cls ? singleton(frm_cls, roots) : nullptr;
         Method quit = frm_cls ? find_method(frm_cls, "QuitMidway", {}) : nullptr;
@@ -313,6 +403,10 @@ inline std::string handle_action(int32_t action) {
 
 // New fight: drop a request left by a pause that never got resume/end.
 void on_enter_fight() {
+    bonus_buff_ids.clear();
+    quit_requested = false;
+    challenges_rt::in_activity_or_secret_run = false;
+    challenges_rt::returning_from_activity_run = false;
     if (!page_open && !req_handle) return;
     Roots roots;
     LOGE("HTML pause: stale pause request at EnterFight; released");

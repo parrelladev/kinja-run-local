@@ -38,6 +38,8 @@
 #include "reward_ledger.h"
 #include "challenges.h"
 #include "pacts.h"
+#include "activity_modes.h"
+#include "secret_modes.h"
 #include "backup_text.h"
 #include "combat_telemetry.h"
 #include "chapter_rewards.h"
@@ -2004,9 +2006,11 @@ bool grant_local_currency_reward(int gold, int exp, Roots& roots, int diamonds) 
     if (!read_count(101, gold_before, "ItemManager.GetOwnItemNum gold before local reward") ||
         !read_count(104, exp_before, "ItemManager.GetOwnItemNum exp before local reward") ||
         !read_count(102, diamonds_before, "ItemManager.GetOwnItemNum diamonds before local reward")) return false;
-    if (gold_before < 0 || exp_before < 0 || diamonds_before < 0 || gold > INT32_MAX - gold_before ||
-        exp > INT32_MAX - exp_before || diamonds > INT32_MAX - diamonds_before)
-        return fail("Invalid current inventory count or overflow while applying local currency reward");
+    if (gold_before < 0 || exp_before < 0 || diamonds_before < 0 ||
+        gold > INT32_MAX - gold_before || (gold < 0 && gold_before < -gold) ||
+        exp > INT32_MAX - exp_before ||
+        diamonds > INT32_MAX - diamonds_before || (diamonds < 0 && diamonds_before < -diamonds))
+        return fail("Invalid current inventory count, underflow, or overflow while applying local currency reward");
 
     // IDs 101, 102 and 104 are backed by PlayerDataManager.PlayerGold/
     // PlayerDiamond/PlayerExp in
@@ -5888,6 +5892,10 @@ bool set_local_opening_functions(Method json_method, Roots& roots) {
     if (!local_hero_function_open(hero_open,roots)) return false;
     if (hero_open) opened.push_back(107);
     opened.push_back(125); // Rightmost bottom tab (OnClickPet checks Func 125) -> Offline Challenges & Achievements.
+    int64_t max_region_val = 2;
+    json_read_int(regions, "MaxRegion", max_region_val);
+    if (max_region_val >= 8) opened.push_back(104);    // UIActivityPanel (Endless Boss, Fugu, Daily Challenge): Ch. 7+.
+    if (max_region_val >= 16) opened.push_back(10001); // Daily Challenge (ActivityCfg 3001): Ch. 15+.
     // Server-only and purchase-driven entries (guild, first charge, cards,
     // funds, chapter gifts and hero offers) stay out of the offline menu list.
 
@@ -6027,11 +6035,14 @@ int current_game_language() {
 
 namespace challenges_rt { inline void open_backup_modal(); }
 namespace pacts_rt { inline void open_modal(); inline void refresh_home_badge(); }
+namespace activity_rt { inline bool is_in_activity_fight(Roots& roots); }
 #include "backup_ui.h"
 #include "challenges_runtime.h"
 #include "pacts_home.h"
 #include "pause_runtime.h"
 #include "death_runtime.h"
+#include "activity_runtime.h"
+#include "secret_runtime.h"
 
 bool initialize_original_player(Obj pdm) {
     last_error.clear();
@@ -6153,6 +6164,8 @@ bool initialize_original_player(Obj pdm) {
 #endif
     log_fusion_baseline(deliveries[1].receiver, roots, "before-function-unlocks", false);
     if (!set_local_opening_functions(json_method, roots)) return false;
+    activity_rt::on_bootstrap(roots);
+    secret_rt::on_bootstrap(roots);
     // Original DoUpdateEquipData calculates eligibility only while FuncIsOpen(102).
     // Inventory was loaded earlier; rebuild its caches after the opening-function response.
     log_fusion_baseline(deliveries[1].receiver, roots, "after-function-unlocks", true);
@@ -7190,7 +7203,36 @@ void center_chapter_button_label(Obj self) {
 }
 
 void main_panel_do_open_hook(Obj self, Method method) {
+    bool in_activity_fight = false;
+    {
+        const std::string saved_error = last_error;
+        Roots roots;
+        in_activity_fight = activity_rt::is_in_activity_fight(roots);
+        if (!in_activity_fight) {
+            secret_rt::close_stale_fight_uis(roots);
+            Klass gsm_cls = find_class("", "GameSceneManager");
+            Obj gsm = gsm_cls ? singleton(gsm_cls, roots) : nullptr;
+            Field f_end = gsm_cls ? api.class_get_field_from_name(gsm_cls, "EndActivity") : nullptr;
+            uint8_t val = 0;
+            if (gsm && f_end) {
+                api.field_get_value(gsm, f_end, &val);
+                if (val != 0) {
+                    uint8_t zero = 0;
+                    api.field_set_value(gsm, f_end, &zero);
+                }
+            }
+        }
+        last_error = saved_error;
+    }
+    // Always stay on Home (Battle) after an Activity/Secret match exits so the HTML
+    // Activities overlay can never cover a native fight result screen while DoOpen runs.
+    challenges_rt::returning_from_activity_run = false;
+    challenges_rt::reopen_activities_after_do_open = false;
+    // Never allow UIMainPanel.DoOpen's saved-tab restore to auto-open Desafios/Loja HTML
+    // overlays (which otherwise cover native fight result screens); tabs only open on click.
+    challenges_rt::suppress_auto_tab_open = true;
     if (original_main_panel_do_open) original_main_panel_do_open(self, method);
+    challenges_rt::suppress_auto_tab_open = false;
     set_infinite_power_cost_indicator(self);
     hide_offline_mail_entries(self);
     center_chapter_button_label(self);
@@ -7760,6 +7802,34 @@ bool install_hook(void* library) {
             LOGE("Could not install UIFightPanel.OnClickPauseFight HTML pause hook: %s", last_error.c_str());
         }
     } else LOGE("Could not allocate UIFightPanel.OnClickPauseFight trampoline; native pause kept");
+    const std::array<uint8_t,16> act1_pause_click = {
+        0xf5,0x0f,0x1d,0xf8, 0xf4,0x4f,0x01,0xa9, 0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91
+    };
+    void* act1_pause_trampoline = make_entry_trampoline(base, 0x1164bcc, act1_pause_click);
+    if (act1_pause_trampoline) {
+        pause_rt::original_activity1_pause_click = reinterpret_cast<pause_rt::PauseClickOriginal>(act1_pause_trampoline);
+        if (!patch_entry(base, 0x1164bcc, act1_pause_click, "UIActivity1FightPanel.OnClickPauseFight",
+                         reinterpret_cast<uintptr_t>(&pause_rt::activity1_pause_click_hook))) {
+            pause_rt::original_activity1_pause_click = nullptr;
+            LOGE("Could not install UIActivity1FightPanel.OnClickPauseFight HTML pause hook: %s", last_error.c_str());
+        }
+    } else LOGE("Could not allocate UIActivity1FightPanel.OnClickPauseFight trampoline; native pause kept");
+    void* act_fight_pause_trampoline = make_entry_trampoline(base, 0x1189d88, act1_pause_click);
+    if (act_fight_pause_trampoline) {
+        pause_rt::original_activity_fight_pause_click = reinterpret_cast<pause_rt::PauseClickOriginal>(act_fight_pause_trampoline);
+        if (!patch_entry(base, 0x1189d88, act1_pause_click, "UIActivityFightPanel.OnClickPauseFight",
+                         reinterpret_cast<uintptr_t>(&pause_rt::activity_fight_pause_click_hook))) {
+            pause_rt::original_activity_fight_pause_click = nullptr;
+            LOGE("Could not install UIActivityFightPanel.OnClickPauseFight HTML pause hook: %s", last_error.c_str());
+        }
+    } else LOGE("Could not allocate UIActivityFightPanel.OnClickPauseFight trampoline; native pause kept");
+    const std::array<uint8_t,16> boss_pause_click = {
+        0xf3,0x0f,0x1e,0xf8, 0xfd,0x7b,0x01,0xa9, 0xfd,0x43,0x00,0x91, 0xf3,0xd3,0x01,0x90
+    };
+    if (!patch_entry(base, 0x100dc8c, boss_pause_click, "UIActivityBossFightPanel pause button",
+                     reinterpret_cast<uintptr_t>(&pause_rt::activity_boss_pause_click_hook))) {
+        LOGE("Could not install UIActivityBossFightPanel HTML pause hook: %s", last_error.c_str());
+    }
     // Android Back during normal fight: UIManager.ClickBack (0x125f780) opens UIFightPause directly.
     // First 16 bytes are sub/stp/stp/stp, no PC-relative code.
     const std::array<uint8_t,16> ui_click_back = {
@@ -8106,6 +8176,8 @@ bool install_hook(void* library) {
                          reinterpret_cast<uintptr_t>(&local_equip_onekey_compound_hook)))
             LOGE("Could not replace online collective fusion helper: %s", last_error.c_str());
     } else LOGE("Could not configure collective equipment-fusion task: %s", last_error.c_str());
+    activity_rt::install_hooks(base);
+    secret_rt::install_hooks(base);
     Klass fusion_ui = find_class("", "UICompoundEquipTips");
     Method selection_update = fusion_ui ? find_method(fusion_ui, "UpdateCompoundList", {}) : nullptr;
     const std::array<uint8_t,16> fusion_selection_entry = {
@@ -8299,6 +8371,8 @@ Java_local_kinja_OfflineActivity_handleChallengesAction(JNIEnv* env, jclass, jin
         ? pause_rt::handle_action(static_cast<int32_t>(action))
         : (action == 601 || action == 602)
         ? death_rt::handle_action(static_cast<int32_t>(action))
+        : (action >= 700 && action < 800)
+        ? secret_rt::handle_activities_action(static_cast<int32_t>(action), static_cast<int32_t>(arg))
         : challenges_rt::handle_action_unity(static_cast<int32_t>(action), static_cast<int32_t>(arg));
     return env->NewStringUTF(updated.c_str());
 }
