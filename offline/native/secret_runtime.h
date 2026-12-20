@@ -19,6 +19,9 @@ LocalTaskApi rank_info_task;
 
 using UIActivityPanelDoAwakeOriginal = void (*)(Obj, Method);
 UIActivityPanelDoAwakeOriginal original_activity_panel_awake = nullptr;
+using ActivityItemClickOriginal = void (*)(Obj, Obj, Method);
+ActivityItemClickOriginal original_activity_item_click = nullptr;
+uint32_t daily_entry_item_handle = 0;
 
 struct SecretRunTotals {
     bool is_big = false;
@@ -454,19 +457,131 @@ inline void invoke_panel_tab_update(Obj panel, int32_t index) {
     invoke(m, panel, args, "UIActivityPanel.OnActivityItemUpdate");
 }
 
-// UIActivityPanel.DoAwake (0x11915a0): activate the prefab's disabled BigSecretIcon page,
-// wire BigSecretAwake(), unhide btnBigSecret's icon, and reposition moduleGrid.
+// Opens the native UIActivityPage (which holds the full Activity3001 Daily Challenge card
+// with difficulty selector, 3 gem chests, and 4 daily modifiers).
+inline void open_native_activity_page(Roots& roots) {
+    Klass ui_mgr_cls = find_class("", "UIManager");
+    Obj ui_mgr = ui_mgr_cls ? singleton(ui_mgr_cls, roots) : nullptr;
+    Method get_base = ui_mgr_cls ? find_method(ui_mgr_cls, "GetUiBase", {"System.String"}) : nullptr;
+    Klass main_cls = find_class("", "UIMainPanel");
+    Method on_click = main_cls ? find_method(main_cls, "OnClickActivity", {"UnityEngine.GameObject"}, true) : nullptr;
+    if (!ui_mgr || !get_base || !on_click || !api.string_new) return;
+    Obj mp_name = roots.retain(api.string_new("UIMainPanel"));
+    if (!mp_name) return;
+    void* gargs[] = {mp_name};
+    Obj main_panel = nullptr;
+    if (!invoke(get_base, ui_mgr, gargs, "UIManager.GetUiBase(UIMainPanel)", &main_panel) || !main_panel)
+        return;
+    roots.retain(main_panel);
+    Obj null_go = nullptr;
+    void* cargs[] = {null_go};
+    invoke(on_click, main_panel, cargs, "UIMainPanel.OnClickActivity");
+}
+
+void activity_item_on_click_hook(Obj self, Obj go, Method method) {
+    if (daily_entry_item_handle != 0 && self == api.gchandle_get_target(daily_entry_item_handle)) {
+        const std::string saved_error = last_error;
+        Roots roots;
+        open_native_activity_page(roots);
+        last_error = saved_error;
+        return;
+    }
+    if (original_activity_item_click) original_activity_item_click(self, go, method);
+}
+
+inline Obj clone_activity_card(Obj template_go, Obj parent_go, float y_pos, Roots& roots) {
+    if (!template_go || !parent_go) return nullptr;
+    Klass obj_cls = find_class("UnityEngine", "Object");
+    Method inst = obj_cls ? find_method(obj_cls, "Instantiate", {"UnityEngine.Object", "UnityEngine.Transform"}, true) : nullptr;
+    Klass go_cls = api.object_get_class(parent_go);
+    Method get_tr = go_cls ? find_method(go_cls, "get_transform", {}, true) : nullptr;
+    if (!inst || !get_tr) return nullptr;
+    Obj parent_tr = nullptr;
+    if (!invoke(get_tr, parent_go, nullptr, "ActivityChild.get_transform", &parent_tr) || !parent_tr)
+        return nullptr;
+    roots.retain(parent_tr);
+    void* iargs[] = {template_go, parent_tr};
+    Obj clone = nullptr;
+    if (!invoke(inst, nullptr, iargs, "Object.Instantiate(ActivityFish)", &clone) || !clone)
+        return nullptr;
+    roots.retain(clone);
+    Obj clone_tr = nullptr;
+    if (invoke(get_tr, clone, nullptr, "clone.get_transform", &clone_tr) && clone_tr) {
+        roots.retain(clone_tr);
+        Klass tr_cls = api.object_get_class(clone_tr);
+        Method set_pos = tr_cls ? find_method(tr_cls, "set_localPosition", {"UnityEngine.Vector3"}) : nullptr;
+        Method set_scl = tr_cls ? find_method(tr_cls, "set_localScale", {"UnityEngine.Vector3"}) : nullptr;
+        if (set_scl) {
+            UnityVector3 one{1.0f, 1.0f, 1.0f};
+            void* sargs[] = {&one};
+            invoke(set_scl, clone_tr, sargs, "clone.set_localScale");
+        }
+        if (set_pos) {
+            UnityVector3 pos{0.0f, y_pos, 0.0f};
+            void* pargs[] = {&pos};
+            invoke(set_pos, clone_tr, pargs, "clone.set_localPosition");
+        }
+    }
+    return clone;
+}
+
+inline Obj get_activity_item_component(Obj card_go, Roots& roots) {
+    if (!card_go || !api.string_new) return nullptr;
+    Klass go_cls = api.object_get_class(card_go);
+    Method get_comp = go_cls ? find_method(go_cls, "GetComponent", {"System.String"}, true) : nullptr;
+    if (!get_comp) return nullptr;
+    Obj cname = roots.retain(api.string_new("ActivityItem"));
+    if (!cname) return nullptr;
+    void* args[] = {cname};
+    Obj comp = nullptr;
+    if (!invoke(get_comp, card_go, args, "GameObject.GetComponent(ActivityItem)", &comp) || !comp)
+        return nullptr;
+    return roots.retain(comp);
+}
+
+inline void set_card_title_label(Obj card_go, const char* text, Roots& roots) {
+    if (!card_go || !text || !api.string_new) return;
+    Obj title_go = activity_rt::find_child_go(card_go, "txtActivityTitle", roots);
+    if (!title_go) return;
+    Klass go_cls = api.object_get_class(title_go);
+    Method get_comp = go_cls ? find_method(go_cls, "GetComponent", {"System.String"}, true) : nullptr;
+    if (!get_comp) return;
+    Obj lname = roots.retain(api.string_new("UILabel"));
+    if (!lname) return;
+    void* gargs[] = {lname};
+    Obj lbl = nullptr;
+    if (!invoke(get_comp, title_go, gargs, "txtActivityTitle.GetComponent(UILabel)", &lbl) || !lbl)
+        return;
+    roots.retain(lbl);
+    Klass lbl_cls = api.object_get_class(lbl);
+    Method set_txt = lbl_cls ? find_method(lbl_cls, "set_text", {"System.String"}, true) : nullptr;
+    Obj val = roots.retain(api.string_new(text));
+    if (set_txt && val) {
+        void* sargs[] = {val};
+        invoke(set_txt, lbl, sargs, "UILabel.set_text");
+    }
+}
+
+// UIActivityPanel.DoAwake (0x11915a0):
+// 1. Activate the prefab's disabled Bottom tab bar (Events / Small Secret / Big Secret).
+// 2. Activate BigSecretIcon inside moduleGrid and call BigSecretAwake().
+// 3. Populate Tab 0 (ActivityChild) with Endless Boss (type 5) and Daily Challenge entry
+//    (when MaxRegion >= 16) alongside Puffer Sushi Clash.
 void ui_activity_panel_awake_hook(Obj self, Method method) {
     if (original_activity_panel_awake) original_activity_panel_awake(self, method);
     const std::string saved_error = last_error;
     Roots roots;
-    // Sync Secret & BigSecret state right before UIActivityPanel renders.
     kinja::SecretState st;
     load_and_rollover(st);
     sync_small_secrets_all(st, roots);
     sync_big_secret(st, roots);
 
-    // Enable BigSecret page container inside moduleGrid (inactive in 1.9.1 prefab) and call BigSecretAwake().
+    // 1. Reveal the bottom 3-tab bar (inactive by default in 1.9.1 UIActivityPanel prefab).
+    if (Obj bottom_go = activity_rt::find_child_go(self, "Bottom", roots)) {
+        activity_rt::set_go_active(bottom_go, true);
+    }
+
+    // 2. Enable BigSecret page container inside moduleGrid and call BigSecretAwake().
     Obj mod_grid = activity_rt::ui_base_get_go(self, "moduleGrid", roots);
     Obj big_page = mod_grid ? activity_rt::find_child_go(mod_grid, "BigSecretIcon", roots) : nullptr;
     if (!big_page) big_page = activity_rt::ui_base_get_go(self, "BigSecretIcon", roots);
@@ -491,6 +606,36 @@ void ui_activity_panel_awake_hook(Obj self, Method method) {
             if (invoke(get_comp, mod_grid, args, "moduleGrid.GetComponent<UIGrid>", &grid_comp) && grid_comp) {
                 roots.retain(grid_comp);
                 invoke(reposition, grid_comp, nullptr, "moduleGrid.Reposition");
+            }
+        }
+    }
+
+    // 3. Populate Tab 0 (ActivityChild) with Endless Boss (type 5) + Daily Challenge entry (Ch.15+).
+    Obj act_child = activity_rt::find_child_go(self, "obj/modulePanel/moduleGrid/Activity/ActivityChild", roots);
+    Obj fish_go = act_child ? activity_rt::find_child_go(act_child, "ActivityFish", roots) : nullptr;
+    if (act_child && fish_go) {
+        if (Obj boss_card = clone_activity_card(fish_go, act_child, -340.0f, roots)) {
+            if (Obj boss_item = get_activity_item_component(boss_card, roots)) {
+                Klass item_cls = api.object_get_class(boss_item);
+                Method upd = item_cls ? find_method(item_cls, "UpdateItem", {"System.Int32"}, true) : nullptr;
+                if (upd) {
+                    int32_t t = 5;
+                    void* args[] = {&t};
+                    invoke(upd, boss_item, args, "ActivityItem.UpdateItem(5) EndlessBoss");
+                }
+            }
+        }
+        if (daily_entry_item_handle != 0) {
+            api.gchandle_free(daily_entry_item_handle);
+            daily_entry_item_handle = 0;
+        }
+        if (activity_rt::read_saved_max_region() >= 16) {
+            if (Obj daily_card = clone_activity_card(fish_go, act_child, -680.0f, roots)) {
+                if (Obj daily_item = get_activity_item_component(daily_card, roots)) {
+                    daily_entry_item_handle = api.gchandle_new(daily_item, false);
+                }
+                const bool pt = current_game_language() == 6;  // Portuguese
+                set_card_title_label(daily_card, pt ? "Desafio Diário" : "Daily Challenge", roots);
             }
         }
     }
@@ -592,6 +737,18 @@ inline void install_hooks(uintptr_t base) {
                      reinterpret_cast<uintptr_t>(&ui_activity_panel_click_big_secret_hook))) {
         LOGE("Could not install UIActivityPanel.OnClickBigSecret hook: %s", last_error.c_str());
     }
+
+    const std::array<uint8_t, 16> act_item_click = {
+        0xff,0xc3,0x01,0xd1, 0xf6,0x57,0x04,0xa9, 0xf4,0x4f,0x05,0xa9, 0xfd,0x7b,0x06,0xa9
+    };
+    if (void* tr = make_entry_trampoline(base, 0x2a61b2c, act_item_click)) {
+        original_activity_item_click = reinterpret_cast<ActivityItemClickOriginal>(tr);
+        if (!patch_entry(base, 0x2a61b2c, act_item_click, "ActivityItem.OnClickSelf",
+                         reinterpret_cast<uintptr_t>(&activity_item_on_click_hook))) {
+            original_activity_item_click = nullptr;
+            LOGE("Could not install ActivityItem.OnClickSelf hook: %s", last_error.c_str());
+        }
+    } else LOGE("Could not allocate ActivityItem.OnClickSelf trampoline");
 }
 
 }  // namespace secret_rt
