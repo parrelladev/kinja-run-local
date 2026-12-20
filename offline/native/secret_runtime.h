@@ -250,8 +250,44 @@ Obj end_secret_hook(int32_t stage, int32_t damage_count, int64_t kill_boss_time,
     const int64_t now = static_cast<int64_t>(std::time(nullptr));
     const int64_t cost_time = current_run.start_time > 0 && now >= current_run.start_time
         ? (now - current_run.start_time) : 0;
-    // Small Secret GameRegionCfg rows have 9 stages (stage >= 9 means boss cleared).
-    const bool passed = stage >= 9;
+    // Determine victory dynamically from FightDataManager + GameSceneManager (matches fight_won
+    // logic instead of hardcoding a stage number, since Small Secret stage counts can vary).
+    int32_t region_count = 0;
+    int32_t current_region = stage;
+    int32_t player_hp = 1;
+    uint8_t drop_die = 0;
+    {
+        Klass fdm_cls = find_class("", "FightDataManager");
+        Obj fdm = fdm_cls ? singleton(fdm_cls, roots) : nullptr;
+        if (fdm) {
+            Method get_cnt = find_method(fdm_cls, "get_RegionCount", {});
+            Method get_cur = find_method(fdm_cls, "get_CurrentRegion", {});
+            Method get_hp  = find_method(fdm_cls, "GetCurPlayerHp", {});
+            Obj box = nullptr;
+            if (get_cnt && invoke(get_cnt, fdm, nullptr, "FDM.get_RegionCount secret", &box) && box && api.object_unbox(box)) {
+                roots.retain(box);
+                region_count = *static_cast<int32_t*>(api.object_unbox(box));
+            }
+            box = nullptr;
+            if (get_cur && invoke(get_cur, fdm, nullptr, "FDM.get_CurrentRegion secret", &box) && box && api.object_unbox(box)) {
+                roots.retain(box);
+                current_region = *static_cast<int32_t*>(api.object_unbox(box));
+            }
+            box = nullptr;
+            if (get_hp && invoke(get_hp, fdm, nullptr, "FDM.GetCurPlayerHp secret", &box) && box && api.object_unbox(box)) {
+                roots.retain(box);
+                player_hp = *static_cast<int32_t*>(api.object_unbox(box));
+            }
+        }
+        Klass gsm_cls = find_class("", "GameSceneManager");
+        Obj gsm = gsm_cls ? singleton(gsm_cls, roots) : nullptr;
+        Field f_drop = gsm_cls ? api.class_get_field_from_name(gsm_cls, "DropDie") : nullptr;
+        if (gsm && f_drop) api.field_get_value(gsm, f_drop, &drop_die);
+    }
+    const bool hero_alive = (player_hp > 0 && drop_die == 0);
+    const bool passed = hero_alive && (region_count > 0 ? (current_region >= region_count || stage >= region_count) : (stage >= 1));
+    LOGI("EndSecret(%d) check: stage=%d cur=%d cnt=%d hp=%d dropDie=%d -> passed=%d",
+         sid, stage, current_region, region_count, player_hp, static_cast<int>(drop_die), passed ? 1 : 0);
 
     std::array<bool, 3> stars = {false, false, false};
     if (passed) {

@@ -7201,7 +7201,21 @@ void center_chapter_button_label(Obj self) {
 }
 
 void main_panel_do_open_hook(Obj self, Method method) {
+    bool suppress_tabs = false;
+    {
+        const std::string saved_error = last_error;
+        Roots roots;
+        Klass gsm_cls = find_class("", "GameSceneManager");
+        Obj gsm = gsm_cls ? singleton(gsm_cls, roots) : nullptr;
+        Field f_end = gsm_cls ? api.class_get_field_from_name(gsm_cls, "EndActivity") : nullptr;
+        uint8_t val = 0;
+        if (gsm && f_end) api.field_get_value(gsm, f_end, &val);
+        suppress_tabs = (val != 0);
+        last_error = saved_error;
+    }
+    challenges_rt::suppress_auto_tab_open = suppress_tabs;
     if (original_main_panel_do_open) original_main_panel_do_open(self, method);
+    challenges_rt::suppress_auto_tab_open = false;
     set_infinite_power_cost_indicator(self);
     hide_offline_mail_entries(self);
     center_chapter_button_label(self);

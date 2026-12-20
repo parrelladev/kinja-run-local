@@ -153,6 +153,7 @@ inline std::string build_ui_json(const kinja::ChallengesState& state) {
 inline bool shop_reopen_after_chest = false;
 inline bool suppress_shop_reopen_once = false;
 inline int32_t active_overlay_tab = -1;
+inline bool suppress_auto_tab_open = false;
 
 inline std::string build_shop_ui_json(const char* toast_code = "", const std::string& reveal_json = "") {
     const std::string player = load_seed("seed_player.json");
@@ -873,6 +874,7 @@ inline void open_shop_for_panel(Obj main_panel, bool instant = false) {
 }
 
 inline void on_shop_tab_click(Obj self, Obj go, Method /*method*/) {
+    if (suppress_auto_tab_open) return;
     const std::string saved_error = last_error;
     shop_reopen_after_chest = false;
     suppress_shop_reopen_once = false;
@@ -905,6 +907,7 @@ inline void reopen_shop_if_pending() {
 }
 
 inline void on_tab_click(Obj self, Obj go, Method /*method*/) {
+    if (suppress_auto_tab_open) return;
     const std::string saved_error = last_error;
     shop_reopen_after_chest = false;
     apply_tab_icon_and_label(self);
