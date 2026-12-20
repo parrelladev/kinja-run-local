@@ -876,8 +876,31 @@ inline void open_shop_for_panel(Obj main_panel, bool instant = false) {
     open_overlay_jni(instant ? "shop_instant" : "shop", build_shop_ui_json(), bottom_px, screen_w, screen_h, icon_x, icon_y, icon_w, icon_h);
 }
 
+inline void switch_panel_to_main_tab(Obj main_panel) {
+    const std::string saved_error = last_error;
+    Roots roots;
+    Klass main_cls = find_class("", "UIMainPanel");
+    Method on_main = main_cls ? find_method(main_cls, "OnClickMain", {"UnityEngine.GameObject"}) : nullptr;
+    Obj inst = main_panel;
+    if (!inst && main_cls) {
+        Method get_inst = find_method(main_cls, "get_Instance", {});
+        if (get_inst && invoke(get_inst, nullptr, nullptr, "UIMainPanel.get_Instance", &inst) && inst) {
+            roots.retain(inst);
+        }
+    }
+    if (inst && on_main) {
+        Obj null_go = nullptr;
+        void* args[] = {null_go};
+        invoke(on_main, inst, args, "UIMainPanel.OnClickMain restore Battle tab");
+    }
+    last_error = saved_error;
+}
+
 inline void on_shop_tab_click(Obj self, Obj go, Method /*method*/) {
-    if (suppress_auto_tab_open) return;
+    if (suppress_auto_tab_open) {
+        switch_panel_to_main_tab(self);
+        return;
+    }
     const std::string saved_error = last_error;
     shop_reopen_after_chest = false;
     suppress_shop_reopen_once = false;
@@ -910,7 +933,10 @@ inline void reopen_shop_if_pending() {
 }
 
 inline void on_tab_click(Obj self, Obj go, Method /*method*/) {
-    if (suppress_auto_tab_open) return;
+    if (suppress_auto_tab_open) {
+        switch_panel_to_main_tab(self);
+        return;
+    }
     const std::string saved_error = last_error;
     shop_reopen_after_chest = false;
     apply_tab_icon_and_label(self);

@@ -1399,6 +1399,12 @@ function closeRewardPopup() {
 }
 
 window.KinjaUI = {
+  enter: function() {
+    requestAnimationFrame(() => document.getElementById('backdrop').classList.add('in'));
+  },
+  leave: function() {
+    document.getElementById('backdrop').classList.remove('in');
+  },
   setState: function(jsonOrObj) {
     try {
       STATE = (typeof jsonOrObj === 'string') ? JSON.parse(jsonOrObj) : jsonOrObj;
