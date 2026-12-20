@@ -18,22 +18,20 @@
     --header-purple-lip: #9b5cff;
     --header-divider: #593aa6;
 
-    --surface-shell: #657de6;
-    --surface-shell-bot: #5c74de;
-    --surface-tray: #405196;
-    --surface-card: #4d60ad;
-    --surface-card-hi: #596ec4;
+    --surface-shell: #5982ec;
+    --surface-shell-bot: #3d63d4;
+    --surface-tray: #2642a3;
+    --surface-card: #3f5ec4;
+    --surface-card-hi: #4f70db;
 
     --btn-green-top: #62eb21; --btn-green-bot: #39cc14; --btn-green-lip: #1d8f09; --btn-green-border: #114a06;
     --btn-gold-top: #ffe047; --btn-gold-bot: #f5b300; --btn-gold-lip: #b37400; --btn-gold-border: #5c3a00;
-    --btn-blue-top: #69aaff; --btn-blue-bot: #3879eb; --btn-blue-lip: #1f4da8; --btn-blue-border: #152f6b;
     --btn-purple-top: #c26bff; --btn-purple-bot: #9138eb; --btn-purple-lip: #5f1ca8; --btn-purple-border: #3a0d6b;
     --btn-gray-top: #9aa6c9; --btn-gray-bot: #7684ad; --btn-gray-lip: #4e597a; --btn-gray-border: #2c334a;
 
     --accent-gold: #ffd92e;
     --accent-lime: #7ef714;
     --accent-rose: #ff6b81;
-    --accent-cyan: #6be7ff;
     --stroke-ink: #1a1626;
     --font-display: 'KinjaUI', 'Arial Black', 'Impact', system-ui, sans-serif;
     --font-body: 'KinjaUI', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -49,7 +47,7 @@
 
   .backdrop {
     width: 100%; height: 100%;
-    background: rgba(6, 8, 16, 0.76);
+    background: rgba(6, 8, 16, 0.74);
     display: flex; align-items: center; justify-content: center;
     padding: 12px;
     opacity: 0; transition: opacity 180ms ease;
@@ -74,15 +72,15 @@
   }
   .backdrop.in .modal-shell { transform: scale(1) translateY(0); }
 
-  /* Header */
+  /* Header (exact match to pacts.html + original icon_close.png) */
   .header {
-    position: relative; padding: 12px 50px 14px; text-align: center; flex-shrink: 0;
+    position: relative; padding: 11px 52px 13px; text-align: center; flex-shrink: 0;
     background: linear-gradient(180deg, var(--header-purple-top) 0%, var(--header-purple-mid) 72%, var(--header-purple-lip) 100%);
     border-bottom: 2px solid var(--header-divider); overflow: hidden;
   }
   .header::after {
     content: ''; position: absolute; left: -10%; right: -10%; bottom: -14px; height: 34px;
-    background: rgba(173, 120, 255, 0.32); border-radius: 50% 50% 0 0; pointer-events: none;
+    background: rgba(173, 120, 255, 0.34); border-radius: 50% 50% 0 0; pointer-events: none;
   }
   .header-title { position: relative; z-index: 2; font-size: 22px; line-height: 1.05; }
   .header-sub {
@@ -91,106 +89,117 @@
   }
   .close-btn {
     position: absolute; right: 10px; top: 50%; transform: translateY(-50%); z-index: 3;
-    width: 38px; height: 38px; border-radius: 12px; border: 2px solid #5c0c0c;
-    background: linear-gradient(180deg, #ff5e5e 0%, #d92626 100%);
-    box-shadow: 0 3px 0 #8a1414; color: #fff; font-size: 20px; font-weight: 900;
-    display: grid; place-items: center; cursor: pointer;
+    width: 40px; height: 40px; padding: 0; border: none; cursor: pointer; background: none;
+    display: grid; place-items: center;
   }
-  .close-btn:active { transform: translateY(calc(-50% + 2px)); box-shadow: 0 1px 0 #8a1414; }
-
-  /* Tabs */
-  .tabs {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-    padding: 8px 10px 6px; background: rgba(24, 32, 74, 0.42);
-    border-bottom: 1.5px solid rgba(255, 255, 255, 0.1); flex-shrink: 0;
+  .close-btn img {
+    width: 40px; height: 40px; display: block; pointer-events: none;
+    filter: drop-shadow(0 3px 5px rgba(20, 6, 36, 0.42));
   }
-  .tab-btn {
-    position: relative; padding: 8px 4px; border-radius: 12px; border: 2px solid #26336b;
-    background: linear-gradient(180deg, #5368b8 0%, #3d4f94 100%);
-    box-shadow: 0 3px 0 #26336b; color: #dce4ff; font-family: var(--font-display);
-    font-size: 11.5px; font-weight: 900; cursor: pointer; text-align: center;
-    line-height: 1.15; transition: transform 100ms ease;
-  }
-  .tab-btn.active {
-    background: linear-gradient(180deg, var(--btn-gold-top) 0%, var(--btn-gold-bot) 100%);
-    border-color: var(--btn-gold-border); box-shadow: 0 3px 0 var(--btn-gold-lip);
-    color: #fff; -webkit-text-stroke: 1px #4a2a00; paint-order: stroke fill;
-  }
-  .tab-btn:active { transform: translateY(2px); }
-  .tab-dot {
-    position: absolute; top: -4px; right: -3px; width: 12px; height: 12px; border-radius: 50%;
-    background: #ff3b3b; border: 2px solid #fff; display: none;
-  }
-  .tab-dot.show { display: block; }
+  .close-btn:active { transform: translateY(calc(-50% + 2px)) scale(0.95); }
 
   /* Scroll body */
   .body {
-    flex: 1; overflow-y: auto; padding: 10px 11px 16px;
+    flex: 1; overflow-y: auto; padding: 11px 12px 14px;
     display: flex; flex-direction: column; gap: 10px;
     -webkit-overflow-scrolling: touch;
   }
   .body::-webkit-scrollbar { width: 4px; }
-  .body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 4px; }
+  .body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.24); border-radius: 4px; }
+
+  /* Bottom native-style tab bar with original game icons (damijing / kunnan / fuben) */
+  .bottom-tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    padding: 8px 14px 10px; flex-shrink: 0;
+    background: linear-gradient(180deg, #1d3690 0%, #162a75 100%);
+    border-top: 2px solid rgba(110, 165, 255, 0.35);
+  }
+  .tab-btn {
+    position: relative; padding: 6px 4px 5px; border-radius: 13px;
+    border: 2px solid #2b4db8;
+    background: linear-gradient(180deg, #2750c9 0%, #1c3ba1 100%);
+    box-shadow: 0 3px 0 #10246b, inset 0 1px 0 rgba(255,255,255,0.16);
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    transition: transform 100ms ease;
+  }
+  .tab-btn.active {
+    background: linear-gradient(180deg, #3be0ff 0%, #1e88e5 100%);
+    border-color: #9ff3ff;
+    box-shadow: 0 3px 0 #0d4b8c, 0 0 12px rgba(72, 224, 255, 0.45), inset 0 1px 0 rgba(255,255,255,0.55);
+  }
+  .tab-btn:active { transform: translateY(2px); }
+  .tab-icon {
+    width: 38px; height: 34px; object-fit: contain;
+    filter: drop-shadow(0 2px 3px rgba(10, 16, 44, 0.65));
+  }
+  .tab-label {
+    font-family: var(--font-display); font-size: 10.5px; font-weight: 900; color: #eef4ff;
+    -webkit-text-stroke: 0.9px var(--stroke-ink); paint-order: stroke fill;
+    line-height: 1.05; text-align: center;
+  }
+  .tab-dot {
+    position: absolute; top: -4px; right: -4px; width: 13px; height: 13px; border-radius: 50%;
+    background: #ff3b3b; border: 2px solid #fff; display: none;
+  }
+  .tab-dot.show { display: block; }
 
   /* Mode Card */
   .card {
+    position: relative;
     background: linear-gradient(180deg, var(--surface-card-hi) 0%, var(--surface-card) 100%);
-    border: 2px solid rgba(22, 28, 66, 0.72);
+    border: 2px solid rgba(18, 28, 76, 0.8);
     border-radius: 16px; padding: 11px 12px;
-    box-shadow: 0 4px 0 rgba(22, 28, 66, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    box-shadow: 0 4px 0 rgba(16, 26, 70, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.2);
     display: flex; flex-direction: column; gap: 8px;
   }
   .card.locked { opacity: 0.76; filter: saturate(0.65); }
 
-  .card-top {
-    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+  .card-top { display: flex; align-items: flex-start; gap: 9px; padding-right: 28px; }
+  .mode-icon-box {
+    width: 48px; height: 48px; border-radius: 13px; flex-shrink: 0;
+    display: grid; place-items: center;
+    background: rgba(18, 30, 82, 0.55);
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 3px 0 rgba(14, 22, 58, 0.55);
   }
-  .card-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
-  .mode-badge {
-    width: 44px; height: 44px; border-radius: 13px; flex-shrink: 0;
-    display: grid; place-items: center; font-size: 22px;
-    border: 2px solid rgba(20, 16, 40, 0.7);
-    box-shadow: 0 3px 0 rgba(20, 16, 40, 0.5), inset 0 1px 0 rgba(255,255,255,0.3);
+  .mode-icon-box img {
+    width: 40px; height: 40px; object-fit: contain;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,0.55));
   }
-  .badge-fugu { background: linear-gradient(180deg, #ffba3b, #e87a10); }
-  .badge-boss { background: linear-gradient(180deg, #ff5e74, #bd1e42); }
-  .badge-daily { background: linear-gradient(180deg, #9b66ff, #6228d9); }
-  .badge-secret { background: linear-gradient(180deg, #3fd6b8, #198c7c); }
-  .badge-big { background: linear-gradient(180deg, #ff9933, #c43714); }
 
-  .card-title-wrap { min-width: 0; }
+  .card-title-wrap { min-width: 0; flex: 1; }
   .card-title { font-size: 16px; line-height: 1.1; }
   .card-meta {
-    font-size: 11px; font-weight: 700; color: #dbe3ff; margin-top: 2px;
-    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    font-size: 11px; font-weight: 700; color: #dbe3ff; margin-top: 3px;
+    display: flex; flex-wrap: wrap; gap: 5px; align-items: center;
   }
 
   .pill {
     display: inline-flex; align-items: center; gap: 3px;
     padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 800;
-    background: rgba(18, 24, 56, 0.55); border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(16, 24, 62, 0.58); border: 1px solid rgba(255,255,255,0.16);
   }
   .pill.ok { color: var(--accent-lime); }
   .pill.warn { color: var(--accent-gold); }
   .pill.off { color: var(--accent-rose); }
+  .pill img { width: 13px; height: 13px; object-fit: contain; }
 
-  /* Info (!) button matching Shop */
+  /* Exact shop.html info button */
   .info-btn {
-    width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
-    border: 2px solid #173475;
-    background: linear-gradient(180deg, #6bb5ff 0%, #2f6ee0 100%);
-    box-shadow: 0 2px 0 #173475; color: #fff;
-    font-family: var(--font-display); font-size: 15px; font-weight: 900;
+    position: absolute; top: 9px; right: 9px; width: 24px; height: 24px;
+    border-radius: 50%; border: 1.8px solid #1a1626; background: #fff; color: #1b2852;
+    font-family: var(--font-display); font-size: 14px; font-weight: 900;
     display: grid; place-items: center; cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.32);
   }
-  .info-btn:active { transform: translateY(1.5px); box-shadow: 0 0.5px 0 #173475; }
+  .info-btn:active { transform: translateY(1px) scale(0.94); }
 
   .card-desc {
-    font-size: 11.5px; line-height: 1.35; color: #eef2ff;
-    background: rgba(25, 34, 78, 0.42); border-radius: 10px; padding: 7px 9px;
+    font-size: 11.5px; line-height: 1.38; color: #eef2ff;
+    background: rgba(20, 32, 82, 0.45); border-radius: 10px; padding: 7px 9px;
   }
 
-  /* Chunky action buttons */
+  /* Chunky game buttons */
   .btn-row { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
   .act-btn {
     padding: 9px 16px; border-radius: 12px; border: 2px solid var(--btn-green-border);
@@ -198,8 +207,10 @@
     box-shadow: 0 3px 0 var(--btn-green-lip);
     font-family: var(--font-display); font-size: 14px; font-weight: 900; color: #fff;
     -webkit-text-stroke: 1px var(--stroke-ink); paint-order: stroke fill;
-    cursor: pointer; min-width: 112px; text-align: center;
+    cursor: pointer; min-width: 116px; text-align: center;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
   }
+  .act-btn img { width: 16px; height: 16px; object-fit: contain; }
   .act-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--btn-green-lip); }
   .act-btn.purple {
     border-color: var(--btn-purple-border);
@@ -216,37 +227,38 @@
     background: linear-gradient(180deg, var(--btn-gray-top) 0%, var(--btn-gray-bot) 100%);
     box-shadow: 0 3px 0 var(--btn-gray-lip); opacity: 0.72; cursor: default;
   }
-  .act-btn.small { padding: 6px 12px; font-size: 12.5px; min-width: 86px; }
+  .act-btn.small { padding: 6px 12px; font-size: 12.5px; min-width: 92px; }
 
-  /* Difficulty selector & Daily chests */
+  /* Difficulty selector & chests */
   .diff-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .diff-btn {
-    padding: 6px 4px; border-radius: 10px; border: 2px solid #243066;
-    background: rgba(24, 32, 72, 0.55); color: #cfd9ff;
+    padding: 6px 4px; border-radius: 10px; border: 2px solid #1e2e70;
+    background: rgba(20, 32, 80, 0.58); color: #cfd9ff;
     font-family: var(--font-display); font-size: 11.5px; font-weight: 800; cursor: pointer;
     text-align: center;
   }
   .diff-btn.sel {
-    background: linear-gradient(180deg, #ffba38, #e67e00);
-    border-color: #6b3400; color: #fff; box-shadow: 0 2px 0 #8a4400;
+    background: linear-gradient(180deg, var(--btn-gold-top), var(--btn-gold-bot));
+    border-color: var(--btn-gold-border); color: #fff;
+    -webkit-text-stroke: 0.9px #4a2a00; paint-order: stroke fill;
+    box-shadow: 0 2px 0 var(--btn-gold-lip);
   }
 
   .buff-list { display: flex; flex-wrap: wrap; gap: 5px; }
   .buff-chip {
     font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 8px;
-    background: rgba(16, 22, 52, 0.58); border: 1px solid rgba(155, 180, 255, 0.25);
+    background: rgba(16, 24, 62, 0.62); border: 1px solid rgba(155, 195, 255, 0.28);
     color: #e6ecff;
   }
-  .buff-chip.good { border-color: rgba(126, 247, 20, 0.45); color: #d5ffad; }
-  .buff-chip.bad { border-color: rgba(255, 107, 129, 0.45); color: #ffd1d8; }
 
   .chest-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .chest-btn {
-    padding: 6px 4px; border-radius: 10px; border: 2px solid #25326b;
-    background: rgba(22, 30, 68, 0.6); color: #c7d2f8;
-    font-size: 10.5px; font-weight: 800; text-align: center; cursor: default;
+    padding: 5px 4px; border-radius: 11px; border: 2px solid #203275;
+    background: rgba(18, 28, 70, 0.62); color: #c7d6ff;
+    font-size: 10px; font-weight: 800; text-align: center; cursor: default;
     display: flex; flex-direction: column; align-items: center; gap: 2px;
   }
+  .chest-btn img { width: 30px; height: 26px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.45)); }
   .chest-btn.ready {
     background: linear-gradient(180deg, #ffd84a 0%, #eb9b00 100%);
     border-color: #693f00; color: #fff; cursor: pointer;
@@ -254,26 +266,32 @@
     animation: pulse 1.4s ease-in-out infinite;
   }
   .chest-btn.claimed {
-    background: rgba(34, 90, 56, 0.45); border-color: rgba(126, 247, 20, 0.35);
+    background: rgba(34, 96, 56, 0.48); border-color: rgba(126, 247, 20, 0.42);
     color: #9bf786;
   }
+  .chest-btn.claimed img { opacity: 0.55; filter: grayscale(0.4); }
+  .chest-lbl { display: inline-flex; align-items: center; gap: 2px; }
+  .chest-lbl img { width: 12px; height: 12px; }
   @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
 
-  /* Small Secret stage row */
+  /* Small Secret stage card */
   .stage-card {
-    background: linear-gradient(180deg, #566bc2 0%, #485ba8 100%);
-    border: 2px solid rgba(20, 26, 62, 0.72); border-radius: 14px;
+    background: linear-gradient(180deg, #4f70db 0%, #3d5cc2 100%);
+    border: 2px solid rgba(18, 28, 74, 0.78); border-radius: 14px;
     padding: 9px 11px; display: flex; flex-direction: column; gap: 6px;
+    box-shadow: 0 3px 0 rgba(16, 26, 68, 0.55);
   }
   .stage-card.locked { opacity: 0.62; }
   .stage-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .stars { font-size: 14px; letter-spacing: 2px; }
-  .star-on { color: var(--accent-gold); text-shadow: 0 1px 2px #000; }
-  .star-off { color: rgba(20, 24, 52, 0.6); }
+  .stars { display: flex; gap: 3px; margin-top: 3px; }
+  .stars img { width: 16px; height: 16px; object-fit: contain; }
+  .stars img.off { opacity: 0.25; filter: grayscale(1); }
   .cond-list { display: flex; flex-direction: column; gap: 3px; }
   .cond-item {
     font-size: 11px; color: #e4ebff; display: flex; align-items: center; gap: 5px;
   }
+  .cond-item img { width: 13px; height: 13px; object-fit: contain; flex-shrink: 0; }
+  .cond-item img.off { opacity: 0.32; filter: grayscale(1); }
   .cond-item.done { color: var(--accent-lime); font-weight: 800; }
 
   /* Info overlay modal */
@@ -284,25 +302,26 @@
   }
   .info-backdrop.open { display: flex; }
   .info-box {
-    width: 100%; max-width: 340px; border-radius: 18px; overflow: hidden;
-    background: linear-gradient(180deg, #5c74de 0%, #485db8 100%);
+    width: 100%; max-width: 344px; border-radius: 18px; overflow: hidden;
+    background: linear-gradient(180deg, #597fe8 0%, #3e60ca 100%);
     border: 2px solid rgba(255, 255, 255, 0.22);
     box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75);
   }
   .info-head {
-    padding: 10px 14px; display: flex; align-items: center; justify-content: space-between;
+    position: relative; padding: 11px 46px 11px 14px;
     background: linear-gradient(180deg, var(--header-purple-top), var(--header-purple-mid));
     border-bottom: 2px solid var(--header-divider);
   }
+  .info-head .close-btn { width: 32px; height: 32px; right: 8px; }
+  .info-head .close-btn img { width: 32px; height: 32px; }
   .info-body {
     padding: 12px 14px; font-size: 12.5px; line-height: 1.48; color: #f2f5ff;
-    display: flex; flex-direction: column; gap: 8px;
   }
-  .info-body ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+  .info-body ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
   .info-foot { padding: 0 14px 12px; display: flex; justify-content: center; }
 
   .toast {
-    position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+    position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%);
     background: rgba(16, 20, 44, 0.94); border: 1.5px solid var(--accent-gold);
     color: #fff; font-size: 12px; font-weight: 800; padding: 7px 14px;
     border-radius: 999px; z-index: 30; opacity: 0; pointer-events: none;
@@ -317,35 +336,42 @@
     <div class="header">
       <div class="header-title display-txt" id="hdrTitle">Atividades</div>
       <div class="header-sub" id="hdrSub">Eventos Diários &amp; Reinos Secretos</div>
-      <button class="close-btn" id="btnClose" aria-label="Fechar">✕</button>
-    </div>
-
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="events" id="tabEvents">
-        Eventos Diários
-        <span class="tab-dot" id="dotEvents"></span>
-      </button>
-      <button class="tab-btn" data-tab="secret" id="tabSecret">
-        Reino Secreto
-        <span class="tab-dot" id="dotSecret"></span>
-      </button>
-      <button class="tab-btn" data-tab="big" id="tabBig">
-        Grande Reino
-        <span class="tab-dot" id="dotBig"></span>
+      <button class="close-btn" id="btnClose" aria-label="Fechar">
+        <img src="icon_close.png" alt="X">
       </button>
     </div>
 
     <div class="body" id="body"></div>
 
+    <div class="bottom-tabs">
+      <button class="tab-btn active" data-tab="events" id="tabEvents">
+        <img class="tab-icon" src="act_damijing.png" alt="">
+        <span class="tab-label" id="lblTabEvents">Eventos</span>
+        <span class="tab-dot" id="dotEvents"></span>
+      </button>
+      <button class="tab-btn" data-tab="secret" id="tabSecret">
+        <img class="tab-icon" src="act_kunnan.png" alt="">
+        <span class="tab-label" id="lblTabSecret">Reino Secreto</span>
+        <span class="tab-dot" id="dotSecret"></span>
+      </button>
+      <button class="tab-btn" data-tab="big" id="tabBig">
+        <img class="tab-icon" src="act_fuben.png" alt="">
+        <span class="tab-label" id="lblTabBig">Grande Reino</span>
+        <span class="tab-dot" id="dotBig"></span>
+      </button>
+    </div>
+
     <div class="info-backdrop" id="infoModal">
       <div class="info-box">
         <div class="info-head">
           <div class="display-txt" style="font-size:16px" id="infoTitle"></div>
-          <button class="info-btn" id="infoClose" style="background:linear-gradient(180deg,#ff5e5e,#d92626);border-color:#5c0c0c;box-shadow:0 2px 0 #8a1414;">✕</button>
+          <button class="close-btn" id="infoClose" aria-label="Fechar">
+            <img src="icon_close.png" alt="X">
+          </button>
         </div>
         <div class="info-body" id="infoBody"></div>
         <div class="info-foot">
-          <button class="act-btn small" id="infoOk">OK</button>
+          <button class="act-btn small" id="infoOk">Entendi</button>
         </div>
       </div>
     </div>
@@ -362,25 +388,24 @@ const I18N = {
   pt: {
     title: 'Atividades',
     sub: 'Eventos Diários & Reinos Secretos',
-    tabEvents: 'Eventos Diários',
+    tabEvents: 'Eventos',
     tabSecret: 'Reino Secreto',
     tabBig: 'Grande Reino',
     play: 'Jogar',
-    locked: 'Bloqueado',
     doneToday: 'Esgotado hoje',
     closedToday: 'Fechado hoje',
     chances: (left, max) => `Chances hoje: ${left}/${max}`,
     freeLeft: (left, max) => `Grátis hoje: ${left}/${max}`,
-    extraGem: 'Jogar (100 💎)',
-    unlockCh: (ch) => `Desbloqueia no Cap. ${ch}`,
+    extraGem: 'Jogar (100)',
+    unlockCh: (ch) => `Cap. ${ch}`,
     claim: 'Resgatar',
     claimed: 'Resgatado',
     ok: 'Entendi',
     fuguName: 'Confronto Sushi de Baiacu',
-    fuguShort: 'Minigame arcade de 30s: elimine o máximo de baiacus para farmar ouro e pergaminhos.',
+    fuguShort: 'Minigame de 30s: elimine o máximo de baiacus para farmar ouro e pergaminhos.',
     fuguInfo: [
       'Disponível todos os dias (2 tentativas por dia, zera à meia-noite).',
-      'Você escolhe 3 buffs aleatórios antes de começar (pode roletar por 80 gemas).',
+      'Escolha 3 buffs aleatórios antes de começar (roletar custa 80 gemas).',
       'Ganha ouro por abate (com teto por partida que escala com seu capítulo) e +5 pergaminhos a cada 25 abates (ciclando os 6 tipos, sem teto).'
     ],
     bossName: 'Boss Infinito',
@@ -403,9 +428,9 @@ const I18N = {
     secretTitle: (n) => `Santuário da Coragem — Nível ${n}`,
     secretInfoTitle: 'Reino Secreto (30 Fases)',
     secretInfo: [
-      '30 fases de desafio desbloqueadas progressivamente conforme você avança nos capítulos.',
-      'Cada fase possui 3 missões de estrela (concluir, limite de tempo, limite de dano ou quedas).',
-      'Cada estrela conquistada libera 1 baú permanente de gemas, materiais ou chaves de baú.'
+      '30 fases de desafio desbloqueadas conforme você avança nos capítulos.',
+      'Cada fase possui 3 missões de estrela (concluir, limite de tempo, dano ou quedas).',
+      'Cada estrela conquistada libera 1 baú permanente com gemas, materiais ou chaves.'
     ],
     bigName: (tier) => `Grande Reino Secreto — Nível ${tier}`,
     bigBest: (st) => `Melhor estágio: ${st}`,
@@ -413,28 +438,27 @@ const I18N = {
     bigMonsterBuff: 'Buff dos Monstros hoje',
     bigInfoTitle: 'Grande Reino Secreto (20 Níveis)',
     bigInfo: [
-      'Modo contínuo em 20 patamares de dificuldade que acompanham seu capítulo máximo.',
+      '20 patamares de dificuldade que acompanham seu capítulo máximo.',
       'Todos os dias à meia-noite são sorteados 1 buff para o jogador e 1 buff para os monstros.',
       'Derrote ondas e chefes para ganhar ouro, EXP, gemas e pergaminhos enquanto bate seu recorde.'
     ],
-    boxStage: (s, g) => `Est. ${s} · ${g}💎`,
-    boxStar: (n) => `Baú ${n}★`,
+    boxStage: (s, g) => `Est. ${s} · ${g}`,
+    boxStar: (n) => `Baú ${n}`,
     noGems: 'Gemas insuficientes!'
   },
   en: {
     title: 'Activities',
     sub: 'Daily Events & Secret Realms',
-    tabEvents: 'Daily Events',
+    tabEvents: 'Events',
     tabSecret: 'Secret Realm',
     tabBig: 'Grand Realm',
     play: 'Play',
-    locked: 'Locked',
     doneToday: 'Done today',
     closedToday: 'Closed today',
     chances: (left, max) => `Chances today: ${left}/${max}`,
     freeLeft: (left, max) => `Free today: ${left}/${max}`,
-    extraGem: 'Play (100 💎)',
-    unlockCh: (ch) => `Unlocks at Ch. ${ch}`,
+    extraGem: 'Play (100)',
+    unlockCh: (ch) => `Ch. ${ch}`,
     claim: 'Claim',
     claimed: 'Claimed',
     ok: 'Got it',
@@ -467,7 +491,7 @@ const I18N = {
     secretInfo: [
       '30 challenge stages unlocked progressively as you clear main chapters.',
       'Each stage has 3 star missions (clear, time limit, hit limit, or fall limit).',
-      'Each earned star unlocks a permanent reward chest with gems, materials, or chest keys.'
+      'Each earned star unlocks a permanent reward chest with gems, materials, or keys.'
     ],
     bigName: (tier) => `Grand Secret Realm — Tier ${tier}`,
     bigBest: (st) => `Best stage: ${st}`,
@@ -479,14 +503,21 @@ const I18N = {
       'Every day at midnight, 1 player buff and 1 monster buff are rolled.',
       'Defeat waves and bosses for gold, EXP, gems, and scrolls while pushing your best stage.'
     ],
-    boxStage: (s, g) => `Stg ${s} · ${g}💎`,
-    boxStar: (n) => `${n}★ Chest`,
+    boxStage: (s, g) => `Stg ${s} · ${g}`,
+    boxStar: (n) => `Chest ${n}`,
     noGems: 'Not enough gems!'
   }
 };
 
 function T() {
-  return (STATE && STATE.lang === 6) ? I18N.pt : I18N.en;
+  // ConfigTool.CurrentLanguageIndex: 8 = Portuguese
+  return (STATE && STATE.lang === 8) ? I18N.pt : I18N.en;
+}
+
+function playClick() {
+  if (window.KinjaBridge && typeof window.KinjaBridge.playClick === 'function') {
+    window.KinjaBridge.playClick();
+  }
 }
 
 function showToast(msg) {
@@ -498,6 +529,7 @@ function showToast(msg) {
 }
 
 function openInfo(title, lines) {
+  playClick();
   document.getElementById('infoTitle').textContent = title;
   document.getElementById('infoOk').textContent = T().ok;
   document.getElementById('infoBody').innerHTML = '<ul>' + lines.map(l => `<li>${esc(l)}</li>`).join('') + '</ul>';
@@ -505,6 +537,7 @@ function openInfo(title, lines) {
 }
 
 function closeInfo() {
+  playClick();
   document.getElementById('infoModal').classList.remove('open');
 }
 
@@ -513,12 +546,14 @@ function esc(s) {
 }
 
 function callNative(action, arg) {
+  playClick();
   if (window.KinjaBridge && typeof window.KinjaBridge.activityAction === 'function') {
     window.KinjaBridge.activityAction(action, arg || 0);
   }
 }
 
 function closeModal() {
+  playClick();
   if (window.KinjaBridge && typeof window.KinjaBridge.close === 'function') {
     window.KinjaBridge.close();
   }
@@ -544,17 +579,15 @@ function renderEvents(body) {
   const fuguCard = document.createElement('div');
   fuguCard.className = 'card';
   fuguCard.innerHTML = `
+    <button class="info-btn" data-info="fugu">!</button>
     <div class="card-top">
-      <div class="card-left">
-        <div class="mode-badge badge-fugu">🐡</div>
-        <div class="card-title-wrap">
-          <div class="card-title display-txt">${esc(t.fuguName)}</div>
-          <div class="card-meta">
-            <span class="pill ${fuguLeft > 0 ? 'ok' : 'off'}">${esc(t.chances(fuguLeft, f.max))}</span>
-          </div>
+      <div class="mode-icon-box"><img src="icon_coin.png" alt=""></div>
+      <div class="card-title-wrap">
+        <div class="card-title display-txt">${esc(t.fuguName)}</div>
+        <div class="card-meta">
+          <span class="pill ${fuguLeft > 0 ? 'ok' : 'off'}">${esc(t.chances(fuguLeft, f.max))}</span>
         </div>
       </div>
-      <button class="info-btn" data-info="fugu">!</button>
     </div>
     <div class="card-desc">${esc(t.fuguShort)}</div>
     <div class="btn-row">
@@ -571,18 +604,16 @@ function renderEvents(body) {
   const bossCard = document.createElement('div');
   bossCard.className = 'card' + (bossOpen ? '' : ' locked');
   bossCard.innerHTML = `
+    <button class="info-btn" data-info="boss">!</button>
     <div class="card-top">
-      <div class="card-left">
-        <div class="mode-badge badge-boss">👹</div>
-        <div class="card-title-wrap">
-          <div class="card-title display-txt">${esc(t.bossName)}</div>
-          <div class="card-meta">
-            <span class="pill ${bossOpen ? 'warn' : 'off'}">${esc(t.bossOpenDays)}</span>
-            <span class="pill ${bossLeft > 0 ? 'ok' : 'off'}">${esc(t.chances(bossLeft, b.max))}</span>
-          </div>
+      <div class="mode-icon-box"><img src="act_damijing.png" alt=""></div>
+      <div class="card-title-wrap">
+        <div class="card-title display-txt">${esc(t.bossName)}</div>
+        <div class="card-meta">
+          <span class="pill ${bossOpen ? 'warn' : 'off'}">${esc(t.bossOpenDays)}</span>
+          <span class="pill ${bossLeft > 0 ? 'ok' : 'off'}">${esc(t.chances(bossLeft, b.max))}</span>
         </div>
       </div>
-      <button class="info-btn" data-info="boss">!</button>
     </div>
     <div class="card-desc">${esc(t.bossShort)}</div>
     <div class="btn-row">
@@ -604,20 +635,18 @@ function renderEvents(body) {
   const dailyCard = document.createElement('div');
   dailyCard.className = 'card' + (d.unlocked ? '' : ' locked');
   let dailyInner = `
+    <button class="info-btn" data-info="daily">!</button>
     <div class="card-top">
-      <div class="card-left">
-        <div class="mode-badge badge-daily">⚡</div>
-        <div class="card-title-wrap">
-          <div class="card-title display-txt">${esc(t.dailyName)}</div>
-          <div class="card-meta">
-            ${d.unlocked
-              ? `<span class="pill ${canPlayDaily ? 'ok' : 'off'}">${esc(t.freeLeft(freeLeft, d.free))}</span>
-                 <span class="pill warn">${esc(t.dailyStage(d.stage))}</span>`
-              : `<span class="pill off">${esc(t.unlockCh(15))}</span>`}
-          </div>
+      <div class="mode-icon-box"><img src="icon_sword.png" alt=""></div>
+      <div class="card-title-wrap">
+        <div class="card-title display-txt">${esc(t.dailyName)}</div>
+        <div class="card-meta">
+          ${d.unlocked
+            ? `<span class="pill ${canPlayDaily ? 'ok' : 'off'}">${esc(t.freeLeft(freeLeft, d.free))}</span>
+               <span class="pill warn">${esc(t.dailyStage(d.stage))}</span>`
+            : `<span class="pill off">${esc(t.unlockCh(15))}</span>`}
         </div>
       </div>
-      <button class="info-btn" data-info="daily">!</button>
     </div>
     <div class="card-desc">${esc(t.dailyShort)}</div>`;
 
@@ -636,16 +665,20 @@ function renderEvents(body) {
       const claimed = d.chests && d.chests[idx] === 1;
       const ready = !claimed && d.stage >= reqStages[idx];
       const cls = claimed ? 'claimed' : (ready ? 'ready' : '');
-      const lbl = claimed ? t.claimed : (ready ? t.claim : t.boxStage(reqStages[idx], dailyBoxGems(selHard, idx)));
+      const img = idx === 2 ? 'act_progress_b2.png' : 'act_progress_b1.png';
+      const lbl = claimed
+        ? esc(t.claimed)
+        : (ready ? esc(t.claim) : `${esc(t.boxStage(reqStages[idx], dailyBoxGems(selHard, idx)))} <img src="icon_diamond.png" alt="">`);
       return `<button class="chest-btn ${cls}" data-dbox="${idx}">
-        <span>${claimed ? '✓' : '🎁'}</span>
-        <span>${esc(lbl)}</span>
+        <img src="${img}" alt="">
+        <span class="chest-lbl">${lbl}</span>
       </button>`;
     }).join('') + `</div>`;
 
     dailyInner += `<div class="btn-row">
       <button class="act-btn ${!canPlayDaily ? 'disabled' : (canExtra ? 'purple' : '')}" id="btnPlayDaily">
-        ${esc(!canPlayDaily ? t.doneToday : (canExtra ? t.extraGem : t.play))}
+        ${canExtra ? `<img src="icon_diamond.png" alt="">` : ''}
+        <span>${esc(!canPlayDaily ? t.doneToday : (canExtra ? t.extraGem : t.play))}</span>
       </button>
     </div>`;
   }
@@ -673,19 +706,20 @@ function renderEvents(body) {
 function renderSmallSecret(body) {
   const t = T();
   const list = STATE.smallSecret || [];
+  const totalStars = list.reduce((a,s) => a + ((s.stars&1)+(s.stars>>1&1)+(s.stars>>2&1)), 0);
 
   const intro = document.createElement('div');
   intro.className = 'card';
   intro.innerHTML = `
+    <button class="info-btn" id="btnSecretInfo">!</button>
     <div class="card-top">
-      <div class="card-left">
-        <div class="mode-badge badge-secret">⚔️</div>
-        <div class="card-title-wrap">
-          <div class="card-title display-txt">${esc(t.secretInfoTitle)}</div>
-          <div class="card-meta"><span class="pill ok">★ ${list.reduce((a,s)=>a+((s.stars&1)+(s.stars>>1&1)+(s.stars>>2&1)),0)} / ${list.length*3}</span></div>
+      <div class="mode-icon-box"><img src="act_kunnan.png" alt=""></div>
+      <div class="card-title-wrap">
+        <div class="card-title display-txt">${esc(t.secretInfoTitle)}</div>
+        <div class="card-meta">
+          <span class="pill warn"><img src="icon_star.png" alt=""> ${totalStars} / ${list.length * 3}</span>
         </div>
       </div>
-      <button class="info-btn" id="btnSecretInfo">!</button>
     </div>`;
   body.appendChild(intro);
   intro.querySelector('#btnSecretInfo').onclick = () => openInfo(t.secretInfoTitle, t.secretInfo);
@@ -695,20 +729,22 @@ function renderSmallSecret(body) {
     const card = document.createElement('div');
     card.className = 'stage-card' + (st.unlocked ? '' : ' locked');
     const starsHtml = [0,1,2].map(b =>
-      `<span class="${(st.stars & (1<<b)) ? 'star-on' : 'star-off'}">★</span>`
+      `<img src="icon_star.png" class="${(st.stars & (1<<b)) ? '' : 'off'}" alt="">`
     ).join('');
     const condsHtml = (st.conds || []).map((c, b) => {
       const done = (st.stars & (1<<b)) !== 0;
-      return `<div class="cond-item ${done ? 'done' : ''}"><span>${done ? '★' : '☆'}</span><span>${esc(c)}</span></div>`;
+      return `<div class="cond-item ${done ? 'done' : ''}"><img src="icon_star.png" class="${done ? '' : 'off'}" alt=""><span>${esc(c)}</span></div>`;
     }).join('');
     const chestsHtml = [0,1,2].map(b => {
       const earned = (st.stars & (1<<b)) !== 0;
       const claimed = (st.claimed & (1<<b)) !== 0;
       const ready = earned && !claimed;
       const cls = claimed ? 'claimed' : (ready ? 'ready' : '');
+      const img = b === 2 ? 'act_starbox_2.png' : 'act_starbox_1.png';
       const lbl = claimed ? t.claimed : (ready ? t.claim : t.boxStar(b+1));
       return `<button class="chest-btn ${cls}" data-sbox="${st.id * 10 + b}">
-        <span>${claimed ? '✓' : '🎁'}</span><span>${esc(lbl)}</span>
+        <img src="${img}" alt="">
+        <span class="chest-lbl">${esc(lbl)}</span>
       </button>`;
     }).join('');
 
@@ -744,22 +780,20 @@ function renderBigSecret(body) {
   const card = document.createElement('div');
   card.className = 'card';
   card.innerHTML = `
+    <button class="info-btn" id="btnBigInfo">!</button>
     <div class="card-top">
-      <div class="card-left">
-        <div class="mode-badge badge-big">🔥</div>
-        <div class="card-title-wrap">
-          <div class="card-title display-txt">${esc(t.bigName(bs.tier))}</div>
-          <div class="card-meta">
-            <span class="pill warn">${esc(t.bigBest(bs.maxStage))}</span>
-          </div>
+      <div class="mode-icon-box"><img src="act_fuben.png" alt=""></div>
+      <div class="card-title-wrap">
+        <div class="card-title display-txt">${esc(t.bigName(bs.tier))}</div>
+        <div class="card-meta">
+          <span class="pill warn"><img src="icon_trophy.png" alt=""> ${esc(t.bigBest(bs.maxStage))}</span>
         </div>
       </div>
-      <button class="info-btn" id="btnBigInfo">!</button>
     </div>
     <div class="card-desc">
-      <div style="font-weight:800;color:#d5ffad;margin-bottom:3px">✦ ${esc(t.bigPlayerBuff)}</div>
+      <div style="font-weight:800;color:#d5ffad;margin-bottom:3px">${esc(t.bigPlayerBuff)}</div>
       <div style="margin-bottom:8px">${esc(bs.playerBuff || '—')}</div>
-      <div style="font-weight:800;color:#ffd1d8;margin-bottom:3px">☠ ${esc(t.bigMonsterBuff)}</div>
+      <div style="font-weight:800;color:#ffd1d8;margin-bottom:3px">${esc(t.bigMonsterBuff)}</div>
       <div>${esc(bs.monsterBuff || '—')}</div>
     </div>
     <div class="btn-row">
@@ -787,9 +821,9 @@ function render() {
   const t = T();
   document.getElementById('hdrTitle').textContent = t.title;
   document.getElementById('hdrSub').textContent = t.sub;
-  document.getElementById('tabEvents').childNodes[0].textContent = t.tabEvents + '\n';
-  document.getElementById('tabSecret').childNodes[0].textContent = t.tabSecret + '\n';
-  document.getElementById('tabBig').childNodes[0].textContent = t.tabBig + '\n';
+  document.getElementById('lblTabEvents').textContent = t.tabEvents;
+  document.getElementById('lblTabSecret').textContent = t.tabSecret;
+  document.getElementById('lblTabBig').textContent = t.tabBig;
 
   document.querySelectorAll('.tab-btn').forEach(b => {
     b.classList.toggle('active', b.getAttribute('data-tab') === ACTIVE_TAB);
@@ -823,6 +857,7 @@ window.KinjaUI = {
 
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.onclick = () => {
+    playClick();
     ACTIVE_TAB = btn.getAttribute('data-tab');
     render();
   };

@@ -509,7 +509,7 @@ inline std::string build_activities_hub_json() {
     load_and_rollover(sec);
 
     const int32_t lang = current_game_language();
-    const bool pt = (lang == 6);
+    const bool pt = (lang == 8);  // ConfigTool index 8 = Portuguese
     const int32_t mr = activity_rt::read_saved_max_region();
     const int32_t ch = activity_rt::current_chapter();
     const int32_t gems = read_player_gems();
