@@ -7204,12 +7204,27 @@ void center_chapter_button_label(Obj self) {
 
 void main_panel_do_open_hook(Obj self, Method method) {
     bool in_activity_fight = false;
-    bool end_activity_flag = false;
+    bool any_result_open = false;
     {
         const std::string saved_error = last_error;
         Roots roots;
         in_activity_fight = activity_rt::is_in_activity_fight(roots);
-        if (!in_activity_fight) {
+        Klass ui_cls = find_class("", "UIManager");
+        Obj ui_mgr = ui_cls ? singleton(ui_cls, roots) : nullptr;
+        Method check_m = ui_cls ? find_method(ui_cls, "CheckUiIsOpen", {"System.String"}) : nullptr;
+        if (ui_mgr && check_m) {
+            static const char* kResultPanels[] = {
+                "UIActivity1FightResult", "UIEndlessBossFightResult",
+                "UIFightFailDaily", "UISecretFightResult", "UIBigSecretFightResult"
+            };
+            for (const char* name : kResultPanels) {
+                if (pause_rt::ui_is_open(ui_mgr, check_m, name, roots)) {
+                    any_result_open = true;
+                    break;
+                }
+            }
+        }
+        if (!in_activity_fight && !any_result_open) {
             Klass gsm_cls = find_class("", "GameSceneManager");
             Obj gsm = gsm_cls ? singleton(gsm_cls, roots) : nullptr;
             Field f_end = gsm_cls ? api.class_get_field_from_name(gsm_cls, "EndActivity") : nullptr;
@@ -7217,7 +7232,6 @@ void main_panel_do_open_hook(Obj self, Method method) {
             if (gsm && f_end) {
                 api.field_get_value(gsm, f_end, &val);
                 if (val != 0) {
-                    end_activity_flag = true;
                     uint8_t zero = 0;
                     api.field_set_value(gsm, f_end, &zero);
                 }
@@ -7225,9 +7239,8 @@ void main_panel_do_open_hook(Obj self, Method method) {
         }
         last_error = saved_error;
     }
-    const bool returning = !in_activity_fight &&
-                           (end_activity_flag || challenges_rt::returning_from_activity_run ||
-                            challenges_rt::reopen_activities_after_do_open);
+    const bool returning = !in_activity_fight && !any_result_open &&
+                           challenges_rt::returning_from_activity_run;
     challenges_rt::suppress_auto_tab_open = returning;
     if (original_main_panel_do_open) original_main_panel_do_open(self, method);
     challenges_rt::suppress_auto_tab_open = false;

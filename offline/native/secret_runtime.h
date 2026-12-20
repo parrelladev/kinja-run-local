@@ -241,6 +241,8 @@ Obj enter_secret_hook(int32_t secret_id, int32_t /*enemy_count*/, Method) {
     current_run.is_big = false;
     current_run.secret_id = secret_id;
     current_run.start_time = static_cast<int64_t>(std::time(nullptr));
+    challenges_rt::in_activity_or_secret_run = true;
+    challenges_rt::returning_from_activity_run = false;
     if (Obj cfg = get_secret_cfg(secret_id, roots)) {
         read_cfg_int(cfg, "RegionId", current_run.region_id, true);
     }
@@ -279,7 +281,6 @@ Obj end_secret_hook(int32_t stage, int32_t damage_count, int64_t kill_boss_time,
                     int32_t damage_count_in_boss_time, int32_t run_harm_times, int32_t drop_count, Method) {
     Roots roots;
     const std::string saved_error = last_error;
-    challenges_rt::returning_from_activity_run = true;
     const int32_t sid = current_run.secret_id >= kinja::kSmallSecretFirstId
         ? current_run.secret_id : kinja::kSmallSecretFirstId;
     const int64_t now = static_cast<int64_t>(std::time(nullptr));
@@ -438,6 +439,8 @@ Obj enter_big_secret_hook(int32_t /*enemy_count*/, Method) {
     current_run.is_big = true;
     current_run.secret_id = st.big_secret_id;
     current_run.start_time = static_cast<int64_t>(std::time(nullptr));
+    challenges_rt::in_activity_or_secret_run = true;
+    challenges_rt::returning_from_activity_run = false;
     std::ostringstream o;
     o << "{\"Error\":0,\"BigSecretId\":" << st.big_secret_id
       << ",\"DailyBuff\":" << st.big_daily_buff
@@ -476,7 +479,6 @@ Obj kill_big_secret_enemy_hook(int32_t /*enemy_id*/, int32_t /*instance_id*/, ui
 Obj end_big_secret_hook(int32_t stage, Method) {
     Roots roots;
     const std::string saved_error = last_error;
-    challenges_rt::returning_from_activity_run = true;
     kinja::SecretState st;
     load_and_rollover(st);
     const int32_t bid = current_run.secret_id >= kinja::kBigSecretFirstId
@@ -946,6 +948,24 @@ void open_activities_hub_hook(Obj /*self*/, Obj /*go*/, Method) {
 using MainPanelDoStartOriginal = void (*)(Obj, Method);
 MainPanelDoStartOriginal original_main_panel_do_start = nullptr;
 
+// Wraps GameSceneManager.Exit (0x269f210): called ONLY after the player closes the native
+// fight result screen (or quits from Pause) to leave the fight scene and return to Home.
+// This guarantees activities.html NEVER flashes over any native reward screen.
+using GameSceneExitOriginal = void (*)(Obj, Method);
+GameSceneExitOriginal original_game_scene_exit = nullptr;
+
+void game_scene_exit_hook(Obj self, Method method) {
+    if (challenges_rt::in_activity_or_secret_run) {
+        challenges_rt::in_activity_or_secret_run = false;
+        challenges_rt::returning_from_activity_run = true;
+        LOGI("GameSceneManager.Exit from Activity/Secret run -> armed return to HTML Activities hub (tab=%s)",
+             last_launched_tab.c_str());
+    }
+    if (original_game_scene_exit) {
+        original_game_scene_exit(self, method);
+    }
+}
+
 void main_panel_do_start_hook(Obj self, Method method) {
     {
         const std::string saved_error = last_error;
@@ -959,7 +979,6 @@ void main_panel_do_start_hook(Obj self, Method method) {
             if (val != 0) {
                 uint8_t zero = 0;
                 api.field_set_value(gsm, f_end, &zero);
-                challenges_rt::returning_from_activity_run = true;
             }
         }
         last_error = saved_error;
@@ -1102,6 +1121,21 @@ inline void install_hooks(uintptr_t base) {
         }
     } else {
         LOGE("Could not allocate UIMainPanel.DoStart trampoline");
+    }
+
+    const std::array<uint8_t, 16> gsm_exit = {
+        0xf8,0x5f,0xbc,0xa9, 0xf6,0x57,0x01,0xa9, 0xf4,0x4f,0x02,0xa9, 0xfd,0x7b,0x03,0xa9
+    };
+    void* exit_trampoline = make_entry_trampoline(base, 0x269f210, gsm_exit);
+    if (exit_trampoline) {
+        original_game_scene_exit = reinterpret_cast<GameSceneExitOriginal>(exit_trampoline);
+        if (!patch_entry(base, 0x269f210, gsm_exit, "GameSceneManager.Exit Activity return",
+                         reinterpret_cast<uintptr_t>(&game_scene_exit_hook))) {
+            original_game_scene_exit = nullptr;
+            LOGE("Could not install GameSceneManager.Exit hook: %s", last_error.c_str());
+        }
+    } else {
+        LOGE("Could not allocate GameSceneManager.Exit trampoline");
     }
 
     const std::array<uint8_t, 16> uncharted_cb = {

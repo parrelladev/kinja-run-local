@@ -239,6 +239,8 @@ Obj enter_activity_hook(int32_t activity_id, int32_t /*enemy_count*/, Method) {
     }
     current_run = RunTotals{};
     current_run.activity_id = activity_id;
+    challenges_rt::in_activity_or_secret_run = true;
+    challenges_rt::returning_from_activity_run = false;
     LOGI("EnterActivity(%d) accepted (gemCost=%d)", activity_id, gem_cost);
     last_error = saved_error;
     return complete_bool_task(enter_activity_task, true, roots);
@@ -258,6 +260,8 @@ Obj enter_globefish_hook(int32_t activity_id, int32_t /*enemy_count*/, Method) {
     }
     current_run = RunTotals{};
     current_run.activity_id = kinja::kActivityIdFugu;
+    challenges_rt::in_activity_or_secret_run = true;
+    challenges_rt::returning_from_activity_run = false;
     LOGI("EnterGlobeFish(%d) accepted", activity_id);
     last_error = saved_error;
     return complete_bool_task(enter_globefish_task, true, roots);
@@ -317,7 +321,6 @@ Obj kill_globefish_enemy_hook(int32_t /*enemy_id*/, int32_t instance_id, uint8_t
 Obj end_activity_hook(int32_t stage, int64_t /*score*/, int32_t /*bud_count*/, Method) {
     Roots roots;
     const std::string saved_error = last_error;
-    challenges_rt::returning_from_activity_run = true;
     kinja::ActivityState st;
     load_and_rollover(st);
     const int32_t aid = current_run.activity_id > 0 ? current_run.activity_id : kinja::kActivityIdEndlessBoss;

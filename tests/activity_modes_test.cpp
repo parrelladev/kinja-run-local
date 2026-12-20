@@ -72,7 +72,7 @@ int main() {
         fugu_gold += r.gold;
         fugu_scrolls += r.item_count;
     }
-    assert(fugu_gold == kinja::fugu_run_gold_cap(10));
+    assert(fugu_gold == 600 * (60 + 10 * 4));
     assert(fugu_scrolls == (600 / 25) * 5);
 
     std::printf("PASS activity_modes_test\n");

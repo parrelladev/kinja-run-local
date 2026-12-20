@@ -166,21 +166,12 @@ inline ActivityKillReward endless_boss_kill_reward(int32_t boss_kill_index, int3
 }
 
 // Fugu / Sushi Catch (1002): 30s arcade run where players reach 150-500+ kills.
-// Gold has a per-run cap; scrolls grant 5 every 25 kills cycling 20001..20006 (uncapped).
-inline int32_t fugu_run_gold_cap(int32_t chapter) {
-    const int32_t ch = std::max<int32_t>(1, chapter);
-    return 15000 + ch * 1500;
-}
-
-inline ActivityKillReward fugu_kill_reward(int32_t kill_index, int32_t chapter, int32_t gold_so_far = 0) {
+// Both gold per kill (chapter-scaled) and scrolls (+5 every 25 kills cycling 20001..20006) are uncapped.
+inline ActivityKillReward fugu_kill_reward(int32_t kill_index, int32_t chapter, int32_t /*gold_so_far*/ = 0) {
     const int32_t ch = std::max<int32_t>(1, chapter);
     const int32_t idx = std::max<int32_t>(0, kill_index);
-    const int32_t cap = fugu_run_gold_cap(ch);
-    const int32_t base_gold = 60 + ch * 4;
     ActivityKillReward r;
-    if (gold_so_far < cap) {
-        r.gold = std::min<int32_t>(base_gold, cap - gold_so_far);
-    }
+    r.gold = 60 + ch * 4;
     const int32_t n = idx + 1;
     if (n % 25 == 0) {
         const int32_t drop_idx = n / 25 - 1;

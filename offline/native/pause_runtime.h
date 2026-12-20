@@ -400,6 +400,8 @@ inline std::string handle_action(int32_t action) {
 void on_enter_fight() {
     bonus_buff_ids.clear();
     quit_requested = false;
+    challenges_rt::in_activity_or_secret_run = false;
+    challenges_rt::returning_from_activity_run = false;
     if (!page_open && !req_handle) return;
     Roots roots;
     LOGE("HTML pause: stale pause request at EnterFight; released");
