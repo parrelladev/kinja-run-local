@@ -296,8 +296,11 @@ Obj end_secret_hook(int32_t stage, int32_t damage_count, int64_t kill_boss_time,
              static_cast<long long>(cost_time), current_run.gold, current_run.items.size());
     }
 
+    // NOTE: Despite its protobuf field name "RegionId", UISecretFightResult.UpdatePage (0x12aaa3c)
+    // passes G2C_EndSecret.RegionId directly to SecretCfg.GetCfg(key), "sec_Land_" + key, and
+    // "SecretName_" + key — it must be the SecretId (101..130), not GameRegionCfg.RegionId.
     std::ostringstream o;
-    o << "{\"Error\":0,\"RegionId\":" << current_run.region_id
+    o << "{\"Error\":0,\"RegionId\":" << sid
       << ",\"IsPass\":" << (passed ? "true" : "false")
       << ",\"Gold\":" << current_run.gold
       << ",\"Diamond\":" << current_run.gems
