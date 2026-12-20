@@ -7219,8 +7219,14 @@ void main_panel_do_open_hook(Obj self, Method method) {
         }
         last_error = saved_error;
     }
-    const bool returning = end_activity_flag || challenges_rt::returning_from_activity_run ||
-                           challenges_rt::reopen_activities_after_do_open;
+    bool in_activity_fight = false;
+    {
+        Roots roots;
+        in_activity_fight = activity_rt::is_in_activity_fight(roots);
+    }
+    const bool returning = !in_activity_fight &&
+                           (end_activity_flag || challenges_rt::returning_from_activity_run ||
+                            challenges_rt::reopen_activities_after_do_open);
     challenges_rt::suppress_auto_tab_open = returning;
     if (original_main_panel_do_open) original_main_panel_do_open(self, method);
     challenges_rt::suppress_auto_tab_open = false;

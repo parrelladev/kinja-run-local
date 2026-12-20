@@ -299,7 +299,6 @@ Obj kill_globefish_enemy_hook(int32_t /*enemy_id*/, int32_t instance_id, uint8_t
 Obj end_activity_hook(int32_t stage, int64_t /*score*/, int32_t /*bud_count*/, Method) {
     Roots roots;
     const std::string saved_error = last_error;
-    challenges_rt::returning_from_activity_run = true;
     kinja::ActivityState st;
     load_and_rollover(st);
     const int32_t aid = current_run.activity_id > 0 ? current_run.activity_id : kinja::kActivityIdEndlessBoss;
@@ -343,7 +342,6 @@ Obj end_activity_hook(int32_t stage, int64_t /*score*/, int32_t /*bud_count*/, M
 Obj end_globefish_hook(int32_t /*stage*/, Method) {
     Roots roots;
     const std::string saved_error = last_error;
-    challenges_rt::returning_from_activity_run = true;
     kinja::ActivityState st;
     load_and_rollover(st);
     if (!current_run.ended) {
