@@ -959,9 +959,7 @@ GameSceneExitOriginal original_game_scene_exit = nullptr;
 void game_scene_exit_hook(Obj self, Method method) {
     if (challenges_rt::in_activity_or_secret_run) {
         challenges_rt::in_activity_or_secret_run = false;
-        challenges_rt::returning_from_activity_run = true;
-        LOGI("GameSceneManager.Exit from Activity/Secret run -> armed return to HTML Activities hub (tab=%s)",
-             last_launched_tab.c_str());
+        LOGI("GameSceneManager.Exit from Activity/Secret run -> returning cleanly to Home");
     }
     if (original_game_scene_exit) {
         original_game_scene_exit(self, method);
