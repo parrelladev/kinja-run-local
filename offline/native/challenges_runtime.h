@@ -834,20 +834,10 @@ inline void measure_tab_layout_px(Obj main_panel, const char* bar_path, const ch
     last_error = saved_error;
 }
 
+inline void switch_panel_to_main_tab(Obj main_panel);
+
 inline void return_to_main_tab() {
-    const std::string saved_error = last_error;
-    Roots roots;
-    Klass main_cls = find_class("", "UIMainPanel");
-    Method get_inst = main_cls ? find_method(main_cls, "get_Instance", {}) : nullptr;
-    Method on_main = main_cls ? find_method(main_cls, "OnClickMain", {"UnityEngine.GameObject"}) : nullptr;
-    Obj inst = nullptr;
-    if (get_inst && on_main && invoke(get_inst, nullptr, nullptr, "UIMainPanel.get_Instance", &inst) && inst) {
-        roots.retain(inst);
-        Obj null_go = nullptr;
-        void* args[] = {null_go};
-        invoke(on_main, inst, args, "UIMainPanel.OnClickMain from Challenges back");
-    }
-    last_error = saved_error;
+    switch_panel_to_main_tab(nullptr);
 }
 
 inline void on_reset_tab(Obj self, Obj go, int32_t cur_tab_index, Method method) {
@@ -880,7 +870,6 @@ inline void switch_panel_to_main_tab(Obj main_panel) {
     const std::string saved_error = last_error;
     Roots roots;
     Klass main_cls = find_class("", "UIMainPanel");
-    Method on_main = main_cls ? find_method(main_cls, "OnClickMain", {"UnityEngine.GameObject"}) : nullptr;
     Obj inst = main_panel;
     if (!inst && main_cls) {
         Method get_inst = find_method(main_cls, "get_Instance", {});
@@ -888,16 +877,29 @@ inline void switch_panel_to_main_tab(Obj main_panel) {
             roots.retain(inst);
         }
     }
-    if (inst && on_main) {
-        Obj tab_go = nullptr;
-        backup_ui::Ui ui;
-        Obj root = ui.component
-            ? ui.call(find_method(ui.component, "get_transform", {}, true), inst, nullptr, "UIMainPanel.get_transform")
-            : nullptr;
-        Obj tab_tr = root ? ui.find(root, "Content/Tab/Bottom/TogLineup/tabMain") : nullptr;
-        if (tab_tr) tab_go = ui.go(tab_tr);
-        void* args[] = {tab_go};
-        invoke(on_main, inst, args, "UIMainPanel.OnClickMain restore Battle tab");
+    if (inst && main_cls) {
+        // SelectMainTab(2) resolves the real internal togMain GameObject from UIMainPanel's
+        // tab array and invokes OnClickMain(togMain) without hiding the parent tabMain container.
+        Method select_tab = nullptr;
+        for (void* it = nullptr; Method m = api.class_get_methods(main_cls, &it);) {
+            if (std::strcmp(api.method_get_name(m), "SelectMainTab") == 0 &&
+                api.method_get_param_count(m) == 1) {
+                select_tab = m;
+                break;
+            }
+        }
+        if (select_tab) {
+            int32_t main_tab_index = 2;
+            void* args[] = {&main_tab_index};
+            invoke(select_tab, inst, args, "UIMainPanel.SelectMainTab(2) restore Battle tab");
+        } else {
+            Method on_main = find_method(main_cls, "OnClickMain", {"UnityEngine.GameObject"});
+            if (on_main) {
+                Obj null_go = nullptr;
+                void* args[] = {null_go};
+                invoke(on_main, inst, args, "UIMainPanel.OnClickMain fallback restore Battle tab");
+            }
+        }
     }
     last_error = saved_error;
 }
