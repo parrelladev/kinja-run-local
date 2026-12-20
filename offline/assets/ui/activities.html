@@ -669,6 +669,57 @@
     color: #fff; font-weight: 900; font-size: 12px; cursor: pointer;
     display: grid; place-items: center;
   }
+
+  /* Chest-open reward celebration popup */
+  .rew-backdrop {
+    position: absolute; inset: 0; z-index: 25;
+    background: rgba(6, 10, 28, 0.86);
+    display: none; align-items: center; justify-content: center; padding: 18px;
+  }
+  .rew-backdrop.open { display: flex; }
+  .rew-box {
+    position: relative; width: 100%; max-width: 332px; border-radius: 20px; overflow: hidden;
+    background: linear-gradient(180deg, #4b73e0 0%, #2a49ab 100%);
+    border: 2.5px solid #ffd94a;
+    box-shadow: 0 20px 56px rgba(0, 0, 0, 0.8), 0 0 28px rgba(255, 217, 74, 0.35);
+    padding: 16px 14px 14px; text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    animation: chestPop 280ms var(--ease-pop);
+  }
+  .rew-chest-hero {
+    position: relative; width: 88px; height: 78px; display: grid; place-items: center;
+  }
+  .rew-chest-hero::before {
+    content: ''; position: absolute; inset: -16px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 224, 92, 0.65) 0%, rgba(255, 224, 92, 0) 68%);
+    animation: glowPulse 1.6s ease-in-out infinite;
+  }
+  .rew-chest-hero img {
+    position: relative; z-index: 2; width: 78px; height: 68px; object-fit: contain;
+    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.65));
+    animation: chestBounce 520ms var(--ease-pop);
+  }
+  .rew-title { font-size: 19px; color: #ffe45c; }
+  .rew-grid {
+    width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+    padding: 4px 0;
+  }
+  .rew-item {
+    min-width: 96px; padding: 8px 10px; border-radius: 13px;
+    background: linear-gradient(180deg, #27439c 0%, #192f78 100%);
+    border: 2px solid #7fb2ff;
+    box-shadow: 0 3px 0 #0e1d52, inset 0 1px 0 rgba(255,255,255,0.25);
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .rew-item img {
+    width: 44px; height: 44px; object-fit: contain;
+    filter: drop-shadow(0 3px 4px rgba(0,0,0,0.6));
+  }
+  .rew-item-cnt { font-size: 15px; color: #7ef714; }
+  .rew-item-name { font-size: 11px; font-weight: 800; color: #eef3ff; line-height: 1.15; }
+  @keyframes chestPop { from { transform: scale(0.76); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes chestBounce { 0% { transform: scale(0.4) rotate(-8deg); } 55% { transform: scale(1.16) rotate(4deg); } 100% { transform: scale(1) rotate(0); } }
+  @keyframes glowPulse { 0%,100% { transform: scale(0.95); opacity: 0.75; } 50% { transform: scale(1.12); opacity: 1; } }
 </style>
 </head>
 <body>
@@ -714,6 +765,15 @@
         <div class="info-foot">
           <button class="act-btn small" id="infoOk">Entendi</button>
         </div>
+      </div>
+    </div>
+
+    <div class="rew-backdrop" id="rewardModal">
+      <div class="rew-box">
+        <div class="rew-chest-hero"><img id="rewChestImg" src="act_starbox_1.png" alt=""></div>
+        <div class="rew-title display-txt" id="rewTitle">Recompensa Recebida!</div>
+        <div class="rew-grid" id="rewGrid"></div>
+        <button class="act-btn" id="rewOk">Confirmar</button>
       </div>
     </div>
 
@@ -792,7 +852,9 @@ const I18N = {
     runFailSecret: 'Tentativa encerrada (sem vitória)',
     runWinBig: (s) => `Grande Reino concluído! Estágio ${s}`,
     runEndBig: (s) => `Grande Reino — Estágio alcançado: ${s}`,
-    lblScrolls: 'pergaminhos'
+    lblScrolls: 'pergaminhos',
+    rewClaimedTitle: 'Recompensa Recebida!',
+    confirm: 'Confirmar'
   },
   en: {
     title: 'Activities',
@@ -859,7 +921,9 @@ const I18N = {
     runFailSecret: 'Run ended (not cleared)',
     runWinBig: (s) => `Grand Realm cleared! Stage ${s}`,
     runEndBig: (s) => `Grand Realm — Reached stage ${s}`,
-    lblScrolls: 'scrolls'
+    lblScrolls: 'scrolls',
+    rewClaimedTitle: 'Reward Claimed!',
+    confirm: 'Confirm'
   }
 };
 
@@ -1312,6 +1376,26 @@ function render() {
   updateDots();
 }
 
+function showRewardPopup(cr) {
+  if (!cr || !cr.entries || !cr.entries.length) return;
+  const t = T();
+  document.getElementById('rewChestImg').src = cr.chestImg || 'act_starbox_1.png';
+  document.getElementById('rewTitle').textContent = t.rewClaimedTitle;
+  document.getElementById('rewOk').textContent = t.confirm;
+  document.getElementById('rewGrid').innerHTML = cr.entries.map(e => `
+    <div class="rew-item">
+      <img src="${esc(e.icon)}" alt="">
+      <div class="rew-item-cnt display-txt">+${e.count}</div>
+      <div class="rew-item-name">${esc(e.name)}</div>
+    </div>`).join('');
+  document.getElementById('rewardModal').classList.add('open');
+}
+
+function closeRewardPopup() {
+  playClick();
+  document.getElementById('rewardModal').classList.remove('open');
+}
+
 window.KinjaUI = {
   setState: function(jsonOrObj) {
     try {
@@ -1319,10 +1403,17 @@ window.KinjaUI = {
       if (STATE && (STATE.initialTab === 'events' || STATE.initialTab === 'secret' || STATE.initialTab === 'big')) {
         ACTIVE_TAB = STATE.initialTab;
       }
+      const cr = STATE && STATE.claimedReward ? STATE.claimedReward : null;
+      if (cr) STATE.claimedReward = null;
       render();
+      if (cr) showRewardPopup(cr);
     } catch (e) {}
   },
   handleBack: function() {
+    if (document.getElementById('rewardModal').classList.contains('open')) {
+      closeRewardPopup();
+      return true;
+    }
     if (document.getElementById('infoModal').classList.contains('open')) {
       closeInfo();
       return true;
@@ -1342,6 +1433,8 @@ document.getElementById('btnClose').onclick = closeModal;
 document.getElementById('infoClose').onclick = closeInfo;
 document.getElementById('infoOk').onclick = closeInfo;
 document.getElementById('infoModal').onclick = (e) => { if (e.target.id === 'infoModal') closeInfo(); };
+document.getElementById('rewOk').onclick = closeRewardPopup;
+document.getElementById('rewardModal').onclick = (e) => { if (e.target.id === 'rewardModal') closeRewardPopup(); };
 document.getElementById('backdrop').onclick = (e) => { if (e.target.id === 'backdrop') closeModal(); };
 
 requestAnimationFrame(() => document.getElementById('backdrop').classList.add('in'));

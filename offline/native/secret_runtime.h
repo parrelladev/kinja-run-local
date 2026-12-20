@@ -43,8 +43,18 @@ struct LastSecretRunSummary {
     int32_t items = 0;
 };
 
+struct ClaimedChestReward {
+    bool valid = false;
+    std::string chest_img;
+    int32_t gold = 0;
+    int32_t gems = 0;
+    int32_t exp = 0;
+    std::vector<std::pair<int32_t, int32_t>> items;
+};
+
 SecretRunTotals current_run;
 LastSecretRunSummary last_run_summary;
+ClaimedChestReward last_claimed_reward;
 
 inline std::string state_path() {
     return files_dir + "/offline_save/secret_state.json";
@@ -178,7 +188,7 @@ inline bool read_int_array_field(Obj cfg, const char* field_name, std::vector<in
     return !out.empty();
 }
 
-inline bool grant_reward_cfg_row(int32_t reward_id, Roots& roots) {
+inline bool grant_reward_cfg_row(int32_t reward_id, Roots& roots, ClaimedChestReward* out_summary = nullptr) {
     if (!resolve_chapter_cfg_api() || !chapter_cfg_api.reward_get) return false;
     int32_t rid = reward_id;
     void* args[] = {&rid};
@@ -190,6 +200,7 @@ inline bool grant_reward_cfg_row(int32_t reward_id, Roots& roots) {
     int32_t gold = 0, gems = 0, exp = 0;
     std::vector<int32_t> vals;
     if (read_int_array_field(cfg, "coin", vals, roots) && !vals.empty()) gold += vals[0];
+    if (read_int_array_field(cfg, "gold", vals, roots) && !vals.empty()) gold += vals[0];
     if (read_int_array_field(cfg, "jewel", vals, roots) && !vals.empty()) gems += vals[0];
     if (read_int_array_field(cfg, "exp", vals, roots) && !vals.empty()) exp += vals[0];
 
@@ -208,7 +219,15 @@ inline bool grant_reward_cfg_row(int32_t reward_id, Roots& roots) {
             }
         }
     }
-    return activity_rt::credit_run_rewards(gold, exp, gems, items, roots);
+    if (!activity_rt::credit_run_rewards(gold, exp, gems, items, roots)) return false;
+    if (out_summary) {
+        out_summary->valid = true;
+        out_summary->gold = gold;
+        out_summary->gems = gems;
+        out_summary->exp = exp;
+        out_summary->items = items;
+    }
+    return true;
 }
 
 // ---- 9 ET RPC Hooks -------------------------------------------------------------
@@ -260,6 +279,7 @@ Obj end_secret_hook(int32_t stage, int32_t damage_count, int64_t kill_boss_time,
                     int32_t damage_count_in_boss_time, int32_t run_harm_times, int32_t drop_count, Method) {
     Roots roots;
     const std::string saved_error = last_error;
+    challenges_rt::returning_from_activity_run = true;
     const int32_t sid = current_run.secret_id >= kinja::kSmallSecretFirstId
         ? current_run.secret_id : kinja::kSmallSecretFirstId;
     const int64_t now = static_cast<int64_t>(std::time(nullptr));
@@ -452,6 +472,7 @@ Obj kill_big_secret_enemy_hook(int32_t /*enemy_id*/, int32_t /*instance_id*/, ui
 Obj end_big_secret_hook(int32_t stage, Method) {
     Roots roots;
     const std::string saved_error = last_error;
+    challenges_rt::returning_from_activity_run = true;
     kinja::SecretState st;
     load_and_rollover(st);
     const int32_t bid = current_run.secret_id >= kinja::kBigSecretFirstId
@@ -697,6 +718,39 @@ inline std::string build_activities_hub_json(const char* initial_tab = nullptr) 
           << ",\"items\":" << r.items << "}";
         last_run_summary.valid = false;
     }
+    if (last_claimed_reward.valid) {
+        const auto& cr = last_claimed_reward;
+        o << ",\"claimedReward\":{\"chestImg\":\"" << json_esc(cr.chest_img) << "\",\"entries\":[";
+        bool first = true;
+        auto push_entry = [&](const char* icon, const std::string& name, int32_t cnt) {
+            if (!first) o << ",";
+            first = false;
+            o << "{\"icon\":\"" << icon << "\",\"name\":\"" << json_esc(name) << "\",\"count\":" << cnt << "}";
+        };
+        if (cr.gems > 0) push_entry("icon_diamond.png", pt ? "Gemas" : "Gems", cr.gems);
+        if (cr.gold > 0) push_entry("icon_coin.png", pt ? "Ouro" : "Gold", cr.gold);
+        if (cr.exp > 0) push_entry("it_hero_exp.webp", "EXP", cr.exp);
+        for (const auto& kv : cr.items) {
+            const int32_t iid = kv.first;
+            const char* icon = "icon_crystal.png";
+            if (iid == 1004) icon = "it_1004.webp";
+            else if (iid == 1002) icon = "it_1002.webp";
+            else if (iid == 1001) icon = "it_1001.webp";
+            else if (iid >= 20001 && iid <= 20006) icon = "icon_book.png";
+            else if (iid >= 700000 && iid < 800000) icon = "icon_crown.png";
+            const std::string gkey = "goods_" + std::to_string(iid);
+            std::string nm = challenges_rt::translate_key(gkey, roots);
+            if (nm.empty() || nm == gkey || nm == "#ERROR!") {
+                if (iid == 1004) nm = pt ? "Chave de Armamentos" : "Armaments Key";
+                else if (iid >= 700000 && iid < 800000) nm = pt ? "Fragmento de Herói" : "Hero Shard";
+                else if (iid >= 20001 && iid <= 20006) nm = pt ? "Pergaminho" : "Scroll";
+                else nm = "Item #" + std::to_string(iid);
+            }
+            push_entry(icon, nm, kv.second);
+        }
+        o << "]}";
+        last_claimed_reward = ClaimedChestReward{};
+    }
     o << "}";
 
     last_error = saved_error;
@@ -781,6 +835,10 @@ inline std::string handle_activities_action(int32_t action, int32_t arg) {
             st.daily_chest_status[static_cast<size_t>(arg)] = 1;
             if (grant_local_currency_reward(0, 0, roots, gems) && activity_rt::save_state(st)) {
                 activity_rt::sync_activity_manager(st, roots);
+                last_claimed_reward = ClaimedChestReward{};
+                last_claimed_reward.valid = true;
+                last_claimed_reward.chest_img = (arg == 2) ? "act_progress_b2.png" : "act_progress_b1.png";
+                last_claimed_reward.gems = gems;
                 LOGI("HTML Activities: claimed Daily box %d (+%d gems)", arg, gems);
             }
         }
@@ -811,11 +869,14 @@ inline std::string handle_activities_action(int32_t action, int32_t arg) {
                     reward_id = reward_ids[static_cast<size_t>(chest_number)];
                 }
             }
-            if (reward_id > 0 && grant_reward_cfg_row(reward_id, roots)) {
+            ClaimedChestReward summary;
+            if (reward_id > 0 && grant_reward_cfg_row(reward_id, roots, &summary)) {
                 const int32_t idx = kinja::small_secret_index(secret_id);
                 st.small[static_cast<size_t>(idx)].claimed_mask |= static_cast<uint8_t>(1u << chest_number);
                 if (save_state(st)) {
                     sync_small_secret_one(st, secret_id, roots);
+                    summary.chest_img = (chest_number == 2) ? "act_starbox_2.png" : "act_starbox_1.png";
+                    last_claimed_reward = summary;
                     LOGI("HTML Activities: claimed Secret %d chest %d (reward %d)", secret_id, chest_number, reward_id);
                 }
             }

@@ -7209,12 +7209,18 @@ void main_panel_do_open_hook(Obj self, Method method) {
         Obj gsm = gsm_cls ? singleton(gsm_cls, roots) : nullptr;
         Field f_end = gsm_cls ? api.class_get_field_from_name(gsm_cls, "EndActivity") : nullptr;
         uint8_t val = 0;
-        if (gsm && f_end) api.field_get_value(gsm, f_end, &val);
-        end_activity_flag = (val != 0);
+        if (gsm && f_end) {
+            api.field_get_value(gsm, f_end, &val);
+            if (val != 0) {
+                end_activity_flag = true;
+                uint8_t zero = 0;
+                api.field_set_value(gsm, f_end, &zero);
+            }
+        }
         last_error = saved_error;
     }
-    const bool returning = end_activity_flag || challenges_rt::reopen_activities_after_do_open;
-    if (end_activity_flag) secret_rt::main_panel_do_open_ran_for_return = true;
+    const bool returning = end_activity_flag || challenges_rt::returning_from_activity_run ||
+                           challenges_rt::reopen_activities_after_do_open;
     challenges_rt::suppress_auto_tab_open = returning;
     if (original_main_panel_do_open) original_main_panel_do_open(self, method);
     challenges_rt::suppress_auto_tab_open = false;
@@ -7231,7 +7237,8 @@ void main_panel_do_open_hook(Obj self, Method method) {
         ensure_diamond_chest_key_alignment(box_class, get_box, roots);
     }
     if(!backup_ui::initialize(self))LOGE("Native backup UI initialization failed: %s",last_error.c_str());
-    if (challenges_rt::reopen_activities_after_do_open) {
+    if (returning) {
+        challenges_rt::returning_from_activity_run = false;
         challenges_rt::reopen_activities_after_do_open = false;
         LOGI("UIMainPanel.DoOpen finished on Activity return -> opening HTML Activities hub (tab=%s)",
              secret_rt::last_launched_tab.c_str());
