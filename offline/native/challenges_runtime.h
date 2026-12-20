@@ -889,8 +889,14 @@ inline void switch_panel_to_main_tab(Obj main_panel) {
         }
     }
     if (inst && on_main) {
-        Obj null_go = nullptr;
-        void* args[] = {null_go};
+        Obj tab_go = nullptr;
+        backup_ui::Ui ui;
+        Obj root = ui.component
+            ? ui.call(find_method(ui.component, "get_transform", {}, true), inst, nullptr, "UIMainPanel.get_transform")
+            : nullptr;
+        Obj tab_tr = root ? ui.find(root, "Content/Tab/Bottom/TogLineup/tabMain") : nullptr;
+        if (tab_tr) tab_go = ui.go(tab_tr);
+        void* args[] = {tab_go};
         invoke(on_main, inst, args, "UIMainPanel.OnClickMain restore Battle tab");
     }
     last_error = saved_error;

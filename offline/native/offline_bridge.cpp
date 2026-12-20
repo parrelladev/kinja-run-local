@@ -7204,27 +7204,11 @@ void center_chapter_button_label(Obj self) {
 
 void main_panel_do_open_hook(Obj self, Method method) {
     bool in_activity_fight = false;
-    bool any_result_open = false;
     {
         const std::string saved_error = last_error;
         Roots roots;
         in_activity_fight = activity_rt::is_in_activity_fight(roots);
-        Klass ui_cls = find_class("", "UIManager");
-        Obj ui_mgr = ui_cls ? singleton(ui_cls, roots) : nullptr;
-        Method check_m = ui_cls ? find_method(ui_cls, "CheckUiIsOpen", {"System.String"}) : nullptr;
-        if (ui_mgr && check_m) {
-            static const char* kResultPanels[] = {
-                "UIActivity1FightResult", "UIEndlessBossFightResult",
-                "UIFightFailDaily", "UISecretFightResult", "UIBigSecretFightResult"
-            };
-            for (const char* name : kResultPanels) {
-                if (pause_rt::ui_is_open(ui_mgr, check_m, name, roots)) {
-                    any_result_open = true;
-                    break;
-                }
-            }
-        }
-        if (!in_activity_fight && !any_result_open) {
+        if (!in_activity_fight) {
             Klass gsm_cls = find_class("", "GameSceneManager");
             Obj gsm = gsm_cls ? singleton(gsm_cls, roots) : nullptr;
             Field f_end = gsm_cls ? api.class_get_field_from_name(gsm_cls, "EndActivity") : nullptr;
@@ -7239,8 +7223,9 @@ void main_panel_do_open_hook(Obj self, Method method) {
         }
         last_error = saved_error;
     }
-    const bool returning = !in_activity_fight && !any_result_open &&
-                           challenges_rt::returning_from_activity_run;
+    // returning_from_activity_run is only armed by GameSceneManager.Exit() after the
+    // user dismisses the native fight result screen, so no UI-open check is needed here.
+    const bool returning = !in_activity_fight && challenges_rt::returning_from_activity_run;
     // Never allow UIMainPanel.DoOpen's saved-tab restore to auto-open Desafios/Loja HTML
     // overlays (which otherwise cover native fight result screens); tabs only open on click.
     challenges_rt::suppress_auto_tab_open = true;

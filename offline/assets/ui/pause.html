@@ -798,7 +798,7 @@ img.spr { display: block; width: 100%; height: 100%; object-fit: contain; pointe
   function renderHeader() {
     var d = S.data, t = T();
     var stage = d.maxStage > 0 ? fmt(t.stage, d.stage, d.maxStage) : fmt(t.stage, d.stage, '?').replace('/?', '');
-    $('#pSub').textContent = fmt(t.chapter, d.chapter) + ' · ' + stage;
+    $('#pSub').textContent = (d.chapter > 0 ? fmt(t.chapter, d.chapter) + ' · ' : '') + stage;
   }
 
   function renderSummary() {

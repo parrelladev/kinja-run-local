@@ -119,7 +119,7 @@ inline std::string build_pause_json() {
     kinja::PauseState s;
     s.lang = current_game_language();
     const int32_t region = active_region.load();
-    s.chapter = region >= 2 ? region - 1 : 1;
+    s.chapter = challenges_rt::in_activity_or_secret_run ? 0 : (region >= 2 ? region - 1 : 1);
     Klass data_cls = find_class("", "FightDataManager");
     Obj data = data_cls ? singleton(data_cls, roots) : nullptr;
     int32_t current = 0, count = 0;
