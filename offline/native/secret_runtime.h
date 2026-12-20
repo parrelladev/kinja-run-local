@@ -577,6 +577,21 @@ inline void set_card_title_label(Obj card_go, const char* text, Roots& roots) {
     Klass go_cls = api.object_get_class(title_go);
     Method get_comp = go_cls ? find_method(go_cls, "GetComponent", {"System.String"}, true) : nullptr;
     if (!get_comp) return;
+    // Disable UILocalize so it doesn't overwrite our custom title back to "Puffer Sushi Clash".
+    if (Obj loc_name = roots.retain(api.string_new("UILocalize"))) {
+        void* largs[] = {loc_name};
+        Obj loc = nullptr;
+        if (invoke(get_comp, title_go, largs, "txtActivityTitle.GetComponent(UILocalize)", &loc) && loc) {
+            roots.retain(loc);
+            Klass loc_cls = api.object_get_class(loc);
+            Method set_en = loc_cls ? find_method(loc_cls, "set_enabled", {"System.Boolean"}, true) : nullptr;
+            if (set_en) {
+                uint8_t off = 0;
+                void* eargs[] = {&off};
+                invoke(set_en, loc, eargs, "UILocalize.set_enabled(false)");
+            }
+        }
+    }
     Obj lname = roots.retain(api.string_new("UILabel"));
     if (!lname) return;
     void* gargs[] = {lname};
@@ -660,35 +675,30 @@ void ui_activity_panel_awake_hook(Obj self, Method method) {
         }
     }
 
-    // 3. Populate Tab 0 (ActivityChild) with Endless Boss (type 5) + Daily Challenge entry (Ch.15+).
-    //    Note: ActivityItem.RefreshItem renames ActivityFish to "aActivity1002"/"bActivity1002"
-    //    during prefab instantiation, so grab child 0 directly.
+    // 3. Add a single clean launcher card below ActivityFish (y=-345, safely above the
+    //    bottom tab bar) that opens the full native UIActivityPage (with real artwork &
+    //    widgets for Endless Boss 2001 and Daily Challenge 3001).
     Obj act_child = activity_rt::find_child_go(self, "obj/modulePanel/moduleGrid/Activity/ActivityChild", roots);
     Obj fish_go = act_child ? find_first_child_go(act_child, roots) : nullptr;
     if (act_child && fish_go) {
-        if (Obj boss_card = clone_activity_card(fish_go, act_child, -335.0f, roots)) {
-            if (Obj boss_item = get_activity_item_component(boss_card, roots)) {
-                Klass item_cls = api.object_get_class(boss_item);
-                Method upd = item_cls ? find_method(item_cls, "UpdateItem", {"System.Int32"}, true) : nullptr;
-                if (upd) {
-                    int32_t t = 5;
-                    void* args[] = {&t};
-                    invoke(upd, boss_item, args, "ActivityItem.UpdateItem(5) EndlessBoss");
-                }
-            }
-        }
         if (daily_entry_item_handle != 0) {
             api.gchandle_free(daily_entry_item_handle);
             daily_entry_item_handle = 0;
         }
-        if (activity_rt::read_saved_max_region() >= 16) {
-            if (Obj daily_card = clone_activity_card(fish_go, act_child, -670.0f, roots)) {
-                if (Obj daily_item = get_activity_item_component(daily_card, roots)) {
-                    daily_entry_item_handle = api.gchandle_new(daily_item, false);
-                }
-                const bool pt = current_game_language() == 6;  // Portuguese
-                set_card_title_label(daily_card, pt ? "Desafio Diário" : "Daily Challenge", roots);
+        if (Obj more_card = clone_activity_card(fish_go, act_child, -345.0f, roots)) {
+            if (Obj more_item = get_activity_item_component(more_card, roots)) {
+                daily_entry_item_handle = api.gchandle_new(more_item, false);
             }
+            const bool pt = current_game_language() == 6;  // Portuguese
+            set_card_title_label(more_card,
+                                 pt ? "Boss Infinito & Desafio Diário" : "Endless Boss & Daily Challenge",
+                                 roots);
+            if (Obj g = activity_rt::find_child_go(more_card, "imgFish", roots))
+                activity_rt::set_go_active(g, false);
+            if (Obj g = activity_rt::find_child_go(more_card, "imgRemainTimeIcon", roots))
+                activity_rt::set_go_active(g, false);
+            if (Obj g = activity_rt::find_child_go(more_card, "ActivityUnLock/txtRemainTimesHint", roots))
+                activity_rt::set_go_active(g, false);
         }
     }
     last_error = saved_error;
