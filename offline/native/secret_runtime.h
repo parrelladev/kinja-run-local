@@ -492,7 +492,9 @@ void activity_item_on_click_hook(Obj self, Obj go, Method method) {
 inline Obj clone_activity_card(Obj template_go, Obj parent_go, float y_pos, Roots& roots) {
     if (!template_go || !parent_go) return nullptr;
     Klass obj_cls = find_class("UnityEngine", "Object");
-    Method inst = obj_cls ? find_method(obj_cls, "Instantiate", {"UnityEngine.Object", "UnityEngine.Transform"}, true) : nullptr;
+    Method inst = obj_cls
+        ? find_method(obj_cls, "Instantiate", {"UnityEngine.Object", "UnityEngine.Transform", "System.Boolean"}, true)
+        : nullptr;
     Klass go_cls = api.object_get_class(parent_go);
     Method get_tr = go_cls ? find_method(go_cls, "get_transform", {}, true) : nullptr;
     if (!inst || !get_tr) return nullptr;
@@ -500,9 +502,10 @@ inline Obj clone_activity_card(Obj template_go, Obj parent_go, float y_pos, Root
     if (!invoke(get_tr, parent_go, nullptr, "ActivityChild.get_transform", &parent_tr) || !parent_tr)
         return nullptr;
     roots.retain(parent_tr);
-    void* iargs[] = {template_go, parent_tr};
+    uint8_t in_world_space = 0;
+    void* iargs[] = {template_go, parent_tr, &in_world_space};
     Obj clone = nullptr;
-    if (!invoke(inst, nullptr, iargs, "Object.Instantiate(ActivityFish)", &clone) || !clone)
+    if (!invoke(inst, nullptr, iargs, "Object.Instantiate(ActivityFish,parent,false)", &clone) || !clone)
         return nullptr;
     roots.retain(clone);
     Obj clone_tr = nullptr;
@@ -523,6 +526,34 @@ inline Obj clone_activity_card(Obj template_go, Obj parent_go, float y_pos, Root
         }
     }
     return clone;
+}
+
+inline Obj find_first_child_go(Obj parent_go, Roots& roots) {
+    if (!parent_go) return nullptr;
+    Klass go_cls = api.object_get_class(parent_go);
+    Method get_tr = go_cls ? find_method(go_cls, "get_transform", {}, true) : nullptr;
+    if (!get_tr) return nullptr;
+    Obj ptr = nullptr;
+    if (!invoke(get_tr, parent_go, nullptr, "parent.get_transform", &ptr) || !ptr) return nullptr;
+    roots.retain(ptr);
+    Klass tr_cls = api.object_get_class(ptr);
+    Method get_cnt = tr_cls ? find_method(tr_cls, "get_childCount", {}, true) : nullptr;
+    Method get_ch = tr_cls ? find_method(tr_cls, "GetChild", {"System.Int32"}, true) : nullptr;
+    Method tr_go = tr_cls ? find_method(tr_cls, "get_gameObject", {}, true) : nullptr;
+    if (!get_cnt || !get_ch || !tr_go) return nullptr;
+    Obj box = nullptr;
+    if (!invoke(get_cnt, ptr, nullptr, "Transform.get_childCount", &box) || !box) return nullptr;
+    roots.retain(box);
+    auto* cnt = static_cast<int32_t*>(api.object_unbox(box));
+    if (!cnt || *cnt <= 0) return nullptr;
+    int32_t zero = 0;
+    void* args[] = {&zero};
+    Obj ch_tr = nullptr;
+    if (!invoke(get_ch, ptr, args, "Transform.GetChild(0)", &ch_tr) || !ch_tr) return nullptr;
+    roots.retain(ch_tr);
+    Obj ch_go = nullptr;
+    if (!invoke(tr_go, ch_tr, nullptr, "Transform.get_gameObject", &ch_go) || !ch_go) return nullptr;
+    return roots.retain(ch_go);
 }
 
 inline Obj get_activity_item_component(Obj card_go, Roots& roots) {
@@ -581,11 +612,30 @@ void ui_activity_panel_awake_hook(Obj self, Method method) {
         activity_rt::set_go_active(bottom_go, true);
     }
 
-    // 2. Enable BigSecret page container inside moduleGrid and call BigSecretAwake().
+    // 2. Enable BigSecret page container inside moduleGrid, fix its vertical offset
+    //    (in 1.9.1 prefab BigSecretIcon1 sits at y=-299, pushing btnBigSecretBattle off-screen),
+    //    and call BigSecretAwake().
     Obj mod_grid = activity_rt::ui_base_get_go(self, "moduleGrid", roots);
     Obj big_page = mod_grid ? activity_rt::find_child_go(mod_grid, "BigSecretIcon", roots) : nullptr;
     if (!big_page) big_page = activity_rt::ui_base_get_go(self, "BigSecretIcon", roots);
-    if (big_page) activity_rt::set_go_active(big_page, true);
+    if (big_page) {
+        activity_rt::set_go_active(big_page, true);
+        if (Obj big_inner = activity_rt::find_child_go(big_page, "BigSecretIcon1", roots)) {
+            Klass go_cls = api.object_get_class(big_inner);
+            Method get_tr = go_cls ? find_method(go_cls, "get_transform", {}, true) : nullptr;
+            Obj tr = nullptr;
+            if (get_tr && invoke(get_tr, big_inner, nullptr, "BigSecretIcon1.get_transform", &tr) && tr) {
+                roots.retain(tr);
+                Klass tr_cls = api.object_get_class(tr);
+                Method set_pos = tr_cls ? find_method(tr_cls, "set_localPosition", {"UnityEngine.Vector3"}) : nullptr;
+                if (set_pos) {
+                    UnityVector3 pos{0.0f, 240.0f, 0.0f};
+                    void* pargs[] = {&pos};
+                    invoke(set_pos, tr, pargs, "BigSecretIcon1.set_localPosition");
+                }
+            }
+        }
+    }
     if (Obj btn_big = activity_rt::ui_base_get_go(self, "btnBigSecret", roots)) {
         if (Obj clock_go = activity_rt::find_child_go(btn_big, "imgClock", roots))
             activity_rt::set_go_active(clock_go, false);
@@ -611,10 +661,12 @@ void ui_activity_panel_awake_hook(Obj self, Method method) {
     }
 
     // 3. Populate Tab 0 (ActivityChild) with Endless Boss (type 5) + Daily Challenge entry (Ch.15+).
+    //    Note: ActivityItem.RefreshItem renames ActivityFish to "aActivity1002"/"bActivity1002"
+    //    during prefab instantiation, so grab child 0 directly.
     Obj act_child = activity_rt::find_child_go(self, "obj/modulePanel/moduleGrid/Activity/ActivityChild", roots);
-    Obj fish_go = act_child ? activity_rt::find_child_go(act_child, "ActivityFish", roots) : nullptr;
+    Obj fish_go = act_child ? find_first_child_go(act_child, roots) : nullptr;
     if (act_child && fish_go) {
-        if (Obj boss_card = clone_activity_card(fish_go, act_child, -340.0f, roots)) {
+        if (Obj boss_card = clone_activity_card(fish_go, act_child, -335.0f, roots)) {
             if (Obj boss_item = get_activity_item_component(boss_card, roots)) {
                 Klass item_cls = api.object_get_class(boss_item);
                 Method upd = item_cls ? find_method(item_cls, "UpdateItem", {"System.Int32"}, true) : nullptr;
@@ -630,7 +682,7 @@ void ui_activity_panel_awake_hook(Obj self, Method method) {
             daily_entry_item_handle = 0;
         }
         if (activity_rt::read_saved_max_region() >= 16) {
-            if (Obj daily_card = clone_activity_card(fish_go, act_child, -680.0f, roots)) {
+            if (Obj daily_card = clone_activity_card(fish_go, act_child, -670.0f, roots)) {
                 if (Obj daily_item = get_activity_item_component(daily_card, roots)) {
                     daily_entry_item_handle = api.gchandle_new(daily_item, false);
                 }
