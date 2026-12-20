@@ -500,7 +500,9 @@ inline std::string format_secret_condition(int32_t cond_type, int32_t param, boo
     }
 }
 
-inline std::string build_activities_hub_json() {
+static std::string last_launched_tab = "events";
+
+inline std::string build_activities_hub_json(const char* initial_tab = nullptr) {
     const std::string saved_error = last_error;
     Roots roots;
     kinja::ActivityState act;
@@ -576,7 +578,11 @@ inline std::string build_activities_hub_json() {
       << ",\"tier\":" << big_tier
       << ",\"maxStage\":" << sec.big_max_stage
       << ",\"playerBuff\":\"" << json_esc(describe_buff(sec.big_daily_buff, roots)) << "\""
-      << ",\"monsterBuff\":\"" << json_esc(describe_buff(sec.big_daily_monster_buff, roots)) << "\"}}";
+      << ",\"monsterBuff\":\"" << json_esc(describe_buff(sec.big_daily_monster_buff, roots)) << "\"}";
+    if (initial_tab && *initial_tab) {
+        o << ",\"initialTab\":\"" << json_esc(initial_tab) << "\"";
+    }
+    o << "}";
 
     last_error = saved_error;
     return o.str();
@@ -635,6 +641,7 @@ inline std::string handle_activities_action(int32_t action, int32_t arg) {
         }
         activity_rt::sync_activity_manager(st, roots);
         if (Obj cfg = get_activity_cfg(arg, roots)) {
+            last_launched_tab = "events";
             challenges_rt::close_overlay_jni(false);
             req_enter_fight_cfg(cfg, roots);
             last_error = saved_error;
@@ -668,6 +675,7 @@ inline std::string handle_activities_action(int32_t action, int32_t arg) {
         load_and_rollover(st);
         sync_small_secrets_all(st, roots);
         if (Obj cfg = get_secret_cfg(arg, roots)) {
+            last_launched_tab = "secret";
             challenges_rt::close_overlay_jni(false);
             req_enter_fight_cfg(cfg, roots);
             last_error = saved_error;
@@ -703,6 +711,7 @@ inline std::string handle_activities_action(int32_t action, int32_t arg) {
         load_and_rollover(st);
         sync_big_secret(st, roots);
         if (Obj cfg = get_secret_cfg(st.big_secret_id, roots)) {
+            last_launched_tab = "big";
             challenges_rt::close_overlay_jni(false);
             req_enter_fight_cfg(cfg, roots);
             last_error = saved_error;
@@ -714,14 +723,56 @@ inline std::string handle_activities_action(int32_t action, int32_t arg) {
     return build_activities_hub_json();
 }
 
-// Replaces UIMainPanel.OnClickActivityPage (0xfca0b4) so tapping the gamepad icon on Home
-// opens our clean HTML Activities hub (activities.html).
-void open_activities_hub_hook(Obj /*self*/, Obj /*go*/, Method) {
+inline void open_activities_hub_now(const char* initial_tab = nullptr) {
     const std::string saved_error = last_error;
-    const std::string json = build_activities_hub_json();
+    const std::string json = build_activities_hub_json(initial_tab);
     challenges_rt::open_overlay_jni("activities", json, 0, 0, 0, 0, 0, 0, 0);
-    LOGI("HTML Activities hub opened (%zu bytes)", json.size());
+    LOGI("HTML Activities hub opened (tab=%s, %zu bytes)", initial_tab ? initial_tab : "default", json.size());
     last_error = saved_error;
+}
+
+// Replaces UIMainPanel.OnClickActivityPage (0xfca0b4) and UIMainPanel.OnClickActivity (0xfc8f80)
+// so every manual entry point on Home opens our HTML Activities hub (activities.html).
+void open_activities_hub_hook(Obj /*self*/, Obj /*go*/, Method) {
+    open_activities_hub_now(nullptr);
+}
+
+// Wraps UIMainPanel.DoStart (0xfcbde4): when returning from any Daily Event, Secret Realm, or
+// Big Secret fight, GameSceneManager.Instance.EndActivity is true and DoStart would open the
+// legacy native UIActivityPanel. Clear EndActivity before calling the original DoStart, then
+// open our HTML Activities hub on the tab the player launched from.
+using MainPanelDoStartOriginal = void (*)(Obj, Method);
+MainPanelDoStartOriginal original_main_panel_do_start = nullptr;
+
+void main_panel_do_start_hook(Obj self, Method method) {
+    bool returning_from_activity = false;
+    {
+        const std::string saved_error = last_error;
+        Roots roots;
+        Klass gsm_cls = find_class("", "GameSceneManager");
+        Obj gsm = gsm_cls ? singleton(gsm_cls, roots) : nullptr;
+        Field f_end = gsm_cls ? api.class_get_field_from_name(gsm_cls, "EndActivity") : nullptr;
+        if (gsm && f_end) {
+            uint8_t val = 0;
+            api.field_get_value(gsm, f_end, &val);
+            if (val != 0) {
+                uint8_t zero = 0;
+                api.field_set_value(gsm, f_end, &zero);
+                returning_from_activity = true;
+            }
+        }
+        last_error = saved_error;
+    }
+
+    if (original_main_panel_do_start) {
+        original_main_panel_do_start(self, method);
+    }
+
+    if (returning_from_activity) {
+        LOGI("UIMainPanel.DoStart intercepted EndActivity return -> opening HTML Activities hub (tab=%s)",
+             last_launched_tab.c_str());
+        open_activities_hub_now(last_launched_tab.c_str());
+    }
 }
 
 inline void install_hooks(uintptr_t base) {
@@ -779,6 +830,25 @@ inline void install_hooks(uintptr_t base) {
     if (!patch_entry(base, 0xfca0b4, open_act_page, "UIMainPanel.OnClickActivityPage HTML hub",
                      reinterpret_cast<uintptr_t>(&open_activities_hub_hook))) {
         LOGE("Could not install UIMainPanel.OnClickActivityPage HTML hook: %s", last_error.c_str());
+    }
+    if (!patch_entry(base, 0xfc8f80, open_act_page, "UIMainPanel.OnClickActivity HTML hub",
+                     reinterpret_cast<uintptr_t>(&open_activities_hub_hook))) {
+        LOGE("Could not install UIMainPanel.OnClickActivity HTML hook: %s", last_error.c_str());
+    }
+
+    const std::array<uint8_t, 16> main_do_start = {
+        0xf8,0x5f,0xbc,0xa9, 0xf6,0x57,0x01,0xa9, 0xf4,0x4f,0x02,0xa9, 0xfd,0x7b,0x03,0xa9
+    };
+    void* do_start_trampoline = make_entry_trampoline(base, 0xfcbde4, main_do_start);
+    if (do_start_trampoline) {
+        original_main_panel_do_start = reinterpret_cast<MainPanelDoStartOriginal>(do_start_trampoline);
+        if (!patch_entry(base, 0xfcbde4, main_do_start, "UIMainPanel.DoStart EndActivity HTML hub",
+                         reinterpret_cast<uintptr_t>(&main_panel_do_start_hook))) {
+            original_main_panel_do_start = nullptr;
+            LOGE("Could not install UIMainPanel.DoStart HTML hub hook: %s", last_error.c_str());
+        }
+    } else {
+        LOGE("Could not allocate UIMainPanel.DoStart trampoline");
     }
 }
 
