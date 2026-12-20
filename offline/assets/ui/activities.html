@@ -143,7 +143,99 @@
   }
   .tab-dot.show { display: block; }
 
-  /* Mode Card */
+  /* Original-style Daily Event Banner Card (matches UIActivityPage / UIActivityPanel) */
+  .ev-card {
+    position: relative; border-radius: 16px;
+    background: linear-gradient(180deg, #ffaa1d 0%, #f07e00 100%);
+    border: 3px solid #1b1626;
+    box-shadow: 0 5px 0 rgba(16, 20, 52, 0.65), inset 0 2px 0 rgba(255, 240, 180, 0.55);
+    padding: 4px; display: flex; flex-direction: column; gap: 0;
+  }
+  .ev-card.locked { filter: saturate(0.55); opacity: 0.84; }
+
+  .ev-banner {
+    position: relative; height: 118px; border-radius: 11px 11px 0 0; overflow: hidden;
+    background-color: #241942; background-size: cover; background-position: center;
+    border-bottom: 2px solid #2b1804;
+  }
+  .ev-banner::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(10, 8, 26, 0.78) 0%, rgba(10, 8, 26, 0.12) 44%, rgba(10, 8, 26, 0.08) 65%, rgba(10, 8, 26, 0.72) 100%);
+  }
+  .ev-fish-corner {
+    position: absolute; left: -6px; top: -6px; z-index: 4;
+    width: 60px; height: 60px; object-fit: contain; pointer-events: none;
+    filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.65));
+  }
+  .ev-top-bar {
+    position: relative; z-index: 3; display: flex; align-items: flex-start;
+    justify-content: space-between; gap: 6px; padding: 6px 34px 0 54px;
+  }
+  .ev-top-bar.no-corner { padding-left: 10px; }
+  .ev-title { font-size: 15.5px; line-height: 1.08; }
+  .ev-sched {
+    font-size: 10px; font-weight: 900; color: #ffe58a;
+    background: rgba(14, 10, 34, 0.72); border: 1px solid rgba(255, 224, 120, 0.35);
+    padding: 2px 7px; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
+  }
+  .ev-chances {
+    position: absolute; right: 8px; bottom: 5px; z-index: 3;
+    font-family: var(--font-display); font-size: 12px; font-weight: 900; color: #fff;
+    -webkit-text-stroke: 1.1px var(--stroke-ink); paint-order: stroke fill;
+    text-shadow: 0 2px 2px rgba(0,0,0,0.85);
+  }
+  .ev-chances .num-ok { color: #5dff2b; }
+  .ev-chances .num-off { color: #ff4545; }
+
+  .ev-bottom {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 8px 6px;
+  }
+  .ev-rewards { display: flex; align-items: center; gap: 6px; }
+  .ev-rew-slot {
+    width: 34px; height: 34px; border-radius: 8px;
+    border: 2px solid #2a1842; display: grid; place-items: center;
+    box-shadow: 0 2px 0 rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.35);
+  }
+  .ev-rew-slot.purple { background: linear-gradient(180deg, #c66cff 0%, #8a2be2 100%); }
+  .ev-rew-slot.gold { background: linear-gradient(180deg, #ffe047 0%, #f09e00 100%); }
+  .ev-rew-slot img { width: 25px; height: 25px; object-fit: contain; }
+
+  .ev-play-wrap { position: relative; flex-shrink: 0; }
+  .ev-play-btn {
+    min-width: 112px; padding: 8px 16px; border-radius: 11px;
+    border: 2px solid #3a2300;
+    background: linear-gradient(180deg, #ffe44d 0%, #f5b400 100%);
+    box-shadow: 0 3px 0 #996300, inset 0 1px 0 rgba(255,255,255,0.65);
+    font-family: var(--font-display); font-size: 15px; font-weight: 900; color: #3a1d00;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  }
+  .ev-play-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #996300; }
+  .ev-play-btn.purple {
+    border-color: #3a0d6b; color: #fff;
+    -webkit-text-stroke: 1px var(--stroke-ink); paint-order: stroke fill;
+    background: linear-gradient(180deg, var(--btn-purple-top) 0%, var(--btn-purple-bot) 100%);
+    box-shadow: 0 3px 0 var(--btn-purple-lip);
+  }
+  .ev-play-btn.disabled {
+    border-color: #3e4352; color: #4c5263;
+    background: linear-gradient(180deg, #e0e3eb 0%, #c1c6d4 100%);
+    box-shadow: 0 3px 0 #828899; cursor: default;
+  }
+  .ev-play-btn img { width: 15px; height: 15px; object-fit: contain; }
+  .ev-red-dot {
+    position: absolute; top: -6px; right: -4px; width: 18px; height: 18px;
+    border-radius: 5px; background: linear-gradient(180deg, #ff4b4b, #cc1414);
+    border: 1.8px solid #fff; color: #fff; font-size: 12px; font-weight: 900;
+    display: grid; place-items: center; box-shadow: 0 2px 3px rgba(0,0,0,0.45);
+    pointer-events: none;
+  }
+  .ev-extra {
+    padding: 0 6px 6px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .ev-card .info-btn { top: 8px; right: 8px; z-index: 5; }
+
+  /* Mode Card (Secret / Big Secret) */
   .card {
     position: relative;
     background: linear-gradient(180deg, var(--surface-card-hi) 0%, var(--surface-card) 100%);
@@ -575,57 +667,66 @@ function renderEvents(body) {
   const bossLeft = Math.max(0, b.max - b.times);
   const bossOpen = !!STATE.bossOpenToday;
 
-  // 1. Fugu Card
+  // 1. Fugu Card (1:1 original orange banner style)
   const fuguCard = document.createElement('div');
-  fuguCard.className = 'card';
+  fuguCard.className = 'ev-card';
   fuguCard.innerHTML = `
+    <img class="ev-fish-corner" src="act_fish_badge.webp" alt="">
     <button class="info-btn" data-info="fugu">!</button>
-    <div class="card-top">
-      <div class="mode-icon-box"><img src="icon_coin.png" alt=""></div>
-      <div class="card-title-wrap">
-        <div class="card-title display-txt">${esc(t.fuguName)}</div>
-        <div class="card-meta">
-          <span class="pill ${fuguLeft > 0 ? 'ok' : 'off'}">${esc(t.chances(fuguLeft, f.max))}</span>
-        </div>
+    <div class="ev-banner" style="background-image:url('act_banner_fugu.webp')">
+      <div class="ev-top-bar">
+        <div class="ev-title display-txt">${esc(t.fuguName)}</div>
       </div>
+      <div class="ev-chances">${esc(t.chances(fuguLeft, f.max).split(':')[0])}: <span class="${fuguLeft > 0 ? 'num-ok' : 'num-off'}">${fuguLeft}/${f.max}</span></div>
     </div>
-    <div class="card-desc">${esc(t.fuguShort)}</div>
-    <div class="btn-row">
-      <button class="act-btn ${fuguLeft > 0 ? '' : 'disabled'}" id="btnPlayFugu">
-        ${esc(fuguLeft > 0 ? t.play : t.doneToday)}
-      </button>
+    <div class="ev-bottom">
+      <div class="ev-rewards">
+        <div class="ev-rew-slot purple"><img src="icon_coin.png" alt=""></div>
+        <div class="ev-rew-slot purple"><img src="icon_book.png" alt=""></div>
+        <div class="ev-rew-slot gold"><img src="icon_coin.png" alt=""></div>
+      </div>
+      <div class="ev-play-wrap">
+        <button class="ev-play-btn ${fuguLeft > 0 ? '' : 'disabled'}" id="btnPlayFugu">
+          ${esc(fuguLeft > 0 ? t.play : t.doneToday)}
+        </button>
+        ${fuguLeft > 0 ? '<span class="ev-red-dot">!</span>' : ''}
+      </div>
     </div>`;
   body.appendChild(fuguCard);
   fuguCard.querySelector('[data-info="fugu"]').onclick = () => openInfo(t.fuguName, t.fuguInfo);
   fuguCard.querySelector('#btnPlayFugu').onclick = () => { if (fuguLeft > 0) callNative(701, 1002); };
 
-  // 2. Endless Boss Card
+  // 2. Endless Boss Card (1:1 original banner style)
   const bossPlayable = bossOpen && bossLeft > 0;
   const bossCard = document.createElement('div');
-  bossCard.className = 'card' + (bossOpen ? '' : ' locked');
+  bossCard.className = 'ev-card' + (bossOpen ? '' : ' locked');
   bossCard.innerHTML = `
     <button class="info-btn" data-info="boss">!</button>
-    <div class="card-top">
-      <div class="mode-icon-box"><img src="act_damijing.png" alt=""></div>
-      <div class="card-title-wrap">
-        <div class="card-title display-txt">${esc(t.bossName)}</div>
-        <div class="card-meta">
-          <span class="pill ${bossOpen ? 'warn' : 'off'}">${esc(t.bossOpenDays)}</span>
-          <span class="pill ${bossLeft > 0 ? 'ok' : 'off'}">${esc(t.chances(bossLeft, b.max))}</span>
-        </div>
+    <div class="ev-banner" style="background-image:url('act_banner_boss.webp')">
+      <div class="ev-top-bar no-corner">
+        <div class="ev-title display-txt">${esc(t.bossName)}</div>
+        <span class="ev-sched">${esc(t.bossOpenDays)}</span>
       </div>
+      <div class="ev-chances">${esc(t.chances(bossLeft, b.max).split(':')[0])}: <span class="${bossPlayable ? 'num-ok' : 'num-off'}">${bossLeft}/${b.max}</span></div>
     </div>
-    <div class="card-desc">${esc(t.bossShort)}</div>
-    <div class="btn-row">
-      <button class="act-btn ${bossPlayable ? '' : 'disabled'}" id="btnPlayBoss">
-        ${esc(!bossOpen ? t.closedToday : (bossLeft > 0 ? t.play : t.doneToday))}
-      </button>
+    <div class="ev-bottom">
+      <div class="ev-rewards">
+        <div class="ev-rew-slot purple"><img src="icon_book.png" alt=""></div>
+        <div class="ev-rew-slot gold"><img src="icon_coin.png" alt=""></div>
+        <div class="ev-rew-slot purple"><img src="act_damijing.png" alt=""></div>
+      </div>
+      <div class="ev-play-wrap">
+        <button class="ev-play-btn ${bossPlayable ? '' : 'disabled'}" id="btnPlayBoss">
+          ${esc(!bossOpen ? t.closedToday : (bossLeft > 0 ? t.play : t.doneToday))}
+        </button>
+        ${bossPlayable ? '<span class="ev-red-dot">!</span>' : ''}
+      </div>
     </div>`;
   body.appendChild(bossCard);
   bossCard.querySelector('[data-info="boss"]').onclick = () => openInfo(t.bossName, t.bossInfo);
   bossCard.querySelector('#btnPlayBoss').onclick = () => { if (bossPlayable) callNative(701, 2001); };
 
-  // 3. Daily Challenge Card
+  // 3. Daily Challenge Card (1:1 original banner style + difficulty & 3 gem chests)
   const freeLeft = Math.max(0, d.free - d.times);
   const canExtra = d.unlocked && freeLeft === 0 && d.times < d.max;
   const canPlayDaily = d.unlocked && d.times < d.max;
@@ -633,24 +734,37 @@ function renderEvents(body) {
   const reqStages = [2, 5, 8];
 
   const dailyCard = document.createElement('div');
-  dailyCard.className = 'card' + (d.unlocked ? '' : ' locked');
+  dailyCard.className = 'ev-card' + (d.unlocked ? '' : ' locked');
   let dailyInner = `
     <button class="info-btn" data-info="daily">!</button>
-    <div class="card-top">
-      <div class="mode-icon-box"><img src="icon_sword.png" alt=""></div>
-      <div class="card-title-wrap">
-        <div class="card-title display-txt">${esc(t.dailyName)}</div>
-        <div class="card-meta">
-          ${d.unlocked
-            ? `<span class="pill ${canPlayDaily ? 'ok' : 'off'}">${esc(t.freeLeft(freeLeft, d.free))}</span>
-               <span class="pill warn">${esc(t.dailyStage(d.stage))}</span>`
-            : `<span class="pill off">${esc(t.unlockCh(15))}</span>`}
-        </div>
+    <div class="ev-banner" style="background-image:url('act_banner_daily.webp')">
+      <div class="ev-top-bar no-corner">
+        <div class="ev-title display-txt">${esc(t.dailyName)}</div>
+        ${d.unlocked
+          ? `<span class="ev-sched">${esc(t.dailyStage(d.stage))}</span>`
+          : `<span class="ev-sched">${esc(t.unlockCh(15))}</span>`}
       </div>
+      ${d.unlocked
+        ? `<div class="ev-chances">${esc(t.freeLeft(freeLeft, d.free).split(':')[0])}: <span class="${canPlayDaily ? 'num-ok' : 'num-off'}">${freeLeft}/${d.free}</span></div>`
+        : ''}
     </div>
-    <div class="card-desc">${esc(t.dailyShort)}</div>`;
+    <div class="ev-bottom">
+      <div class="ev-rewards">
+        <div class="ev-rew-slot purple"><img src="icon_diamond.png" alt=""></div>
+        <div class="ev-rew-slot gold"><img src="icon_coin.png" alt=""></div>
+        <div class="ev-rew-slot purple"><img src="icon_sword.png" alt=""></div>
+      </div>
+      <div class="ev-play-wrap">
+        <button class="ev-play-btn ${!canPlayDaily ? 'disabled' : (canExtra ? 'purple' : '')}" id="btnPlayDaily">
+          ${canExtra ? '<img src="icon_diamond.png" alt="">' : ''}
+          <span>${esc(!d.unlocked ? t.unlockCh(15) : (!canPlayDaily ? t.doneToday : (canExtra ? t.extraGem : t.play)))}</span>
+        </button>
+        ${canPlayDaily && !canExtra ? '<span class="ev-red-dot">!</span>' : ''}
+      </div>
+    </div>`;
 
   if (d.unlocked) {
+    dailyInner += `<div class="ev-extra">`;
     dailyInner += `<div class="diff-row">` + [1,2,3].map(lv =>
       `<button class="diff-btn ${selHard === lv ? 'sel' : ''}" data-diff="${lv}">${esc(t.diffs[lv-1])}</button>`
     ).join('') + `</div>`;
@@ -673,14 +787,7 @@ function renderEvents(body) {
         <img src="${img}" alt="">
         <span class="chest-lbl">${lbl}</span>
       </button>`;
-    }).join('') + `</div>`;
-
-    dailyInner += `<div class="btn-row">
-      <button class="act-btn ${!canPlayDaily ? 'disabled' : (canExtra ? 'purple' : '')}" id="btnPlayDaily">
-        ${canExtra ? `<img src="icon_diamond.png" alt="">` : ''}
-        <span>${esc(!canPlayDaily ? t.doneToday : (canExtra ? t.extraGem : t.play))}</span>
-      </button>
-    </div>`;
+    }).join('') + `</div></div>`;
   }
   dailyCard.innerHTML = dailyInner;
   body.appendChild(dailyCard);
