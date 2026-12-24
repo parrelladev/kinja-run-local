@@ -231,9 +231,7 @@ inline bool open_html_pause(Obj fight_panel, Roots& roots, const char* source) {
 
 inline void pause_click_hook(Obj self, Obj go, Method method) {
     const std::string saved_error = last_error;
-#if KINJA_OFFLINE_BLACK_PROBE
-    if (black_probe::on_click(go)) { last_error = saved_error; return; }
-#endif
+    if (primordial::on_click(go)) { last_error = saved_error; return; }
     if (page_open || death_rt::is_open()) { last_error = saved_error; return; }
     Roots roots;
     if (!open_html_pause(self, roots, "button")) {

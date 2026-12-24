@@ -145,6 +145,11 @@ public final class BackupStoreTest {
                 "{\"Version\":1,\"ActiveMask\":\"3\"}","{\"Version\":1,\"ActiveMask\":1.5}","{\"Version\":1,\"ActiveMask\":3,\"X\":1}"}){
             Map<String,byte[]> malformed=copy(incoming);malformed.put("pacts_state.json",bad.getBytes(StandardCharsets.UTF_8));rejects(()->BackupStore.encode(malformed),"pacts state schema "+bad);
         }
+        Map<String,byte[]> withPrimordial=copy(incoming);withPrimordial.put("primordial_state.json","{\"Version\":1,\"WeaponMask\":255}".getBytes(StandardCharsets.UTF_8));
+        check(Arrays.equals(BackupStore.decode(BackupStore.encode(withPrimordial)).get("primordial_state.json"),withPrimordial.get("primordial_state.json")),"primordial state round trip");
+        for(String bad:new String[]{"{\"Version\":1,\"WeaponMask\":256}","{\"Version\":2,\"WeaponMask\":1}","{\"Version\":1}","{\"Version\":1,\"WeaponMask\":1,\"X\":1}"}){
+            Map<String,byte[]> malformed=copy(incoming);malformed.put("primordial_state.json",bad.getBytes(StandardCharsets.UTF_8));rejects(()->BackupStore.encode(malformed),"primordial state schema "+bad);
+        }
         Map<String,byte[]> noLedger=copy(incoming);noLedger.remove("chapter_rewards.json");BackupStore.validate(noLedger);
         check(BackupStore.decode(BackupStore.encode(noLedger)).keySet().equals(noLedger.keySet()),"chapter ledger stays optional");
         Map<String,byte[]> missing=copy(incoming);missing.remove("seed_heroes.json");rejects(()->BackupStore.encode(missing),"missing required model");

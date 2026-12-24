@@ -12,7 +12,7 @@ final class BackupStore {
     static final String[] FILES = {"seed_player.json", "seed_regions.json", "seed_items.json",
         "seed_equipment.json", "seed_talents.json", "seed_heroes.json", "seed_guide.json",
         "seed_shop_chests.json", "hangup_local_state.json", "shop_daily_claim.json", "local_preferences.json",
-        "chapter_rewards.json", "reward_ledger.json", "challenges_state.json", "pacts_state.json", "activity_state.json", "secret_state.json"};
+        "chapter_rewards.json", "reward_ledger.json", "challenges_state.json", "pacts_state.json", "activity_state.json", "secret_state.json", "primordial_state.json"};
     static final String[] JOURNALS = {"talent_purchase_pending.json", "equip_upgrade_pending",
         "chest_purchase_pending", "hero_pending", "shop_daily_claim_pending.json"};
     interface Disk {
@@ -327,6 +327,12 @@ final class BackupStore {
             if(ach.size()!=50 && ach.size()!=maxTiers.length)throw invalid();
             for(int k=0;k<ach.size();k++){ if(!(ach.get(k) instanceof Long))throw invalid(); long tval=(Long)ach.get(k); if(tval<0 || tval>maxTiers[k])throw invalid(); }
             if (v.containsKey("PlayTimeSec")) num(v, "PlayTimeSec", 0, Long.MAX_VALUE / 10);
+        }
+        if (models.containsKey("primordial_state.json")) {
+            // Primordial weapons: {"Version":1,"WeaponMask":0..255}. Optional: older backups lack it.
+            Map<String,Object> v=models.get("primordial_state.json");
+            if(v.size()!=2 || num(v,"Version",1,1)!=1)throw invalid();
+            num(v,"WeaponMask",0,255);
         }
         if (models.containsKey(FILES[14])) {
             // Pactos de Punição: {"Version":1,"ActiveMask":0..31}. Optional: older backups lack it.

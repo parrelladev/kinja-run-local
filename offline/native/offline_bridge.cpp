@@ -42,7 +42,7 @@
 #include "secret_modes.h"
 #include "backup_text.h"
 #include "combat_telemetry.h"
-#include "black_probe.h"
+#include "primordial.h"
 #include "chapter_rewards.h"
 #include "hero_fragments.h"
 #include "weapon_chest.h"
@@ -393,13 +393,14 @@ void log_exception(Obj exception, const std::string& context) {
     }
 }
 
+bool quiet_invokes = false;  // per-frame callers silence the success line (Unity thread only)
 bool invoke(Method method, Obj instance, void** args, const std::string& context, Obj* output = nullptr) {
     if (!method) return false;
     Obj exception = nullptr;
     Obj result = api.runtime_invoke(method, instance, args, &exception);
     if (exception) { log_exception(exception, context); return false; }
     if (output) *output = result;
-    LOGI("Invoke OK: %s", context.c_str());
+    if (!quiet_invokes) LOGI("Invoke OK: %s", context.c_str());
     return true;
 }
 
@@ -5126,21 +5127,20 @@ struct TelemetryEndEmitter {
 
 namespace pause_rt { void on_enter_fight(); }
 namespace death_rt { bool is_open(); void on_enter_fight(); }
-#if KINJA_OFFLINE_BLACK_PROBE
-namespace black_probe {
-void on_enter_fight();
-void on_hit(int32_t enemy_id, bool main_attack);
-void on_kill(int32_t instance_id, bool boss);
+namespace primordial {
+void on_enter_fight(int32_t region_id);
+int64_t on_outgoing(int32_t enemy_id, int64_t damage, bool main_attack);
+int32_t on_incoming(int32_t damage, bool force_kill);
+bool is_special_hit();
+void on_kill(int32_t instance_id);
+bool on_click(Obj go);
 }
-#endif
 
 Obj enter_fight_hook(int32_t region_id, int32_t enemy_count, Method) {
     Roots roots;
     pause_rt::on_enter_fight();
     death_rt::on_enter_fight();
-#if KINJA_OFFLINE_BLACK_PROBE
-    black_probe::on_enter_fight();
-#endif
+    primordial::on_enter_fight(region_id);
     if (kinja::kEnableCombatTelemetry) {
         std::lock_guard<std::mutex> lock(telemetry_mutex);
         const int64_t now = telemetry_now_ms();
@@ -5375,7 +5375,7 @@ bool deduct_enemy_hp_hook(Obj self, int32_t enemy_id, int64_t damage, UnityVecto
                           int32_t attack_element, Obj enemy_buff_ids, bool force_crit,
                           bool disabled_emit, bool main_attack, bool without_anything, Method method) {
     const int64_t original_damage = damage;
-    if (original_damage > 0) {
+    if (original_damage > 0 && !primordial::is_special_hit()) {
         int64_t prev_best = run_best_single_hit.load();
         while (original_damage > prev_best &&
                !run_best_single_hit.compare_exchange_weak(prev_best, original_damage)) {}
@@ -5386,10 +5386,8 @@ bool deduct_enemy_hp_hook(Obj self, int32_t enemy_id, int64_t damage, UnityVecto
             LOGI("QA heroes combat hit enemy=%d damage=%lld->%lld",enemy_id,
                 static_cast<long long>(original_damage),static_cast<long long>(damage));
     }
+    damage = primordial::on_outgoing(enemy_id, damage, main_attack);
     damage = pacts_rt::outgoing_damage(damage);
-#if KINJA_OFFLINE_BLACK_PROBE
-    black_probe::on_hit(enemy_id, main_attack);
-#endif
     // Build 1 (P8): the fixed Chapter 2 assist (minimum hit 9999) was removed.
     // The first hits stay logged to show the original damage passes through.
     unsigned log_index = outgoing_damage_logs.fetch_add(1);
@@ -5410,6 +5408,7 @@ void deduct_player_hp_hook(Obj self, int32_t damage, bool force_kill, UnityVecto
         kinja::telemetry_player_hit(run_telemetry, original_damage, force_kill);
     }
     damage = pacts_rt::incoming_damage(damage, force_kill);
+    damage = primordial::on_incoming(damage, force_kill);
     pacts_rt::refresh_fight_hud(false);
     if (qa_hero_combat_enabled() && damage > 0 && !force_kill) {
         damage = 0;
@@ -5456,9 +5455,7 @@ Obj kill_enemy_hook(int32_t enemy_id, int32_t enemy_instance_id, bool is_boss, b
     run_combat_exp.fetch_add(exp);
     pacts_rt::on_kill();
     pacts_rt::refresh_fight_hud(false);
-#if KINJA_OFFLINE_BLACK_PROBE
-    black_probe::on_kill(enemy_instance_id, is_boss);
-#endif
+    primordial::on_kill(enemy_instance_id);
     // A kill that arrives after a won EndGame also earns its Pact bonus share.
     if (run_success_confirmed.load()) top_up_pact_bonus("late_kill");
     run_gold_payout.fetch_add(gold);
@@ -6056,11 +6053,11 @@ namespace activity_rt { inline bool is_in_activity_fight(Roots& roots); }
 #include "backup_ui.h"
 #include "challenges_runtime.h"
 #include "pacts_home.h"
-#include "black_probe_runtime.h"
 #include "pause_runtime.h"
 #include "death_runtime.h"
 #include "activity_runtime.h"
 #include "secret_runtime.h"
+#include "primordial_runtime.h"
 
 bool initialize_original_player(Obj pdm) {
     last_error.clear();
@@ -7889,9 +7886,7 @@ bool install_hook(void* library) {
             LOGE("Could not install GameSceneManager.OnHeroDie HTML death hook: %s", last_error.c_str());
         }
     } else LOGE("Could not allocate GameSceneManager.OnHeroDie trampoline; native revive kept");
-#if KINJA_OFFLINE_BLACK_PROBE
-    black_probe::install(base);
-#endif
+    primordial::install(base);
     void* fight_panel_trampoline = make_entry_trampoline(base, 0x27b1594, fight_panel_open);
     if (fight_panel_trampoline) {
         original_fight_panel_do_open = reinterpret_cast<FightPanelDoOpenOriginal>(fight_panel_trampoline);
@@ -8394,6 +8389,8 @@ Java_local_kinja_OfflineActivity_handleChallengesAction(JNIEnv* env, jclass, jin
         ? death_rt::handle_action(static_cast<int32_t>(action))
         : (action >= 700 && action < 800)
         ? secret_rt::handle_activities_action(static_cast<int32_t>(action), static_cast<int32_t>(arg))
+        : (action == 801)
+        ? primordial::handle_action(static_cast<int32_t>(action))
         : challenges_rt::handle_action_unity(static_cast<int32_t>(action), static_cast<int32_t>(arg));
     return env->NewStringUTF(updated.c_str());
 }

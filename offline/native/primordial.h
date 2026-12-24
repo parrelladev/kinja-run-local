@@ -1,0 +1,123 @@
+#pragma once
+// Primordial tier: pure rules (no IL2CPP or Android dependency). Design and numbers:
+// docs/development/DLC_NIVEL_PRETO.md. A red +4 weapon (quality 15) awakens to Primordial;
+// the state is per weapon id, saved in offline_save/primordial_state.json as
+// {"Version":1,"WeaponMask":N} (bit = id - 1001). Quality stays 15, so every original
+// screen, the batch fusion and the equipment save are untouched.
+#include <algorithm>
+#include <cstdint>
+#include <string>
+
+namespace kinja {
+
+constexpr int32_t kPrimordialFirstId = 1001, kPrimordialCount = 8, kPrimordialQuality = 15;
+constexpr int32_t kPrimordialCopyQuality = 11, kPrimordialCopies = 5;
+constexpr uint32_t kPrimordialMaskAll = (1u << kPrimordialCount) - 1;
+
+enum class ChargeKind { Kills, Combo };
+
+struct PrimordialDef {
+    int32_t weapon;
+    ChargeKind kind;
+    int32_t need;
+    float seconds;           // duration of the special; 0 = instant
+    int32_t attack_permille; // makes the eight weapons equal (11416 attack at level 300)
+    const char* pt;
+    const char* en;
+};
+
+// Attack with the weapon's own bonus at red +4, level 300: 7916 (1001), 8550 (1002, 1003)
+// and 10917 (divine). Target 11416, the divine Primordial value of the original proposal.
+constexpr PrimordialDef kPrimordial[kPrimordialCount] = {
+    {1001, ChargeKind::Kills, 25, 8.0f, 1442, "CICLONE DE FERRO", "IRON CYCLONE"},
+    {1002, ChargeKind::Combo, 150, 5.0f, 1335, "ERA DO GELO", "ICE AGE"},
+    {1003, ChargeKind::Kills, 30, 4.0f, 1335, "CHUVA DE FOGO", "RAIN OF FIRE"},
+    {1004, ChargeKind::Combo, 250, 2.0f, 1046, "JULGAMENTO DE THOR", "THOR'S JUDGMENT"},
+    {1005, ChargeKind::Kills, 50, 0.6f, 1046, "COLHEITA DE ALMAS", "SOUL HARVEST"},
+    {1006, ChargeKind::Kills, 50, 8.0f, 1046, "NOITE ETERNA", "ETERNAL NIGHT"},
+    {1007, ChargeKind::Combo, 250, 6.0f, 1046, "NEVASCA SEM FIM", "ENDLESS BLIZZARD"},
+    {1008, ChargeKind::Combo, 400, 1.2f, 1046, "CINZAS", "ASHES"},
+};
+
+constexpr int32_t primordial_index(int64_t weapon) {
+    return weapon >= kPrimordialFirstId && weapon < kPrimordialFirstId + kPrimordialCount
+        ? static_cast<int32_t>(weapon - kPrimordialFirstId) : -1;
+}
+
+constexpr bool primordial_active(uint32_t mask, int64_t weapon, int64_t quality) {
+    const int32_t i = primordial_index(weapon);
+    return i >= 0 && quality == kPrimordialQuality && (mask & (1u << i)) != 0;
+}
+
+// ---- Charge of the equipped weapon during a run ----
+struct PrimordialCharge {
+    int32_t index = -1;      // -1: no Primordial weapon in this run
+    int32_t progress = 0;    // kills, or hits of the unbroken combo
+    float combo_left = 0;
+    float active_left = 0;
+    bool ready = false;
+};
+
+// Seconds without a hit that break the combo, like the original (shorter as it grows).
+constexpr float combo_window(int32_t combo) { return combo >= 20 ? 2.0f : combo >= 10 ? 3.0f : 5.0f; }
+
+constexpr void charge_add(PrimordialCharge& c, ChargeKind kind) {
+    if (c.index < 0 || c.ready || c.active_left > 0 || kPrimordial[c.index].kind != kind) return;
+    ++c.progress;
+    if (kind == ChargeKind::Combo) c.combo_left = combo_window(c.progress);
+    if (c.progress >= kPrimordial[c.index].need) c.ready = true;
+}
+
+// The combo clock runs only with an enemy on screen: an empty stretch never breaks it.
+// Breaking it loses the progress, but not a special that is already available.
+constexpr void charge_tick(PrimordialCharge& c, float delta, bool enemy_on_screen) {
+    if (c.index < 0) return;
+    if (c.active_left > 0) { c.active_left = std::max(0.0f, c.active_left - delta); return; }
+    if (c.ready || c.progress == 0 || kPrimordial[c.index].kind != ChargeKind::Combo || !enemy_on_screen) return;
+    c.combo_left -= delta;
+    if (c.combo_left <= 0) c.progress = 0;
+}
+
+constexpr bool charge_use(PrimordialCharge& c) {
+    if (c.index < 0 || !c.ready || c.active_left > 0) return false;
+    c.ready = false;
+    c.progress = 0;
+    c.active_left = kPrimordial[c.index].seconds;
+    return true;
+}
+
+// ---- Damage of normal hits with a Primordial weapon ----
+constexpr int64_t primordial_outgoing(const PrimordialCharge& c, int64_t damage, bool main_attack, bool boss) {
+    if (c.index < 0 || damage <= 0) return damage;
+    int64_t out = damage * kPrimordial[c.index].attack_permille / 1000;
+    if (c.active_left > 0) {
+        const int32_t weapon = kPrimordial[c.index].weapon;
+        if (weapon == 1002) out = boss ? out * 3 / 2 : out * 2;
+        if (weapon == 1007 && main_attack) out *= 3;
+    }
+    return std::max<int64_t>(out, 1);
+}
+
+constexpr int32_t primordial_incoming(const PrimordialCharge& c, int32_t damage, bool force_kill) {
+    if (force_kill || damage <= 1 || c.index < 0 || c.active_left <= 0 || kPrimordial[c.index].weapon != 1006) return damage;
+    return damage / 2;
+}
+
+// ---- Save ----
+inline std::string primordial_to_json(uint32_t mask) {
+    return "{\"Version\":1,\"WeaponMask\":" + std::to_string(mask & kPrimordialMaskAll) + "}";
+}
+
+// Written only by the bridge, always in the exact form above.
+inline bool primordial_from_json(std::string json, uint32_t& mask) {
+    json.erase(std::remove_if(json.begin(), json.end(),
+        [](char ch) { return ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n'; }), json.end());
+    for (uint32_t m = 0; m <= kPrimordialMaskAll; ++m)
+        if (json == primordial_to_json(m) || json == "{\"WeaponMask\":" + std::to_string(m) + ",\"Version\":1}") {
+            mask = m;
+            return true;
+        }
+    return false;
+}
+
+}  // namespace kinja

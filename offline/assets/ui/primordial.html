@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Kinja Run Offline — Forja Primordial</title>
+<style>
+  @font-face { font-family: 'KinjaUI'; src: url('kinja_ui.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+  :root {
+    --ink: #1a1626; --gold: #ffd92e; --lime: #7ef714;
+    --tray: #241d3d; --card: #33294f;
+    --font: 'KinjaUI', -apple-system, "Segoe UI", Roboto, sans-serif;
+    --ease-pop: cubic-bezier(0.22, 1.2, 0.36, 1);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body { margin: 0; width: 100%; height: 100%; font-family: var(--font); background: transparent; color: #fff; overflow: hidden; }
+  .backdrop {
+    width: 100%; height: 100%; background: rgba(6, 8, 16, 0.72); padding: 14px;
+    display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 180ms ease;
+  }
+  .backdrop.in { opacity: 1; }
+  .shell {
+    width: 100%; max-width: 396px; max-height: 90vh; border-radius: 20px; overflow: hidden;
+    background: linear-gradient(180deg, #3d3160, #2c2347); box-shadow: 0 24px 64px rgba(0,0,0,.65);
+    display: flex; flex-direction: column; transform: scale(.92) translateY(12px); transition: transform 200ms var(--ease-pop);
+  }
+  .backdrop.in .shell { transform: none; }
+  .txt { font-weight: 900; -webkit-text-stroke: 1.2px var(--ink); paint-order: stroke fill; text-shadow: 0 2px 0 rgba(20,14,38,.92); }
+  .header { position: relative; padding: 12px 56px 13px; text-align: center; background: linear-gradient(180deg, #17121f, #2b2138); border-bottom: 2px solid #c99a2b; }
+  .title { font-size: 22px; line-height: 1.1; color: var(--gold); }
+  .close { position: absolute; right: 8px; top: 50%; margin-top: -22px; width: 44px; height: 44px; padding: 2px; border: 0; background: none; }
+  .close img { width: 40px; height: 40px; display: block; }
+  .body { padding: 14px 15px 16px; display: flex; flex-direction: column; gap: 11px; overflow-y: auto; }
+  .hero { display: flex; align-items: center; gap: 13px; }
+  .weapon { width: 92px; height: 92px; flex-shrink: 0; border-radius: 14px; background: radial-gradient(circle, #594783, #1d1730); border: 2px solid #c99a2b; display: grid; place-items: center; }
+  .weapon img { width: 76px; height: 76px; filter: grayscale(.7) brightness(.6); transition: filter 500ms ease; }
+  .owned .weapon img { filter: none; }
+  .owned .weapon { border-color: var(--gold); }
+  .special { font-size: 21px; line-height: 1.1; color: #fff; }
+  .state { margin-top: 5px; font-size: 13px; font-weight: 900; color: #d9cff5; }
+  .owned .state { color: var(--lime); }
+  .tray { background: var(--tray); border-radius: 13px; padding: 11px 13px; display: flex; flex-direction: column; gap: 9px; }
+  .label { font-size: 12px; font-weight: 900; color: var(--gold); }
+  .value { font-size: 14px; font-weight: 800; line-height: 1.35; color: #f1ecff; margin-top: 1px; }
+  .cost { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+  .count { font-size: 21px; color: #ff7a7a; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .count.ok { color: var(--lime); }
+  .msg { font-size: 13px; font-weight: 800; color: #ff9c9c; text-align: center; }
+  .msg:empty { display: none; }
+  .btn {
+    min-height: 52px; border-radius: 13px; padding: 8px 14px; font-family: var(--font); font-size: 19px; color: #fff;
+    background: linear-gradient(180deg, #ffc832, #ee9410); border: 1.6px solid #5b3503; box-shadow: inset 0 -4px 0 #b56507;
+  }
+  .btn:active { transform: translateY(2px); }
+  .btn:disabled { background: #4b4167; border-color: #2a2340; box-shadow: none; color: #b9aedb; -webkit-text-stroke: 0; text-shadow: none; }
+  .btn:focus-visible, .close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="backdrop" id="backdrop" onclick="if(event.target===this)Forge.close()">
+  <section class="shell" role="dialog" aria-labelledby="title">
+    <header class="header">
+      <div class="title txt" id="title"></div>
+      <button class="close" id="close" onclick="Forge.close()"><img src="icon_close.png" alt=""></button>
+    </header>
+    <div class="body" id="body">
+      <div class="hero">
+        <div class="weapon"><img id="icon" src="prim_weapon_1001.png" alt=""></div>
+        <div><div class="special txt" id="special"></div><div class="state" id="state"></div></div>
+      </div>
+      <div class="tray">
+        <div><div class="label" id="lEffect"></div><div class="value" id="effect"></div></div>
+        <div><div class="label" id="lCharge"></div><div class="value" id="charge"></div></div>
+      </div>
+      <div class="tray cost" id="costRow">
+        <div class="value" id="costText"></div><div class="count txt" id="count"></div>
+      </div>
+      <div class="msg" id="msg" role="status"></div>
+      <button class="btn txt" id="forge" type="button" onclick="Forge.forge()"></button>
+    </div>
+  </section>
+</div>
+<script>
+// Languages 7 (Spanish) and 8 (Portuguese); every other index reads English.
+const TEXT = {
+  8: { html: "pt-BR", title: "Forja Primordial", locked: "Vermelha +4: pronta para despertar", owned: "Arma Primordial",
+    effect: "Especial", charge: "Como carregar", kills: "Derrote {0} inimigos na corrida.",
+    combo: "Acerte {0} golpes seguidos sem quebrar o combo.",
+    cost: "Cópias vermelhas desta arma, fora de uso. Elas serão consumidas.", free: "Versão de teste: não consome cópias.",
+    forge: "Despertar", done: "Despertada", few: "Faltam cópias", failed: "Não foi possível despertar. Nada foi consumido.", close: "Fechar",
+    names: ["Ciclone de Ferro", "Era do Gelo", "Chuva de Fogo", "Julgamento de Thor", "Colheita de Almas", "Noite Eterna", "Nevasca sem Fim", "Cinzas"],
+    fx: ["Por 8 s, lâminas giram ao seu redor, cortam os inimigos próximos e apagam os tiros.",
+      "Por 5 s, os inimigos ficam 99% mais lentos e recebem o dobro do dano. O chefe recebe 50% a mais.",
+      "Por 4 s, flechas em chamas atingem todos os inimigos da tela.",
+      "Atordoa os inimigos da tela e lança dez raios no que tem mais vida.",
+      "Um corte atinge todos na tela, apaga os tiros e cura 3% da vida por inimigo, até 30%.",
+      "Por 8 s, morcegos atacam os inimigos e você recebe metade do dano.",
+      "Por 6 s, seus golpes causam o triplo do dano.",
+      "Derrota todos os inimigos vivos, menos o chefe."] },
+  7: { html: "es", title: "Forja Primordial", locked: "Roja +4: lista para despertar", owned: "Arma Primordial",
+    effect: "Especial", charge: "Cómo cargarlo", kills: "Derrota a {0} enemigos en la carrera.",
+    combo: "Acierta {0} golpes seguidos sin romper el combo.",
+    cost: "Copias rojas de esta arma, sin equipar. Se consumirán.", free: "Versión de prueba: no consume copias.",
+    forge: "Despertar", done: "Despertada", few: "Faltan copias", failed: "No se pudo despertar. No se consumió nada.", close: "Cerrar",
+    names: ["Ciclón de Hierro", "Era de Hielo", "Lluvia de Fuego", "Juicio de Thor", "Cosecha de Almas", "Noche Eterna", "Ventisca sin Fin", "Cenizas"],
+    fx: ["Durante 8 s, unas cuchillas giran a tu alrededor, cortan a los enemigos cercanos y borran los disparos.",
+      "Durante 5 s, los enemigos son un 99% más lentos y reciben el doble de daño. El jefe recibe un 50% más.",
+      "Durante 4 s, flechas en llamas alcanzan a todos los enemigos en pantalla.",
+      "Aturde a los enemigos en pantalla y lanza diez rayos al que tiene más vida.",
+      "Un corte alcanza a todos en pantalla, borra los disparos y cura un 3% de vida por enemigo, hasta un 30%.",
+      "Durante 8 s, los murciélagos atacan y recibes la mitad del daño.",
+      "Durante 6 s, tus golpes causan el triple de daño.",
+      "Derrota a todos los enemigos vivos, menos al jefe."] },
+  2: { html: "en", title: "Primordial Forge", locked: "Red +4: ready to awaken", owned: "Primordial weapon",
+    effect: "Special", charge: "How to charge", kills: "Defeat {0} enemies in the run.",
+    combo: "Land {0} hits in a row without breaking the combo.",
+    cost: "Unequipped red copies of this weapon. They will be consumed.", free: "Test build: no copies are consumed.",
+    forge: "Awaken", done: "Awakened", few: "Not enough copies", failed: "Could not awaken. Nothing was consumed.", close: "Close",
+    names: ["Iron Cyclone", "Ice Age", "Rain of Fire", "Thor's Judgment", "Soul Harvest", "Eternal Night", "Endless Blizzard", "Ashes"],
+    fx: ["For 8 s, blades spin around you, cut nearby enemies and erase shots.",
+      "For 5 s, enemies are 99% slower and take double damage. The boss takes 50% more.",
+      "For 4 s, burning arrows hit every enemy on screen.",
+      "Stuns the enemies on screen and strikes the one with the most life with ten bolts.",
+      "One slash hits everyone on screen, erases shots and heals 3% life per enemy, up to 30%.",
+      "For 8 s, bats attack enemies and you take half damage.",
+      "For 6 s, your hits deal triple damage.",
+      "Defeats every living enemy except the boss."] }
+};
+const $ = id => document.getElementById(id);
+const Forge = {
+  busy: false,
+  state: { lang: 2, weapon: 1001, need: 25, combo: false, copies: 0, cost: 5, owned: false, forged: false, failed: false },
+  render() {
+    const s = this.state, t = TEXT[s.lang] || TEXT[2], i = Math.min(7, Math.max(0, s.weapon - 1001));
+    const enough = s.copies >= s.cost;
+    document.documentElement.lang = t.html;
+    $("title").textContent = t.title;
+    $("close").setAttribute("aria-label", t.close);
+    $("icon").src = "prim_weapon_" + (1001 + i) + ".png";
+    $("body").classList.toggle("owned", !!s.owned);
+    $("special").textContent = t.names[i];
+    $("state").textContent = s.owned ? t.owned : t.locked;
+    $("lEffect").textContent = t.effect;
+    $("effect").textContent = t.fx[i];
+    $("lCharge").textContent = t.charge;
+    $("charge").textContent = (s.combo ? t.combo : t.kills).replace("{0}", s.need);
+    $("costRow").style.display = s.owned ? "none" : "";
+    $("costText").textContent = s.cost > 0 ? t.cost : t.free;
+    $("count").textContent = s.cost > 0 ? s.copies + "/" + s.cost : "";
+    $("count").classList.toggle("ok", enough);
+    $("msg").textContent = s.failed ? t.failed : "";
+    $("forge").textContent = s.owned ? t.done : enough ? t.forge : t.few;
+    $("forge").disabled = !!s.owned || !enough || this.busy;
+  },
+  forge() {
+    if (this.busy) return;
+    this.busy = true;
+    this.render();
+    if (window.KinjaBridge && window.KinjaBridge.primordialForge) window.KinjaBridge.primordialForge();
+  },
+  close() { if (window.KinjaBridge && window.KinjaBridge.close) window.KinjaBridge.close(); }
+};
+window.KinjaUI = {
+  setState(json) {
+    try {
+      const data = typeof json === "string" ? JSON.parse(json) : json;
+      if (data && typeof data === "object") { Forge.busy = false; Forge.state = Object.assign({}, Forge.state, data); Forge.render(); }
+    } catch (e) {}
+  },
+  enter() { const b = $("backdrop"); b.classList.remove("in"); void b.offsetWidth; requestAnimationFrame(() => b.classList.add("in")); },
+  enterInstant() { $("backdrop").classList.add("in"); },
+  leave() { $("backdrop").classList.remove("in"); }
+};
+document.addEventListener("click", e => {
+  const b = e.target && e.target.closest ? e.target.closest("button:not(:disabled)") : null;
+  if (b && window.KinjaBridge && window.KinjaBridge.playClick) window.KinjaBridge.playClick();
+}, true);
+Forge.render();
+if (!window.KinjaBridge) window.KinjaUI.enter();
+</script>
+</body>
+</html>

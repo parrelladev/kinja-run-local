@@ -1,6 +1,6 @@
 # DLC Nível Primordial (antes "Nível Preto"): estudo de viabilidade e plano
 
-Estudo de 24/12/2026 sobre a proposta "DLC Nível Preto: poderes das armas", de Ângelo. **Só a sonda da fase 1 foi implementada** ([BLACK_PROBE](../testing/BLACK_PROBE.md)); nenhuma parte do nível preto existe ainda. Toda evidência aqui é estática: tabelas e disassembly do cliente 1.9.1 (`libil2cpp.stripes.so`). Cinco agentes estudaram uma frente cada, um sexto tentou refutar o rascunho, e os pontos decisivos foram conferidos de novo no código.
+Estudo de 24/12/2026 sobre a proposta "DLC Nível Preto: poderes das armas", de Ângelo. **A implementação está em [PRIMORDIAL](../testing/PRIMORDIAL.md) e vale sobre este plano**: ela usa um estado por arma, mantém a qualidade 15 (a alternativa que este estudo tinha descartado, sem as mudanças em telas, cores e fusão que a 16 exigiria), traz condições de carga menores e juntou as fases. A sonda foi removida. Toda evidência aqui é estática: tabelas e disassembly do cliente 1.9.1 (`libil2cpp.stripes.so`). Cinco agentes estudaram uma frente cada, um sexto tentou refutar o rascunho, e os pontos decisivos foram conferidos de novo no código.
 
 Rótulos: **[código]** = lido no disassembly, na tabela ou no bridge. **[hipótese]** = precisa de prova no aparelho.
 
@@ -154,7 +154,7 @@ Pontos a ajustar na proposta:
 
 Cada fase termina numa build de laboratório testada por Ângelo. A seguinte só começa depois disso.
 
-1. **Sonda** (código pronto, à espera do teste no aparelho: [BLACK_PROBE](../testing/BLACK_PROBE.md)). Sem mudar o jogo: registrar golpes e abates por partida, inimigos na lista e distância até o herói, golpes por arma e avisos de abate. Incluir um botão provisório, sem poder, para testar toque e arraste. *Decide: limites de carga, alcance do Cinzas e plano B do toque.*
+1. **Sonda** (código pronto, removida depois da primeira captura). Sem mudar o jogo: registrar golpes e abates por partida, inimigos na lista e distância até o herói, golpes por arma e avisos de abate. Incluir um botão provisório, sem poder, para testar toque e arraste. *Decide: limites de carga, alcance do Cinzas e plano B do toque.*
 2. **Nível preto.** Linha 16, cor da qualidade, trava das armaduras, "Unir tudo", Backup e god save. A arma preta entra por save de teste. A tela HTML de fusão só chega na fase 3; até lá, as duas entradas da tela original ficam com uma trava provisória para peças 15 e 16, senão uma armadura vermelha +4 causa a exceção. *Pronto quando: ataque certo; detalhe, fusão, "Unir tudo" e reciclagem abrem com armadura, anel e arma no vermelho +4 e com a arma preta; e o save sobrevive a reinício e a exportar/importar.*
 3. **Fusão, moldura e nome.** Tela HTML para toda a fusão, com cinco cópias no preto, fundo novo e 16 idiomas.
 4. **Botão, carga e Cinzas.** O primeiro poder completo, por ser o de menor custo.
@@ -162,10 +162,6 @@ Cada fase termina numa build de laboratório testada por Ângelo. A seguinte só
 6. **Poderes difíceis:** Noite Eterna, Ciclone e Nevasca, com a versão simples como reserva.
 7. **Equilíbrio.** Medir dano por segundo das oito armas e ajustar ataque, dano e carga.
 
-## 8. Decisões em aberto
+## 8. Decisões
 
-- [ ] Confirmar cinco cópias, sabendo que o preto divino passa de ~5.900 para ~10.300 sorteios?
-- [ ] O relógio do combo para quando não há inimigo na tela (recomendado)?
-- [ ] O poder vale só na campanha na primeira versão (recomendado)?
-- [ ] Reciclar uma arma preta: bloquear (recomendado) ou devolver materiais?
-- [ ] Onde está a arte da moldura em 2048 × 2048?
+Em 24/12 o usuário delegou as decisões. Cinco cópias; relógio do combo parado sem inimigo na tela; só campanha; reciclagem sem mudança. Falta a arte da moldura em 2048 × 2048.

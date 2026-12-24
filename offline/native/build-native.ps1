@@ -4,7 +4,7 @@ param(
     [switch]$QaMaxProfile,
     [switch]$QaFusionRepeats,
     [switch]$QaHeroCombat,
-    [switch]$BlackProbe
+    [switch]$PrimordialLab
 )
 $ErrorActionPreference = 'Stop'
 $offlineNativeRoot = $PSScriptRoot
@@ -21,9 +21,9 @@ $offlineSource = Join-Path $offlineNativeRoot 'offline_bridge.cpp'
 $offlineOutput = Join-Path $offlineBuildRoot 'libkinjaoffline.so'
 if ($QaHeroCombat) { $offlineOutput = Join-Path $offlineBuildRoot 'libkinjaoffline-qa-heroes.so' }
 $offlineExtraFlags = @()
-if ($BlackProbe) {
-    $offlineOutput = Join-Path $offlineBuildRoot 'libkinjaoffline-black-probe.so'
-    $offlineExtraFlags += '-DKINJA_OFFLINE_BLACK_PROBE=1'
+if ($PrimordialLab) {
+    $offlineOutput = Join-Path $offlineBuildRoot 'libkinjaoffline-primordial-lab.so'
+    $offlineExtraFlags += '-DKINJA_OFFLINE_PRIMORDIAL_LAB=1'
 }
 if ($DiagnosticNoWorker) { $offlineExtraFlags += '-DKINJA_OFFLINE_DIAGNOSTIC_NO_WORKER=1' }
 if ($QaMaxProfile) { $offlineExtraFlags += '-DKINJA_OFFLINE_QA_MAX_PROFILE=1' }
