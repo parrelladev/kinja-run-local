@@ -24,9 +24,11 @@ Compilação e validador do wrapper. Não há teste de host para a `OfflineActiv
 
 APK de teste `build/kinja-run-offline-v2.6.0-lab-curtain1.apk` (commit `2231417`), assinado com a chave de laboratório, SHA-256 `8D1BFD0AECE1C6CE6447F0D4DA0FCCB2CC2C88BC73771B13279B34F932A30AFB`. Não instalado pelo agente.
 
+24/12/2026: o usuário testou essa build e relatou que ficou funcional. O relato não detalha quais passos do roteiro foram feitos.
+
 ## Não validado
 
-- Todo o comportamento em aparelho. O carregamento não ficou mais rápido: pode haver um instante com o jogo parado antes da tela nova.
+- Cada passo do roteiro abaixo, individualmente, e os limites de segurança (3 s e 1,5 s). O carregamento não ficou mais rápido: pode haver um instante com o jogo parado antes da tela nova.
 - Congelamento do compositor sobre o `SurfaceView` da Unity, como na v2.2.2. Lá a causa era uma animação; aqui o alpha muda uma única vez.
 
 ## Como testar
