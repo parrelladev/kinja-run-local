@@ -1,6 +1,6 @@
 # DLC Nível Preto: estudo de viabilidade e plano
 
-Estudo de 24/12/2026 sobre a proposta "DLC Nível Preto: poderes das armas", de Ângelo. **Nada foi implementado, compilado nem testado em aparelho.** Toda evidência aqui é estática: tabelas e disassembly do cliente 1.9.1 (`libil2cpp.stripes.so`). Cinco agentes estudaram uma frente cada, um sexto tentou refutar o rascunho, e os pontos decisivos foram conferidos de novo no código.
+Estudo de 24/12/2026 sobre a proposta "DLC Nível Preto: poderes das armas", de Ângelo. **Só a sonda da fase 1 foi implementada** ([BLACK_PROBE](../testing/BLACK_PROBE.md)); nenhuma parte do nível preto existe ainda. Toda evidência aqui é estática: tabelas e disassembly do cliente 1.9.1 (`libil2cpp.stripes.so`). Cinco agentes estudaram uma frente cada, um sexto tentou refutar o rascunho, e os pontos decisivos foram conferidos de novo no código.
 
 Rótulos: **[código]** = lido no disassembly, na tabela ou no bridge. **[hipótese]** = precisa de prova no aparelho.
 
@@ -11,7 +11,7 @@ Dá para fazer. O nível preto, a moldura, o botão e a carga têm caminho claro
 | Parte | Viabilidade | Maior dúvida |
 |---|---|---|
 | Nível preto só para armas | Alta | Clonar a linha de atributos sem falhar em alguma tela |
-| Fusão com 5 cópias | Alta, em tela HTML própria | A tela original só aceita 2 materiais |
+| Fusão em tela HTML própria | Alta, mas maior que o previsto | Cobrir todas as entradas e receitas da tela original |
 | Backup | Alta | Versões antigas não abrem o save novo |
 | Moldura preta e dourada | Média | São três métodos de desenho, não um |
 | Botão na partida | Média | Arraste que começa no botão pode mover o herói |
@@ -21,9 +21,12 @@ Dá para fazer. O nível preto, a moldura, o botão e a carga têm caminho claro
 
 ## Decisões já tomadas
 
-- Cinzas também mata o chefe.
+- Cinzas mata todos os inimigos vivos, **menos o chefe** (revoga a decisão anterior).
+- Era do Gelo reduz a velocidade em **99%**, não em 50%.
+- **Toda** a fusão ganha uma tela HTML própria, não só a do preto.
+- No preto, as oito armas têm o **mesmo ataque**: 11.416.
+- O nível terá um nome melhor que "Preto" (a escolher).
 - A receita do preto usa a arma vermelha +4 e **cinco** cópias vermelhas da mesma arma.
-- As armas comuns ganham um bônus de ataque no preto.
 
 ## 1. Nível preto
 
@@ -32,7 +35,7 @@ Dá para fazer. O nível preto, a moldura, o botão e a carga têm caminho claro
 1. **Atributos.** Hook em `EquipManager.GetEquipCfgByIdAndLvAndQuality` (`0x2c2ba7c`), usado por mais de 40 pontos do jogo. Para qualidade 16 e id 1001–1008, devolver um clone da linha 15 do mesmo nível (`EquipCfg.Clone`, `0x2c2a79c`), com os valores do preto e **`quality` gravada como 16**, guardado em cache por GC handle. `Clone` é uma cópia simples: sem essa gravação, a arma aparece como vermelha +4 em todas as telas. Os campos são escritos pela API de campos do IL2CPP, não por offset. Para os outros ids, seguir o original, que devolve nulo. **[código]** O prólogo é `ff4301d1 f70b00f9 f65702a9 f44f03a9`, sem instrução relativa ao PC.
 2. **Tabela geral.** Acrescentar em memória a linha 16 de `EquipQualityCfg` (limite 300). Ela é necessária: `UpdateEquipRedPoint` (`0x2c33508`) e `GetBreakEquipReturn` (`0x2c37ee8`) lançam exceção se a linha faltar. **[código]**
 3. **Armaduras e anéis.** Com a linha 16, `CheckCompound` (`0x2c36858`) passaria a tratar qualquer peça 15 como fundível, porque a receita é por qualidade, não por peça. A solução é trocar, em memória, o tipo da receita da linha 15 de `[1,11,1]` para `[0,11,1]`. `CheckCompound` e os três filtros da tela de fusão (`0x12f7a9c`, `0x12f9800`, `0x12fa3b0`) respondem "não" quando o tipo não é 1 nem 2. **[código]** O bridge também recusa esse tipo em `local_compound_equip`. Hoje ninguém usa a receita da linha 15, porque não existe nível seguinte.
-4. **Entradas da tela de fusão.** Hoje, tocar em "Fundir" numa peça 15 mostra o aviso de qualidade máxima, porque a linha 16 não existe. Com ela, `UIEquipTips.OnClickCompound` (`0x15b0a58`) abriria a tela, e `UpdateCompoundList` (`0x12f8530`) lançaria exceção ao pedir os atributos 16 de uma armadura. **[código]** Isso atingiria até quem não tem arma preta. É preciso um hook nessa entrada e outro em `UICompoundEquipTips.OnClickCompoundEquipItem` (`0x12f9c18`): armadura ou anel 15 mostra o aviso original; arma 15 abre a tela HTML do preto; arma 16 mostra o aviso.
+4. **Entradas da tela de fusão.** Toda a fusão passa para uma tela HTML própria (decisão de 24/12), então a tela original deixa de abrir. As duas entradas precisam ser desviadas: `UIEquipTips.OnClickCompound` (`0x15b0a58`) e `UICompoundEquipTips.OnClickCompoundEquipItem` (`0x12f9c18`), além da aba de fusão, cuja entrada falta mapear. Se alguma ficar de fora, `UpdateCompoundList` (`0x12f8530`) lança exceção ao pedir os atributos 16 de uma armadura. **[código]**
 5. **Limite 15 fixo.** `GetQualityMaxLevel` (`0x2c354bc`) limita a qualidade a 15. Não atrapalha: o teto continua 300.
 
 O formato de `cost` é `[tipo, qualidade do material, quantidade]`: tipo 1 pede a mesma arma, tipo 2 pede a mesma parte ([FUSION_1_9_1_V102](../../analysis/native/FUSION_1_9_1_V102.md)).
@@ -43,7 +46,7 @@ O formato de `cost` é `[tipo, qualidade do material, quantidade]`: tipo 1 pede 
 
 ### Fusão
 
-A tela original e `ET.EquipHelper.CompoundEquip` aceitam no máximo dois materiais. A fusão do preto deve ter **tela HTML própria**, no `WebView` que já existe. A transação reaproveita snapshot, journal e rollback de `local_compound_equip`, estendidos para cinco UIDs. Bloquear cópias equipadas e mostrar a lista antes de confirmar.
+A tela original e `ET.EquipHelper.CompoundEquip` aceitam no máximo dois materiais. A **tela HTML própria** cobre todas as fusões, no `WebView` que já existe: receitas normais, "Unir tudo" e o preto. A transação reaproveita snapshot, journal e rollback de `local_compound_equip`, estendidos para cinco UIDs. Bloquear cópias equipadas e mostrar a lista antes de confirmar.
 
 ### Outros pontos do código
 
@@ -73,15 +76,15 @@ A proposta calculou o preto com uma cópia. Refeito por simulação do Baú de A
 
 Cinco cópias dobram o custo do vermelho +4. A arma comum custa mais do que a proposta previa (~300) porque as fusões também gastam roxas de qualquer arma. A simulação só conta esse baú, desde uma bolsa vazia.
 
-### Bônus das armas comuns (proposta)
+### Ataque igual no preto
 
 | Arma no preto | Base | Bônus total | Ataque | Diferença para a divina |
 |---|---:|---:|---:|---:|
 | Divinas | 7.873 | +45% | 11.416 | — |
-| Varinha Gelada e Arco de Chamas | 6.677 | +35% e mais +30% | 11.017 | −3,5% |
-| Bumerangue de Ferro | 7.108 | +25% e mais +30% | 11.017 | −3,5% |
+| Varinha Gelada e Arco de Chamas | 6.919 | +35% e mais +30% | 11.416 | 0 |
+| Bumerangue de Ferro | 7.365 | +25% e mais +30% | 11.416 | 0 |
 
-O +30% já existe como buff `2000105` e nenhuma peça o usa. Cada linha de atributos aceita um só buff, então a compensação extra do Bumerangue entra na base. O ataque não mede dano por segundo: a ordem real só sai em partida.
+O +30% já existe como buff `2000105` e nenhuma peça o usa. Cada linha de atributos aceita um só buff, então o que falta para igualar entra na base. O arredondamento pode deixar 1 ponto de diferença. O ataque não mede dano por segundo: a ordem real só sai em partida.
 
 ## 3. Carga
 
@@ -110,11 +113,11 @@ Quase todos usam uma mesma peça, feita uma vez:
 
 | Poder | Como fazer | Custo | Falta provar |
 |---|---|---|---|
-| **Cinzas** | `GameSceneManager.KillAllEnemy` (`0x26a34a4`). Aplica 2× a vida restante e segue o fluxo normal de morte e abate | Baixo | Atinge inimigos **carregados**, talvez fora da tela; chefes com limite de vida por fase |
+| **Cinzas** | Laço próprio na lista de inimigos, pulando `IsBoss`: `DeductEnemyHp` com 2× a vida restante, como faz `KillAllEnemy` (`0x26a34a4`), que não serve porque inclui o chefe | Baixo | Quantos inimigos carregados estão fora da tela |
 | **Julgamento de Thor** | Dez golpes de 250% no inimigo com mais vida; atordoamento por buff de inimigo | Baixo | Buffs prontos duram 0,8 ou 1 s; 2 s pede reaplicar |
 | **Chuva de Fogo** | Dano em pulsos por 4 s nos inimigos da lista; queimadura pelo buff 1000 | Baixo | Efeito visual |
 | **Colheita de Almas** | Um golpe de 800%, cura por `RecoverPlayerHp` (`0x27cba10`) e limpeza de projéteis | Médio | Como apagar projéteis com segurança |
-| **Era do Gelo** | Buff de inimigo tipo 3 por 5 s; dobro de dano pelo hook existente | Médio | O buff 1200 parece só **reduzir a velocidade em 50%**. Parar de vez pede outro valor |
+| **Era do Gelo** | Buff de inimigo tipo 3 por 5 s; dobro de dano pelo hook existente | Médio | O buff 1200 reduz a velocidade em 50% (valor 5000); clonar a linha com 9900 para 99%. Se o ataque do inimigo também para |
 | **Noite Eterna** | Doze ataques por pulso em alvos variados; metade do dano recebido pelo hook existente | Médio | Morcegos visíveis; a habilidade nativa 7001 chama no máximo 3 |
 | **Ciclone de Ferro** | Dano por segundo em inimigos próximos e limpeza de projéteis em volta | Médio a alto | Bumerangues girando e projéteis |
 | **Nevasca Sem Fim** | Não há buff de cadência pronto. Versão simples: por 6 s, golpes da arma valem 3× | Alto; versão simples, baixo | Onde a arma lê o intervalo de tiro |
@@ -129,14 +132,14 @@ Pontos a ajustar na proposta:
 ## 5. Botão
 
 - O jogo ignora toques que comecem sobre um collider na camada "UI" (`InputManager.InputProcess`, `0x2805dfc`). O botão precisa de `BoxCollider` e dessa camada. **[código]**
-- **Risco:** o estado de arraste não repete a conferência, então deslizar o dedo a partir do botão pode mover o herói. **[hipótese]** Plano B: hook em `PlayerCtrl.ProcessRequest` (`0x2721534`), que ignora a entrada enquanto o botão estiver pressionado.
+- **Arraste a partir do botão:** `InputManager` deixa passar o arraste, mas `PlayerCtrl.ProcessRequest` (`0x2721534`) só move o herói se tiver recebido o toque inicial (`_onButtonDown`), e o tratamento de soltar o dedo é vazio. O herói não deve se mover. **[código]** A sonda confirma no aparelho e traz uma trava como plano B.
 - Criação em `UIFightPanel.DoOpen` (hook existente), só com arma preta. A arma vem de `GetWearEquipInfoByPart` (`0x2c370e0`).
 - Clique pelo `OnClickPauseFight`, já com hook, separado pelo nome do objeto. Assim não há hook novo para o toque.
 - Anel com sprite preenchido (`set_fillAmount`, `0x141fdac`), atualizado quando a carga muda. Poderes com duração precisam de um pulso por quadro: `UIFightPanel.DoUpdate` (`0x27b74dc`), por trampoline.
 - A carga zera em `EnterFight`. Em pausa, morte ou escolha de habilidade, o botão não responde.
 - As telas de luta das Atividades não herdam de `UIFightPanel`; cada uma exigiria um botão próprio.
 
-**Modos:** primeira versão só na campanha. No Sushi de Baiacu, o ouro por abate não tem teto. No Boss Infinito e nos Reinos, Cinzas mataria o chefe e facilitaria baús e estrelas.
+**Modos:** primeira versão só na campanha. No Sushi de Baiacu, o ouro por abate não tem teto. No Boss Infinito e nos Reinos, os outros poderes ainda facilitariam baús e estrelas.
 
 ## 6. Moldura e nome
 
@@ -148,9 +151,9 @@ Pontos a ajustar na proposta:
 
 Cada fase termina numa build de laboratório testada por Ângelo. A seguinte só começa depois disso.
 
-1. **Sonda.** Sem mudar o jogo: registrar golpes e abates por partida, inimigos na lista e distância até o herói, golpes por arma e avisos de abate. Incluir um botão provisório, sem poder, para testar toque e arraste. *Decide: limites de carga, alcance do Cinzas e plano B do toque.*
+1. **Sonda** (código pronto, à espera do teste no aparelho: [BLACK_PROBE](../testing/BLACK_PROBE.md)). Sem mudar o jogo: registrar golpes e abates por partida, inimigos na lista e distância até o herói, golpes por arma e avisos de abate. Incluir um botão provisório, sem poder, para testar toque e arraste. *Decide: limites de carga, alcance do Cinzas e plano B do toque.*
 2. **Nível preto.** Linha 16, cor da qualidade, trava das armaduras, "Unir tudo", Backup e god save. A arma preta entra por save de teste. *Pronto quando: ataque certo; detalhe, fusão, "Unir tudo" e reciclagem abrem com armadura, anel e arma no vermelho +4 e com a arma preta; e o save sobrevive a reinício e a exportar/importar.*
-3. **Fusão, moldura e nome.** Tela HTML com cinco cópias, fundo novo e 16 idiomas.
+3. **Fusão, moldura e nome.** Tela HTML para toda a fusão, com cinco cópias no preto, fundo novo e 16 idiomas.
 4. **Botão, carga e Cinzas.** O primeiro poder completo, por ser o de menor custo.
 5. **Poderes de dano:** Julgamento, Chuva, Colheita e Era do Gelo.
 6. **Poderes difíceis:** Noite Eterna, Ciclone e Nevasca, com a versão simples como reserva.
@@ -163,5 +166,5 @@ Cada fase termina numa build de laboratório testada por Ângelo. A seguinte só
 - [ ] Cinzas atinge todo inimigo carregado ou só os visíveis?
 - [ ] O poder vale só na campanha na primeira versão (recomendado)?
 - [ ] Reciclar uma arma preta: bloquear (recomendado) ou devolver materiais?
-- [ ] O nível se chama "Preto" ou um nome no estilo de "Mítico"?
+- [ ] Qual é o nome do nível?
 - [ ] Onde está a arte da moldura em 2048 × 2048?

@@ -1,0 +1,40 @@
+# Sonda do nível preto (fase 1)
+
+Build de laboratório que só mede. Não muda dano, ganhos, inventário nem save. Plano: [DLC_NIVEL_PRETO](../development/DLC_NIVEL_PRETO.md).
+
+O código está em `offline/native/black_probe.h` (contas) e `black_probe_runtime.h` (leituras e tela). Só entra com `build-native.ps1 -BlackProbe`; a build normal não contém nada dela.
+
+## O que aparece na partida da campanha
+
+Um botão provisório à direita, com o ícone dos Pactos, e um texto acima dele. `?` quer dizer que a leitura falhou.
+
+| Campo | Significado |
+|---|---|
+| `arma`, tempo | Id da arma equipada e segundos de partida |
+| `golpes` / `outros` | Golpes do ataque principal, os que o combo conta / demais danos |
+| `combo`, `quebras` | Maior combo / quantas vezes caiu |
+| `abates 80+1` | Inimigos comuns + chefe |
+| `ligados`, `atraso` | Abates cujo inimigo já tinha levado golpe / maior tempo entre o último golpe e o aviso de abate |
+| `max`, `fora`, `dist` | Mais inimigos ao mesmo tempo / mais inimigos fora da tela / distância do mais longe |
+| `chefe` | Se o chefe entrou na lista de inimigos |
+| `tiros` | Mais projéteis inimigos ao mesmo tempo |
+| `arrastes de botao` | Arrastes iniciados em qualquer botão. Sozinho não prova que o herói se moveu |
+| `ANTES` | Resumo da partida anterior, até fechar o jogo |
+
+As leituras são feitas a cada meio segundo; picos menores que isso podem escapar. `fora` usa a posição do objeto na câmera, não o contorno do desenho.
+
+## Roteiro
+
+1. Exportar um Backup e instalar por cima da versão atual, sem desinstalar.
+2. Jogar uma partida da campanha com cada arma disponível, de preferência no mesmo capítulo e até o chefe.
+3. No começo da partida seguinte, tirar uma captura: `ANTES` traz o resultado da anterior.
+4. Com a `trava desligada`, pôr o dedo no botão, arrastar para os lados e soltar. **Anotar se o herói se moveu.**
+5. Tocar no botão (a trava muda para `LIGADA`) e repetir o arraste.
+6. Anotar se o jogo engasgou, se o texto cobriu algo importante e se pausa e morte funcionaram.
+
+## Validação
+
+- Bridge ARM64 compilado com e sem a sonda. `BackupStoreTest` passou.
+- `black_probe_test` e os outros 14 testes C++ só foram **compilados**: este PC não tem compilador de host.
+- Prólogos de `UIFightPanel.DoUpdate` (`0x27b74dc`) e `PlayerCtrl.ProcessRequest` (`0x2721534`) lidos no binário 1.9.1.
+- Nada foi instalado nem visto em aparelho.

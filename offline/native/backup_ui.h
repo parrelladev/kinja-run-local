@@ -52,13 +52,13 @@ struct Ui {
         if(!field || !run(find_method(api.object_get_class(field),"SetValue",{"System.Object","System.Object"},true),field,set_field,"Backup clear cloned translation key"))return false;
         Obj s=string(value);uint8_t force=1;void* a[]={s,&force};return run(find_method(label,"SetText",{"System.String","System.Boolean"}),w,a,"Backup original forced label text")&&int_property(w,"set_fontSize",size);
     }
-    bool bind(Obj button,Obj home){
+    bool bind(Obj button,Obj home,const char* method="OnClickStorageBg"){
         Klass listener=find_class("","UIEventListener"),delegates=find_class("System","Delegate");
         Method get=find_method(listener,"Get",{"UnityEngine.GameObject"});void* a[]={button};Obj l=call(get,nullptr,a,"Backup original click listener");
         Field callback=api.class_get_field_from_name(listener,"_onClick");
         if(!l || !callback)return false;
         Type delegate_type=api.field_get_type(callback);
-        Obj reflection_type=keep(api.type_get_object(delegate_type)),method_name=string("OnClickStorageBg");
+        Obj reflection_type=keep(api.type_get_object(delegate_type)),method_name=string(method);
         void* args[]={reflection_type,home,method_name};
         Obj d=call(find_method(delegates,"CreateDelegate",{"System.Type","System.Object","System.String"}),nullptr,args,"Backup bind original managed method");
         if(!d)return false;
