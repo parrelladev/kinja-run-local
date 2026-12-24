@@ -1,4 +1,4 @@
-# DLC Nível Preto: estudo de viabilidade e plano
+# DLC Nível Primordial (antes "Nível Preto"): estudo de viabilidade e plano
 
 Estudo de 24/12/2026 sobre a proposta "DLC Nível Preto: poderes das armas", de Ângelo. **Só a sonda da fase 1 foi implementada** ([BLACK_PROBE](../testing/BLACK_PROBE.md)); nenhuma parte do nível preto existe ainda. Toda evidência aqui é estática: tabelas e disassembly do cliente 1.9.1 (`libil2cpp.stripes.so`). Cinco agentes estudaram uma frente cada, um sexto tentou refutar o rascunho, e os pontos decisivos foram conferidos de novo no código.
 
@@ -25,7 +25,8 @@ Dá para fazer. O nível preto, a moldura, o botão e a carga têm caminho claro
 - Era do Gelo reduz a velocidade em **99%**, não em 50%.
 - **Toda** a fusão ganha uma tela HTML própria, não só a do preto.
 - No preto, as oito armas têm o **mesmo ataque**: 11.416.
-- O nível terá um nome melhor que "Preto" (a escolher).
+- O nível se chama **Primordial** (24/12). Neste estudo, "preto" é o nome de trabalho do mesmo nível.
+- O poder é o **especial da arma** e precisa ser merecido: nas quatro armas de combo, a carga exige **combo sem quebrar**. Somar golpes na partida foi descartado.
 - A receita do preto usa a arma vermelha +4 e **cinco** cópias vermelhas da mesma arma.
 
 ## 1. Nível preto
@@ -92,7 +93,9 @@ O +30% já existe como buff `2000105` e nenhuma peça o usa. Cada linha de atrib
 - **O combo zera depois de 2 segundos sem acertar** (a partir de 20 golpes; antes, de 3 a 5 s). Levar dano não zera. **[código]**
 - O combo não sobe em atividades de alguns tipos, e um buff pode fazê-lo subir mais de um por golpe. **[código]**
 
-**Recomendação:** contar os golpes no próprio bridge, somados na partida e sem zerar. Mil golpes seguidos sem uma pausa de 2 segundos dependem mais do desenho da fase que do jogador. O contador usa `deduct_enemy_hp_hook`, já instalado, com `mainAttack` ligado. Os abates usam `kill_enemy_hook`, também já instalado.
+**Regra decidida:** quebrar o combo zera a carga; um poder já pronto continua pronto. Quatro armas seguem carregando por abates, como na proposta.
+
+**A resolver com a sonda:** o relógio do combo corre também quando não há inimigo por perto. **[código]** Um trecho vazio de 2 segundos quebraria o combo sem erro do jogador. Proposta: o bridge mantém o próprio contador de combo, com os mesmos tempos do jogo, e para o relógio enquanto não houver inimigo vivo na tela. Os limites (300, 600 e 1.000) serão ajustados pelo maior combo medido em partidas reais. O contador usa `deduct_enemy_hp_hook`, já instalado, com `mainAttack` ligado. Os abates usam `kill_enemy_hook`, também já instalado.
 
 Os limites da proposta (35 a 80 abates, 300 a 1.000 golpes) ficam como ponto de partida. Não foi possível confirmar os ~107 inimigos do Capítulo 1: a quantidade é sorteada na partida. A telemetria existente (`KINJA_TELEMETRY`) registra os abates; falta acrescentar os golpes.
 
@@ -162,8 +165,7 @@ Cada fase termina numa build de laboratório testada por Ângelo. A seguinte só
 ## 8. Decisões em aberto
 
 - [ ] Confirmar cinco cópias, sabendo que o preto divino passa de ~5.900 para ~10.300 sorteios?
-- [ ] A carga por golpes soma na partida toda (recomendado) ou exige combo sem quebrar?
+- [ ] O relógio do combo para quando não há inimigo na tela (recomendado)?
 - [ ] O poder vale só na campanha na primeira versão (recomendado)?
 - [ ] Reciclar uma arma preta: bloquear (recomendado) ou devolver materiais?
-- [ ] Qual é o nome do nível?
 - [ ] Onde está a arte da moldura em 2048 × 2048?
