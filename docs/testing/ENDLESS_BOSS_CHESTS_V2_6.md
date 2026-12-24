@@ -31,7 +31,7 @@ Limite a respeitar: `OnClickChest` só conhece os IDs `20001` a `20000 + filhos 
 
 ## Não validado
 
-- Exibição e abertura dos baús, e o crédito no inventário.
+- Valores exatos creditados: o relato confirma a correção, mas não traz saldos antes e depois.
 - Boss que morre no mesmo quadro em que a partida é encerrada: pode não ter entrado em `KillBossList`; o prêmio é creditado, mas o baú não aparece.
 - Se houver lacaios na partida, `kill_activity_enemy_hook` também os conta no crédito, sem baú correspondente.
 
