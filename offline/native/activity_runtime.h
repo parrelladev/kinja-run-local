@@ -36,6 +36,9 @@ struct RunTotals {
     int32_t last_daily_gold = 0;
     bool ended = false;
     std::vector<std::pair<int32_t, int32_t>> items;
+    // Endless Boss only: every G2C_KillActivityEnemy answered in this run, for
+    // endless_boss_show_result_hook.
+    std::vector<std::string> boss_kill_payloads;
 };
 
 RunTotals current_run;
@@ -297,6 +300,9 @@ Obj kill_activity_enemy_hook(int32_t /*enemy_id*/, int32_t instance_id, uint8_t 
       << ",\"Exp\":" << r.exp
       << ",\"Items\":" << serialize_items_array(drop)
       << ",\"EquipsUid\":[],\"InstanceId\":" << instance_id << "}";
+    if (current_run.activity_id == kinja::kActivityIdEndlessBoss) {
+        current_run.boss_kill_payloads.push_back(o.str());
+    }
     last_error = saved_error;
     return complete_obj_task(kill_activity_task, "G2C_KillActivityEnemy", o.str(), roots);
 }
@@ -528,6 +534,55 @@ void ui_activity1_refresh_skill_hook(Obj self, Method method) {
     last_error = saved_error;
 }
 
+using EndlessBossShowResultOriginal = void (*)(Obj, Obj, Method);
+EndlessBossShowResultOriginal original_endless_boss_show_result = nullptr;
+
+// Hands the kill responses of this run to EndlessBossActivity.KillEnemyResp again.
+// Offline the response is delivered inside SetInstanceData, before EndlessBossActivity.Update
+// adds the dead boss to KillBossList, so the original match by InstanceId finds nothing.
+// Display only: the rewards themselves are credited by end_activity_hook.
+inline void replay_endless_boss_kills(Obj result_ui, Roots& roots) {
+    if (!result_ui || current_run.activity_id != kinja::kActivityIdEndlessBoss ||
+        current_run.boss_kill_payloads.empty()) return;
+    Klass ui_cls = find_class("", "UIEndlessBossFightResult");
+    Klass act_cls = find_class("", "EndlessBossActivity");
+    Klass msg_cls = find_class("ET", "G2C_KillActivityEnemy");
+    Klass jc = find_class("Newtonsoft.Json", "JsonConvert");
+    Field act_field = ui_cls ? api.class_get_field_from_name(ui_cls, "_activity") : nullptr;
+    Method on_kill = act_cls ? find_method(act_cls, "KillEnemyResp", {"ET.G2C_KillActivityEnemy"}) : nullptr;
+    Method deser = jc ? find_method(jc, "DeserializeObject", {"System.String", "System.Type"}) : nullptr;
+    Obj activity = nullptr;
+    if (act_field) api.field_get_value(result_ui, act_field, &activity);
+    if (!activity || !on_kill || !msg_cls || !deser) {
+        LOGE("EndlessBoss result replay unavailable: %s", last_error.c_str());
+        return;
+    }
+    roots.retain(activity);
+    size_t replayed = 0;
+    for (const std::string& payload : current_run.boss_kill_payloads) {
+        Obj resp = deserialize_local_payload(deser, msg_cls, payload, roots);
+        if (!resp) continue;
+        void* args[] = {resp};
+        if (invoke(on_kill, activity, args, "EndlessBossActivity.KillEnemyResp replay")) ++replayed;
+    }
+    LOGI("EndlessBoss result: replayed %zu/%zu kill responses", replayed,
+         current_run.boss_kill_payloads.size());
+}
+
+// UIEndlessBossFightResult.ShowResult (0x1250e80): the original drops every defeated boss
+// whose Resp is null, which hid all the chests offline.
+void endless_boss_show_result_hook(Obj self, Obj resp, Method method) {
+    {
+        const std::string saved_error = last_error;
+        Roots roots;
+        roots.retain(self);
+        roots.retain(resp);
+        replay_endless_boss_kills(self, roots);
+        last_error = saved_error;
+    }
+    if (original_endless_boss_show_result) original_endless_boss_show_result(self, resp, method);
+}
+
 inline void install_hooks(uintptr_t base) {
     Klass fh = find_class("ET", "FightHelper");
     Klass ah = find_class("ET", "ActivityHelper");
@@ -597,6 +652,18 @@ inline void install_hooks(uintptr_t base) {
             LOGE("Could not install UIActivity1FightPanel.RefreshSkill hook: %s", last_error.c_str());
         }
     } else LOGE("Could not allocate UIActivity1FightPanel.RefreshSkill trampoline");
+
+    const std::array<uint8_t, 16> boss_show_result = {
+        0xff,0x43,0x02,0xd1, 0xe9,0x23,0x02,0x6d, 0xfc,0x6f,0x03,0xa9, 0xfa,0x67,0x04,0xa9
+    };
+    if (void* tr = make_entry_trampoline(base, 0x1250e80, boss_show_result)) {
+        original_endless_boss_show_result = reinterpret_cast<EndlessBossShowResultOriginal>(tr);
+        if (!patch_entry(base, 0x1250e80, boss_show_result, "UIEndlessBossFightResult.ShowResult",
+                         reinterpret_cast<uintptr_t>(&endless_boss_show_result_hook))) {
+            original_endless_boss_show_result = nullptr;
+            LOGE("Could not install UIEndlessBossFightResult.ShowResult hook: %s", last_error.c_str());
+        }
+    } else LOGE("Could not allocate UIEndlessBossFightResult.ShowResult trampoline");
 }
 
 }  // namespace activity_rt

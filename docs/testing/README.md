@@ -6,6 +6,7 @@ Um relatório por sistema ou correção. O estado resumido de cada sistema fica 
 
 | Relatório | Sistema | Evidência mais alta |
 |---|---|---|
+| [ENDLESS_BOSS_CHESTS_V2_6](ENDLESS_BOSS_CHESTS_V2_6.md) | Boss Infinito: baús ausentes na tela de resultado (após v2.6.0) | compilação; sem jogo |
 | [COMBAT_SCROLLS_V2_5](COMBAT_SCROLLS_V2_5.md) | Balanceamento de pergaminhos (`20001`–`20006`): Fase 1 em combate, Fase 2 no HangUp conservador, pergaminhos nas diárias e Pactos Fase 3 | gameplay (validado pelo usuário no aparelho) |
 | [HTML_DEATH_V2_5](HTML_DEATH_V2_5.md) | Tela de morte e ressurreição em HTML (`death.html`, sem `UIResurgenceTips`) via `GameSceneManager.OnHeroDie` | gameplay (validado pelo usuário no aparelho) |
 | [HTML_CHESTS_PAUSE_V2_5](HTML_CHESTS_PAUSE_V2_5.md) | Nova Loja com baús novos e abertura animada em HTML (sem `UIOpenChest`) e pausa da partida em HTML (`pause.html`) | gameplay (validado pelo usuário no aparelho) |
