@@ -45,6 +45,13 @@ $expectedCertSha = '7508ca8dd3ad4914f42b7d6dbd537c564a78925fb8f41b76a905324220a7
 
 function Step([string]$Text) { Write-Host "`n== $Text" -ForegroundColor Cyan }
 function Ok([string]$Text) { Write-Host "   ok: $Text" -ForegroundColor Green }
+# Runs a child script; callers check $LASTEXITCODE. In Windows PowerShell 5.1, when whoever
+# called this script redirects stderr (*>&1, 2>&1), 'Stop' turns the first compiler warning
+# into a fatal error, so only the exit code may decide here.
+function Invoke-ChildScript([string]$Script, [string[]]$Arguments = @()) {
+    $ErrorActionPreference = 'Continue'
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Script @Arguments
+}
 
 # Read git output (commit subjects with accents) as UTF-8 on Windows PowerShell 5.1.
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
@@ -92,24 +99,24 @@ try {
     Ok "$BuildId é novo"
 
     Step 'Testes de host'
-    $testArgs = @('-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $project 'tests/run-host-tests.ps1'))
-    if ($TestSerial) { $testArgs += @('-Serial',$TestSerial) }
-    & powershell.exe @testArgs
+    $testArgs = @()
+    if ($TestSerial) { $testArgs = @('-Serial',$TestSerial) }
+    Invoke-ChildScript (Join-Path $project 'tests/run-host-tests.ps1') $testArgs
     if ($LASTEXITCODE -ne 0) { throw 'Algum teste de host falhou; veja a tabela acima' }
     Ok 'nenhuma falha (testes só COMPILADOS não foram executados)'
 
     if ($DryRun) { Write-Host "`n-DryRun: conferências concluídas; nada foi compilado nem empacotado." -ForegroundColor Yellow; return }
 
     Step 'Compilação ARM64 (sem QA)'
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $project 'offline/native/build-native.ps1')
+    Invoke-ChildScript (Join-Path $project 'offline/native/build-native.ps1')
     if ($LASTEXITCODE -ne 0) { throw 'Compilação nativa falhou' }
     $nativeLibrary = Join-Path $project 'offline/build/arm64-v8a/libkinjaoffline.so'
     $nativeSha = (Get-FileHash -LiteralPath $nativeLibrary -Algorithm SHA256).Hash
     Ok "libkinjaoffline.so $nativeSha"
 
     Step 'Empacotamento e assinatura'
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $project 'offline/build.ps1') `
-        -BuildId $BuildId -PackageName $PackageName -NativeLibrary $nativeLibrary -PackageApk
+    Invoke-ChildScript (Join-Path $project 'offline/build.ps1') @(
+        '-BuildId',$BuildId,'-PackageName',$PackageName,'-NativeLibrary',$nativeLibrary,'-PackageApk')
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $apk)) { throw 'Empacotamento falhou' }
     $apkSha = (Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash
     Ok "APK $apkSha"
