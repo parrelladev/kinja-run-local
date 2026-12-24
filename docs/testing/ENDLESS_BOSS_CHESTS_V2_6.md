@@ -26,7 +26,7 @@ Limite a respeitar: `OnClickChest` só conhece os IDs `20001` a `20000 + filhos 
 ## Validação
 
 - Bridge ARM64 compilado; `BackupStoreTest` passou; os 14 testes C++ só foram compilados. Nenhum cobre este hook.
-- Nenhum APK gerado, nada instalado, tela não vista.
+- APK de teste `build/kinja-run-offline-v2.6.0-lab-boss1.apk` compilado e assinado com a chave de laboratório (commit `bf5c7d6`), SHA-256 `0D3AAAA500898FA40374C5C0013B294AC2B7363373537A1C5295288880D38980`; `.so` `932AE63997D084EEC303DF2A49CBA030332EB202242BC73F9CB09E7DB88C4E37`. Não instalado pelo agente; tela não vista.
 
 ## Não validado
 
