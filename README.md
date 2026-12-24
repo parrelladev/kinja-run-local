@@ -10,7 +10,7 @@ Combate, heróis, equipamentos e assets são os do cliente original 1.9.1. Uma b
 
 | Versão alvo | Build normal atual | Plataforma | Package do perfil |
 |:---:|:---:|:---:|:---:|
-| Kinja Run **1.9.1** | **v2.5.1** | Android · Unity IL2CPP ARM64 | `com.habby.kinjarun.offline.audit1` |
+| Kinja Run **1.9.1** | **v2.6.1** | Android · Unity IL2CPP ARM64 | `com.habby.kinjarun.offline.audit1` |
 
 <img src="docs/testing/images/backup-native-menu.png" alt="Menu do jogo com o botão Backup acima de Configurações" width="420">
 
@@ -49,7 +49,7 @@ Além de restaurar o jogo completo sem servidor, o projeto passou a evoluir o Ki
 - **Novo Modal de Backup em HTML** (menu Home → Backup, 16 idiomas):
   - Resumo vivo do progresso (Capítulo, Nível, Conquistas `X / 237`, Ouro, Gemas e **Tempo de Jogo** permanente em horas), exportação/importação `.kinjabak` via Android SAF (retrocompatível com versões anteriores), rodapé limpo com selo de versão centralizado e aviso opcional de atualização via GitHub Releases.
 - **Aviso de nova versão a cada abertura** (v2.3.9): o jogo consulta o GitHub Releases sempre que é aberto, em segundo plano e sem atrasar a abertura. O banner do Backup mostra sempre a versão mais recente. No popup, **Depois** adia o aviso daquela versão por 24 h e **Ignorar** silencia aquela versão de vez; uma versão ainda mais nova volta a avisar na próxima abertura.
-- **Arquitetura leve de `WebView` único com som e tipografia nativos:** todas as 7 telas HTML (`shop`, `challenges`, `backup`, `settings`, `pacts`, `pause`, `death`) compartilham uma única instância de `WebView` (`onPause()`/`onResume()`, aceleração de hardware via `FLAG_HARDWARE_ACCELERATED` + `LAYER_TYPE_HARDWARE`, fundo opaco `#1E337A` nas abas cheias para fluidez em GPUs Mali), usam a **fonte original do jogo** (`Alibaba PuHuiTi 2.0 95 ExtraBold` em subset WOFF2 de 40,6 KB, `assets/ui/kinja_ui.woff2`), disparam os sons nativos do jogo nos cliques e resgates (`audio_button` / `audio_qianbi`) e mantêm a barra inferior nativa persistente com ícones ativos sobressaindo (`FIT_CENTER`).
+- **Arquitetura leve de `WebView` único com som e tipografia nativos:** todas as 8 telas HTML (`shop`, `challenges`, `backup`, `settings`, `pacts`, `activities`, `pause`, `death`) compartilham uma única instância de `WebView` (`onPause()`/`onResume()`, aceleração de hardware via `FLAG_HARDWARE_ACCELERATED` + `LAYER_TYPE_HARDWARE`, fundo opaco `#1E337A` nas abas cheias para fluidez em GPUs Mali), usam a **fonte original do jogo** (`Alibaba PuHuiTi 2.0 95 ExtraBold` em subset WOFF2 de 40,6 KB, `assets/ui/kinja_ui.woff2`), disparam os sons nativos do jogo nos cliques e resgates (`audio_button` / `audio_qianbi`) e mantêm a barra inferior nativa persistente com ícones ativos sobressaindo (`FIT_CENTER`).
 
 ---
 
@@ -58,6 +58,7 @@ Além de restaurar o jogo completo sem servidor, o projeto passou a evoluir o Ki
 | Área | O que funciona | Evidência |
 |---|---|---|
 | **Nova Loja e Baús HTML** | Baú Simples (`×1` e `×10`), Baú de Armas (`×1` e `×10`), Baú de Equipamentos (`×1` e `×10`), abertura animada em HTML com ícones originais e "Abrir de novo", modal `(i)`, resgate diário (`60.000` ouro) com cronômetro e troca de gemas por ouro | jogo (v2.5.0) |
+| **Atividades e Reinos Secretos** | 5 modos num hub HTML: Confronto Sushi de Baiacu (2 por dia), Boss Infinito (ter/qui/sáb/dom, 2 por dia), Desafio Diário (Cap. 15+), Reino Secreto (30 fases) e Grande Reino Secreto (Cap. 5+, 20 níveis) | jogo (v2.6.0; baús do Boss Infinito corrigidos na v2.6.1) |
 | **Pausa e Morte em HTML** | Menu de Pausa com cartas de habilidade, Pactos ativos e áudio/sensibilidade ao vivo; tela de Morte com contagem de 10 s, renascimentos restantes, suporte Hardcore e retorno limpo pós-revive | jogo (v2.5.0) |
 | **Pactos** | 5 modificadores de partida com bônus somado na vitória (até +145%), janela de capítulos com bloqueio do Jogar, ícone na Home, modal HTML nos 16 idiomas, selo "+N%" na partida, pílulas no resultado e missões/conquistas dedicadas | jogo (v2.5.0) |
 | **Desafios e Conquistas** | 42 diárias (com pacotes de pergaminhos e 3 de Pactos) + 237 conquistas nos 16 idiomas, sprites originais 1.9.1 nos cartões, ícone customizado, badge `[!]` e resgate transacional | jogo (v2.5.0) |
@@ -123,8 +124,8 @@ flowchart LR
 Gerar uma build normal:
 
 ```powershell
-./tools/workspace/new-normal-build.ps1 -BuildId v2.5.1 -DryRun   # só conferências e testes
-./tools/workspace/new-normal-build.ps1 -BuildId v2.5.1           # gera, confere e registra
+./tools/workspace/new-normal-build.ps1 -BuildId v2.6.1 -DryRun   # só conferências e testes
+./tools/workspace/new-normal-build.ps1 -BuildId v2.6.1           # gera, confere e registra
 ```
 
 Para atualizar no celular sem perder o progresso, instale por cima com o mesmo package (`com.habby.kinjarun.offline.audit1`) e o mesmo keystore de laboratório.

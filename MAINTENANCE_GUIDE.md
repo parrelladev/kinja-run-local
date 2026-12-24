@@ -289,7 +289,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.6.0 — compilada e assinada; modos e fluxos validados pelo usuário nas builds de laboratório
+### Build normal v2.6.1 — compilada e assinada; correções validadas pelo usuário nas builds de laboratório
+
+`v2.6.1`: bugfix sobre a v2.6.0. (1) Baús do Boss Infinito na tela de resultado ([ENDLESS_BOSS_CHESTS_V2_6](docs/testing/ENDLESS_BOSS_CHESTS_V2_6.md)); (2) cortina que esconde a tela HTML anterior na troca ([OVERLAY_CURTAIN_V2_6](docs/testing/OVERLAY_CURTAIN_V2_6.md)). Commit `b21f9f9`, gerada por `new-normal-build.ps1`. Notas em [v2.6.1](docs/releases/v2.6.1.md).
+
+- APK `build/kinja-run-offline-v2.6.1.apk`, SHA-256 `744E23CC04FF396C99EA59403DA44AE7305F54BD8E7C0BB6621E62848389FEF2`.
+- `libkinjaoffline.so` SHA-256 `114498069F70E7BF48214F928F05D0174E719AB8DF0DEFB0AEB0408A383A628C`, igual à do APK.
+- Avisos habituais; `BackupStoreTest` passou; 14 testes C++ só COMPILADOS. O APK final `v2.6.1` não foi instalado pelo agente; o usuário aprovou as correções na `v2.6.0-lab-boss1` e na `v2.6.0-lab-curtain1`, que só diferem dele no número da versão (a primeira também não tem a cortina).
+
+### Build normal v2.6.0 — compilada e assinada; modos e fluxos validados pelo usuário nas builds de laboratório (substituída por v2.6.1)
 
 `v2.6.0`: implementa **5 modos offline de Atividades e Reinos Secretos** em um hub HTML unificado (`assets/ui/activities.html`, 16 idiomas, artes originais 1.9.1 e 39 mapas `sec_Land_101`–`139.webp`, modal animado de abertura de baús e banner pós-partida `lastRun`), interceptando todos os acessos da Home (`OnClickActivityPage`/`OnClickActivity`/`DoStart`) e retornando limpo para a Home (`UIMainPanel.SelectMainTab(2)` + limpeza de painéis órfãos em `GameSceneManager.Exit`) sem sobrepor recompensas nativas: (1) **Confronto Sushi de Baiacu** (`1002`, 2/dia, ouro `60 + cap×4` por abate sem teto, 5 pergaminhos a cada 25 abates ciclando `20001`–`20006` sem teto, roletar buff por 80 gemas); (2) **Boss Infinito** (`2001`, ter/qui/sáb/dom, 2/dia); (3) **Desafio Diário** (`3001`, Cap. 15+, 2 grátis + 1 por 100 gemas, 3 dificuldades travadas após 1ª entrada, 4 buffs diários, 3 baús nos estágios 2/5/11); (4) **Reino Secreto / Santuário da Coragem** (`101`–`130`, 30 fases com 3 estrelas e 3 baús permanentes); (5) **Grande Reino Secreto** (`201`–`220`, Cap. 5+, buffs diários e bônus in-run traduzidos com sprites reais em `pause.html`). Pause HTML (`pause.html`) e Morte/Revive HTML (`death.html`) ativos em todos os 5 modos (sem capítulo da campanha no subtítulo). Merge `cbd6cde`. Gerada por `new-normal-build.ps1`: `audit1`, sem QA, 13 seeds iguais, certificado original conferido. Notas do release em [docs/releases/v2.6.0.md](docs/releases/v2.6.0.md).
 
