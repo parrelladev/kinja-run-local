@@ -46,6 +46,7 @@ Erros que já custaram crash ou conclusão errada. Detalhes em [MAINTENANCE_LOG.
 - Prólogos são comparados como bytes little-endian: a v93 foi recusada por ordem de bytes errada.
 - Toques ADB por coordenada já acionaram compras e melhorias sem querer (v72, v75). Conferir a tela antes de tocar.
 - Scripts rodam no **Windows PowerShell 5.1** (não há PowerShell 7 aqui). Nele, `Get-Content … | ConvertFrom-Json | Sort-Object` passa o array inteiro como um objeto só: envolver em parênteses (`(… | ConvertFrom-Json) | …`). `-Encoding utf8NoBOM` não existe. `Tee-Object -FilePath` grava UTF-16. `.ps1` com acentos precisa de UTF-8 com BOM. `2>&1` em programa nativo transforma avisos em erro.
+- O `WebView` único guarda o último quadro desenhado. Toda abertura passa pela cortina (`raiseCurtain`/`liftCurtainWhenDrawn` em `OfflineActivity`); não torná-lo visível nem mudar o alpha fora dela, senão a tela anterior volta a piscar. Ver [OVERLAY_CURTAIN_V2_6](docs/testing/OVERLAY_CURTAIN_V2_6.md).
 
 ## Mapa do repositório
 

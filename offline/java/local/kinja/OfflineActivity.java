@@ -55,6 +55,13 @@ public final class OfflineActivity extends UnityPlayerActivity {
     private boolean deathFinishing;
     private boolean overlayPageLoaded;
     private Runnable pendingHideRunnable;
+    // Overlay curtain: keeps the reused WebView invisible until the new page/state is drawn.
+    private static final float CURTAIN_ALPHA = 0.01f;       // not 0: a fully transparent view may not be drawn
+    private static final long CURTAIN_LOAD_LIMIT_MS = 3000;  // page never finished loading
+    private static final long CURTAIN_DRAW_LIMIT_MS = 1500;  // page ready, draw callback never came
+    private boolean curtainUp;
+    private long curtainToken;
+    private Runnable curtainLimit;
     private BackupStore backups;
     private byte[] snapshot, exporting;
     private String snapshotError;
@@ -214,6 +221,57 @@ public final class OfflineActivity extends UnityPlayerActivity {
         return stateJson.substring(0, end) + ",\"hasUpdate\":true,\"updateTag\":\"" + escTag + "\",\"updateUrl\":\"" + escUrl + "\"}";
     }
 
+    /**
+     * The shared WebView keeps the last page it drew, so showing it before the next page is
+     * ready flashes the previous screen. The curtain hides it (and swallows its touches, so
+     * none reach the fight or an unseen button) until liftCurtainWhenDrawn() finishes.
+     */
+    private void raiseCurtain(WebView wv) {
+        dropCurtain(wv);
+        curtainUp = true;
+        curtainToken++;
+        wv.setAlpha(CURTAIN_ALPHA);
+        armCurtainLimit(wv, CURTAIN_LOAD_LIMIT_MS);
+    }
+
+    /** Safety net: the game may be frozen behind the overlay, so it can never stay invisible. */
+    private void armCurtainLimit(WebView wv, long delayMs) {
+        if (curtainLimit != null) wv.removeCallbacks(curtainLimit);
+        final long token = curtainToken;
+        curtainLimit = () -> revealOverlay(wv, token);
+        wv.postDelayed(curtainLimit, delayMs);
+    }
+
+    /** Call after the page loaded and its state/enter scripts were queued. */
+    private void liftCurtainWhenDrawn(WebView wv) {
+        if (!curtainUp) return;
+        final long token = curtainToken;
+        armCurtainLimit(wv, CURTAIN_DRAW_LIMIT_MS);
+        // Scripts run in order: this one returns only after setState/enter ran.
+        wv.evaluateJavascript("1", ignored -> {
+            if (!curtainUp || token != curtainToken) return;
+            wv.postVisualStateCallback(token, new WebView.VisualStateCallback() {
+                @Override public void onComplete(long requestId) { revealOverlay(wv, requestId); }
+            });
+        });
+    }
+
+    private void revealOverlay(WebView wv, long token) {
+        if (!curtainUp || token != curtainToken) return;
+        dropCurtain(wv);
+        wv.setAlpha(1f);
+        wv.invalidate();
+    }
+
+    /** Forgets a pending reveal without changing the alpha (the overlay is closing or restarting). */
+    private void dropCurtain(WebView wv) {
+        curtainUp = false;
+        if (curtainLimit != null) {
+            wv.removeCallbacks(curtainLimit);
+            curtainLimit = null;
+        }
+    }
+
     private void showOverlayUi(String mode, String stateJson, int bottomMarginPx, int unityScreenW, int unityScreenH,
                                int iconX, int iconY, int iconW, int iconH) {
         if (mode == null) mode = "challenges";
@@ -267,13 +325,17 @@ public final class OfflineActivity extends UnityPlayerActivity {
                     return true;
                 }
                 @Override public void onPageFinished(WebView view, String url) {
+                    // A page replaced while still loading must not count as the current one.
+                    if (url != null && loadedOverlayUrl != null && !url.equals(loadedOverlayUrl)) return;
                     overlayPageLoaded = true;
                     if (pendingOverlayState != null) evalOverlayStateUi(pendingOverlayState);
                     if (overlayVisible) {
                         view.evaluateJavascript("if(window.KinjaUI&&window.KinjaUI.enter){window.KinjaUI.enter();}", null);
+                        liftCurtainWhenDrawn(view);
                     }
                 }
             });
+            wv.setOnTouchListener((v, event) -> curtainUp);
             if (content == null) return;
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
@@ -295,7 +357,8 @@ public final class OfflineActivity extends UnityPlayerActivity {
             overlayWebView.setBackgroundColor(bgColor);
             overlayWebView.onResume();
             overlayWebView.setTranslationX(0f);
-            overlayWebView.setAlpha(1f);
+            // Same screen already open (state refresh only): no curtain, so it does not blink.
+            if (!wasVisible) raiseCurtain(overlayWebView);
             overlayWebView.setVisibility(View.VISIBLE);
             overlayWebView.bringToFront();
             if (!targetUrl.equals(loadedOverlayUrl)) {
@@ -309,6 +372,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
                 } else if (!wasVisible) {
                     overlayWebView.evaluateJavascript("if(window.KinjaUI&&window.KinjaUI.enter){window.KinjaUI.enter();}", null);
                 }
+                liftCurtainWhenDrawn(overlayWebView);
             }
         }
         // Floating non-clickable active tab icon above the WebView with FIT_CENTER (zero distortion).
@@ -357,6 +421,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
         }
         if (overlayWebView == null) return;
         final WebView wv = overlayWebView;
+        dropCurtain(wv);
         if (pendingHideRunnable != null) {
             wv.removeCallbacks(pendingHideRunnable);
             pendingHideRunnable = null;
