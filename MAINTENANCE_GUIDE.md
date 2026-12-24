@@ -295,7 +295,7 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 - APK `build/kinja-run-offline-v2.6.1.apk`, SHA-256 `744E23CC04FF396C99EA59403DA44AE7305F54BD8E7C0BB6621E62848389FEF2`.
 - `libkinjaoffline.so` SHA-256 `114498069F70E7BF48214F928F05D0174E719AB8DF0DEFB0AEB0408A383A628C`, igual à do APK.
-- Avisos habituais; `BackupStoreTest` passou; 14 testes C++ só COMPILADOS. O APK final `v2.6.1` não foi instalado pelo agente; o usuário aprovou as correções na `v2.6.0-lab-boss1` e na `v2.6.0-lab-curtain1`, que só diferem dele no número da versão (a primeira também não tem a cortina).
+- Avisos habituais; `BackupStoreTest` passou; 14 testes C++ só COMPILADOS. O APK final `v2.6.1` não foi instalado pelo agente; o usuário aprovou as correções na `v2.6.0-lab-boss1` e na `v2.6.0-lab-curtain1`, que só diferem dele no número da versão (a primeira também não tem a cortina). `clean-builds.ps1 -KeepBuildId v2.6.1` executado.
 
 ### Build normal v2.6.0 — compilada e assinada; modos e fluxos validados pelo usuário nas builds de laboratório (substituída por v2.6.1)
 
