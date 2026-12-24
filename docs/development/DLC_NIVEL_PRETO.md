@@ -32,9 +32,12 @@ Dá para fazer. O nível preto, a moldura, o botão e a carga têm caminho claro
 1. **Atributos.** Hook em `EquipManager.GetEquipCfgByIdAndLvAndQuality` (`0x2c2ba7c`), usado por mais de 40 pontos do jogo. Para qualidade 16 e id 1001–1008, devolver um clone da linha 15 do mesmo nível (`EquipCfg.Clone`, `0x2c2a79c`), com os valores do preto e **`quality` gravada como 16**, guardado em cache por GC handle. `Clone` é uma cópia simples: sem essa gravação, a arma aparece como vermelha +4 em todas as telas. Os campos são escritos pela API de campos do IL2CPP, não por offset. Para os outros ids, seguir o original, que devolve nulo. **[código]** O prólogo é `ff4301d1 f70b00f9 f65702a9 f44f03a9`, sem instrução relativa ao PC.
 2. **Tabela geral.** Acrescentar em memória a linha 16 de `EquipQualityCfg` (limite 300). Ela é necessária: `UpdateEquipRedPoint` (`0x2c33508`) e `GetBreakEquipReturn` (`0x2c37ee8`) lançam exceção se a linha faltar. **[código]**
 3. **Armaduras e anéis.** Com a linha 16, `CheckCompound` (`0x2c36858`) passaria a tratar qualquer peça 15 como fundível, porque a receita é por qualidade, não por peça. A solução é trocar, em memória, o tipo da receita da linha 15 de `[1,11,1]` para `[0,11,1]`. `CheckCompound` e os três filtros da tela de fusão (`0x12f7a9c`, `0x12f9800`, `0x12fa3b0`) respondem "não" quando o tipo não é 1 nem 2. **[código]** O bridge também recusa esse tipo em `local_compound_equip`. Hoje ninguém usa a receita da linha 15, porque não existe nível seguinte.
-4. **Limite 15 fixo.** `GetQualityMaxLevel` (`0x2c354bc`) limita a qualidade a 15. Não atrapalha: o teto continua 300.
+4. **Entradas da tela de fusão.** Hoje, tocar em "Fundir" numa peça 15 mostra o aviso de qualidade máxima, porque a linha 16 não existe. Com ela, `UIEquipTips.OnClickCompound` (`0x15b0a58`) abriria a tela, e `UpdateCompoundList` (`0x12f8530`) lançaria exceção ao pedir os atributos 16 de uma armadura. **[código]** Isso atingiria até quem não tem arma preta. É preciso um hook nessa entrada e outro em `UICompoundEquipTips.OnClickCompoundEquipItem` (`0x12f9c18`): armadura ou anel 15 mostra o aviso original; arma 15 abre a tela HTML do preto; arma 16 mostra o aviso.
+5. **Limite 15 fixo.** `GetQualityMaxLevel` (`0x2c354bc`) limita a qualidade a 15. Não atrapalha: o teto continua 300.
 
 O formato de `cost` é `[tipo, qualidade do material, quantidade]`: tipo 1 pede a mesma arma, tipo 2 pede a mesma parte ([FUSION_1_9_1_V102](../../analysis/native/FUSION_1_9_1_V102.md)).
+
+**Reserva:** não criar a linha 16. As entradas da fusão ficariam seguras sozinhas, mas seria preciso proteger cada ponto que lê a linha da arma preta (`UpdateEquipRedPoint`, `GetBreakEquipReturn`, `GetEquipLevelLimit` e talvez outros).
 
 **Alternativa descartada:** manter a qualidade 15 e marcar o preto num arquivo por UID. O save abriria em versões antigas, mas várias telas recebem só id, nível e qualidade, sem UID, e não saberiam que a arma é preta.
 
@@ -90,7 +93,7 @@ O +30% já existe como buff `2000105` e nenhuma peça o usa. Cada linha de atrib
 
 Os limites da proposta (35 a 80 abates, 300 a 1.000 golpes) ficam como ponto de partida. Não foi possível confirmar os ~107 inimigos do Capítulo 1: a quantidade é sorteada na partida. A telemetria existente (`KINJA_TELEMETRY`) registra os abates; falta acrescentar os golpes.
 
-**O poder não se recarrega sozinho** se o dano for aplicado pelo bridge: ele chama `DeductEnemyHp` com `mainAttack` desligado, e os golpes não contam. Para os abates, guardar a identificação de cada inimigo morto pelo poder e ignorá-la em `kill_enemy_hook`. Uma marca de tempo não serve: `RecordKillMonster` é assíncrono e pode esperar antes de avisar o abate. **[código]**
+**O poder não se recarrega sozinho** se o dano for aplicado pelo bridge: ele chama `DeductEnemyHp` com `mainAttack` desligado, e os golpes não contam. Para os abates, guardar a identificação de cada inimigo morto pelo poder e ignorá-la em `kill_enemy_hook`, que já recebe `enemyInstanceId`. Uma marca de tempo não serve: `RecordKillMonster` é assíncrono e tem um caminho que espera 500 ms antes de avisar o abate. **[código]**
 
 Na tabela `SkillEditorCfg`, os ataques principais das oito armas são do tipo que liga `mainAttack`. A sonda deve confirmar arma por arma.
 
@@ -146,7 +149,7 @@ Pontos a ajustar na proposta:
 Cada fase termina numa build de laboratório testada por Ângelo. A seguinte só começa depois disso.
 
 1. **Sonda.** Sem mudar o jogo: registrar golpes e abates por partida, inimigos na lista e distância até o herói, golpes por arma e avisos de abate. Incluir um botão provisório, sem poder, para testar toque e arraste. *Decide: limites de carga, alcance do Cinzas e plano B do toque.*
-2. **Nível preto.** Linha 16, cor da qualidade, trava das armaduras, "Unir tudo", Backup e god save. A arma preta entra por save de teste. *Pronto quando: ataque certo, todas as telas abrem e o save sobrevive a reinício e a exportar/importar.*
+2. **Nível preto.** Linha 16, cor da qualidade, trava das armaduras, "Unir tudo", Backup e god save. A arma preta entra por save de teste. *Pronto quando: ataque certo; detalhe, fusão, "Unir tudo" e reciclagem abrem com armadura, anel e arma no vermelho +4 e com a arma preta; e o save sobrevive a reinício e a exportar/importar.*
 3. **Fusão, moldura e nome.** Tela HTML com cinco cópias, fundo novo e 16 idiomas.
 4. **Botão, carga e Cinzas.** O primeiro poder completo, por ser o de menor custo.
 5. **Poderes de dano:** Julgamento, Chuva, Colheita e Era do Gelo.
