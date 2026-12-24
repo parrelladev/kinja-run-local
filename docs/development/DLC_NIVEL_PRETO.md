@@ -21,7 +21,7 @@ Dá para fazer. O nível preto, a moldura, o botão e a carga têm caminho claro
 
 ## Decisões já tomadas
 
-- Cinzas mata todos os inimigos vivos, **menos o chefe** (revoga a decisão anterior).
+- Cinzas mata todos os inimigos vivos já carregados, na tela ou não, **menos o chefe** (revoga a decisão anterior).
 - Era do Gelo reduz a velocidade em **99%**, não em 50%.
 - **Toda** a fusão ganha uma tela HTML própria, não só a do preto.
 - No preto, as oito armas têm o **mesmo ataque**: 11.416.
@@ -152,7 +152,7 @@ Pontos a ajustar na proposta:
 Cada fase termina numa build de laboratório testada por Ângelo. A seguinte só começa depois disso.
 
 1. **Sonda** (código pronto, à espera do teste no aparelho: [BLACK_PROBE](../testing/BLACK_PROBE.md)). Sem mudar o jogo: registrar golpes e abates por partida, inimigos na lista e distância até o herói, golpes por arma e avisos de abate. Incluir um botão provisório, sem poder, para testar toque e arraste. *Decide: limites de carga, alcance do Cinzas e plano B do toque.*
-2. **Nível preto.** Linha 16, cor da qualidade, trava das armaduras, "Unir tudo", Backup e god save. A arma preta entra por save de teste. *Pronto quando: ataque certo; detalhe, fusão, "Unir tudo" e reciclagem abrem com armadura, anel e arma no vermelho +4 e com a arma preta; e o save sobrevive a reinício e a exportar/importar.*
+2. **Nível preto.** Linha 16, cor da qualidade, trava das armaduras, "Unir tudo", Backup e god save. A arma preta entra por save de teste. A tela HTML de fusão só chega na fase 3; até lá, as duas entradas da tela original ficam com uma trava provisória para peças 15 e 16, senão uma armadura vermelha +4 causa a exceção. *Pronto quando: ataque certo; detalhe, fusão, "Unir tudo" e reciclagem abrem com armadura, anel e arma no vermelho +4 e com a arma preta; e o save sobrevive a reinício e a exportar/importar.*
 3. **Fusão, moldura e nome.** Tela HTML para toda a fusão, com cinco cópias no preto, fundo novo e 16 idiomas.
 4. **Botão, carga e Cinzas.** O primeiro poder completo, por ser o de menor custo.
 5. **Poderes de dano:** Julgamento, Chuva, Colheita e Era do Gelo.
@@ -163,7 +163,6 @@ Cada fase termina numa build de laboratório testada por Ângelo. A seguinte só
 
 - [ ] Confirmar cinco cópias, sabendo que o preto divino passa de ~5.900 para ~10.300 sorteios?
 - [ ] A carga por golpes soma na partida toda (recomendado) ou exige combo sem quebrar?
-- [ ] Cinzas atinge todo inimigo carregado ou só os visíveis?
 - [ ] O poder vale só na campanha na primeira versão (recomendado)?
 - [ ] Reciclar uma arma preta: bloquear (recomendado) ou devolver materiais?
 - [ ] Qual é o nome do nível?

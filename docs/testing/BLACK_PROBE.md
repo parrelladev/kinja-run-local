@@ -10,8 +10,8 @@ Um botão provisório à direita, com o ícone dos Pactos, e um texto acima dele
 
 | Campo | Significado |
 |---|---|
-| `arma`, tempo | Id da arma equipada e segundos de partida |
-| `golpes` / `outros` | Golpes do ataque principal, os que o combo conta / demais danos |
+| `arma`, tempo | Id da arma equipada e segundos com o painel de luta ativo. Pode incluir pausa e escolha de habilidade; para os limites de carga vale o total de golpes |
+| `golpes` / `outros` | Chamadas de dano com `mainAttack`, contadas antes do original (golpes rejeitados podem entrar) / demais danos |
 | `combo`, `quebras` | Maior combo / quantas vezes caiu |
 | `abates 80+1` | Inimigos comuns + chefe |
 | `ligados`, `atraso` | Abates cujo inimigo já tinha levado golpe / maior tempo entre o último golpe e o aviso de abate |
@@ -26,11 +26,12 @@ As leituras são feitas a cada meio segundo; picos menores que isso podem escapa
 ## Roteiro
 
 1. Exportar um Backup e instalar por cima da versão atual, sem desinstalar.
-2. Jogar uma partida da campanha com cada arma disponível, de preferência no mesmo capítulo e até o chefe.
-3. No começo da partida seguinte, tirar uma captura: `ANTES` traz o resultado da anterior.
-4. Com a `trava desligada`, pôr o dedo no botão, arrastar para os lados e soltar. **Anotar se o herói se moveu.**
-5. Tocar no botão (a trava muda para `LIGADA`) e repetir o arraste.
-6. Anotar se o jogo engasgou, se o texto cobriu algo importante e se pausa e morte funcionaram.
+2. Na primeira partida, ver se o botão e o texto aparecem e se há poucos `?`. **Se não, parar e enviar uma captura.**
+3. Jogar uma partida da campanha com cada arma disponível, de preferência no mesmo capítulo e até o chefe.
+4. No começo da partida seguinte, tirar uma captura: `ANTES` traz o resultado da anterior.
+5. Com a `trava desligada`, pôr o dedo no botão, arrastar para os lados e soltar. **Anotar se o herói se moveu.**
+6. Tocar no botão (a trava muda para `LIGADA`) e repetir o arraste.
+7. Anotar se o jogo engasgou, se o texto cobriu algo importante e se pausa e morte funcionaram.
 
 ## Validação
 
