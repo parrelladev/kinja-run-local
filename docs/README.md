@@ -3,7 +3,7 @@
 | Pasta | O que tem | Quando ler |
 |---|---|---|
 | [`../MAINTENANCE_GUIDE.md`](../MAINTENANCE_GUIDE.md) | Estado atual do projeto inteiro | Sempre, antes de qualquer mudança |
-| [`development/`](development/) | [SETUP.md](development/SETUP.md) (dependências locais e `config/local.json`), [RELEASE.md](development/RELEASE.md) (passo a passo de uma build normal), [DESIGN_SYSTEM.md](development/DESIGN_SYSTEM.md) (sistema visual oficial das interfaces HTML/WebView do projeto) e `build-history.json` (todo BuildId já usado, com package e hashes) | Ao configurar a máquina, projetar UI nova ou gerar uma build |
+| [`development/`](development/) | [DLC_NIVEL_PRETO.md](development/DLC_NIVEL_PRETO.md) (estudo e plano do nível preto, ainda não implementado), [SETUP.md](development/SETUP.md) (dependências locais e `config/local.json`), [RELEASE.md](development/RELEASE.md) (passo a passo de uma build normal), [DESIGN_SYSTEM.md](development/DESIGN_SYSTEM.md) (sistema visual oficial das interfaces HTML/WebView do projeto) e `build-history.json` (todo BuildId já usado, com package e hashes) | Ao configurar a máquina, projetar UI nova ou gerar uma build |
 | [`testing/`](testing/) | Um relatório por sistema ou build: contrato, testes, evidência e limites. Índice em [testing/README.md](testing/README.md) | Ao mexer num sistema |
 | [`releases/`](releases/) | Texto das notas publicadas no GitHub Releases, um arquivo por versão (ex.: [v2.4.18](releases/v2.4.18.md)) | Ao publicar uma versão |
 | [`decisions/`](decisions/) | Decisões de arquitetura do workspace (ADR) | Ao questionar a organização |
