@@ -279,7 +279,7 @@ Configuração da máquina: [docs/development/SETUP.md](docs/development/SETUP.m
 | Home com cadeados | Log `Local menu progression`, IDs de `SetOpeningFunc`, `Level`/`IsPass` do save. |
 | Botão abre painel vazio ou com erro | `FunctionCfg`, dependência remota, NRE no log Unity. Botão visível não é serviço implementado. |
 | Moeda ou recompensa não aparece | `kill_enemy_hook`, `end_game_hook`, callback ET, inventário persistido, ID do item. |
-| Boss Infinito termina sem baús | Log `EndlessBoss result: replayed N/N` e `EndActivity(2001)`; ver [ENDLESS_BOSS_CHESTS_V2_6](docs/testing/ENDLESS_BOSS_CHESTS_V2_6.md). |
+| Boss Infinito termina sem baús | Log `EndActivity(2001)` e `EndlessBoss result: replayed N/N` (só prova que o hook rodou; N/N sem baús = `InstanceId` divergente ou boss fora de `KillBossList`); ver [ENDLESS_BOSS_CHESTS_V2_6](docs/testing/ENDLESS_BOSS_CHESTS_V2_6.md). |
 | Capítulo não avança | `fight_won`, `persist_local_clear`, `MaxRegion`, `refresh_local_regions`. |
 | Revive deixa tela escura ou sem input | Ordem de `OnResurgenceSucceed` e da coroutine original; não fechar só a UI. |
 | Item ganho só aparece depois de comprar na Loja | Reconciliação por `OnItemInit` (resolvida na v129; ver [COMBAT_INVENTORY_V129](docs/testing/COMBAT_INVENTORY_V129.md)). |

@@ -19,6 +19,8 @@ Pelo código, `end_activity_hook` credita ouro, EXP e pergaminhos no save indepe
 - Hook novo com trampoline em `UIEndlessBossFightResult.ShowResult`: antes do original, lê o campo `_activity` pelo nome e chama o `KillEnemyResp` original para cada resposta guardada. Só então o original monta a tela. O método só grava `Resp`, então repetir não duplica nada, e nenhum crédito mudou.
 - Se algo faltar, registra o erro e segue para o original (comportamento anterior).
 
+O `InstanceId` da resposta é o mesmo do boss na lista: `SetInstanceData(instanceId)` o passa como `monsterInsId` a `RecordKillMonster`, que o passa como `enemyInstanceId` a `KillActivityEnemy`; `Update` grava no boss o ID que usa em `GetInstanceDataByInstanceId` (conferido no binário).
+
 Limite a respeitar: `OnClickChest` só conhece os IDs `20001` a `20000 + filhos do rewardGrid`. O prefab (`clientgameobjectsuia.ht`) tem 6 filhos, e o bridge sorteia `20001`–`20006`. Ouro, gemas ou EXP em `Items` quebrariam o clique no baú. O ouro e a EXP da partida não aparecem nos baús.
 
 ## Validação
@@ -37,4 +39,6 @@ Limite a respeitar: `OnClickChest` só conhece os IDs `20001` a `20000 + filhos 
 1. Num dia aberto (ter/qui/sáb/dom), anotar ouro e pergaminhos e entrar no Boss Infinito.
 2. Derrotar 2 ou mais bosses e morrer ou encerrar pela pausa.
 3. Esperado: um baú por boss derrotado; abrir todos mostra pergaminhos.
-4. Na Home, conferir que ouro e pergaminhos subiram. No log: `EndlessBoss result: replayed N/N kill responses` e `EndActivity(2001)`.
+4. Na Home, conferir que ouro e pergaminhos subiram. No log: `EndActivity(2001)` e `EndlessBoss result: replayed N/N kill responses`.
+
+A prova é ver os baús. `replayed N/N` só indica que o hook rodou e reentregou as respostas; não conta quantas casaram com um boss. N/N sem baús aponta para `InstanceId` divergente ou boss ausente de `KillBossList`.
