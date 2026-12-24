@@ -37,4 +37,5 @@ As leituras são feitas a cada meio segundo; picos menores que isso podem escapa
 - Bridge ARM64 compilado com e sem a sonda. `BackupStoreTest` passou.
 - `black_probe_test` e os outros 14 testes C++ só foram **compilados**: este PC não tem compilador de host.
 - Prólogos de `UIFightPanel.DoUpdate` (`0x27b74dc`) e `PlayerCtrl.ProcessRequest` (`0x2721534`) lidos no binário 1.9.1.
+- APK `build/kinja-run-offline-v2.6.1-lab-black1.apk` (commit `f31a41c`), package `com.habby.kinjarun.offline.audit1`, SHA-256 `E0CEE740F0826BBB6421C372AF1BAC49F3668557110A41B0963E16BA221B69FD`; `.so` `BA2649B3EF8408AD19B17BAD42CFC8884FBF1CF5F3E32B40E067FC05ABB11035`. Certificado de laboratório esperado; `.so` e 13 seeds do APK iguais às fontes.
 - Nada foi instalado nem visto em aparelho.
