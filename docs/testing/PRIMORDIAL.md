@@ -77,3 +77,26 @@ No PC: bridge compilado nas duas variantes; regras de `tests/primordial_test.cpp
 
 - Janelas e habilidade em português, espanhol e inglês (os outros idiomas mostram inglês); só o português foi visto no jogo. O nome do especial na partida sai em português ou inglês.
 - Trazer as armas prontas para o topo lê o save a cada montagem da lista de fusão.
+
+## Proposta de animação com efeitos do próprio jogo
+
+Situação: **proposta, ainda não implementada**. Um mostruário provisório (já removido do código) criou 56 prefabs diferentes no BlueStacks, em duas passadas de 50, com `SceneWidgetCreator.FetchPrefab(caminho, true, false)`. Na segunda, cada um foi preso ao transform do inimigo (`GetTrapEntityByInsId` + `SetParent`) na posição de `GetEnemyDamagePoint`. Todos carregaram; nem todos aparecem. Soltos no mundo, os efeitos ficam para trás porque o cenário anda: é preciso prendê-los.
+
+![Efeitos do jogo aproveitáveis](images/primordial-game-effects.jpg)
+
+Caminhos relativos a `Prefabs/Effects/`:
+
+| Especial | Do jogo | Arte nova (`prim_fx.png`) |
+|---|---|---|
+| Ciclone | nenhum; tirar o tornado vermelho do buff 10001 | lâminas, vento, cortes e faíscas |
+| Era do Gelo | `boss_skill/bingqiu_skill` (só no estouro final) | bloco de gelo em cada inimigo, geada nas bordas |
+| Chuva de Fogo | `explosion_effect/huo_bao_2`, `boss_skill/zjj_yunshi_behit`; `boss_skill/zjj_Huolongjuan` no final | cometas caindo |
+| Thor | `equip/qiang_luolei` (mira), `skill/shandian_atk` (raio), `attack_effect/skill/BodyDian` (impacto) | tela escura |
+| Colheita | `skill/liandao_daoguang_effect`, `equip/liandao_hit` | foice grande e almas indo ao herói |
+| Noite Eterna | `equip/huanfu_hit2`, `Prefabs/Character/guaiwu/bianfu/skill_bianfu`, `skill/blood_behit_boom` | lua vermelha e escuridão |
+| Nevasca | `equip/Sanshegong_hit` | flechas, espinhos e neve |
+| Cinzas | `equip/Taidao_dazhao2`, `equip/Taidao_dazhao`, `skill/blood_behit_boom` | corte na tela e cinzas |
+
+Descartados: `skill/bat_dash` apaga o céu; `equip/LeiMingQiang_Skill01` cobre o inimigo; `BodyIce`, `BodyFire`, `bossBing`, `once_thunder` e `FX_yunshi` não apareceram sozinhos.
+
+Não verificado: vários efeitos ao mesmo tempo, desempenho, chefe, tamanho em inimigos grandes e se algum prefab toca som ou causa dano por conta própria.
