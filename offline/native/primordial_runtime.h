@@ -91,6 +91,8 @@ inline std::string forge_json(bool forged, bool failed) {
            ",\"failed\":" + (failed ? "true" : "false") + "}";
 }
 
+std::vector<SavedWeapon> forged_copies;  // consumed by the last fusion
+
 inline bool forge() {
     if (!reconcile_pending_equip_upgrade()) return false;
     if (equip_upgrade_in_progress.load() || chest_purchase_in_progress.load() || equip_compound_in_progress.load())
@@ -123,8 +125,40 @@ inline bool forge() {
             return fail("Primordial forge rolled back: " + cause);
         }
     }
+    forged_copies.assign(copies.begin(), copies.begin() + kCopies);
     LOGI("Primordial forge committed weapon=%lld copies=%d mask=%u->%u", static_cast<long long>(root->id), kCopies, mask, mask | bit);
     return true;
+}
+
+// The save is already committed: EquipManager.OnGetCompoundEquip, called with the same response of
+// a common fusion, opens UICompoundEquipResult with the original animation, sounds and reward.
+// That screen has places for three materials.
+int64_t celebrated_uid = 0;  // read by show_equip_hook, which may run after the screen loads
+inline bool play_fusion() {
+    Roots roots;
+    Klass json_class = find_class("Newtonsoft.Json", "JsonConvert");
+    Klass response_class = find_class("ET", "G2C_CompoundEquip"), manager_class = find_class("", "EquipManager");
+    Method deserialize = json_class ? find_method(json_class, "DeserializeObject", {"System.String", "System.Type"}) : nullptr;
+    Method on_compound = manager_class ? find_method(manager_class, "OnGetCompoundEquip", {"ET.G2C_CompoundEquip"}) : nullptr;
+    Obj manager = manager_class ? singleton(manager_class, roots) : nullptr;
+    if (!response_class || !deserialize || !on_compound || !manager) return fail("Original fusion screen is unavailable");
+    std::string costs;
+    for (size_t i = 0; i < forged_copies.size() && i < 3; ++i)
+        costs += (i ? ",{\"EquipId\":" : "{\"EquipId\":") + std::to_string(forged_copies[i].id) + ",\"EquipLevel\":" +
+                 std::to_string(forged_copies[i].level) + ",\"EquipQuality\":" + std::to_string(forged_copies[i].quality) + "}";
+    const std::string json = "{\"RpcId\":0,\"Error\":0,\"Message\":\"offline\",\"EquipUid\":" + std::to_string(forge_uid) +
+                             ",\"CostEquips\":[" + costs + "]}";
+    Obj text = roots.retain(api.string_new(json.c_str()));
+    Obj type = roots.retain(api.type_get_object(api.class_get_type(response_class)));
+    void* args[] = {text, type};
+    Obj response = nullptr;
+    if (!text || !type || !invoke(deserialize, nullptr, args, "Primordial fusion response", &response) || !response) return false;
+    roots.retain(response);
+    void* callback_args[] = {response};
+    celebrated_uid = forge_uid;
+    if (invoke(on_compound, manager, callback_args, "EquipManager.OnGetCompoundEquip Primordial")) return true;
+    celebrated_uid = 0;
+    return false;
 }
 
 inline std::string handle_action(int32_t action) {
@@ -132,6 +166,14 @@ inline std::string handle_action(int32_t action) {
     const std::string saved_error = last_error;
     const bool ok = forge();
     if (!ok) LOGE("Primordial forge: %s", last_error.c_str());
+    if (ok) {
+        if (play_fusion()) {
+            challenges_rt::close_overlay_jni(true);
+            last_error = saved_error;
+            return "";
+        }
+        LOGE("Primordial fusion animation: %s", last_error.c_str());  // the window shows the result instead
+    }
     last_error = saved_error;
     return forge_json(ok, !ok);
 }
@@ -549,6 +591,40 @@ inline void update_tips_hook(Obj self, Method method) {
     if (!self) return;
     const std::string saved_error = last_error;
     draw_info(self);
+    last_error = saved_error;
+}
+
+// UICompoundEquipResult.ShowEquip: the original fills the reward of a fusion. A Primordial one keeps
+// level limit and attack, so the skill takes their place, in the block of the new attribute.
+void (*original_show_equip)(Obj, Obj, Method) = nullptr;
+inline void show_equip_hook(Obj self, Obj response, Method method) {
+    original_show_equip(self, response, method);
+    static bool changed = false;  // the game keeps the screen and reuses it in the next fusion
+    int32_t uid = 0;
+    const bool ours = celebrated_uid && response && int_field(response, "<EquipUid>k__BackingField", uid) && uid == celebrated_uid;
+    celebrated_uid = 0;
+    if (!self || (!ours && !changed)) return;
+    changed = ours;
+    const std::string saved_error = last_error;
+    backup_ui::Ui ui;
+    for (const char* part : {"txtLastLv", "txtLastProperty"})  // rows of what changed
+        if (Obj row = parent_of(ui, named_go(ui, self, part))) ui.active(ui.go(row), !ours);
+    Obj block = named_go(ui, self, "buff");
+    if (block) ui.position(block, 0, ours ? 40.0f : -217.0f);
+    if (!ours) { last_error = saved_error; return; }
+    if (Obj name = named_go(ui, self, "txtEquipQualityType")) ui.text(ui.comp(name, ui.label), "Primordial", 24);
+    int32_t quality = 0;
+    Obj item = named_go(ui, self, "EquipItem");
+    Obj piece = item ? ui.comp(item, find_class("", "EquipItem")) : nullptr;
+    const int32_t index = piece ? kinja::primordial_index(item_weapon(piece, quality)) : -1;
+    for (int32_t i = 1; i <= 6; ++i)
+        if (Obj row = named_go(ui, self, ("buffQuality" + std::to_string(i)).c_str())) ui.active(row, i == 6);
+    Obj label = named_go(ui, self, "txtBuffQ6");
+    Obj text = label ? ui.comp(label, ui.label) : nullptr;
+    if (index < 0 || !block || !text || !ui.active(block, true) ||
+        !ui.dimensions(text, 600, 150) || !ui.position(label, 252, -50) || !ui.color(text, {1, 1, 1, 1}) ||
+        !ui.text(text, skill_text(index).c_str(), 30))
+        LOGE("Primordial fusion reward: %s", last_error.c_str());
     last_error = saved_error;
 }
 
@@ -1194,6 +1270,8 @@ inline void install(uintptr_t base) {
          "UICompoundEquipTips.OnUpdateItem", original_fusion_item, &fusion_item_hook);
     hook(0x12f9c18, {0xff,0x83,0x02,0xd1, 0xf7,0x33,0x00,0xf9, 0xf6,0x57,0x07,0xa9, 0xf4,0x4f,0x08,0xa9},
          "UICompoundEquipTips.OnClickCompoundEquipItem", original_fusion_click, &fusion_click_hook);
+    hook(0x12f5484, {0xff,0x03,0x04,0xd1, 0xfc,0x6f,0x0a,0xa9, 0xfa,0x67,0x0b,0xa9, 0xf8,0x5f,0x0c,0xa9},
+         "UICompoundEquipResult.ShowEquip", original_show_equip, &show_equip_hook);
 }
 
 }  // namespace primordial
