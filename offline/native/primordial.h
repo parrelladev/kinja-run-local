@@ -32,12 +32,12 @@ struct PrimordialDef {
 // ends near 55500. A run has about 100 enemies, which sets the charge numbers.
 constexpr PrimordialDef kPrimordial[kPrimordialCount] = {
     {1001, ChargeKind::Kills, 25, 8.0f, 1180, "CICLONE DE FERRO", "IRON CYCLONE"},
-    {1002, ChargeKind::Combo, 200, 5.0f, 1130, "ERA DO GELO", "ICE AGE"},
+    {1002, ChargeKind::Combo, 100, 5.0f, 1130, "ERA DO GELO", "ICE AGE"},
     {1003, ChargeKind::Kills, 30, 4.0f, 1130, "CHUVA DE FOGO", "RAIN OF FIRE"},
-    {1004, ChargeKind::Combo, 200, 2.0f, 1022, "JULGAMENTO DE THOR", "THOR'S JUDGMENT"},
+    {1004, ChargeKind::Combo, 80, 2.0f, 1022, "JULGAMENTO DE THOR", "THOR'S JUDGMENT"},
     {1005, ChargeKind::Kills, 40, 0.6f, 1022, "COLHEITA DE ALMAS", "SOUL HARVEST"},
     {1006, ChargeKind::Kills, 50, 8.0f, 1022, "NOITE ETERNA", "ETERNAL NIGHT"},
-    {1007, ChargeKind::Combo, 150, 6.0f, 1022, "NEVASCA SEM FIM", "ENDLESS BLIZZARD"},
+    {1007, ChargeKind::Combo, 120, 6.0f, 1022, "NEVASCA SEM FIM", "ENDLESS BLIZZARD"},
     {1008, ChargeKind::Combo, 150, 1.2f, 1022, "CINZAS", "ASHES"},
 };
 

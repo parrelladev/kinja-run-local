@@ -44,14 +44,14 @@ Medida na arena com o conjunto vermelho +4, capítulo 10, sem especial: melhor j
 |---|---|---|---|---|
 | Chuva de Fogo | 30 abates | 100% da vida de **todos** (8 × 12,5%) | 28% | arma mais fraca: melhor área |
 | Ciclone de Ferro | 25 abates | 200% nos **5 mais próximos** (16 × 12,5%); passa para outros quando morrem | 32% | fraca: carga mais rápida e limpa de perto |
-| Era do Gelo | combo de 200 | 80% de **todos** no estouro, após 5 s de dano dobrado | 25%, mais dano ×1,5 | fraca: prepara e finaliza |
+| Era do Gelo | combo de 100 | 80% de **todos** no estouro, após 5 s de dano dobrado | 25%, mais dano ×1,5 | fraca: prepara e finaliza |
 | Colheita de Almas | 40 abates | 85% de **todos**, mais cura | 25% | fraca: dano na hora e cura |
-| Julgamento de Thor | combo de 200 | 200% no de mais vida; 60% nos **outros** | 35% | forte: caça elite e chefe |
+| Julgamento de Thor | combo de 80 | 200% no de mais vida; 60% nos **outros** | 35% | forte: caça elite e chefe |
 | Noite Eterna | 50 abates | 24 mergulhos de 12% em até **3** por vez | 22% | forte: vale também pela defesa |
-| Nevasca sem Fim | combo de 150 | 45 flechas de 8%, espalhadas, e golpes ×3 | 18%, mais dano ×3 | mais forte: a área é menor, o triplo já rende muito |
+| Nevasca sem Fim | combo de 120 | 45 flechas de 8%, espalhadas, e golpes ×3 | 18%, mais dano ×3 | mais forte: a área é menor, o triplo já rende muito |
 | Cinzas | combo de 150 | mata **todos** | 35% | a maior limpeza, com a carga mais lenta; o dano no chefe foi pedido depois |
 
-Era do Gelo, Julgamento, Nevasca e Cinzas pediam combos de 60, 90, 90 e 120. Subiram porque essas armas acertam de 7 a 20 golpes por segundo. A Colheita caiu de 50 para 40 abates.
+Era do Gelo, Julgamento, Nevasca e Cinzas pediam combos de 60, 90, 90 e 120. A primeira conta, pelos golpes por segundo da arena, deu 200, 200, 150 e 150. Em partida real no capítulo 30 os inimigos morrem e o total de golpes é parecido entre as armas (166 com a Varinha Gelada e 129 com Thor ao entrar na fase 8), então as três primeiras caíram para 100, 100 e 120. Com 100, Thor soltou só um especial na partida inteira, perto do fim, e ficou em 80. A Colheita caiu de 50 para 40 abates.
 
 ## Conferido no jogo
 
@@ -61,8 +61,13 @@ Era do Gelo, Julgamento, Nevasca e Cinzas pediam combos de 60, 90, 90 e 120. Sub
 - **Build normal, capítulo 30:** Chuva pronta na fase 5 e de novo na 7; o primeiro uso encerrou a onda. Cinzas em 143 de 150 ao fim da fase 7.
 - **Arena, chefe do capítulo 10:** Cinzas tirou 35% no primeiro uso e 17% no segundo; no terceiro, 10%, o piso pelo ataque com a vida da arena.
 
+- **Oito partidas completas na build normal, capítulo 30, conjunto vermelho +4 (toque automático):** oito vitórias, sem erro novo no log. Vezes que o especial saiu:
+
+| Ciclone | Chuva | Era do Gelo | Colheita | Noite | Thor | Nevasca | Cinzas |
+|---|---|---|---|---|---|---|---|
+| 4 | 3 | 2 | 2 | 2 | 1 (carga 100, antes de cair para 80) | 1, e pronta no chefe | 1 |
+
 ## Não conferido
 
-- As cargas de 200 (Era do Gelo e Thor) e a de 150 da Nevasca em partida real; foram estimadas pelos golpes por segundo.
 - Capítulos acima do 30: a conta é a mesma, mas ninguém jogou.
-- A sensação de equilíbrio em partidas completas com cada arma.
+- A sensação de equilíbrio jogando à mão.

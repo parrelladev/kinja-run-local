@@ -10,13 +10,21 @@ Combate, heróis, equipamentos e assets são os do cliente original 1.9.1. Uma b
 
 | Versão alvo | Build normal atual | Plataforma | Package do perfil |
 |:---:|:---:|:---:|:---:|
-| Kinja Run **1.9.1** | **v2.6.1** | Android · Unity IL2CPP ARM64 | `com.habby.kinjarun.offline.audit1` |
+| Kinja Run **1.9.1** | **v3.0.0** | Android · Unity IL2CPP ARM64 | `com.habby.kinjarun.offline.audit1` |
 
 <img src="docs/testing/images/backup-native-menu.png" alt="Menu do jogo com o botão Backup acima de Configurações" width="420">
 
 </div>
 
 ---
+
+## Armas Primordiais (v3.0.0)
+
+Um nível novo acima do Mítico +4, só para armas. Uma arma Mítica +4 e cinco cópias Míticas da mesma arma viram **Primordial** na tela Criar: fundo preto e dourado e um **especial próprio**, com botão na partida, carregado por abates ou por combo sem quebrar.
+
+- Oito especiais, um por arma, com dano que acompanha a vida dos inimigos para continuar forte no fim do jogo ([números](docs/development/PRIMORDIAL_BALANCE.md)).
+- Tela "Níveis de fusão" no **(i)** da tela Criar e a habilidade nos detalhes da arma. Português, espanhol e inglês.
+- Regras, testes e limites em [PRIMORDIAL](docs/testing/PRIMORDIAL.md); [como as animações são feitas](docs/development/PRIMORDIAL_ANIMATIONS.md).
 
 ## Expansões offline (série v2.1–v2.5)
 
@@ -68,6 +76,7 @@ Além de restaurar o jogo completo sem servidor, o projeto passou a evoluir o Ki
 | **Progressão** | Nível da conta, recompensas de nível e de capítulo, cristais azuis a cada 3 vitórias, fragmentos de herói | jogo (v2.0.4) |
 | **Inatividade (HangUp)** | Coleta de até 6 h (ouro 3× + pergaminhos conservadores dos 6 tipos) e Volta Rápida grátis 3 vezes por dia | jogo (v2.5.0) |
 | **Equipamento** | Vestir, melhorar, melhoria em sequência, reciclar, unir individual e "Unir tudo" | jogo (exceto parte do coletivo) |
+| **Armas Primordiais** | Fusão da arma Mítica +4 com cinco cópias, moldura própria e oito especiais na campanha | jogo (BlueStacks, v3.0.0; celular físico pendente) |
 | **Heróis** | Escolher, obter por fragmentos, subir nível e estrela | jogo (perfil de teste) |
 | **Talentos** | Comuns (ouro) e azuis (cristais) | jogo |
 
@@ -124,8 +133,8 @@ flowchart LR
 Gerar uma build normal:
 
 ```powershell
-./tools/workspace/new-normal-build.ps1 -BuildId v2.6.1 -DryRun   # só conferências e testes
-./tools/workspace/new-normal-build.ps1 -BuildId v2.6.1           # gera, confere e registra
+./tools/workspace/new-normal-build.ps1 -BuildId v3.0.0 -DryRun   # só conferências e testes
+./tools/workspace/new-normal-build.ps1 -BuildId v3.0.0           # gera, confere e registra
 ```
 
 Para atualizar no celular sem perder o progresso, instale por cima com o mesmo package (`com.habby.kinjarun.offline.audit1`) e o mesmo keystore de laboratório.

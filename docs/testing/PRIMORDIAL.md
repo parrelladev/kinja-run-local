@@ -22,12 +22,12 @@ Código: `offline/native/primordial.h` (regras puras), `offline/native/primordia
 | Arma | Especial | Condição | Efeito |
 |---|---|---|---|
 | 1001 Bumerangue de Ferro | Ciclone de Ferro | 25 abates | 8 s; 16 cortes de 12,5% da vida nos 5 inimigos mais próximos; apaga tiros |
-| 1002 Varinha Gelada | Era do Gelo | combo de 200 | 5 s; 99% mais lentos, dano ×2 (chefe ×1,5); no fim, 80% da vida de todos |
+| 1002 Varinha Gelada | Era do Gelo | combo de 100 | 5 s; 99% mais lentos, dano ×2 (chefe ×1,5); no fim, 80% da vida de todos |
 | 1003 Arco de Chamas | Chuva de Fogo | 30 abates | 4 s; 8 ondas de 12,5% da vida em todos na tela |
-| 1004 Lança de Thor | Julgamento de Thor | combo de 200 | atordoa por 2 s; 10 raios de 20% da vida no inimigo com mais vida e 6% em cada um dos outros |
+| 1004 Lança de Thor | Julgamento de Thor | combo de 80 | atordoa por 2 s; 10 raios de 20% da vida no inimigo com mais vida e 6% em cada um dos outros |
 | 1005 Foice de Hades | Colheita de Almas | 40 abates | 85% da vida de todos na tela; apaga tiros; cura 3% por inimigo, até 30% |
 | 1006 Varinha Chamorcego | Noite Eterna | 50 abates | 8 s; 24 mergulhos de 12% da vida em até 3 inimigos; metade do dano recebido |
-| 1007 Inverno Rigoroso | Nevasca sem Fim | combo de 150 | 6 s; golpes diretos ×3 e 45 flechas de 8% da vida |
+| 1007 Inverno Rigoroso | Nevasca sem Fim | combo de 120 | 6 s; golpes diretos ×3 e 45 flechas de 8% da vida |
 | 1008 Abate Cinzento | Cinzas | combo de 150 | mata todos os inimigos vivos e tira 35% da vida do chefe |
 
 Cada golpe tem também um mínimo pelo ataque, que manda nos capítulos iniciais. O chefe perde uma parte menor, que cai à metade a cada especial.
@@ -83,6 +83,8 @@ No BlueStacks, em cópia isolada com o save God Mod mais cópias vermelhas:
 - Ícone apagado e aceso, contador, espera por inimigo, nome e contagem regressiva; os oito especiais disparam; partida completa com vitória.
 - Danos novos medidos em um grupo e no chefe do capítulo 30: ver [PRIMORDIAL_BALANCE](../development/PRIMORDIAL_BALANCE.md).
 - Build normal, capítulo 30: Chuva de Fogo carregada por abates reais na fase 5, usada (encerrou a onda) e pronta de novo na 7. Cinzas em 143 de 150 ao fim da fase 7.
+- Uma partida completa com cada arma na build normal, capítulo 30: oito vitórias, de um a quatro especiais por partida.
+- Atualização por cima da v2.6.1 em um pacote de teste: save, ouro e arma vestida mantidos.
 - Aura da Nevasca no chão, com o herói em cima.
 - Ciclone no chefe do capítulo 1: três cortes registrados, vida de 4.838 a zero, vitória. Com o save God Mod o chefe morre antes, em um golpe comum; a variante de teste limita também os golpes normais.
 - Animações novas na arena, gravadas e vistas quadro a quadro: os oito em um inimigo, três deles contra 16 inimigos e os oito no chefe do capítulo 1. Cinzas matou as duas aranhas e o chefe ficou vivo. Gravações com média de 49 a 51 quadros por segundo.
@@ -95,8 +97,7 @@ No PC: bridge compilado nas duas variantes; regras de `tests/primordial_test.cpp
 ## Não verificado
 
 - Celular físico (inclusive desempenho das animações) e equilíbrio em partidas completas.
-- Os outros seis especiais na build normal, e as cargas de Era do Gelo, Thor e Nevasca em partida real.
-- Uma partida inteira, até a vitória, na build normal com os danos novos.
+- A carga de 80 do Thor em partida inteira: com 100 ele soltou um especial.
 - Remoção de tiros e metade do dano na Noite Eterna.
 
 ## Limites conhecidos

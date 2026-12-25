@@ -15,7 +15,7 @@ falling, and ending the run froze on the Chapter 1 reward screen. Cause not trac
 logcat). Suspects in this save: every guide marked done and account level 200. The "safe"
 variant (--guides fresh --account-level 100) removes both to isolate the cause.
 
-Save Primordial (--weapon-copies 6 --chapter 10 --max-chapter 30 --name "Save Primordial"): the same
+Save Primordial (--weapon-copies 6 --chapter 40 --max-chapter 150 --name "Save Primordial"): the same
 account plus unequipped red (quality 11) copies of the eight weapons, to test the Primordial fusion,
 and later chapters, where bosses survive more than one hit.
 
