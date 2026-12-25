@@ -7,6 +7,8 @@
 - prim_ring_1001.png: wind ring of the Iron Cyclone.
 - prim_frame.png: background of Primordial weapons, the game's own quality_6 sprite
   (quality_6_source.png, atlas Common_N) recoloured to black and gold.
+- prim_mythic.png, prim_mythic_badge.png: the original quality_6 and quality_add6 (circle of
+  the "+4"), unchanged, for the fusion window.
 """
 import math, os, random
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageOps
@@ -186,6 +188,10 @@ def frame():
     out = Image.new("RGBA", (120, 120), (0, 0, 0, 0))
     out.paste(piece, (14, 14))
     out.save(os.path.join(UI, "prim_frame.png"), optimize=True)
+    red = Image.new("RGBA", (120, 120), (0, 0, 0, 0))
+    red.paste(im, (14, 14))
+    red.save(os.path.join(UI, "prim_mythic.png"), optimize=True)
+    Image.open(os.path.join(os.path.dirname(__file__), "quality_add6_source.png")).save(os.path.join(UI, "prim_mythic_badge.png"), optimize=True)
     print("inside", len(inside), "light", round(low), round(high))
 
 

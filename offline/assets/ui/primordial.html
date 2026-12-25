@@ -35,18 +35,17 @@
   .step { width: 104px; text-align: center; }
   .piece { position: relative; width: 104px; height: 104px; display: grid; place-items: center; }
   .piece img.icon { width: 70px; height: 70px; position: relative; }
-  .piece.red { width: 92px; height: 92px; margin: 6px; border-radius: 12px; background: radial-gradient(circle, #ff4a35, #b4150e); border: 3px solid #5d0805; }
-  .piece.red b { position: absolute; bottom: -11px; left: 50%; margin-left: -13px; width: 26px; height: 26px; line-height: 23px; border-radius: 50%; background: #e2342a; border: 2px solid var(--ink); font-size: 15px; }
+  .piece.red { background: url('prim_mythic.png') center / 128px 128px no-repeat; }
+  .piece.red b { position: absolute; top: 82px; left: 32px; width: 40px; height: 34px; line-height: 34px; background: url('prim_mythic_badge.png') center / 100% 100% no-repeat; font-size: 18px; }
   .piece.prim { background: url('prim_frame.png') center / 128px 128px no-repeat; }
   .step span { display: block; margin-top: 9px; font-size: 13px; font-weight: 900; color: #d9cff5; }
   .step.to span { color: var(--gold); }
   .arrow { width: 30px; height: 30px; flex-shrink: 0; margin-bottom: 24px; background: var(--gold); clip-path: polygon(0 32%, 48% 32%, 48% 4%, 100% 50%, 48% 96%, 48% 68%, 0 68%); }
   .owned .from, .owned .arrow { display: none; }
   .copies { display: flex; justify-content: center; gap: 7px; }
-  .copy { width: 46px; height: 46px; border-radius: 9px; background: radial-gradient(circle, #ff4a35, #b4150e); border: 2px solid #5d0805; display: grid; place-items: center; }
+  .copy { width: 50px; height: 54px; background: url('prim_mythic.png') center / 64px 64px no-repeat; display: grid; place-items: center; }
   .copy img { width: 36px; height: 36px; }
-  .copy.off { background: #17121f; border-color: #4b4167; }
-  .copy.off img { filter: grayscale(1) brightness(.45); }
+  .copy.off { filter: grayscale(1) brightness(.42); }
   .special { font-size: 21px; line-height: 1.1; color: #fff; text-align: center; }
   .tray { background: var(--tray); border-radius: 13px; padding: 11px 13px; display: flex; flex-direction: column; gap: 9px; }
   .label { font-size: 12px; font-weight: 900; color: var(--gold); }
