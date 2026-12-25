@@ -7,7 +7,7 @@ Um relatório por sistema ou correção. O estado resumido de cada sistema fica 
 | Relatório | Sistema | Evidência mais alta |
 |---|---|---|
 | [OVERLAY_CURTAIN_V2_6](OVERLAY_CURTAIN_V2_6.md) | Telas HTML: cortina que esconde a tela anterior na troca (v2.6.1) | tela (relato do usuário, `v2.6.0-lab-curtain1`) |
-| [PRIMORDIAL](PRIMORDIAL.md) | Nível Primordial: fusão, fundo, carga e os oito especiais das armas | visto no BlueStacks; falta celular físico |
+| [PRIMORDIAL](PRIMORDIAL.md) | Nível Primordial: fusão, fundo, carga e os oito especiais das armas | visto no BlueStacks; testado em celular físico (relato do usuário) |
 | [ENDLESS_BOSS_CHESTS_V2_6](ENDLESS_BOSS_CHESTS_V2_6.md) | Boss Infinito: baús ausentes na tela de resultado (v2.6.1) | gameplay (relato do usuário, `v2.6.0-lab-boss1`) |
 | [COMBAT_SCROLLS_V2_5](COMBAT_SCROLLS_V2_5.md) | Balanceamento de pergaminhos (`20001`–`20006`): Fase 1 em combate, Fase 2 no HangUp conservador, pergaminhos nas diárias e Pactos Fase 3 | gameplay (validado pelo usuário no aparelho) |
 | [HTML_DEATH_V2_5](HTML_DEATH_V2_5.md) | Tela de morte e ressurreição em HTML (`death.html`, sem `UIResurgenceTips`) via `GameSceneManager.OnHeroDie` | gameplay (validado pelo usuário no aparelho) |

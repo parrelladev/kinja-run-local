@@ -1,6 +1,6 @@
 # Nível Primordial e especiais das armas
 
-**Validação: fusão, moldura, botão, carga e os oito especiais vistos no jogo, no BlueStacks (Android 13, ARM64 traduzido), em 24 e 25/12/2026.** Falta celular físico. Build de laboratório: `v2.6.1-lab-primordial9`. Estudo e números de origem: [DLC_NIVEL_PRETO](../development/DLC_NIVEL_PRETO.md). Dano: [PRIMORDIAL_BALANCE](../development/PRIMORDIAL_BALANCE.md). Como as animações são feitas: [PRIMORDIAL_ANIMATIONS](../development/PRIMORDIAL_ANIMATIONS.md).
+**Validação: fusão, moldura, botão, carga e os oito especiais vistos no jogo, no BlueStacks (Android 13, ARM64 traduzido), em 24 e 25/12/2026.** Também testado pelo usuário em celular físico (relato de 25/12/2026, sem detalhes por item). Build de laboratório: `v2.6.1-lab-primordial9`. Estudo e números de origem: [DLC_NIVEL_PRETO](../development/DLC_NIVEL_PRETO.md). Dano: [PRIMORDIAL_BALANCE](../development/PRIMORDIAL_BALANCE.md). Como as animações são feitas: [PRIMORDIAL_ANIMATIONS](../development/PRIMORDIAL_ANIMATIONS.md).
 
 Código: `offline/native/primordial.h` (regras puras), `offline/native/primordial_runtime.h` (jogo), `offline/assets/ui/primordial.html` (fusão, níveis e especial: campo `view` = `fuse`, `guide` ou `special`). Arte: `tools/assets/make_primordial_art.py`, com as fontes do jogo em `tools/assets/fusion_sources/`.
 
@@ -102,7 +102,8 @@ No PC: bridge compilado nas duas variantes; os 15 testes C++ executados no BlueS
 
 ## Não verificado
 
-- Celular físico (inclusive desempenho das animações) e equilíbrio em partidas completas.
+- No celular físico, medição do desempenho das animações e conferência item a item: o usuário relatou o teste, sem detalhes.
+- Equilíbrio em partidas completas.
 - Remoção de tiros e metade do dano na Noite Eterna.
 
 ## Limites conhecidos
