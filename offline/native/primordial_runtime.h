@@ -478,8 +478,9 @@ inline std::string skill_text(int32_t index) {
 }
 
 // Fifth row of the magic attributes: a copy of a row of the original list, filled by the original
-// EquipPropertyItem.UpdateItem, below the last visible one. index < 0 hides it.
-inline void draw_skill(backup_ui::Ui& ui, Obj tips, int32_t index) {
+// EquipPropertyItem.UpdateItem, below the last visible one. Like the other rows, a weapon that has
+// not reached the level shows it in gray with a lock. index < 0 (not a weapon) hides it.
+inline void draw_skill(backup_ui::Ui& ui, Obj tips, int32_t index, bool awake) {
     Obj first = named_go(ui, tips, "buffQuality");
     Obj grid = parent_of(ui, first);
     if (!grid) { if (index >= 0) LOGE("Primordial skill row: no attribute list"); return; }
@@ -509,7 +510,7 @@ inline void draw_skill(backup_ui::Ui& ui, Obj tips, int32_t index) {
     Klass item_class = find_class("", "EquipPropertyItem");
     Obj item = row && ui.active(row, true) ? ui.comp(row, item_class) : nullptr;
     int32_t quality = 6;
-    uint8_t unlocked = 1;
+    uint8_t unlocked = awake ? 1 : 0;
     const std::string text = skill_text(index);
     void* args[] = {ui.string(text.c_str()), &quality, &unlocked};
     if (!item || !ui.position(row, 0, y) ||
@@ -532,7 +533,7 @@ inline void draw_skill(backup_ui::Ui& ui, Obj tips, int32_t index) {
         ui.run(find_method(scroll, "InvalidateBounds", {}), view, nullptr, "Primordial attribute list bounds");
 }
 
-// UIEquipTips.UpdateTips: an awakened weapon shows its special and how to charge it.
+// UIEquipTips.UpdateTips: every weapon lists its special and how to charge it, locked until awakened.
 inline void draw_info(Obj tips) {
     int32_t quality = 0;
     const int32_t id = item_weapon(tips, quality);  // same field names as EquipItem
@@ -541,7 +542,7 @@ inline void draw_info(Obj tips) {
     draw_info_icon(ui, tips, awake);
     if (awake)
         if (Obj name = named_go(ui, tips, "txtEquipQuality")) ui.text(ui.comp(name, ui.label), "Primordial", 24);
-    draw_skill(ui, tips, awake ? kinja::primordial_index(id) : -1);
+    draw_skill(ui, tips, kinja::primordial_index(id), awake);
 }
 inline void update_tips_hook(Obj self, Method method) {
     original_update_tips(self, method);
