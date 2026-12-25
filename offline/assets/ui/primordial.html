@@ -77,7 +77,8 @@
   .top .name { font-size: 17px; color: var(--gold); }
   .top .ask { font-size: 13px; font-weight: 800; line-height: 1.35; color: #f1ecff; padding: 2px 6px 8px; }
   .weapons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .weapon { border: 0; border-radius: 11px; padding: 7px 2px 8px; min-height: 92px; background: rgba(255,255,255,.07); font-family: var(--font); color: #f1ecff; font-size: 11.5px; font-weight: 900; line-height: 1.15; hyphens: auto; overflow-wrap: anywhere; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .weapon { border: 0; border-radius: 11px; padding: 7px 2px 8px; min-height: 92px; background: rgba(255,255,255,.07); font-family: var(--font); color: #f1ecff; font-size: 11.5px; font-weight: 900; line-height: 1.15; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .weapon span { display: block; width: 100%; }
   .weapon:active { background: rgba(255,255,255,.16); }
   .weapon .q { position: relative; }
   .weapon .info { position: absolute; right: -9px; bottom: -4px; width: 20px; height: 21px; }
@@ -147,7 +148,7 @@ const Forge = {
     const s = this.state, icon = "prim_weapon_1002.png", name = l => t.q[l[0]] + (l[1] ? " \u200e+" + l[1] : "");
     let html = `<div class="top"><div class="row">${this.tile(6, 0, icon)}<div class="what"><div class="name txt">${t.tier}</div><div class="how">${t.prim}</div></div>` +
       `<div class="mix">${this.tile(5, 4, icon)}<span>+</span>${this.tile(5, 0, icon, 3)}</div></div><div class="ask">${t.ask}</div><div class="weapons">` +
-      t.names.map((n, k) => `<button class="weapon" type="button" onclick="Forge.special(${k})"><div class="q" style="--q:${s.mask & (1 << k) ? 6 : 5}"><img src="prim_weapon_${1001 + k}.png" alt=""><img class="info" src="prim_info.png" alt=""></div>${n}</button>`).join("") +
+      t.names.map((n, k) => `<button class="weapon" type="button" onclick="Forge.special(${k})"><div class="q" style="--q:${s.mask & (1 << k) ? 6 : 5}"><img src="prim_weapon_${1001 + k}.png" alt=""><img class="info" src="prim_info.png" alt=""></div><span>${n}</span></button>`).join("") +
       `</div></div><div class="hint">${t.hint}</div>`;
     for (let k = LEVELS.length - 1; k > 0; k--) {
       const to = LEVELS[k], from = LEVELS[k - 1], n = from[5];
@@ -156,6 +157,15 @@ const Forge = {
         `<div class="mix">${this.tile(from[0], from[1], icon)}<span>+</span>${this.tile(from[4], 0, from[3] ? icon : "", n)}</div></div>`;
     }
     $("guide").innerHTML = html;
+    this.fitNames();
+    document.fonts.ready.then(() => this.fitNames());
+  },
+  // A long word (Schneesturm, Julgamento) gets smaller letters instead of being cut in two.
+  fitNames() {
+    document.querySelectorAll(".weapon span").forEach(n => {
+      n.style.fontSize = "";
+      if (n.scrollWidth > n.clientWidth) n.style.fontSize = Math.floor(115 * n.clientWidth / n.scrollWidth) / 10 + "px";
+    });
   },
   special(k) {
     const n = this.state.needs[k] || [0, 0];
