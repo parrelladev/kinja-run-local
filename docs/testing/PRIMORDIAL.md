@@ -97,7 +97,6 @@ No PC: bridge compilado nas duas variantes; regras de `tests/primordial_test.cpp
 ## Não verificado
 
 - Celular físico (inclusive desempenho das animações) e equilíbrio em partidas completas.
-- A carga de 80 do Thor em partida inteira: com 100 ele soltou um especial.
 - Remoção de tiros e metade do dano na Noite Eterna.
 
 ## Limites conhecidos

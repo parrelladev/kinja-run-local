@@ -67,7 +67,10 @@ Era do Gelo, Julgamento, Nevasca e Cinzas pediam combos de 60, 90, 90 e 120. A p
 |---|---|---|---|---|---|---|---|
 | 4 | 3 | 2 | 2 | 2 | 1 (carga 100, antes de cair para 80) | 1, e pronta no chefe | 1 |
 
+- **Capítulo 60, build normal:** Chuva 3 vezes e Thor, já com carga 80, 2 vezes; as duas partidas chegaram ao chefe com a vida quase cheia. O fim não foi registrado.
+- **Capítulo 100, Cinzas:** saiu 1 vez até a fase 8; inimigos resistem bem mais e o herói quase morreu na fase 7. O tempo de captura acabou antes do fim.
+
 ## Não conferido
 
-- Capítulos acima do 30: a conta é a mesma, mas ninguém jogou.
+- O chefe nos capítulos 60 e 100, e capítulos acima do 100.
 - A sensação de equilíbrio jogando à mão.

@@ -62,7 +62,7 @@ Erros que já custaram crash ou conclusão errada. Detalhes em [MAINTENANCE_LOG.
 | `tests/` | Testes de host e o runner único `run-host-tests.ps1` ([tests/README.md](tests/README.md)). |
 | `tools/workspace/` | `new-normal-build.ps1` (build normal com conferências), `clean-builds.ps1`, `build-history.ps1`, `paths.ps1`, `check-doc-links.py` e `check-workspace.ps1` (checkout autossuficiente). Índice de todas as ferramentas: [tools/README.md](tools/README.md). |
 | `tools/assets/` | `make_pacts_hud_numbers.py`: gera `offline/assets/ui/pacts_pct_<N>.png` e `pacts_hud_bg.png` a partir dos sprites do jogo em `docs/development/source-art/`. `extract_ui_sprites.py`: extrai do APK os ícones originais `eq_*`, `it_*` e `hal_*.webp` (atlases NGUI EquipIcon/ItemIcon/Halidom) usados pela abertura de baús e pela pausa em HTML. |
-| `tools/saves/`, `saves/` | Gerador e validador dos backups de teste e os `.kinjabak` versionados: **Save God Mod** e **Save Primordial** (`save-primordial.kinjabak`: seis cópias vermelhas de cada arma, os 150 capítulos abertos e o 40 selecionado, comando no topo do gerador). `--awaken --weapon ID` gera um save de teste com as oito armas já Primordiais. |
+| `tools/saves/`, `saves/` | Gerador e validador dos backups de teste e os `.kinjabak` versionados: **Save God Mod** e **Save Primordial** (`save-primordial.kinjabak`: seis cópias vermelhas de cada arma, os 150 capítulos abertos e o 80 selecionado, comando no topo do gerador). `--awaken --weapon ID` gera um save de teste com as oito armas já Primordiais. |
 | `config/` | `local.example.json` (versionado); `local.json` e `signing/` (keystore de laboratório e senha) ficam fora do Git. Conferir com `tools/workspace/check-workspace.ps1`. |
 | `docs/` | Índice em [docs/README.md](docs/README.md): `development/` (setup, [RELEASE.md](docs/development/RELEASE.md), [DESIGN_SYSTEM.md](docs/development/DESIGN_SYSTEM.md), `build-history.json`), `testing/` (relatórios, [índice](docs/testing/README.md)), `decisions/`, `history/`. |
 | `analysis/` | Relatórios de análise estática ([índice](analysis/README.md)). As extrações grandes (dump, tabelas, `.so` de análise) ficam em `analysis/` fora do Git (ver [SETUP](docs/development/SETUP.md)). |
@@ -149,6 +149,7 @@ Fonte: `install_hook()` em `offline_bridge.cpp`. Todos conferem o prólogo de 16
 | `ET.FightHelper.EnterFight` | `0x29c3728` | `enter_fight_hook` | segue | não | Entra na fase localmente e guarda o RegionId. | log |
 | `ET.FightHelper.KillEnemy` | `0x29c4abc` | `kill_enemy_hook` | segue | não | Ouro/gemas/EXP por kill e drops pendentes. | [COMBAT_EXP_V150](docs/testing/COMBAT_EXP_V150.md) |
 | `ET.FightHelper.EndGame` | `0x29c3f44` | `end_game_hook` | segue | não | Vitória/derrota (exige `GetCurPlayerHp() > 0` e `!DropDie`), liquidação, progresso e recompensas. | [CHAPTER_REWARDS_V151](docs/testing/CHAPTER_REWARDS_V151.md), [BUGFIX_GOLD_V163](docs/testing/BUGFIX_GOLD_V163.md) |
+| `ET.PlayerVariableHelper.UpdateGuideId` | `0x279b310` | `update_guide_id_hook` | segue | não | Envio dos tutoriais em andamento ao servidor: não faz nada offline. Sem ele, a exceção interrompia a vitória e a tela de prêmios ficava vazia, sem saída (visto e corrigido no BlueStacks, v3.0.0). `GuideIds` são os tutoriais em andamento, não os concluídos. | este guia |
 | `ET.FightHelper.Resurgence` | `0x29c54c0` | `resurgence_hook` | segue | não | Revive local via `GameSceneManager.OnResurgenceSucceed`. Revive numa partida Hardcore é aceito, mas tira o Pacto Hardcore da partida. | log v51; [PACTS_V2_4](docs/testing/PACTS_V2_4.md) |
 | `FightDataManager.DeductEnemyHp` | `0x27C9D4C` | `deduct_enemy_hp_hook` | segue | sim | Aplica o Primordial (ataque igualado, carga por combo) e depois os Pactos. Aplica os Pactos da partida (Canhão de Vidro ×1,75, Blindados ×0,70, Fúria até +50%); sem Pactos, dano original (assistência do Cap. 2 removida na v157); loga os 8 primeiros golpes no Cap. 2. Build QA heróis: mínimo 1.000.000. | [CHAPTER2_NO_ASSIST_V157](docs/testing/CHAPTER2_NO_ASSIST_V157.md) |
 | `FightDataManager.DeductPlayerHp` | `0x27E027C` | `deduct_player_hp_hook` | segue | sim | Noite Eterna reduz o dano à metade. Aplica os Pactos da partida (Canhão de Vidro ×2, Golpe Brutal ×1,6, +25% no golpe que quebra a Fúria), nunca em `force_kill`; sem Pactos, dano original; conta golpes para a telemetria. Build QA heróis: 0. | [CHAPTER2_NO_ASSIST_V157](docs/testing/CHAPTER2_NO_ASSIST_V157.md) |
@@ -303,7 +304,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v2.6.1 — compilada e assinada; correções validadas pelo usuário nas builds de laboratório
+### Build normal v3.0.0 — compilada, assinada e jogada no BlueStacks em pacote de teste; celular físico pendente
+
+`v3.0.0`: expansão sobre a v2.6.1, que não chegou a ser publicada no GitHub. Entra o nível Primordial ([PRIMORDIAL](docs/testing/PRIMORDIAL.md), [PRIMORDIAL_BALANCE](docs/development/PRIMORDIAL_BALANCE.md)); as correções da v2.6.1 vão junto. Commit `ed4249a`, gerada por `new-normal-build.ps1`. Notas em [v3.0.0](docs/releases/v3.0.0.md).
+
+- APK `build/kinja-run-offline-v3.0.0.apk`, SHA-256 `4711FF9DCC0EB37AFEE136BF85D71F1013B000F7EE0624CE3AA711000586AF4E`.
+- `libkinjaoffline.so` SHA-256 `C8D00A004B3EC31E16DF310912EC46D942BF7ADB626D4A9E53A84F4F64FBD72A`, igual à do APK.
+- `BackupStoreTest` passou; os testes C++ só COMPILADOS. O APK final não foi instalado: o mesmo código rodou no pacote `com.habby.kinjarun.offline.rc` (fusão, telas em inglês, partidas nos capítulos 30 e 60, atualização por cima da v2.6.1).
+
+### Build normal v2.6.1 — compilada e assinada; correções validadas pelo usuário nas builds de laboratório (substituída por v3.0.0)
 
 `v2.6.1`: bugfix sobre a v2.6.0. (1) Baús do Boss Infinito na tela de resultado ([ENDLESS_BOSS_CHESTS_V2_6](docs/testing/ENDLESS_BOSS_CHESTS_V2_6.md)); (2) cortina que esconde a tela HTML anterior na troca ([OVERLAY_CURTAIN_V2_6](docs/testing/OVERLAY_CURTAIN_V2_6.md)). Commit `b21f9f9`, gerada por `new-normal-build.ps1`. Notas em [v2.6.1](docs/releases/v2.6.1.md).
 

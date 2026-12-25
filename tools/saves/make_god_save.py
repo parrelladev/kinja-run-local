@@ -8,14 +8,16 @@ Everything at the 1.9.1 maximum, still in Chapter 1, to test Punishment Pacts ea
 - talents 210 + 26 extra (BackupCatalog.TALENT_MAX / EXTRA_MAX);
 - heroes 1001, 4002, 4003 at 8 stars / level 100 (HeroStarCfg max); HeroTalent stays []
   like every offline-created hero;
-- Chapter 1 only (SelectRegion = MaxRegion = 2, chapter = region - 1), every guide done.
+- Chapter 1 only (SelectRegion = MaxRegion = 2, chapter = region - 1), no guide running.
 
 Device report 2026-12-17 (v2.4.5, all Pacts on): after the Chapter 1 boss died the hero kept
 falling, and ending the run froze on the Chapter 1 reward screen. Cause not traced yet (no
-logcat). Suspects in this save: every guide marked done and account level 200. The "safe"
-variant (--guides fresh --account-level 100) removes both to isolate the cause.
+logcat). Traced on 2026-12-25: GuideIds lists the guides that are RUNNING, not the finished ones,
+so "--guides all" (the old default) started all of them: "Equip it now!" on every start, and a
+server sync at the victory that threw and left the reward screen empty. The bridge now skips that
+sync (v3.0.0) and the default is no running guide, like a normal player.
 
-Save Primordial (--weapon-copies 6 --chapter 40 --max-chapter 150 --name "Save Primordial"): the same
+Save Primordial (--weapon-copies 6 --chapter 80 --max-chapter 150 --name "Save Primordial"): the same
 account plus unequipped red (quality 11) copies of the eight weapons, to test the Primordial fusion,
 and later chapters, where bosses survive more than one hit.
 
@@ -123,8 +125,8 @@ if __name__ == '__main__':
     ap.add_argument('--output', type=Path, required=True)
     ap.add_argument('--language', type=int, default=8, help='ConfigTool language index (8 = Portuguese)')
     ap.add_argument('--account-level', type=int, default=ACCOUNT_LEVEL_MAX, help='1..200')
-    ap.add_argument('--guides', choices=('all', 'fresh'), default='all',
-                    help='all: every guide done; fresh: none done, like a new profile')
+    ap.add_argument('--guides', choices=('all', 'fresh'), default='fresh',
+                    help='fresh: no guide running; all: every guide running (reproduces the 2026-12-17 report)')
     ap.add_argument('--weapon-copies', type=int, default=0, help='extra red copies of each weapon')
     ap.add_argument('--chapter', type=int, default=1, help='selected chapter')
     ap.add_argument('--max-chapter', type=int, default=1, help='last open chapter, 1..150')

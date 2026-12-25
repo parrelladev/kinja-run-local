@@ -7465,6 +7465,13 @@ void result_refresh_page_hook(Obj self, Method method) {
     pacts_rt::on_result_refresh(self);
 }
 
+// The original sends the running tutorials to the server through the session, which does not exist
+// offline: the exception aborted FightRecordManager.OnFightResultSucceedResp and left the victory
+// screen without rewards or exit. Nothing else reads this message, so there is nothing to send.
+void update_guide_id_hook(Obj guide_ids, Method) {
+    LOGI("Tutorial sync skipped offline list=%d", guide_ids ? 1 : 0);
+}
+
 void result_do_update_hook(Obj self, float delta, Method method) {
     if (original_result_do_update) original_result_do_update(self, delta, method);
     pacts_rt::on_result_update();
@@ -7919,6 +7926,13 @@ bool install_hook(void* library) {
             LOGE("Could not install UINewFightResult.RefreshPage Pacts hook: %s", last_error.c_str());
         }
     } else LOGE("Could not allocate UINewFightResult.RefreshPage trampoline; no Pacts gold on result");
+    const std::array<uint8_t,16> update_guide_id = {
+        0xf5,0x0f,0x1d,0xf8, 0xf4,0x4f,0x01,0xa9,
+        0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91
+    };
+    if (!patch_entry(base, 0x279b310, update_guide_id, "PlayerVariableHelper.UpdateGuideId",
+                     reinterpret_cast<uintptr_t>(&update_guide_id_hook)))
+        LOGE("Could not install UpdateGuideId hook: %s", last_error.c_str());
     const std::array<uint8_t,16> result_update = {
         0xe8,0x0f,0x1d,0xfc, 0xf4,0x4f,0x01,0xa9,
         0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91
