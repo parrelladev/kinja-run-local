@@ -195,13 +195,16 @@ inline Obj frame_of(backup_ui::Ui& ui, Obj item) {
 }
 
 // The frame takes the layer of the original background. The background only loses its image:
-// it is the touch area of the piece, so it must stay enabled. Every UpdateItem sets it again.
-inline void swap_background(backup_ui::Ui& ui, Obj item, bool awake) {
-    if (awake) {
-        void* args[] = {ui.string("offline_none")};
-        ui.run(find_method(api.object_get_class(item), "SetItemBg", {"System.String"}), item, args, "Primordial original background");
-    }
-    if (Obj effect = object_field(item, "_iconEffect")) ui.active(effect, !awake);
+// it is the touch area of the piece, so it must stay enabled. The corner badge becomes the
+// game's gold one. Every UpdateItem sets both again.
+inline void swap_background(backup_ui::Ui& ui, Obj item) {
+    void* args[] = {ui.string("offline_none")};
+    ui.run(find_method(api.object_get_class(item), "SetItemBg", {"System.String"}), item, args, "Primordial original background");
+    Klass sprite_cls = find_class("", "UISprite");
+    Obj badge = named_go(ui, item, "imgQualityPart");
+    Obj sprite = badge && sprite_cls ? ui.comp(badge, sprite_cls) : nullptr;
+    void* badge_args[] = {ui.string("quality_part5")};
+    if (sprite) ui.run(find_method(sprite_cls, "set_spriteName", {"System.String"}), sprite, badge_args, "Primordial gold badge");
 }
 
 // PrepareEffect ends every UpdateItem of EquipItem (worn pieces, fusion) and of
@@ -218,8 +221,10 @@ inline void draw_frame(Obj item) {
     backup_ui::Ui ui;
     if (Obj old = frame_of(ui, item)) {
         ui.active(old, awake);
-        swap_background(ui, item, awake);
-        if (awake) ui.color(ui.comp(old, ui.widget), {1, 1, 1, 1});
+        if (awake) {
+            swap_background(ui, item);
+            ui.color(ui.comp(old, ui.widget), {1, 1, 1, 1});
+        }
     } else if (awake) {
         Klass uitex = find_class("", "UITexture");
         Method set_tex = uitex ? find_method(uitex, "set_mainTexture", {"UnityEngine.Texture"}) : nullptr;
@@ -238,13 +243,14 @@ inline void draw_frame(Obj item) {
             LOGE("Primordial frame parts are unavailable: %s", last_error.c_str());
             return;
         }
-        const int size = static_cast<int>(static_cast<float>(std::max(width, height)) * scale.x * 0.94f);  // neighbours do not touch
-        if (!pacts_rt::add_texture(ui, ui.go(parent), kFrameName, uitex, set_tex, tex, size, size, depth, p.x, p.y)) {
+// prim_frame.png has the margins of the original sprite: same widget size, same drawing.
+        const int w = static_cast<int>(static_cast<float>(width) * scale.x + 0.5f), h = static_cast<int>(static_cast<float>(height) * scale.y + 0.5f);
+        if (!pacts_rt::add_texture(ui, ui.go(parent), kFrameName, uitex, set_tex, tex, w, h, depth, p.x, p.y)) {
             LOGE("Primordial frame: %s", last_error.c_str());
             return;
         }
-        swap_background(ui, item, true);
-        LOGI("Primordial frame size=%d depth=%d scale=%.2f", size, depth, scale.x);
+        swap_background(ui, item);
+        LOGI("Primordial frame size=%dx%d depth=%d", w, h, depth);
     }
     if (awake)
         if (Obj token = named_go(ui, item, "imgQualityToken")) ui.active(token, false);  // "+4" is not its level any more

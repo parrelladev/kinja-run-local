@@ -5,8 +5,8 @@
 - prim_fx_<id>.png: white-to-colour particle of each special, drawn here.
 - prim_white.png: flat texture of the screen tint.
 - prim_ring_1001.png: wind ring of the Iron Cyclone.
-- prim_frame.png: background of Primordial weapons, from the art of the project owner
-  (primordial_frame_source.jpg), with the black outside of the frame made transparent.
+- prim_frame.png: background of Primordial weapons, the game's own quality_6 sprite
+  (quality_6_source.png, atlas Common_N) recoloured to black and gold.
 """
 import math, os, random
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageOps
@@ -140,18 +140,53 @@ def ring():
     finish(im, (60, 180, 255), (512, 220), "prim_ring_1001.png")
 
 
+def ramp(stops, t):
+    t = max(0.0, min(1.0, t))
+    for (a, ca), (b, cb) in zip(stops, stops[1:]):
+        if t <= b:
+            k = (t - a) / (b - a)
+            return tuple(round(x + (y - x) * k) for x, y in zip(ca, cb))
+    return stops[-1][1]
+
+
 def frame():
-    im = Image.open(os.path.join(os.path.dirname(__file__), "primordial_frame_source.jpg")).convert("RGB")
-    im = im.resize((1024, 1024), Image.LANCZOS)
-    mark = im.copy()
-    for x, y in ((0, 0), (1023, 0), (0, 1023), (1023, 1023), (512, 1), (512, 1022), (1, 512), (1022, 512)):
-        if sum(mark.getpixel((x, y))) < 60:
-            ImageDraw.floodfill(mark, (x, y), (255, 0, 255), thresh=34)
-    alpha = Image.new("L", im.size, 255)
-    alpha.putdata([0 if p == (255, 0, 255) else 255 for p in mark.get_flattened_data()])
-    im = ImageEnhance.Brightness(im).enhance(1.12)   # shown at about 130 px, on a dark screen
-    im.putalpha(alpha.filter(ImageFilter.GaussianBlur(1.2)))
-    im.resize((190, 190), Image.LANCZOS).save(os.path.join(UI, "prim_frame.png"), optimize=True)
+    """quality_6 of the game (91x99) in black and gold: same shape, light, volume and shadow.
+
+    The result keeps the atlas padding (14, 14, 15, 7), so at the size of the original
+    background widget it lands on the same pixels as the red one."""
+    im = Image.open(os.path.join(os.path.dirname(__file__), "quality_6_source.png")).convert("RGBA")
+    w, h = im.size
+    px = im.load()
+    light = lambda x, y: (px[x, y][0] * 3 + px[x, y][1] * 5 + px[x, y][2]) / 9
+    # inside: grows from the centre, where the light only falls outwards, until it rises at the rim
+    inside, todo = {(w // 2, h // 2)}, [(w // 2, h // 2)]
+    while todo:
+        x, y = todo.pop()
+        for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if n not in inside and 0 <= n[0] < w and 0 <= n[1] < h and px[n][3] > 250 and \
+                    light(*n) < light(x, y) + 3:
+                inside.add(n)
+                todo.append(n)
+    low, high = min(light(*q) for q in inside), max(light(*q) for q in inside)
+    dark = ((0, (10, 8, 12)), (0.35, (30, 24, 24)), (0.7, (72, 52, 27)), (1, (116, 82, 34)))
+    gold = ((0, (20, 13, 8)), (0.3, (96, 58, 16)), (0.5, (214, 146, 34)), (0.62, (250, 194, 62)), (0.8, (255, 232, 140)), (1, (255, 252, 224)))
+    core, rim, mask = Image.new("RGB", (w, h)), Image.new("RGB", (w, h)), Image.new("L", (w, h), 0)
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if not a:
+                continue
+            core.putpixel((x, y), ramp(dark, (light(x, y) - low) / (high - low) if (x, y) in inside else 0))
+            # below 40: original outline and shadow
+            rim.putpixel((x, y), (r, g, b) if max(r, g, b) < 40 else ramp(gold, light(x, y) / 175))
+            if (x, y) in inside:
+                mask.putpixel((x, y), 255)
+    piece = Image.composite(core, rim, mask.filter(ImageFilter.GaussianBlur(0.7)))
+    piece.putalpha(im.getchannel("A"))
+    out = Image.new("RGBA", (120, 120), (0, 0, 0, 0))
+    out.paste(piece, (14, 14))
+    out.save(os.path.join(UI, "prim_frame.png"), optimize=True)
+    print("inside", len(inside), "light", round(low), round(high))
 
 
 for weapon, icon in ICON.items():

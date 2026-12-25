@@ -1,13 +1,13 @@
 # Nível Primordial e especiais das armas
 
-**Validação: fusão, moldura, botão, carga e os oito especiais vistos no jogo, no BlueStacks (Android 13, ARM64 traduzido), em 24/12/2026.** Falta celular físico. Build de laboratório: `v2.6.1-lab-primordial4`. Estudo e números de origem: [DLC_NIVEL_PRETO](../development/DLC_NIVEL_PRETO.md).
+**Validação: fusão, moldura, botão, carga e os oito especiais vistos no jogo, no BlueStacks (Android 13, ARM64 traduzido), em 24/12/2026.** Falta celular físico. Build de laboratório: `v2.6.1-lab-primordial5`. Estudo e números de origem: [DLC_NIVEL_PRETO](../development/DLC_NIVEL_PRETO.md).
 
 Código: `offline/native/primordial.h` (regras puras), `offline/native/primordial_runtime.h` (jogo), `offline/assets/ui/primordial.html` (janela da fusão). Arte: `tools/assets/make_primordial_art.py`.
 
 ## Como funciona
 
 - **Evoluir.** Na tela de fusão original ("Criar", na aba Equipamento). As armas vermelhas +4 com cinco cópias prontas vão para o topo da lista, sem cadeado; o toque nelas abre a janela "Fusão Primordial", com o antes, o depois, o especial e as cópias. As vermelhas +4 sem cópias suficientes seguem com cadeado no lugar de sempre, mas o toque também abre a janela e mostra quantas faltam. Ela consome cinco cópias vermelhas (qualidade 11), fora de uso, da mesma arma, começando pelas de menor nível. O estado é por arma (id), não por peça: qualquer vermelha +4 daquela arma passa a valer como Primordial. "Unir tudo" usa as mesmas cópias vermelhas para fazer +1: quem quer o Primordial precisa guardá-las.
-- **Moldura.** A arte preta e dourada (`prim_frame.png`, da fonte `tools/assets/primordial_frame_source.jpg`, enviada pelo dono do projeto) entra no lugar do fundo da peça na bolsa, na arma vestida, nos detalhes e na fusão, sem o "4". O jogo desenha peças com duas classes gêmeas, `EquipItem` (vestidas e fusão) e `EquipCollectItem` (bolsa e detalhes); cada `UpdateItem` termina em `PrepareEffect`, onde a moldura é posta. O fundo original só perde a imagem (`SetItemBg`): desligar o widget mata o toque da peça.
+- **Fundo.** `prim_frame.png` é a `quality_6` do próprio jogo (atlas `Common_N`, 91×99), recolorida para preto e dourado em `make_primordial_art.py`, com as margens do atlas (quadro de 120×120). No tamanho do widget original, cai nos mesmos pixels do fundo vermelho. Entra no lugar do fundo na bolsa, na arma vestida, nos detalhes e na fusão, sem o "4"; o losango do canto usa o `quality_part5` (dourado) do jogo, e as asas douradas das armas divinas continuam. O jogo desenha peças com duas classes gêmeas, `EquipItem` (vestidas e fusão) e `EquipCollectItem` (bolsa e detalhes); cada `UpdateItem` termina em `PrepareEffect`, onde o fundo é trocado. O original só perde a imagem (`SetItemBg`): desligar o widget mata o toque da peça. A primeira versão usava uma moldura quadrada própria, trocada em 25/12/2026 por ficar maior que as outras peças.
 - **Detalhes.** "Primordial" no lugar de "Mítico +4", com o nome do especial e a condição ao lado do Livro de Forja.
 - **Save.** `offline_save/primordial_state.json` = `{"Version":1,"WeaponMask":0..255}` (bit = id − 1001). A arma continua com qualidade 15 em `seed_equipment.json`. Por isso não há linha 16, e as telas originais, "Unir tudo" e a reciclagem não mudaram. O arquivo entra no Backup; versões até a v2.6.1 recusam um backup que o tenha.
 - **Ordem da gravação.** O estado é salvo antes de remover as cópias. Uma queda entre as duas gravações deixa a arma desperta sem consumir as cópias, nunca o contrário.
@@ -43,7 +43,8 @@ No BlueStacks, em cópia isolada com o save God Mod mais cópias vermelhas:
 
 - Fusão de duas armas pela tela "Criar". No backup exportado depois da primeira: 83 → 78 peças, só as cinco cópias vermelhas de menor nível saíram, a sexta ficou, nada mais mudou, `WeaponMask` 128. A fusão comum continuou abrindo, com os materiais certos.
 - Armas prontas no topo e sem cadeado; as despertas saem do topo na hora.
-- Moldura na bolsa, na arma vestida e nos detalhes; toque nas peças com moldura; fundo normal de volta quando a posição passa a mostrar outra peça.
+- Fundo preto e dourado na bolsa, na arma vestida e nos detalhes, do mesmo tamanho das outras peças; toque nas peças trocadas; fundo normal de volta quando a posição passa a mostrar outra peça.
+- Build normal (em cópia isolada, 25/12/2026): Save Primordial importado, quatro fusões, e no capítulo 10 a carga real contou 8 de 25 abates em um minuto, sem disparar sozinha.
 - Ícone apagado e aceso, contador, espera por inimigo, nome e contagem regressiva; os oito especiais disparam; partida completa com vitória.
 - Dano da Colheita: 445.117, os 800% previstos. Cinzas mata os comuns.
 - Ciclone no chefe do capítulo 1: três cortes registrados, vida de 4.838 a zero, vitória. Com o save God Mod o chefe morre antes, em um golpe comum; a variante de teste limita também os golpes normais.
@@ -54,7 +55,7 @@ No PC: bridge compilado nas duas variantes; regras de `tests/primordial_test.cpp
 ## Não verificado
 
 - Celular físico, desempenho e equilíbrio entre as armas.
-- A build normal `v2.6.1-lab-primordial4` em si: o que foi visto no jogo é a variante `-PrimordialFast` do mesmo código. Falta jogar com a carga real.
+- Uma partida inteira com a carga real: a build normal só foi jogada por um minuto.
 - Os outros sete especiais no chefe (só o Ciclone foi visto; todos usam a mesma lista e a mesma função de dano).
 - Raios do Julgamento em inimigos, remoção de tiros e metade do dano na Noite Eterna.
 
