@@ -1,146 +1,148 @@
 <div align="center">
 
-<img src="docs/images/kinja-run-icon.png" alt="Ícone do Kinja Run" width="120">
+<img src="docs/images/kinja-run-icon.png" alt="Kinja Run icon" width="120">
 
 # Kinja Run Offline
 
-**O Kinja Run voltou: sem servidor, sem anúncios e com conteúdo novo.**
+**Kinja Run is back: no server, no ads, and new content.**
 
-[**⬇️ Baixar a versão mais recente**](https://github.com/parrelladev/kinja-run-local/releases/latest) · [Novidades](docs/releases/v3.0.0.md) · [Grupo no Telegram](https://t.me/+qQOFTsU3Vyw0YWFh) · [Relatar um problema](https://github.com/parrelladev/kinja-run-local/issues)
+[**⬇️ Download the latest version**](https://github.com/parrelladev/kinja-run-local/releases/latest) · [What's new](docs/releases/v3.0.0.md) · [Telegram group](https://t.me/+qQOFTsU3Vyw0YWFh) · [Report a problem](https://github.com/parrelladev/kinja-run-local/issues)
 
-Versão **v3.0.0** · Android · 16 idiomas · testado em celular e no BlueStacks
+Version **v3.0.0** · Android · 16 languages · tested on a phone and on BlueStacks
 
-<img src="docs/images/readme/especiais.webp" alt="Quatro especiais Primordiais em ação: Chuva de Fogo, Era do Gelo, Noite Eterna e Ciclone de Ferro" width="820">
+<img src="docs/images/readme/especiais.webp" alt="Four Primordial specials in action: Rain of Fire, Ice Age, Eternal Night and Iron Cyclone" width="820">
 
 </div>
 
-Quando os servidores do Kinja Run saíram do ar, o jogo ia acabar esquecido. Este projeto de fã trouxe a versão 1.9.1 de volta para rodar inteira no aparelho e, depois, passou a acrescentar modos, desafios e armas.
+When the Kinja Run servers went down, the game was about to be forgotten. This fan project brought version 1.9.1 back to run entirely on your device, and then started adding modes, challenges and weapons.
 
-O combate, os heróis e a arte continuam sendo os do jogo original.
+The combat, the heroes and the art are still the ones from the original game.
 
-## O que há de novo
+## What's new
 
-### ⚔️ Armas Primordiais
+### ⚔️ Primordial weapons
 
-Um nível acima do Mítico +4. Junte uma arma Mítica +4 com três cópias Míticas dela, na tela **Criar**, e ela ganha fundo preto e dourado e um **especial próprio**. São oito armas e oito especiais, carregados por abates ou por um combo sem quebrar.
+A tier above Mythic +4. Fuse a Mythic +4 weapon with three Mythic copies of it on the **Craft** screen, and it turns black and gold and gains its **own special attack**. There are eight weapons and eight specials, charged by kills or by an unbroken combo.
 
-<p align="center"><img src="docs/images/readme/primordial.webp" alt="Armas Primordiais na bolsa e detalhes da Abate Cinzento" width="620"></p>
+<p align="center"><img src="docs/images/readme/primordial.webp" alt="Primordial weapons in the bag and the details of Cinder Slay" width="620"></p>
 
-### 🎮 Eventos e Reinos Secretos
+### 🎮 Events and Secret Realms
 
-| Modo | Quando jogar |
+| Mode | When you can play |
 |---|---|
-| **Confronto Sushi de Baiacu** | 2 vezes por dia |
-| **Boss Infinito** | terça, quinta, sábado e domingo, 2 vezes por dia |
-| **Desafio Diário** | a partir do Capítulo 15 |
-| **Reino Secreto** | 30 fases, com três estrelas cada |
-| **Grande Reino Secreto** | 20 níveis, a partir do Capítulo 5 |
+| **Puffer Sushi Clash** | twice a day |
+| **Endless Boss** | Tuesday, Thursday, Saturday and Sunday, twice a day |
+| **Daily Challenge** | from Chapter 15 |
+| **Secret Realm** | 30 stages, with three stars each |
+| **Grand Secret Realm** | 20 tiers, from Chapter 5 |
 
-<p align="center"><img src="docs/images/readme/eventos.webp" alt="Telas de Eventos Diários e do Reino Secreto" width="620"></p>
+<p align="center"><img src="docs/images/readme/eventos.webp" alt="Daily Events and Secret Realm screens" width="620"></p>
 
-### 🔥 Pactos, desafios e conquistas
+### 🔥 Pacts, challenges and achievements
 
-- **Pactos:** cinco dificuldades opcionais, como jogar sem reviver ou receber o dobro de dano. Vença e ganhe até **+145%** de ouro e EXP.
-- **Desafios:** três por dia, com um bônus para quem completa todos.
-- **Conquistas:** 237 permanentes, todas com prêmio.
+- **Pacts:** five optional handicaps, like playing without revives or taking double damage. Win and earn up to **+145%** gold and EXP.
+- **Challenges:** three a day, with a bonus for completing them all.
+- **Achievements:** 237 permanent ones, all with rewards.
 
-<p align="center"><img src="docs/images/readme/pactos-conquistas.webp" alt="Telas de Pactos e de Conquistas" width="620"></p>
+<p align="center"><img src="docs/images/readme/pactos-conquistas.webp" alt="Pacts and Achievements screens" width="620"></p>
 
-### 🎁 Loja, pausa e muito mais
+### 🎁 Shop, pause and more
 
-- **Loja nova**, com abertura de baús animada, chances visíveis e 60.000 de ouro grátis por dia.
-- **Pausa** que mostra suas habilidades e os Pactos ativos.
-- **Reviver grátis**, sem anúncio e sem gastar gemas.
-- **Backup** do progresso em um arquivo, para guardar ou trocar de aparelho.
-- **Pergaminhos garantidos** em toda vitória e recompensa mesmo ao perder para o chefe.
+- **New shop**, with animated chest opening, visible drop rates and 60,000 free gold every day.
+- **Pause menu** that shows your skills and active Pacts.
+- **Free revives**, with no ads and no gems spent.
+- **Backup** of your progress to a file, to keep it safe or move to another device.
+- **Guaranteed scrolls** on every win, and rewards even when you lose to the boss.
 
 <p align="center">
-<img src="docs/images/readme/loja.webp" alt="Loja nova e abertura de baú" width="410">
-<img src="docs/images/readme/pausa-reviver.webp" alt="Telas de pausa e de reviver" width="410">
+<img src="docs/images/readme/loja.webp" alt="New shop and chest opening" width="410">
+<img src="docs/images/readme/pausa-reviver.webp" alt="Pause and revive screens" width="410">
 </p>
 
-<sub>Algumas telas foram geradas a partir das páginas do jogo; o progresso e os saldos mostrados são exemplos.</sub>
+<sub>Some screens were rendered from the game's own pages; the progress and balances shown are examples.</sub>
 
-## Como instalar
+## How to install
 
-1. Baixe o arquivo `.apk` na [página de versões](https://github.com/parrelladev/kinja-run-local/releases/latest).
-2. Abra o arquivo no Android e permita a instalação, se ele pedir.
-3. Jogue. O app é separado do original e começa com um progresso novo.
+1. Download the `.apk` file from the [releases page](https://github.com/parrelladev/kinja-run-local/releases/latest).
+2. Open the file on Android and allow the installation if asked.
+3. Play. The app is separate from the original and starts with new progress.
 
-**Já joga uma versão anterior?** Exporte seu progresso em **Backup → Exportar** e instale a nova por cima, sem desinstalar.
+**Already playing an older version?** Export your progress in **Backup → Export Backup**, then install the new version over it, without uninstalling.
 
-**Prefere sem as expansões?** A [v2.0.5](https://github.com/parrelladev/kinja-run-local/releases/tag/v2.0.5) é a última antes delas. A mais recente é a recomendada: está mais equilibrada. Para voltar de uma versão nova para a v2.0.5, é preciso desinstalar e começar de novo.
+**Prefer it without the expansions?** [v2.0.5](https://github.com/parrelladev/kinja-run-local/releases/tag/v2.0.5) is the last version before them. The latest one is recommended: it is better balanced. Going back from a newer version to v2.0.5 means uninstalling and starting over.
 
-## Perguntas rápidas
+## Quick questions
 
 <details>
-<summary><b>Precisa de internet?</b></summary>
+<summary><b>Does it need internet?</b></summary>
 
-Não. O jogo só consulta o GitHub ao abrir, para avisar se há versão nova. Sem internet, tudo funciona igual.
+No. The game only checks GitHub when it opens, to tell you about new versions. Without internet, everything works the same.
 </details>
 
 <details>
-<summary><b>O que não funciona?</b></summary>
+<summary><b>What doesn't work?</b></summary>
 
-Correio, guilda e compras com dinheiro real. Eles dependiam do servidor. Também não há anúncios.
+Mail, guilds and real-money purchases, which depended on the server. There are no ads either.
 </details>
 
 <details>
-<summary><b>Quais são as chances dos baús?</b></summary>
+<summary><b>What are the chest odds?</b></summary>
 
-| Baú | Preço ×1 / ×10 | Divino | Épico | Raro | Bom | Itens |
+| Chest | Price ×1 / ×10 | Divine | Epic | Rare | Good | Items |
 |---|---|:---:|:---:|:---:|:---:|:---:|
-| **Simples** | 1.000 / 9.000 ouro | — | — | 25% | 75% | — |
-| **Equipamentos** | 250 / 2.200 gemas | 2% | 4,56% | 20,67% | 68,02% | 4,75% |
-| **Armas** | 250 / 2.200 gemas | 2% | 4,94% | 21,67% | 71,39% | — |
+| **Simple** | 1,000 / 9,000 gold | — | — | 25% | 75% | — |
+| **Equipment** | 250 / 2,200 gems | 2% | 4.56% | 20.67% | 68.02% | 4.75% |
+| **Weapon** | 250 / 2,200 gems | 2% | 4.94% | 21.67% | 71.39% | — |
 
-Chaves também abrem os baús. Cada sorteio é independente, sem garantia mínima. [Regras completas](docs/testing/CHEST_RULES_V162.md).
+Keys also open chests. Each draw is independent, with no pity system. [Full rules](docs/testing/CHEST_RULES_V162.md) (in Portuguese).
 </details>
 
 <details>
-<summary><b>Encontrei um problema. E agora?</b></summary>
+<summary><b>I found a problem. What now?</b></summary>
 
-Use **Configurações → Reportar Bug**, o [Telegram](https://t.me/+qQOFTsU3Vyw0YWFh) ou as [issues](https://github.com/parrelladev/kinja-run-local/issues). Modelo do aparelho, versão do Android e uma captura de tela ajudam muito. As traduções ainda não passaram por falantes nativos, então correções são bem-vindas.
+Use **Settings → Report Bug**, [Telegram](https://t.me/+qQOFTsU3Vyw0YWFh) or the [issues page](https://github.com/parrelladev/kinja-run-local/issues). Your phone model, Android version and a screenshot help a lot. Native speakers haven't reviewed the translations yet, so corrections are welcome.
 </details>
 
-## Para quem quer mexer no código
+## For developers
 
-O APK original não é reescrito em disco. O empacotamento acrescenta uma biblioteca nativa, que responde no lugar do servidor, e as telas novas em HTML. O progresso fica salvo no aparelho.
+The original APK is not rewritten on disk. Packaging adds a native library, which answers in place of the server, and the new HTML screens. Your progress is saved on the device.
 
 ```mermaid
 flowchart LR
-    A[Jogo original 1.9.1] <--> B[Biblioteca nativa<br/>no lugar do servidor]
-    B <--> C[Telas novas<br/>em HTML]
-    B <--> D[(Progresso salvo<br/>no aparelho)]
+    A[Original game 1.9.1] <--> B[Native library<br/>in place of the server]
+    B <--> C[New screens<br/>in HTML]
+    B <--> D[(Progress saved<br/>on the device)]
 ```
 
-| Quero… | Comece por |
+Most of the technical documentation is in Portuguese.
+
+| I want to… | Start with |
 |---|---|
-| Entender como tudo funciona | [Guia de manutenção](MAINTENANCE_GUIDE.md) |
-| Preparar o computador | [Setup](docs/development/SETUP.md) |
-| Gerar uma versão | [Builds](docs/development/RELEASE.md) |
-| Rodar os testes | [Testes](tests/README.md) |
-| Criar telas no visual do jogo | [Design System](docs/development/DESIGN_SYSTEM.md) |
-| Ver o que foi testado em cada sistema | [Relatórios](docs/testing/README.md) |
-| Trabalhar com um agente de IA | [AGENTS.md](AGENTS.md) |
+| Understand how everything works | [Maintenance guide](MAINTENANCE_GUIDE.md) |
+| Set up my computer | [Setup](docs/development/SETUP.md) |
+| Build a version | [Builds](docs/development/RELEASE.md) |
+| Run the tests | [Tests](tests/README.md) |
+| Create screens in the game's style | [Design System](docs/development/DESIGN_SYSTEM.md) |
+| See what was tested in each system | [Reports](docs/testing/README.md) |
+| Work with an AI agent | [AGENTS.md](AGENTS.md) |
 
 <details>
-<summary><b>Pastas do projeto</b></summary>
+<summary><b>Project folders</b></summary>
 
-| Pasta | Conteúdo |
+| Folder | Contents |
 |---|---|
-| `offline/` | Biblioteca nativa, Activity Android, telas e empacotamento |
-| `tests/` | Testes automatizados |
-| `tools/` | Scripts de build, workspace e análise |
-| `docs/` | Guias, relatórios, notas de versão e histórico |
-| `analysis/` | Análise estática do APK |
-| `project-atlas/` | Painel visual para explorar o projeto |
+| `offline/` | Native library, Android Activity, screens and packaging |
+| `tests/` | Automated tests |
+| `tools/` | Build, workspace and analysis scripts |
+| `docs/` | Guides, reports, release notes and history |
+| `analysis/` | Static analysis of the APK |
+| `project-atlas/` | Visual panel for exploring the project |
 
-O APK original, as ferramentas pesadas e a chave de assinatura ficam fora do Git.
+The original APK, the heavy tools and the signing key are kept out of Git.
 </details>
 
-## Créditos
+## Credits
 
-Obrigado à equipe que criou o Kinja Run. O jogo, a arte e o conteúdo original pertencem aos seus respectivos donos.
+Thank you to the team that created Kinja Run. The game, its art and its original content belong to their respective owners.
 
-Este é um projeto de fã, não oficial e sem ligação com a Habby, feito com engenharia reversa assistida por IA. O endereço de cada função vale só para a versão 1.9.1.
+This is an unofficial fan project, not affiliated with Habby, made with AI-assisted reverse engineering. The function addresses it relies on are only valid for version 1.9.1.
