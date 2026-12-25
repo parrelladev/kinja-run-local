@@ -6,9 +6,12 @@
 - prim_white.png: flat texture of the screen tint.
 - prim_ring_1001.png: wind ring of the Iron Cyclone.
 - prim_frame.png: background of Primordial weapons, the game's own quality_6 sprite
-  (quality_6_source.png, atlas Common_N) recoloured to black and gold.
+  (fusion_sources/quality_6.png, atlas Common_N) recoloured to black and gold.
 - prim_mythic.png, prim_mythic_badge.png: the original quality_6 and quality_add6 (circle of
   the "+4"), unchanged, for the fusion window.
+- prim_tiles.png: strip of 120x120 tiles for the fusion levels: quality_1..6 with their atlas
+  padding and the Primordial one; prim_badges.png: circles of the epic, legendary and mythic "+N";
+  prim_part.png: the "any weapon" glyph; prim_info.png: the game's own "i" button.
 """
 import math, os, random
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageOps
@@ -142,6 +145,9 @@ def ring():
     finish(im, (60, 180, 255), (512, 220), "prim_ring_1001.png")
 
 
+SOURCES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fusion_sources")
+
+
 def ramp(stops, t):
     t = max(0.0, min(1.0, t))
     for (a, ca), (b, cb) in zip(stops, stops[1:]):
@@ -156,7 +162,7 @@ def frame():
 
     The result keeps the atlas padding (14, 14, 15, 7), so at the size of the original
     background widget it lands on the same pixels as the red one."""
-    im = Image.open(os.path.join(os.path.dirname(__file__), "quality_6_source.png")).convert("RGBA")
+    im = Image.open(os.path.join(SOURCES, "quality_6.png")).convert("RGBA")
     w, h = im.size
     px = im.load()
     light = lambda x, y: (px[x, y][0] * 3 + px[x, y][1] * 5 + px[x, y][2]) / 9
@@ -191,7 +197,20 @@ def frame():
     red = Image.new("RGBA", (120, 120), (0, 0, 0, 0))
     red.paste(im, (14, 14))
     red.save(os.path.join(UI, "prim_mythic.png"), optimize=True)
-    Image.open(os.path.join(os.path.dirname(__file__), "quality_add6_source.png")).save(os.path.join(UI, "prim_mythic_badge.png"), optimize=True)
+    source = lambda n: Image.open(os.path.join(SOURCES, n + ".png")).convert("RGBA")
+    source("quality_add6").save(os.path.join(UI, "prim_mythic_badge.png"), optimize=True)
+    tiles = Image.new("RGBA", (840, 120), (0, 0, 0, 0))
+    for k, (left, top) in enumerate(((14, 14), (13, 14), (14, 14), (14, 14), (14, 8))):
+        tiles.paste(source("quality_%d" % (k + 1)), (k * 120 + left, top))
+    tiles.paste(red, (600, 0))
+    tiles.paste(out, (720, 0))
+    tiles.save(os.path.join(UI, "prim_tiles.png"), optimize=True)
+    badges = Image.new("RGBA", (114, 32), (0, 0, 0, 0))
+    for k in range(3):
+        badges.paste(source("quality_add%d" % (k + 4)), (k * 38, 0))
+    badges.save(os.path.join(UI, "prim_badges.png"), optimize=True)
+    source("equip_part1").save(os.path.join(UI, "prim_part.png"), optimize=True)
+    source("tips_1").save(os.path.join(UI, "prim_info.png"), optimize=True)
     print("inside", len(inside), "light", round(low), round(high))
 
 

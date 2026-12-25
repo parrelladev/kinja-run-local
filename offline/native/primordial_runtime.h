@@ -84,7 +84,7 @@ inline std::string forge_json(bool forged, bool failed) {
     const auto& def = kinja::kPrimordial[i];
     uint32_t mask = 0;
     if (!load_mask(mask)) LOGE("Primordial forge: %s", last_error.c_str());
-    return "{\"lang\":" + std::to_string(current_game_language()) + ",\"weapon\":" + std::to_string(root->id) +
+    return "{\"view\":\"fuse\",\"lang\":" + std::to_string(current_game_language()) + ",\"weapon\":" + std::to_string(root->id) +
            ",\"need\":" + std::to_string(def.need) + ",\"combo\":" + (def.kind == kinja::ChargeKind::Combo ? "true" : "false") +
            ",\"copies\":" + std::to_string(copies_for(all, *root).size()) + ",\"cost\":" + std::to_string(kCopies) +
            ",\"owned\":" + ((mask & (1u << i)) ? "true" : "false") + ",\"forged\":" + (forged ? "true" : "false") +
@@ -110,18 +110,19 @@ inline bool forge() {
         if (!remove_equipment_uid(after, static_cast<int>(copies[i].uid))) return fail("Cannot prepare the Primordial forge save");
     // State first: a crash between the two writes never destroys copies without the reward.
     if (!save_mask(mask | bit)) { save_mask(mask); return false; }
-    if (kCopies > 0) {
+    shown_mask() = mask | bit;  // the refresh below redraws the bag
+    {
         Roots roots;
         const std::string path = files_dir + "/offline_save/seed_equipment.json";
         if (!write_file(path, after) || !refresh_local_chest_inventory(roots)) {
             const std::string cause = last_error;
+            shown_mask() = mask;
             write_file(path, before);
             refresh_local_chest_inventory(roots);
             save_mask(mask);
             return fail("Primordial forge rolled back: " + cause);
         }
     }
-    shown_mask() = mask | bit;
     LOGI("Primordial forge committed weapon=%lld copies=%d mask=%u->%u", static_cast<long long>(root->id), kCopies, mask, mask | bit);
     return true;
 }
@@ -158,7 +159,11 @@ void (*original_collect_effect)(Obj, Method) = nullptr;
 void (*original_fusion_item)(Obj, int32_t, int32_t, UnityVector3, Method) = nullptr;
 void (*original_fusion_click)(Obj, Obj, Method) = nullptr;
 constexpr const char* kFrameName = "OfflinePrimordial.Frame";
-constexpr const char* kInfoName = "OfflinePrimordial.Info";
+constexpr const char* kSkillName = "OfflinePrimordial.Skill";
+constexpr const char* kInfoIconName = "OfflinePrimordial.InfoIcon";
+void (*original_click_compound)(Obj, Obj, Method) = nullptr;
+void (*original_guide_click)(Obj, Obj, Method) = nullptr;
+uint32_t info_tex = 0;
 uint32_t frame_tex = 0;
 Obj last_item = nullptr;  // EquipItem drawn inside the current original call
 
@@ -381,35 +386,162 @@ inline void fusion_click_hook(Obj self, Obj item, Method method) {
     original_fusion_click(self, item, method);
 }
 
+// UICompoundEquipTips.OnClickOneKeyDetail, the "i" of the fusion screen: every level up to
+// Primordial and the special of each weapon, in place of UIOneKeyDetailPanel.
+inline void guide_click_hook(Obj self, Obj go, Method method) {
+    std::string needs;
+    for (const auto& def : kinja::kPrimordial)
+        needs += (needs.empty() ? "[" : ",[") + std::to_string(def.need) + (def.kind == kinja::ChargeKind::Combo ? ",1]" : ",0]");
+    const std::string json = "{\"view\":\"guide\",\"lang\":" + std::to_string(current_game_language()) +
+                             ",\"mask\":" + std::to_string(shown_mask()) + ",\"needs\":[" + needs + "]}";
+    challenges_rt::open_overlay_jni("primordial", json, 0, 0, 0, 0, 0, 0, 0);
+    (void)self; (void)go; (void)method;
+}
+
+// Target of the "i" in the details of a Primordial weapon. No
+// original button calls UIEquipTips.OnClickCompound.
+inline void click_compound_hook(Obj self, Obj go, Method method) {
+    int32_t quality = 0;
+    const int32_t id = self ? item_weapon(self, quality) : 0;
+    if (!kinja::primordial_active(shown_mask(), id, quality)) { original_click_compound(self, go, method); return; }
+    const auto& def = kinja::kPrimordial[kinja::primordial_index(id)];
+    const std::string json = "{\"view\":\"special\",\"lang\":" + std::to_string(current_game_language()) +
+                             ",\"weapon\":" + std::to_string(id) + ",\"need\":" + std::to_string(def.need) +
+                             ",\"combo\":" + (def.kind == kinja::ChargeKind::Combo ? "true" : "false") + "}";
+    challenges_rt::open_overlay_jni("primordial", json, 0, 0, 0, 0, 0, 0, 0);
+}
+
+// The "i" sits on the lower right corner of the piece of the details window.
+inline void draw_info_icon(backup_ui::Ui& ui, Obj tips, bool awake) {
+    Obj item = named_go(ui, tips, "tipsEquipItem");
+    Obj piece = item ? ui.comp(item, find_class("", "EquipCollectItem")) : nullptr;
+    Obj bg = piece ? named_go(ui, piece, "imgIconBg") : nullptr;
+    Obj root = parent_of(ui, bg);
+    if (!root) { if (awake) LOGE("Primordial info icon: no piece in the details"); return; }
+    if (Obj old = ui.find(root, kInfoIconName)) { ui.active(ui.go(old), awake); return; }
+    if (!awake) return;
+    Klass uitex = find_class("", "UITexture");
+    Method set_tex = uitex ? find_method(uitex, "set_mainTexture", {"UnityEngine.Texture"}) : nullptr;
+    Obj tex = pacts_rt::load_ui_texture("ui/prim_info.png", info_tex, ui.roots);
+    int32_t size = 0;
+    UnityVector3 p{}, scale{};
+    Obj icon = nullptr;
+    if (set_tex && tex && unbox(ui.call(find_method(ui.widget, "get_width", {}), ui.comp(bg, ui.widget), nullptr, "Primordial piece width"), size) &&
+        unbox(ui.call(find_method(ui.transform, "get_localPosition", {}), ui.trans(bg), nullptr, "Primordial piece position"), p) &&
+        unbox(ui.call(find_method(ui.transform, "get_localScale", {}), ui.trans(bg), nullptr, "Primordial piece scale"), scale)) {
+        const float w = static_cast<float>(size) * scale.x;
+        icon = pacts_rt::add_texture(ui, ui.go(root), kInfoIconName, uitex, set_tex, tex, static_cast<int>(w * 0.32f), static_cast<int>(w * 0.336f),
+                                     130, p.x + w * 0.31f, p.y - w * 0.31f);
+    }
+    if (!icon || !ui.collider(icon) || !ui.bind(icon, tips, "OnClickCompound")) LOGE("Primordial info icon: %s", last_error.c_str());
+}
+
+// What each special does, in kPrimordial order: Portuguese, Spanish, English. Same texts as primordial.html.
+constexpr const char* kSkillText[kinja::kPrimordialCount][3] = {
+    {"Lâminas giram por 8s, cortam e apagam tiros.",
+     "Cuchillas giran 8s, cortan y borran disparos.",
+     "Blades spin for 8s, cutting and erasing shots."},
+    {"Freia inimigos em 99% e dobra o dano por 5s (chefe +50%).",
+     "Frena enemigos un 99% y dobla el daño 5s (jefe +50%).",
+     "Slows enemies by 99% and doubles damage for 5s (boss +50%)."},
+    {"Flechas de fogo na tela toda por 4s.",
+     "Flechas de fuego en toda la pantalla 4s.",
+     "Fire arrows hit the whole screen for 4s."},
+    {"Atordoa todos e lança 10 raios no de mais vida.",
+     "Aturde a todos y lanza 10 rayos al de más vida.",
+     "Stuns all and strikes the healthiest with 10 bolts."},
+    {"Corta a tela, apaga tiros e cura 3% por inimigo (até 30%).",
+     "Corta la pantalla, borra disparos y cura 3% por enemigo (hasta 30%).",
+     "Slashes the screen, erases shots and heals 3% per enemy (up to 30%)."},
+    {"Morcegos atacam e você sofre metade do dano por 8s.",
+     "Murciélagos atacan y sufres la mitad del daño 8s.",
+     "Bats attack and you take half damage for 8s."},
+    {"Dano triplo por 6s.",
+     "Daño triple durante 6s.",
+     "Triple damage for 6s."},
+    {"Derrota todos, menos o chefe.",
+     "Derrota a todos, menos al jefe.",
+     "Defeats all but the boss."},
+};
+
+inline std::string skill_text(int32_t index) {
+    const auto& def = kinja::kPrimordial[index];
+    const int32_t lang = current_game_language();
+    const int32_t column = lang == 8 ? 0 : lang == 7 ? 1 : 2;
+    const std::string need = std::to_string(def.need);
+    constexpr const char* head[] = {"Habilidade da arma: ", "Habilidad del arma: ", "Weapon skill: "};
+    constexpr const char* load[] = {" Carga: ", " Carga: ", " Charge: "};
+    constexpr const char* kills[] = {" abates.", " bajas.", " kills."};
+    const std::string charge = def.kind == kinja::ChargeKind::Kills ? need + kills[column]
+                               : column == 2 ? need + "-hit combo." : "combo de " + need + ".";
+    return std::string(head[column]) + kSkillText[index][column] + load[column] + charge;
+}
+
+// Fifth row of the magic attributes: a copy of a row of the original list, filled by the original
+// EquipPropertyItem.UpdateItem, below the last visible one. index < 0 hides it.
+inline void draw_skill(backup_ui::Ui& ui, Obj tips, int32_t index) {
+    Obj first = named_go(ui, tips, "buffQuality");
+    Obj grid = parent_of(ui, first);
+    if (!grid) { if (index >= 0) LOGE("Primordial skill row: no attribute list"); return; }
+    Obj found = ui.find(grid, kSkillName);
+    Obj row = found ? ui.go(found) : nullptr;
+    if (index < 0) { if (row) ui.active(row, false); return; }
+
+    int32_t count = 0;
+    if (!unbox(ui.call(find_method(ui.transform, "get_childCount", {}), grid, nullptr, "Primordial attribute rows"), count)) return;
+    float y = 0;
+    Obj source = nullptr;
+    for (int32_t i = 0; i < count; ++i) {
+        void* args[] = {&i};
+        Obj child = ui.call(find_method(ui.transform, "GetChild", {"System.Int32"}), grid, args, "Primordial attribute row");
+        Obj go = child ? ui.go(child) : nullptr;
+        uint8_t active = 0;
+        UnityVector3 p{};
+        int32_t height = 0;
+        Obj label = go && (!found || ui.go(found) != go) ? ui.find(child, "txtBuffQ") : nullptr;
+        if (!label || !unbox(ui.call(find_method(ui.game, "get_activeSelf", {}), go, nullptr, "Primordial row state"), active) || !active ||
+            !unbox(ui.call(find_method(ui.transform, "get_localPosition", {}), child, nullptr, "Primordial row position"), p) ||
+            !unbox(ui.call(find_method(ui.widget, "get_height", {}), ui.comp(ui.go(label), ui.widget), nullptr, "Primordial row height"), height)) continue;
+        source = go;
+        y = std::min(y, p.y - static_cast<float>(height) - 3);  // spacing of UpdateTips
+    }
+    if (!row) row = source ? ui.clone(ui.go(grid), source, kSkillName) : nullptr;
+    Klass item_class = find_class("", "EquipPropertyItem");
+    Obj item = row && ui.active(row, true) ? ui.comp(row, item_class) : nullptr;
+    int32_t quality = 6;
+    uint8_t unlocked = 1;
+    const std::string text = skill_text(index);
+    void* args[] = {ui.string(text.c_str()), &quality, &unlocked};
+    if (!item || !ui.position(row, 0, y) ||
+        !ui.call(find_method(item_class, "UpdateItem", {"System.String", "System.Int32", "System.Boolean"}), item, args, "Primordial skill row")) {
+        LOGE("Primordial skill row: %s", last_error.c_str());
+        return;
+    }
+    // The tier square is a tinted white sprite: gold behind, black in front.
+    const auto square = [&](const char* name, int width, int height, int order, backup_ui::Color tint) {
+        Obj t = ui.find(ui.trans(row), name);
+        Obj go = t ? ui.go(t) : nullptr;
+        Obj w = go && ui.active(go, true) ? ui.comp(go, ui.widget) : nullptr;
+        return w && ui.dimensions(w, width, height) && ui.depth(w, order) && ui.color(w, tint);
+    };
+    if (!square("imgIcon6", 32, 33, 5, {0.96f, 0.74f, 0.2f, 1}) || !square("imgIcon5", 25, 26, 6, {0.07f, 0.06f, 0.09f, 1}))
+        LOGE("Primordial skill icon: %s", last_error.c_str());
+    Obj list = parent_of(ui, ui.go(parent_of(ui, ui.go(grid))));
+    Klass scroll = find_class("", "UIScrollView");
+    if (Obj view = list ? ui.comp(ui.go(list), scroll) : nullptr)
+        ui.run(find_method(scroll, "InvalidateBounds", {}), view, nullptr, "Primordial attribute list bounds");
+}
+
 // UIEquipTips.UpdateTips: an awakened weapon shows its special and how to charge it.
 inline void draw_info(Obj tips) {
     int32_t quality = 0;
     const int32_t id = item_weapon(tips, quality);  // same field names as EquipItem
     const bool awake = kinja::primordial_active(shown_mask(), id, quality);
     backup_ui::Ui ui;
-    Obj anchor = named_go(ui, tips, "btnBreak");
-    Obj parent = parent_of(ui, anchor);
-    if (!parent) return;
-    Obj old = ui.find(parent, kInfoName);
-    if (!awake) { if (old) ui.active(ui.go(old), false); return; }
-    const auto& def = kinja::kPrimordial[kinja::primordial_index(id)];
-    const int32_t lang = current_game_language();
-    const std::string need = std::to_string(def.need);
-    const bool combo = def.kind == kinja::ChargeKind::Combo;
-    const std::string text = std::string(lang == 8 ? def.pt : def.en) + "\n" +
-        (combo ? (lang == 8 || lang == 7 ? "Combo de " + need : need + "-hit combo")
-               : need + (lang == 8 ? " abates" : lang == 7 ? " bajas" : " kills"));
-    if (Obj name = named_go(ui, tips, "txtEquipQuality")) ui.text(ui.comp(name, ui.label), "Primordial", 24);
-    if (old) {
-        ui.active(ui.go(old), true);
-        ui.text(ui.comp(ui.go(old), ui.label), text.c_str(), 19);
-        return;
-    }
-    UnityVector3 p{};
-    Obj source = named_go(ui, tips, "txtEquipQuality");
-    if (!source || !unbox(ui.call(find_method(ui.transform, "get_localPosition", {}), ui.trans(anchor), nullptr, "Primordial recycle position"), p) ||
-        !ui.add_label(ui.go(parent), source, kInfoName, text.c_str(), 206, 66, 19, 60, p.x - 54, p.y - 536))
-        LOGE("Primordial weapon info: %s", last_error.c_str());
+    draw_info_icon(ui, tips, awake);
+    if (awake)
+        if (Obj name = named_go(ui, tips, "txtEquipQuality")) ui.text(ui.comp(name, ui.label), "Primordial", 24);
+    draw_skill(ui, tips, awake ? kinja::primordial_index(id) : -1);
 }
 inline void update_tips_hook(Obj self, Method method) {
     original_update_tips(self, method);
@@ -1183,6 +1315,10 @@ inline void install(uintptr_t base) {
         original = reinterpret_cast<std::remove_reference_t<decltype(original)>>(t);
         if (!patch_entry(base, rva, bytes, name, reinterpret_cast<uintptr_t>(handler))) LOGE("%s hook: %s", name, last_error.c_str());
     };
+    hook(0x15b0a58, {0xf6,0x57,0xbd,0xa9, 0xf4,0x4f,0x01,0xa9, 0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91},
+         "UIEquipTips.OnClickCompound", original_click_compound, &click_compound_hook);
+    hook(0x12f6b08, {0xf5,0x0f,0x1d,0xf8, 0xf4,0x4f,0x01,0xa9, 0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91},
+         "UICompoundEquipTips.OnClickOneKeyDetail", original_guide_click, &guide_click_hook);
     hook(0x2c309a8, {0xea,0x0f,0x1a,0xfc, 0xe9,0xa3,0x00,0x6d, 0xf9,0x0f,0x00,0xf9, 0xf8,0x5f,0x02,0xa9},
          "EquipItem.PrepareEffect", original_prepare_effect, &prepare_effect_hook);
     hook(0x2c2b2e8, {0xea,0x0f,0x1a,0xfc, 0xe9,0xa3,0x00,0x6d, 0xf9,0x0f,0x00,0xf9, 0xf8,0x5f,0x02,0xa9},

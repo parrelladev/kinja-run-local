@@ -444,6 +444,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
     }
 
     private void closeOverlayBack() {
+        if (!overlayVisible) return;  // second tap while a window fades out: not a shop to leave
         if ("pause".equals(activeOverlayMode)) { finishPause(501); return; }
         if ("death".equals(activeOverlayMode)) return;  // requires explicit Revive or Give Up
         boolean isModal = "backup".equals(activeOverlayMode) || "settings".equals(activeOverlayMode) || "pacts".equals(activeOverlayMode) || "primordial".equals(activeOverlayMode) || "activities".equals(activeOverlayMode);
