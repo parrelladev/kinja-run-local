@@ -11,7 +11,7 @@
 namespace kinja {
 
 constexpr int32_t kPrimordialFirstId = 1001, kPrimordialCount = 8, kPrimordialQuality = 15;
-constexpr int32_t kPrimordialCopyQuality = 11, kPrimordialCopies = 5;
+constexpr int32_t kPrimordialCopyQuality = 11, kPrimordialCopies = 3;
 constexpr uint32_t kPrimordialMaskAll = (1u << kPrimordialCount) - 1;
 
 enum class ChargeKind { Kills, Combo };
@@ -22,8 +22,6 @@ struct PrimordialDef {
     int32_t need;
     float seconds;           // duration of the special; 0 = instant
     int32_t attack_permille; // makes the eight weapons equal (11416 attack at level 300)
-    const char* pt;
-    const char* en;
 };
 
 // Total attack read in the game with the complete red +4, level 300 set: 47070 with 1001,
@@ -31,14 +29,14 @@ struct PrimordialDef {
 // proposal (11416, from 7916, 8550 or 10917) becomes these factors on the damage: every weapon
 // ends near 55500. A run has about 100 enemies, which sets the charge numbers.
 constexpr PrimordialDef kPrimordial[kPrimordialCount] = {
-    {1001, ChargeKind::Kills, 25, 8.0f, 1180, "CICLONE DE FERRO", "IRON CYCLONE"},
-    {1002, ChargeKind::Combo, 100, 5.0f, 1130, "ERA DO GELO", "ICE AGE"},
-    {1003, ChargeKind::Kills, 30, 4.0f, 1130, "CHUVA DE FOGO", "RAIN OF FIRE"},
-    {1004, ChargeKind::Combo, 80, 2.0f, 1022, "JULGAMENTO DE THOR", "THOR'S JUDGMENT"},
-    {1005, ChargeKind::Kills, 40, 0.6f, 1022, "COLHEITA DE ALMAS", "SOUL HARVEST"},
-    {1006, ChargeKind::Kills, 50, 8.0f, 1022, "NOITE ETERNA", "ETERNAL NIGHT"},
-    {1007, ChargeKind::Combo, 120, 6.0f, 1022, "NEVASCA SEM FIM", "ENDLESS BLIZZARD"},
-    {1008, ChargeKind::Combo, 150, 1.2f, 1022, "CINZAS", "ASHES"},
+    {1001, ChargeKind::Kills, 25, 8.0f, 1180},
+    {1002, ChargeKind::Combo, 100, 5.0f, 1130},
+    {1003, ChargeKind::Kills, 30, 4.0f, 1130},
+    {1004, ChargeKind::Combo, 80, 2.0f, 1022},
+    {1005, ChargeKind::Kills, 40, 0.6f, 1022},
+    {1006, ChargeKind::Kills, 50, 8.0f, 1022},
+    {1007, ChargeKind::Combo, 120, 6.0f, 1022},
+    {1008, ChargeKind::Combo, 150, 1.2f, 1022},
 };
 
 // Damage of one blow of a special: the larger of a share of the attack and a share of the target's

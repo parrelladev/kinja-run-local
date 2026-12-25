@@ -43,6 +43,7 @@
 #include "backup_text.h"
 #include "combat_telemetry.h"
 #include "primordial.h"
+#include "primordial_text.h"
 #include "chapter_rewards.h"
 #include "hero_fragments.h"
 #include "weapon_chest.h"

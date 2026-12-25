@@ -27,7 +27,7 @@ Dá para fazer. O nível preto, a moldura, o botão e a carga têm caminho claro
 - No preto, as oito armas têm o **mesmo ataque**: 11.416.
 - O nível se chama **Primordial** (24/12). Neste estudo, "preto" é o nome de trabalho do mesmo nível.
 - O poder é o **especial da arma** e precisa ser merecido: nas quatro armas de combo, a carga exige **combo sem quebrar**. Somar golpes na partida foi descartado.
-- A receita do preto usa a arma vermelha +4 e **cinco** cópias vermelhas da mesma arma.
+- A receita do preto usa a arma vermelha +4 e **três** cópias vermelhas da mesma arma (eram cinco até 25/12/2026).
 
 ## 1. Nível preto
 
@@ -76,6 +76,8 @@ A proposta calculou o preto com uma cópia. Refeito por simulação do Baú de A
 | Arma divina | 4.800 | 5.900 | **10.300** | 2,3 milhões |
 
 Cinco cópias dobram o custo do vermelho +4. A arma comum custa mais do que a proposta previa (~300) porque as fusões também gastam roxas de qualquer arma. A simulação só conta esse baú, desde uma bolsa vazia.
+
+**Em 25/12 o usuário mudou a receita para três cópias.** Por interpolação da tabela, não simulado: cerca de 730 sorteios na arma comum e 8.100 na divina.
 
 ### Ataque igual no preto
 

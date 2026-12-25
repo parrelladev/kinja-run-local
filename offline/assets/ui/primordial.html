@@ -74,10 +74,10 @@
   .mix span { font-size: 17px; font-weight: 900; color: #fff; }
   .top { background: linear-gradient(180deg, #17121f, #241c1c); border: 1.6px solid #c99a2b; border-radius: 14px; padding: 2px 6px 12px; margin-bottom: 8px; }
   .top .row { border: 0; }
-  .top .name { font-size: 19px; color: var(--gold); }
+  .top .name { font-size: 17px; color: var(--gold); }
   .top .ask { font-size: 13px; font-weight: 800; line-height: 1.35; color: #f1ecff; padding: 2px 6px 8px; }
-  .weapons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .weapon { border: 0; border-radius: 11px; padding: 7px 2px 8px; min-height: 92px; background: rgba(255,255,255,.07); font-family: var(--font); color: #f1ecff; font-size: 11.5px; font-weight: 900; line-height: 1.15; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .weapons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .weapon { border: 0; border-radius: 11px; padding: 7px 2px 8px; min-height: 92px; background: rgba(255,255,255,.07); font-family: var(--font); color: #f1ecff; font-size: 11.5px; font-weight: 900; line-height: 1.15; hyphens: auto; overflow-wrap: anywhere; display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .weapon:active { background: rgba(255,255,255,.16); }
   .weapon .q { position: relative; }
   .weapon .info { position: absolute; right: -9px; bottom: -4px; width: 20px; height: 21px; }
@@ -91,6 +91,8 @@
   .btn:active { transform: translateY(2px); }
   .btn:disabled { background: #4b4167; border-color: #2a2340; box-shadow: none; color: #b9aedb; -webkit-text-stroke: 0; text-shadow: none; }
   .btn:focus-visible, .close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  [dir="rtl"] .arrow { transform: scaleX(-1); }
+  [dir="rtl"] .count, [dir="rtl"] .q i, [dir="rtl"] .q em { direction: ltr; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -106,7 +108,7 @@
       <div class="steps">
         <div class="step from"><div class="piece red"><img class="icon" src="prim_weapon_1001.png" alt=""><b>4</b></div><span id="lFrom"></span></div>
         <div class="arrow" aria-hidden="true"></div>
-        <div class="step to"><div class="piece prim"><img class="icon" src="prim_weapon_1001.png" alt=""></div><span>Primordial</span></div>
+        <div class="step to"><div class="piece prim"><img class="icon" src="prim_weapon_1001.png" alt=""></div><span id="lTo"></span></div>
       </div>
       <div class="special txt" id="special"></div>
       <div class="tray">
@@ -122,64 +124,9 @@
     </div>
   </section>
 </div>
+<script src="primordial_i18n.js"></script>
 <script>
-// Languages 7 (Spanish) and 8 (Portuguese); every other index reads English.
-const TEXT = {
-  8: { html: "pt-BR", title: "Fusão Primordial", guide: "Níveis de fusão", specialTitle: "Especial Primordial", ok: "Entendi", back: "Voltar aos níveis",
-    hint: "Escolha a peça e junte os materiais ao lado dela para subir um nível.",
-    ask: "Só para armas. Cada uma ganha um especial próprio: toque para ver o que ele faz.",
-    same: ["1 cópia da mesma peça", "{0} cópias da mesma peça"], any: "1 peça qualquer da mesma parte", prim: "5 cópias Míticas da mesma arma", max: "Nível máx. {0}",
-    q: ["Normal", "Superior", "Excelente", "Épico", "Lendário", "Mítico"], from: "Mítico +4",
-    effect: "Especial", charge: "Como carregar", kills: "Derrote {0} inimigos na corrida.",
-    combo: "Acerte {0} golpes seguidos sem quebrar o combo.",
-    cost: "Consome cinco cópias vermelhas desta arma, fora de uso.",
-    forge: "Fundir", done: "Já é Primordial", few: "Faltam cópias", failed: "Não foi possível fundir. Nada foi consumido.", close: "Fechar",
-    names: ["Ciclone de Ferro", "Era do Gelo", "Chuva de Fogo", "Julgamento de Thor", "Colheita de Almas", "Noite Eterna", "Nevasca sem Fim", "Cinzas"],
-    fx: ["Por 8s, lâminas derrotam os 5 inimigos mais próximos e apagam tiros.",
-      "Congela todos e dobra o dano por 5s (chefe +50%); o gelo estoura e tira 80% da vida.",
-      "Cometas caem em todos por 4s e tiram 100% da vida.",
-      "Atordoa todos; 10 raios derrotam o mais forte e tiram 60% da vida dos outros.",
-      "Tira 85% da vida de todos, apaga tiros e cura 3% por inimigo (até 30%).",
-      "Por 8s, cada mordida dos morcegos tira 12% da vida e você sofre metade do dano.",
-      "Por 6s, dano triplo e flechas que tiram 8% da vida cada.",
-      "Derrota todos e tira 35% da vida do chefe."] },
-  7: { html: "es", title: "Fusión Primordial", guide: "Niveles de fusión", specialTitle: "Especial Primordial", ok: "Entendido", back: "Volver a los niveles",
-    hint: "Elige la pieza y junta los materiales de al lado para subir un nivel.",
-    ask: "Solo para armas. Cada una gana un especial propio: toca para ver qué hace.",
-    same: ["1 copia de la misma pieza", "{0} copias de la misma pieza"], any: "1 pieza cualquiera de la misma parte", prim: "5 copias Míticas de la misma arma", max: "Nivel máx. {0}",
-    q: ["Normal", "Superior", "Excelente", "Épico", "Legendario", "Mítico"], from: "Mítico +4",
-    effect: "Especial", charge: "Cómo cargarlo", kills: "Derrota a {0} enemigos en la carrera.",
-    combo: "Acierta {0} golpes seguidos sin romper el combo.",
-    cost: "Consume cinco copias rojas de esta arma, sin equipar.",
-    forge: "Fusionar", done: "Ya es Primordial", few: "Faltan copias", failed: "No se pudo fusionar. No se consumió nada.", close: "Cerrar",
-    names: ["Ciclón de Hierro", "Era de Hielo", "Lluvia de Fuego", "Juicio de Thor", "Cosecha de Almas", "Noche Eterna", "Ventisca sin Fin", "Cenizas"],
-    fx: ["Durante 8s, cuchillas derrotan a los 5 enemigos más cercanos y borran disparos.",
-      "Congela a todos y dobla el daño 5s (jefe +50%); el hielo estalla y quita 80% de vida.",
-      "Cometas caen sobre todos 4s y quitan 100% de vida.",
-      "Aturde a todos; 10 rayos derrotan al más fuerte y quitan 60% de vida a los demás.",
-      "Quita 85% de vida a todos, borra disparos y cura 3% por enemigo (hasta 30%).",
-      "Durante 8s, cada mordida de los murciélagos quita 12% de vida y sufres la mitad del daño.",
-      "Durante 6s, daño triple y flechas que quitan 8% de vida cada una.",
-      "Derrota a todos y quita 35% de vida al jefe."] },
-  2: { html: "en", title: "Primordial Fusion", guide: "Fusion levels", specialTitle: "Primordial Special", ok: "Got it", back: "Back to levels",
-    hint: "Pick the piece and add the materials beside it to go up one level.",
-    ask: "Weapons only. Each one gains its own special: tap to see what it does.",
-    same: ["1 copy of the same piece", "{0} copies of the same piece"], any: "Any 1 piece of the same slot", prim: "5 Mythic copies of the same weapon", max: "Max level {0}",
-    q: ["Normal", "Superior", "Excellent", "Epic", "Legend", "Mythic"], from: "Mythic +4",
-    effect: "Special", charge: "How to charge", kills: "Defeat {0} enemies in the run.",
-    combo: "Land {0} hits in a row without breaking the combo.",
-    cost: "Consumes five unequipped red copies of this weapon.",
-    forge: "Fuse", done: "Already Primordial", few: "Not enough copies", failed: "Could not fuse. Nothing was consumed.", close: "Close",
-    names: ["Iron Cyclone", "Ice Age", "Rain of Fire", "Thor's Judgment", "Soul Harvest", "Eternal Night", "Endless Blizzard", "Ashes"],
-    fx: ["For 8s, blades defeat the 5 closest enemies and erase shots.",
-      "Freezes all and doubles damage for 5s (boss +50%); the ice bursts for 80% of their life.",
-      "Comets hit everyone for 4s, dealing 100% of their life.",
-      "Stuns all; 10 bolts defeat the strongest and take 60% of the others' life.",
-      "Takes 85% of everyone's life, erases shots and heals 3% per enemy (up to 30%).",
-      "For 8s, each bat bite takes 12% of life and you take half damage.",
-      "For 6s, triple damage and arrows that take 8% of life each.",
-      "Defeats all and takes 35% of the boss's life."] }
-};
+const TEXT = window.PRIMORDIAL_TEXT;
 // EquipQualityCfg of 1.9.1: level cap of each quality and what it takes to leave it
 // [same piece?, group of the material, how many]. Quality 15 only goes up to Primordial.
 const LEVELS = [
@@ -191,15 +138,15 @@ const COLORS = ["#e6e6ec", "#7df07f", "#6fb6ff", "#ec8dff", "#ffb94a", "#ff8070"
 const $ = id => document.getElementById(id);
 const Forge = {
   busy: false,
-  state: { view: "fuse", needs: [], mask: 0, lang: 2, weapon: 1001, need: 25, combo: false, copies: 0, cost: 5, owned: false, forged: false, failed: false },
+  state: { view: "fuse", needs: [], mask: 0, lang: 2, weapon: 1001, need: 25, combo: false, copies: 0, cost: 3, owned: false, forged: false, failed: false },
   tile(q, plus, icon, count) {
     return `<div class="q" style="--q:${q}"><img${icon ? ` src="${icon}"` : ` class="part" src="prim_part.png"`} alt="">` +
       (plus ? `<i>${plus}</i>` : "") + (count > 1 ? `<em>×${count}</em>` : "") + "</div>";
   },
   renderGuide(t) {
-    const s = this.state, icon = "prim_weapon_1002.png", name = l => t.q[l[0]] + (l[1] ? " +" + l[1] : "");
-    let html = `<div class="top"><div class="row">${this.tile(6, 0, icon)}<div class="what"><div class="name txt">Primordial</div><div class="how">${t.prim}</div></div>` +
-      `<div class="mix">${this.tile(5, 4, icon)}<span>+</span>${this.tile(5, 0, icon, 5)}</div></div><div class="ask">${t.ask}</div><div class="weapons">` +
+    const s = this.state, icon = "prim_weapon_1002.png", name = l => t.q[l[0]] + (l[1] ? " \u200e+" + l[1] : "");
+    let html = `<div class="top"><div class="row">${this.tile(6, 0, icon)}<div class="what"><div class="name txt">${t.tier}</div><div class="how">${t.prim}</div></div>` +
+      `<div class="mix">${this.tile(5, 4, icon)}<span>+</span>${this.tile(5, 0, icon, 3)}</div></div><div class="ask">${t.ask}</div><div class="weapons">` +
       t.names.map((n, k) => `<button class="weapon" type="button" onclick="Forge.special(${k})"><div class="q" style="--q:${s.mask & (1 << k) ? 6 : 5}"><img src="prim_weapon_${1001 + k}.png" alt=""><img class="info" src="prim_info.png" alt=""></div>${n}</button>`).join("") +
       `</div></div><div class="hint">${t.hint}</div>`;
     for (let k = LEVELS.length - 1; k > 0; k--) {
@@ -225,19 +172,19 @@ const Forge = {
   },
   render() {
     const s = this.state, t = TEXT[s.lang] || TEXT[2], i = Math.min(7, Math.max(0, s.weapon - 1001));
+    document.documentElement.lang = t.html;
+    document.documentElement.dir = t.html === "ar" ? "rtl" : "ltr";
     const guide = s.view === "guide", only = s.view === "special";
     $("shell").classList.toggle("guide", guide);
     $("guide").hidden = !guide;
     $("body").hidden = guide;
     if (guide) {
-      document.documentElement.lang = t.html;
       $("title").textContent = t.guide;
       $("close").setAttribute("aria-label", t.close);
       this.renderGuide(t);
       return;
     }
     const enough = s.copies >= s.cost;
-    document.documentElement.lang = t.html;
     $("title").textContent = only ? t.specialTitle : t.title;
     $("close").setAttribute("aria-label", t.close);
     const icon = "prim_weapon_" + (1001 + i) + ".png";
@@ -245,6 +192,7 @@ const Forge = {
     $("body").classList.toggle("owned", !!s.owned || only);
     $("special").textContent = t.names[i];
     $("lFrom").textContent = t.from;
+    $("lTo").textContent = t.tier;
     $("copies").innerHTML = Array.from({ length: s.cost }, (_, k) =>
       `<div class="copy${k < s.copies ? "" : " off"}"><img src="${icon}" alt=""></div>`).join("");
     $("lEffect").textContent = t.effect;

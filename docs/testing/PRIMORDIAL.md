@@ -6,8 +6,8 @@ Código: `offline/native/primordial.h` (regras puras), `offline/native/primordia
 
 ## Como funciona
 
-- **Evoluir.** Na tela de fusão original ("Criar", na aba Equipamento). As armas vermelhas +4 com cinco cópias prontas vão para o topo da lista, sem cadeado; o toque nelas abre a janela "Fusão Primordial", com o antes, o depois, o especial e as cópias. As vermelhas +4 sem cópias suficientes seguem com cadeado no lugar de sempre, mas o toque também abre a janela e mostra quantas faltam. Ela consome cinco cópias vermelhas (qualidade 11), fora de uso, da mesma arma, começando pelas de menor nível. O estado é por arma (id), não por peça: qualquer vermelha +4 daquela arma passa a valer como Primordial. "Unir tudo" usa as mesmas cópias vermelhas para fazer +1: quem quer o Primordial precisa guardá-las.
-- **Animação da fusão.** Depois de gravar o save, `play_fusion` entrega a `EquipManager.OnGetCompoundEquip` uma `G2C_CompoundEquip` com a arma e três das cinco cópias (a tela tem três lugares). O jogo abre `UICompoundEquipResult` com a animação, os sons e o resgate originais. Se isso falhar, a janela "Fusão Primordial" continua aberta e mostra o resultado.
+- **Evoluir.** Na tela de fusão original ("Criar", na aba Equipamento). As armas vermelhas +4 com três cópias prontas vão para o topo da lista, sem cadeado; o toque nelas abre a janela "Fusão Primordial", com o antes, o depois, o especial e as cópias. As vermelhas +4 sem cópias suficientes seguem com cadeado no lugar de sempre, mas o toque também abre a janela e mostra quantas faltam. Ela consome três cópias vermelhas (qualidade 11), fora de uso, da mesma arma, começando pelas de menor nível. O estado é por arma (id), não por peça: qualquer vermelha +4 daquela arma passa a valer como Primordial. "Unir tudo" usa as mesmas cópias vermelhas para fazer +1: quem quer o Primordial precisa guardá-las.
+- **Animação da fusão.** Depois de gravar o save, `play_fusion` entrega a `EquipManager.OnGetCompoundEquip` uma `G2C_CompoundEquip` com a arma e as três cópias (a tela tem três lugares). O jogo abre `UICompoundEquipResult` com a animação, os sons e o resgate originais. Se isso falhar, a janela "Fusão Primordial" continua aberta e mostra o resultado.
 - **Fundo.** `prim_frame.png` é a `quality_6` do próprio jogo (atlas `Common_N`, 91×99), recolorida para preto e dourado em `make_primordial_art.py`, com as margens do atlas (quadro de 120×120). No tamanho do widget original, cai nos mesmos pixels do fundo vermelho. Entra no lugar do fundo na bolsa, na arma vestida, nos detalhes e na fusão, sem o "4"; o losango do canto usa o `quality_part5` (dourado) do jogo, e as asas douradas das armas divinas continuam. O jogo desenha peças com duas classes gêmeas, `EquipItem` (vestidas e fusão) e `EquipCollectItem` (bolsa e detalhes); cada `UpdateItem` termina em `PrepareEffect`, onde o fundo é trocado. O original só perde a imagem (`SetItemBg`): desligar o widget mata o toque da peça. A primeira versão usava uma moldura quadrada própria, trocada em 25/12/2026 por ficar maior que as outras peças.
 - **Janela da fusão.** O "Mítico +4" e as cópias usam a `quality_6` e o círculo `quality_add6` originais (`prim_mythic.png`, `prim_mythic_badge.png`), na mesma escala do Primordial. Vista no jogo.
 - **Detalhes.** "Primordial" no lugar de "Mítico +4", com um "i" (`tips_1` do jogo) no canto da peça, que abre o especial e como carregá-lo. A habilidade é a última linha dos Atributos Mágicos em toda arma, de qualquer qualidade: cinza com o cadeado do jogo até ela virar Primordial, acesa com o check depois. É uma cópia de uma linha da lista, preenchida pelo próprio `EquipPropertyItem.UpdateItem` com qualidade 6, que o jogo não usa ali; o quadrado preto e dourado são os sprites `imgIcon6` e `imgIcon5` tingidos. A lista rola quando o texto passa do quadro (Julgamento, Era do Gelo, Noite Eterna e Colheita). Os textos existem em `kSkillText` e em `primordial.html`: mudar nos dois.
@@ -77,7 +77,7 @@ Nenhum desses prefabs tem `AudioSource`, então os especiais não têm som próp
 
 No BlueStacks, em cópia isolada com o save God Mod mais cópias vermelhas:
 
-- Fusão de duas armas pela tela "Criar". No backup exportado depois da primeira: 83 → 78 peças, só as cinco cópias vermelhas de menor nível saíram, a sexta ficou, nada mais mudou, `WeaponMask` 128. A fusão comum continuou abrindo, com os materiais certos.
+- Fusão de duas armas pela tela "Criar", ainda com a receita de cinco cópias. No backup exportado depois da primeira: 83 → 78 peças, só as cinco cópias vermelhas de menor nível saíram, a sexta ficou, nada mais mudou, `WeaponMask` 128. A fusão comum continuou abrindo, com os materiais certos.
 - Armas prontas no topo e sem cadeado; as despertas saem do topo na hora.
 - Fundo preto e dourado na bolsa, na arma vestida e nos detalhes, do mesmo tamanho das outras peças; toque nas peças trocadas; fundo normal de volta quando a posição passa a mostrar outra peça.
 - Build normal (em cópia isolada, 25/12/2026): Save Primordial importado, quatro fusões, e no capítulo 10 a carga real contou 8 de 25 abates em um minuto, sem disparar sozinha.
@@ -94,6 +94,9 @@ No BlueStacks, em cópia isolada com o save God Mod mais cópias vermelhas:
 - Animação original da fusão em seis armas; na mesma sessão, Primordial, comum (Mítico para +1, com Nível Máx. e ATK certos) e Primordial de novo.
 - Habilidade com cadeado em armas azuis (Abate Cinzento, Bumerangue) e Mítico +4 (Abate Cinzento, Inverno Rigoroso, Varinha Gelada); acesa com check depois de fundir a Abate Cinzento; ausente numa armadura.
 - Tela de níveis (rolagem e especial por arma), janela da fusão com a arte original do Mítico, bolsa redesenhada logo após a fusão, "i" e habilidade acesa nas oito armas, toque duplo ao fechar.
+- Receita de três cópias: com duas, a janela mostra 2/3 e não funde; com três, funde (`copies=3` no log).
+- Dezesseis línguas: detalhes de uma arma acesa e de uma com cadeado em todas; as três janelas em todas, no navegador; fusão completa em árabe; faixa do especial em alemão, russo, vietnamita, tailandês e árabe.
+- Árabe: o NGUI desenhava as letras soltas e ao contrário. `Ui::display_string` passa o texto por `ArabicSupport.ArabicFixer.Fix`, como o jogo faz. Corrige também os rótulos Pactos e Backup, que já saíam errados. O texto vai com as linhas já quebradas, porque o rótulo não pode quebrar um texto invertido.
 
 No PC: bridge compilado nas duas variantes; regras de `tests/primordial_test.cpp` avaliadas como `static_assert` (a parte de JSON só compilou); `BackupStoreTest` passou; APK com certificado `7508ca8d…`, `.so` e os arquivos `prim*` iguais aos do projeto e 13 seeds iguais às da v2.6.1.
 
@@ -104,5 +107,6 @@ No PC: bridge compilado nas duas variantes; regras de `tests/primordial_test.cpp
 
 ## Limites conhecidos
 
-- Janelas e habilidade em português, espanhol e inglês (os outros idiomas mostram inglês); só o português foi visto no jogo. O nome do especial na partida sai em português ou inglês.
+- As traduções não foram revisadas por falantes nativos. Nomes de qualidade, "fundir", "nível máximo" e "chefe" vêm da `LanguageCfg` do jogo; o nome do nível e dos especiais são nossos.
+- Em textos longos, a habilidade passa do fim da caixa dos Atributos Mágicos; a lista rola até o fim.
 - Trazer as armas prontas para o topo lê o save a cada montagem da lista de fusão.

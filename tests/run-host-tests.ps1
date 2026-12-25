@@ -67,6 +67,12 @@ $backupLine = ($backup.Output -split "`r?`n" | Where-Object { $_ -match '^(PASS|
 if ($backup.ExitCode -eq 0 -and $backupLine -match '^PASS') { Add-Result 'BackupStoreTest' 'PASSOU' $backupLine }
 else { Add-Result 'BackupStoreTest' 'FALHOU' 'ver backup.log' }
 
+# --- Textos do Primordial: página e jogo com as mesmas 16 línguas --------------------------
+if (Get-Command python -ErrorAction SilentlyContinue) {
+    $texts = Invoke-Native 'python' @((Join-Path $project 'tools/assets/make_primordial_text.py'),'--check')
+    Add-Result 'primordial_text' $(if ($texts.ExitCode -eq 0) { 'PASSOU' } else { 'FALHOU' }) ($texts.Output -split "`r?`n" | Select-Object -Last 1)
+} else { Add-Result 'primordial_text' 'IGNORADO' 'python ausente' }
+
 # --- C++ ---------------------------------------------------------------------------------
 $hostCompiler = $null
 foreach ($candidate in @('g++','clang++')) {

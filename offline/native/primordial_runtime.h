@@ -132,7 +132,7 @@ inline bool forge() {
 
 // The save is already committed: EquipManager.OnGetCompoundEquip, called with the same response of
 // a common fusion, opens UICompoundEquipResult with the original animation, sounds and reward.
-// That screen has places for three materials.
+// That screen has places for three materials, the whole cost of the recipe.
 int64_t celebrated_uid = 0;  // read by show_equip_hook, which may run after the screen loads
 inline bool play_fusion() {
     Roots roots;
@@ -478,45 +478,28 @@ inline void draw_info_icon(backup_ui::Ui& ui, Obj tips, bool awake) {
     if (!icon || !ui.collider(icon) || !ui.bind(icon, tips, "OnClickCompound")) LOGE("Primordial info icon: %s", last_error.c_str());
 }
 
-// What each special does, in kPrimordial order: Portuguese, Spanish, English. Same texts as primordial.html.
-constexpr const char* kSkillText[kinja::kPrimordialCount][3] = {
-    {"Por 8s, lâminas derrotam os 5 inimigos mais próximos e apagam tiros.",
-     "Durante 8s, cuchillas derrotan a los 5 enemigos más cercanos y borran disparos.",
-     "For 8s, blades defeat the 5 closest enemies and erase shots."},
-    {"Congela todos e dobra o dano por 5s (chefe +50%); o gelo estoura e tira 80% da vida.",
-     "Congela a todos y dobla el daño 5s (jefe +50%); el hielo estalla y quita 80% de vida.",
-     "Freezes all and doubles damage for 5s (boss +50%); the ice bursts for 80% of their life."},
-    {"Cometas caem em todos por 4s e tiram 100% da vida.",
-     "Cometas caen sobre todos 4s y quitan 100% de vida.",
-     "Comets hit everyone for 4s, dealing 100% of their life."},
-    {"Atordoa todos; 10 raios derrotam o mais forte e tiram 60% da vida dos outros.",
-     "Aturde a todos; 10 rayos derrotan al más fuerte y quitan 60% de vida a los demás.",
-     "Stuns all; 10 bolts defeat the strongest and take 60% of the others' life."},
-    {"Tira 85% da vida de todos, apaga tiros e cura 3% por inimigo (até 30%).",
-     "Quita 85% de vida a todos, borra disparos y cura 3% por enemigo (hasta 30%).",
-     "Takes 85% of everyone's life, erases shots and heals 3% per enemy (up to 30%)."},
-    {"Por 8s, cada mordida dos morcegos tira 12% da vida e você sofre metade do dano.",
-     "Durante 8s, cada mordida de los murciélagos quita 12% de vida y sufres la mitad del daño.",
-     "For 8s, each bat bite takes 12% of life and you take half damage."},
-    {"Por 6s, dano triplo e flechas que tiram 8% da vida cada.",
-     "Durante 6s, daño triple y flechas que quitan 8% de vida cada una.",
-     "For 6s, triple damage and arrows that take 8% of life each."},
-    {"Derrota todos e tira 35% da vida do chefe.",
-     "Derrota a todos y quita 35% de vida al jefe.",
-     "Defeats all and takes 35% of the boss's life."},
-};
+inline const kinja::PrimordialText& game_text() { return kinja::kPrimordialText[current_game_language()]; }
 
-inline std::string skill_text(int32_t index) {
+// width: letters that fit in a line. Arabic is drawn already reversed, so the label cannot break its lines.
+inline std::string skill_text(int32_t index, size_t width) {
     const auto& def = kinja::kPrimordial[index];
-    const int32_t lang = current_game_language();
-    const int32_t column = lang == 8 ? 0 : lang == 7 ? 1 : 2;
-    const std::string need = std::to_string(def.need);
-    constexpr const char* head[] = {"Habilidade da arma: ", "Habilidad del arma: ", "Weapon skill: "};
-    constexpr const char* load[] = {" Carga: ", " Carga: ", " Charge: "};
-    constexpr const char* kills[] = {" abates.", " bajas.", " kills."};
-    const std::string charge = def.kind == kinja::ChargeKind::Kills ? need + kills[column]
-                               : column == 2 ? need + "-hit combo." : "combo de " + need + ".";
-    return std::string(head[column]) + kSkillText[index][column] + load[column] + charge;
+    const auto& t = game_text();
+    std::string charge = def.kind == kinja::ChargeKind::Kills ? t.kills : t.combo;
+    charge.replace(charge.find("{0}"), 3, std::to_string(def.need));
+    std::string text = std::string(t.head) + t.fx[index] + t.load + charge;
+    if (current_game_language() != 14) return text;
+    size_t letters = 0, space = std::string::npos;
+    for (size_t i = 0; i < text.size(); ++i) {
+        if ((static_cast<uint8_t>(text[i]) & 0xc0) != 0x80) ++letters;
+        if (text[i] == ' ') space = i;
+        if (letters > width && space != std::string::npos) {
+            text[space] = '\n';
+            letters = 0;
+            for (size_t k = space + 1; k <= i; ++k) letters += (static_cast<uint8_t>(text[k]) & 0xc0) != 0x80;
+            space = std::string::npos;
+        }
+    }
+    return text;
 }
 
 // Fifth row of the magic attributes: a copy of a row of the original list, filled by the original
@@ -553,8 +536,8 @@ inline void draw_skill(backup_ui::Ui& ui, Obj tips, int32_t index, bool awake) {
     Obj item = row && ui.active(row, true) ? ui.comp(row, item_class) : nullptr;
     int32_t quality = 6;
     uint8_t unlocked = awake ? 1 : 0;
-    const std::string text = skill_text(index);
-    void* args[] = {ui.string(text.c_str()), &quality, &unlocked};
+    const std::string text = skill_text(index, 38);
+    void* args[] = {ui.display_string(text.c_str()), &quality, &unlocked};
     if (!item || !ui.position(row, 0, y) ||
         !ui.call(find_method(item_class, "UpdateItem", {"System.String", "System.Int32", "System.Boolean"}), item, args, "Primordial skill row")) {
         LOGE("Primordial skill row: %s", last_error.c_str());
@@ -583,7 +566,7 @@ inline void draw_info(Obj tips) {
     backup_ui::Ui ui;
     draw_info_icon(ui, tips, awake);
     if (awake)
-        if (Obj name = named_go(ui, tips, "txtEquipQuality")) ui.text(ui.comp(name, ui.label), "Primordial", 24);
+        if (Obj name = named_go(ui, tips, "txtEquipQuality")) ui.text(ui.comp(name, ui.label), game_text().tier, 24);
     draw_skill(ui, tips, kinja::primordial_index(id), awake);
 }
 inline void update_tips_hook(Obj self, Method method) {
@@ -612,7 +595,7 @@ inline void show_equip_hook(Obj self, Obj response, Method method) {
     Obj block = named_go(ui, self, "buff");
     if (block) ui.position(block, 0, ours ? 40.0f : -217.0f);
     if (!ours) { last_error = saved_error; return; }
-    if (Obj name = named_go(ui, self, "txtEquipQualityType")) ui.text(ui.comp(name, ui.label), "Primordial", 24);
+    if (Obj name = named_go(ui, self, "txtEquipQualityType")) ui.text(ui.comp(name, ui.label), game_text().tier, 24);
     int32_t quality = 0;
     Obj item = named_go(ui, self, "EquipItem");
     Obj piece = item ? ui.comp(item, find_class("", "EquipItem")) : nullptr;
@@ -623,7 +606,7 @@ inline void show_equip_hook(Obj self, Obj response, Method method) {
     Obj text = label ? ui.comp(label, ui.label) : nullptr;
     if (index < 0 || !block || !text || !ui.active(block, true) ||
         !ui.dimensions(text, 600, 150) || !ui.position(label, 252, -50) || !ui.color(text, {1, 1, 1, 1}) ||
-        !ui.text(text, skill_text(index).c_str(), 30))
+        !ui.text(text, skill_text(index, 42).c_str(), 30))
         LOGE("Primordial fusion reward: %s", last_error.c_str());
     last_error = saved_error;
 }
@@ -1089,7 +1072,7 @@ inline void start_special() {
     ++special_serial;
     fx_reset(ui);
     banner_left = 1.6f;
-    set_text(banner_label, current_game_language() == 8 ? def().pt : def().en, 44);
+    set_text(banner_label, game_text().names[charge.index], 44);
     LOGI("Primordial special weapon=%d attack=%d enemies=%zu", def().weapon, run_attack, enemies.size());
     start_fx(ui);
 }

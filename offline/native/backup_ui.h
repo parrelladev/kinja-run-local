@@ -22,6 +22,14 @@ struct Ui {
     Obj call(Method m,Obj self,void** args,const char* context){Obj o=nullptr;if(!m||!invoke(m,self,args,context,&o))return nullptr;return keep(o);}
     bool run(Method m,Obj self,void** args,const char* context){return m&&invoke(m,self,args,context);}
     Obj string(const char* text){return keep(api.string_new(text));}
+    // NGUI draws from left to right without joining letters: the game prepares its Arabic with this same call.
+    Obj display_string(const char* value){
+        bool arabic=false;for(const char* c=value;*c&&!arabic;++c)arabic=static_cast<uint8_t>(*c)>=0xd8&&static_cast<uint8_t>(*c)<=0xdb;
+        if(!arabic)return string(value);
+        Klass fixer=find_class("ArabicSupport","ArabicFixer");void* a[]={string(value)};
+        Obj fixed=fixer?call(find_method(fixer,"Fix",{"System.String"}),nullptr,a,"Original Arabic shaping"):nullptr;
+        return fixed?fixed:string(value);
+    }
     Obj go(Obj t){return call(find_method(component,"get_gameObject",{},true),t,nullptr,"Backup GameObject");}
     Obj trans(Obj o){return call(find_method(game,"get_transform",{}),o,nullptr,"Backup Transform");}
     Obj find(Obj parent,const char* path){Obj text=string(path);void* a[]={text};return call(find_method(transform,"Find",{"System.String"}),parent,a,"Backup child path");}
@@ -50,7 +58,7 @@ struct Ui {
         Obj field=call(find_method(api.object_get_class(type),"GetField",{"System.String"},true),type,fa,"Backup cloned label language field");
         Obj empty=string("");void* set_field[]={w,empty};
         if(!field || !run(find_method(api.object_get_class(field),"SetValue",{"System.Object","System.Object"},true),field,set_field,"Backup clear cloned translation key"))return false;
-        Obj s=string(value);uint8_t force=1;void* a[]={s,&force};return run(find_method(label,"SetText",{"System.String","System.Boolean"}),w,a,"Backup original forced label text")&&int_property(w,"set_fontSize",size);
+        Obj s=display_string(value);uint8_t force=1;void* a[]={s,&force};return run(find_method(label,"SetText",{"System.String","System.Boolean"}),w,a,"Backup original forced label text")&&int_property(w,"set_fontSize",size);
     }
     bool bind(Obj button,Obj home,const char* method="OnClickStorageBg"){
         Klass listener=find_class("","UIEventListener"),delegates=find_class("System","Delegate");
