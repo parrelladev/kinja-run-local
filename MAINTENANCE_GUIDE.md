@@ -307,10 +307,10 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ### Build normal v3.0.0 — compilada, assinada e jogada no BlueStacks em pacote de teste; celular físico pendente
 
-`v3.0.0`: expansão sobre a v2.6.1, que não chegou a ser publicada no GitHub. Entra o nível Primordial ([PRIMORDIAL](docs/testing/PRIMORDIAL.md), [PRIMORDIAL_BALANCE](docs/development/PRIMORDIAL_BALANCE.md)); as correções da v2.6.1 vão junto. Commit `1a972f4`, gerada por `new-normal-build.ps1`. Notas em [v3.0.0](docs/releases/v3.0.0.md).
+`v3.0.0`: expansão sobre a v2.6.1, que não chegou a ser publicada no GitHub. Entra o nível Primordial ([PRIMORDIAL](docs/testing/PRIMORDIAL.md), [PRIMORDIAL_BALANCE](docs/development/PRIMORDIAL_BALANCE.md)); as correções da v2.6.1 vão junto. Commit `7779407`, gerada por `new-normal-build.ps1`. Notas em [v3.0.0](docs/releases/v3.0.0.md).
 
-- APK `build/kinja-run-offline-v3.0.0.apk`, SHA-256 `CE6ED2C84B99CE5EE697384A08C3E1CE736B9A4C8D2FFF6E1835E7382105AD7D`.
-- `libkinjaoffline.so` SHA-256 `314DFC8CF178D2AE14C5846996E401CBD529DA7B5213A868F1507B45248598EE`, igual à do APK.
+- APK `build/kinja-run-offline-v3.0.0.apk`, SHA-256 `9F7996BF79026CF61C1D159CF11D0C55F821879C91BE3F6A022AFFF725B69D7F`.
+- `libkinjaoffline.so` SHA-256 `252324205C37BEA5184DEE4B14D9F6F8EE945698C0D99738277ED4CDBF60117B`, igual à do APK.
 - `BackupStoreTest` passou; os testes C++ só COMPILADOS. O APK final não foi instalado: o mesmo código rodou no pacote `com.habby.kinjarun.offline.rc` (fusão, telas em inglês, partidas nos capítulos 30 e 60, atualização por cima da v2.6.1).
 
 ### Build normal v2.6.1 — compilada e assinada; correções validadas pelo usuário nas builds de laboratório (substituída por v3.0.0)
