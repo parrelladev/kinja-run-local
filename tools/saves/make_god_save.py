@@ -15,6 +15,10 @@ falling, and ending the run froze on the Chapter 1 reward screen. Cause not trac
 logcat). Suspects in this save: every guide marked done and account level 200. The "safe"
 variant (--guides fresh --account-level 100) removes both to isolate the cause.
 
+Save Primordial (--weapon-copies 6 --chapter 10 --max-chapter 30 --name "Save Primordial"): the same
+account plus unequipped red (quality 11) copies of the eight weapons, to test the Primordial fusion,
+and later chapters, where bosses survive more than one hit.
+
 Limits come from offline/java/local/kinja/BackupCatalog.java (generated from the APK tables).
 The file layout mirrors BackupStore.encode: magic KINJABKP, version 2, CLIENT, files in
 BackupStore.FILES order, SHA-256 of the body appended. Validate with BackupStore.decode
@@ -47,6 +51,7 @@ GUIDES = int_list('GUIDES')
 REGION_IDS = int_list('REGIONS')
 WORN = {1004, 2005, 3004, 4004, 5005, 6005}
 ACCOUNT_LEVEL_MAX = 200
+COPY_QUALITY = 11  # red: material of the Primordial fusion
 
 
 def compact(value):
@@ -57,12 +62,15 @@ def float_bits(value):
     return struct.unpack('<I', struct.pack('<f', value))[0]
 
 
-def files(language, account_level, guides):
+def files(language, account_level, guides, copies=0, chapter=1, max_chapter=1, name='Save God Mod'):
     assert sorted(e for e, _ in EQUIPS) and {p for _, p in EQUIPS} == {1, 2, 3, 4, 5, 6}
     worn_parts = [p for e, p in EQUIPS if e in WORN]
     assert sorted(worn_parts) == [1, 2, 3, 4, 5, 6], 'one worn item per part'
     equips = [{'EquipId': e, 'Uid': i + 1, 'Level': LEVEL_MAX, 'Quality': QUALITY_MAX, 'Part': p, 'IsWear': e in WORN}
               for i, (e, p) in enumerate(EQUIPS)]
+    for e, p in EQUIPS:
+        for k in range(copies if p == 1 else 0):
+            equips.append({'EquipId': e, 'Uid': len(equips) + 1, 'Level': 1 + 10 * k, 'Quality': COPY_QUALITY, 'Part': p, 'IsWear': False})
     heroes = []
     for hero in sorted({h for h, _, _ in HERO_STARS}):
         star, level = max((s, lv) for h, s, lv in HERO_STARS if h == hero)
@@ -74,14 +82,14 @@ def files(language, account_level, guides):
         prefs.append({'Key': key, 'Present': False, 'Type': 'float', 'Value': float_bits(fallback)})
     prefs += [{'Key': 'fail_region_%d' % r, 'Present': False, 'Value': 0} for r in REGION_IDS]
     out = {
-        'seed_player.json': {'PlayerName': 'Save God Mod', 'RegTime': 1, 'LastTime': 1, 'Lang': 'pt', 'Level': account_level,
+        'seed_player.json': {'PlayerName': name, 'RegTime': 1, 'LastTime': 1, 'Lang': 'pt', 'Level': account_level,
                              'Coin': 99999999, 'Diamond': 999999, 'Power': 30, 'Exp': 0, 'IsNewDay': False,
                              'CumulativeLoginDays': 1, 'PlayerStatus': ['8', '9', '10'],
                              'PlayerStatusTime': [4102444800, 4102444800, 4102444800], 'RenameCount': 0, 'Icon': 0,
                              'IconFrame': 0, 'Union': 0, 'UnionHelpLastTime': 0},
-        'seed_regions.json': {'SelectRegion': 2, 'MaxRegion': 2, 'MaxRegionProgress': 0,
-                              'RegionsInfo': [{'RegionId': r, 'IsPass': False, 'MaxScore': 0, 'ConsecutiveLostCount': 0,
-                                               'DifficultPass': [False, False]} for r in (1, 2)],
+        'seed_regions.json': {'SelectRegion': chapter + 1, 'MaxRegion': max_chapter + 1, 'MaxRegionProgress': 0,
+                              'RegionsInfo': [{'RegionId': r, 'IsPass': 1 < r <= max_chapter, 'MaxScore': 0, 'ConsecutiveLostCount': 0,
+                                               'DifficultPass': [False, False]} for r in range(1, max_chapter + 2)],
                               'SupportGifts': []},
         'seed_items.json': {'ItemsInfo': []},
         'seed_equipment.json': {'EquipsInfo': equips},
@@ -113,9 +121,14 @@ if __name__ == '__main__':
     ap.add_argument('--account-level', type=int, default=ACCOUNT_LEVEL_MAX, help='1..200')
     ap.add_argument('--guides', choices=('all', 'fresh'), default='all',
                     help='all: every guide done; fresh: none done, like a new profile')
+    ap.add_argument('--weapon-copies', type=int, default=0, help='extra red copies of each weapon')
+    ap.add_argument('--chapter', type=int, default=1, help='selected chapter')
+    ap.add_argument('--max-chapter', type=int, default=1, help='last open chapter, 1..150')
+    ap.add_argument('--name', default='Save God Mod')
     a = ap.parse_args()
+    assert 1 <= a.chapter <= a.max_chapter <= 150 and a.weapon_copies >= 0
     assert 1 <= a.account_level <= ACCOUNT_LEVEL_MAX
-    blob = encode(files(a.language, a.account_level, a.guides))
+    blob = encode(files(a.language, a.account_level, a.guides, a.weapon_copies, a.chapter, a.max_chapter, a.name))
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_bytes(blob)
     print('%s %d bytes sha256 %s' % (a.output, len(blob), hashlib.sha256(blob).hexdigest().upper()))
