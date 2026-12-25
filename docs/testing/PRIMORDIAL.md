@@ -40,6 +40,15 @@ Cinco lâminas de aço em órbita inclinada (maiores e mais claras na frente do 
 
 `build-native.ps1 -PrimordialFast` gera `libkinjaoffline-primordial-fast.so`, só para teste local: carga 30 vezes menor, especial que dispara sozinho, inimigos que resistem e log por pulso. Não distribuir. Na build normal, a carga é a da tabela e o especial só sai no toque. A antiga variante que despertava sem gastar cópias foi removida.
 
+**Arena Primordial** (`build-native.ps1 -PrimordialArena`, `libkinjaoffline-primordial-arena.so`): para avaliar animação e efeito nos inimigos. App separado "Arena Primordial"; `build.ps1` recusa essa biblioteca em qualquer pacote que não seja `com.habby.kinjarun.offline.primordial`. Não distribuir.
+
+- Os inimigos ficam com 150 vezes o ataque do herói de vida, que volta ao cheio abaixo da metade. `SWInstanceDataBase` é uma estrutura: o valor é devolvido ao jogo por `GameSceneManager.SetInstanceData`; alterar só o retorno do getter não faz nada. Cada golpe é limitado a 1/20 dessa vida.
+- O herói não perde vida em combate (quedas ainda contam). O especial está sempre pronto e sai no toque, sem precisar de arma Primordial.
+- **TROCAR** passa para o próximo dos oito especiais. A arma na mão não muda. **FASE** mata os inimigos da tela e segue para a próxima onda ou fase. Cinzas também mata de verdade e encerra a onda.
+- Com save novo, o capítulo 1 chega à onda parada em uns 20 s e fica nela sem limite; a tela mostra só o especial, sem relíquias. As ondas são sorteadas, com um a três inimigos.
+- Visto no BlueStacks em 25/12/2026: os oito especiais seguidos no mesmo inimigo (186 golpes) e a passagem até a fase 3. Chefe ainda não testado na arena.
+- Achados para refazer as animações: o Ciclone usa o buff 10001, cujo tornado vermelho cobre o inimigo; na Chuva de Fogo e na Era do Gelo as imagens caem sem relação com o alvo; o nome do especial cobre o inimigo e se mistura com "Fase terminada".
+
 ## Verificado
 
 No BlueStacks, em cópia isolada com o save God Mod mais cópias vermelhas:
@@ -62,7 +71,7 @@ No PC: bridge compilado nas duas variantes; regras de `tests/primordial_test.cpp
 - Celular físico, desempenho e equilíbrio entre as armas.
 - Uma partida inteira com a carga real: a build normal só foi jogada por um minuto.
 - Os outros sete especiais no chefe (só o Ciclone foi visto; todos usam a mesma lista e a mesma função de dano).
-- Raios do Julgamento em inimigos, remoção de tiros e metade do dano na Noite Eterna.
+- Remoção de tiros e metade do dano na Noite Eterna.
 
 ## Limites conhecidos
 

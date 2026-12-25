@@ -72,6 +72,10 @@ foreach ($kinjaSeed in $kinjaAllSeeds) { Get-Content -LiteralPath (Join-Path $ki
 if (-not $NativeLibrary -and -not (Test-Path -LiteralPath $kinjaNativeSource)) { throw 'Native bridge source has not landed' }
 [IO.Directory]::CreateDirectory($kinjaWork) | Out-Null
 $kinjaLabel = 'Kinja Run Offline'
+if ($NativeLibrary -like '*primordial-arena*') {  # animation lab: never over the player's own game
+    if ($PackageName -ne 'com.habby.kinjarun.offline.primordial') { throw 'The Primordial arena only ships in its own package' }
+    $kinjaLabel = 'Arena Primordial'
+}
 if ($ChestFixtureCoin -ge 0) {
     $kinjaFixtureSeeds = Join-Path $kinjaWork 'qa-seeds'
     New-Item -ItemType Directory -Path $kinjaFixtureSeeds | Out-Null

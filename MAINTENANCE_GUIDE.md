@@ -249,6 +249,7 @@ Configuração da máquina: [docs/development/SETUP.md](docs/development/SETUP.m
 - O script exige main limpa, usa o package da última build normal do histórico, recusa BuildId repetido, roda os testes, compila sem QA e empacota. Depois confere certificado, `.so` e seeds dentro do APK e acrescenta a entrada em `build-history.json`. Não instala, não commita e não faz push.
 - Opções QA de compilação (`-QaMaxProfile`, `-QaFusionRepeats`, `-QaHeroCombat`) e fixtures de `build.ps1` são só para packages QA, chamando `build-native.ps1` e `build.ps1` diretamente.
 - `build-native.ps1 -PrimordialFast` gera `libkinjaoffline-primordial-fast.so` (carga 30 vezes menor, especial automático, log), usada só em cópias de teste por `build.ps1 -NativeLibrary`; `new-normal-build.ps1` nunca a inclui.
+- `build-native.ps1 -PrimordialArena` gera `libkinjaoffline-primordial-arena.so`, a "Arena Primordial": inimigos que não morrem, especial sempre pronto e botões TROCAR e FASE. `build.ps1` só a aceita no pacote `com.habby.kinjarun.offline.primordial`. Uso em [PRIMORDIAL](docs/testing/PRIMORDIAL.md).
 - Avisos esperados: `unused parameter 'equipment_rewards'` e 69 linhas `META-INF … not protected by signature`.
 - Instalação: manual pelo usuário, ou `adb install -r` no mesmo package quando autorizado.
 - Depois que o usuário terminar os testes: `./tools/workspace/clean-builds.ps1 -KeepBuildId <build-normal-atual>` (`-WhatIf` antes). O APK precisa estar com o nome original.

@@ -5409,6 +5409,9 @@ bool deduct_enemy_hp_hook(Obj self, int32_t enemy_id, int64_t damage, UnityVecto
 
 void deduct_player_hp_hook(Obj self, int32_t damage, bool force_kill, UnityVector3 damage_pos,
                            bool is_trap, bool show_hp_popup, int32_t entity_id, Method method) {
+#if KINJA_OFFLINE_PRIMORDIAL_ARENA
+    if (!force_kill) return;  // the original takes at least 1 per hit, even with damage 0
+#endif
     const int32_t original_damage = damage;
     if (kinja::kEnableCombatTelemetry) {
         std::lock_guard<std::mutex> lock(telemetry_mutex);

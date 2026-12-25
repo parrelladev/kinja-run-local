@@ -4,7 +4,8 @@ param(
     [switch]$QaMaxProfile,
     [switch]$QaFusionRepeats,
     [switch]$QaHeroCombat,
-    [switch]$PrimordialFast
+    [switch]$PrimordialFast,
+    [switch]$PrimordialArena
 )
 $ErrorActionPreference = 'Stop'
 $offlineNativeRoot = $PSScriptRoot
@@ -24,6 +25,11 @@ $offlineExtraFlags = @()
 if ($PrimordialFast) {  # local QA only: short charge, tough enemies, extra log
     $offlineOutput = Join-Path $offlineBuildRoot 'libkinjaoffline-primordial-fast.so'
     $offlineExtraFlags += '-DKINJA_OFFLINE_PRIMORDIAL_FAST=1'
+}
+if ($PrimordialArena) {  # local QA only: enemies that do not die, special always ready, weapon switch
+    if ($PrimordialFast) { throw 'Choose PrimordialFast or PrimordialArena' }
+    $offlineOutput = Join-Path $offlineBuildRoot 'libkinjaoffline-primordial-arena.so'
+    $offlineExtraFlags += '-DKINJA_OFFLINE_PRIMORDIAL_ARENA=1'
 }
 if ($DiagnosticNoWorker) { $offlineExtraFlags += '-DKINJA_OFFLINE_DIAGNOSTIC_NO_WORKER=1' }
 if ($QaMaxProfile) { $offlineExtraFlags += '-DKINJA_OFFLINE_QA_MAX_PROFILE=1' }

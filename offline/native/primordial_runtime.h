@@ -555,6 +555,7 @@ inline void update_tips_hook(Obj self, Method method) {
 struct Enemy { int32_t id = 0; int64_t hp = 0, max_hp = 0; bool boss = false, visible = false; float x = 0, y = 0; };
 
 kinja::PrimordialCharge charge;
+int32_t run_attack = 0;
 std::vector<Enemy> enemies;
 std::unordered_set<int32_t> special_hits;   // enemies whose last hit came from the special
 bool applying = false;                      // inside a special's own DeductEnemyHp
@@ -572,9 +573,56 @@ inline bool is_boss(int32_t id) {
     return false;
 }
 
+template <typename T>
+bool read_field(Obj obj, const char* name, const char* type, T& value) {
+    Field f = obj ? api.class_get_field_from_name(api.object_get_class(obj), name) : nullptr;
+    if (!f || type_name(api.field_get_type(f)) != type) return false;
+    api.field_get_value(obj, f, &value);
+    return true;
+}
+
+#if KINJA_OFFLINE_PRIMORDIAL_ARENA
+// Local animation lab: enemies keep a large life that refills itself, the hero takes no damage,
+// the special is always ready, TROCAR changes the weapon it belongs to and FASE clears the wave.
+constexpr const char* kNextName = "OfflinePrimordial.Next";
+constexpr const char* kStageName = "OfflinePrimordial.Stage";
+bool next_weapon = false, next_stage = false, arena_kill = false;
+
+// 150 hits: a whole special (15 to 30 hits) moves the life bar and never empties it.
+inline int64_t arena_hp() { return static_cast<int64_t>(std::max(run_attack, 100)) * 150; }
+
+// SWInstanceDataBase is a struct: the getter returns a copy, stored back by the original setter.
+inline void arena_refill(backup_ui::Ui& ui, Obj gsm, int32_t enemy_id, Obj data) {
+    int64_t hp = 0, max_hp = 0, full = arena_hp();
+    if (!read_field(data, "HP", "System.Int64", hp) || !read_field(data, "MaxHp", "System.Int64", max_hp)) return;
+    if (hp <= 0 || (max_hp == full && hp > full / 2)) return;
+    for (const char* name : {"MaxHp", "HP"})
+        api.field_set_value(data, api.class_get_field_from_name(api.object_get_class(data), name), &full);
+    void* args[] = {&enemy_id, api.object_unbox(data)};
+    if (!ui.run(method_by_count(api.object_get_class(gsm), "SetInstanceData", 2), gsm, args, "Primordial arena life"))
+        LOGE("Primordial arena life: %s", last_error.c_str());
+}
+inline void arena_refill(int32_t enemy_id) {
+    backup_ui::Ui ui;
+    Klass cls = find_class("", "GameSceneManager");
+    Obj gsm = cls ? singleton(cls, ui.roots) : nullptr;
+    Method get = cls ? method_by_count(cls, "GetInstanceDataByInstanceId", 1) : nullptr;
+    void* args[] = {&enemy_id};
+    if (Obj data = gsm && get ? ui.call(get, gsm, args, "Primordial arena enemy") : nullptr) arena_refill(ui, gsm, enemy_id, data);
+}
+#endif
+
 // Called by deduct_enemy_hp_hook before the Pacts multiplier.
 inline int64_t on_outgoing(int32_t enemy_id, int64_t damage, bool main_attack) {
     if (charge.index < 0 || damage <= 0) return damage;
+#if KINJA_OFFLINE_PRIMORDIAL_ARENA
+    if (!arena_kill && (!applying || def().weapon != 1008)) {  // only Ashes and FASE kill
+        const std::string saved_error = last_error;
+        arena_refill(enemy_id);
+        last_error = saved_error;
+        damage = std::min<int64_t>(damage, arena_hp() / 20);
+    }
+#endif
     if (applying) { special_hits.insert(enemy_id); return damage; }
     special_hits.erase(enemy_id);
     if (main_attack) kinja::charge_add(charge, kinja::ChargeKind::Combo);
@@ -586,18 +634,12 @@ inline int64_t on_outgoing(int32_t enemy_id, int64_t damage, bool main_attack) {
     return kinja::primordial_outgoing(charge, damage, main_attack, is_boss(enemy_id));
 }
 inline bool is_special_hit() { return applying; }
-inline int32_t on_incoming(int32_t damage, bool force_kill) { return kinja::primordial_incoming(charge, damage, force_kill); }
+inline int32_t on_incoming(int32_t damage, bool force_kill) {
+    return kinja::primordial_incoming(charge, damage, force_kill);
+}
 inline void on_kill(int32_t instance_id) {
     if (charge.index < 0 || special_hits.erase(instance_id)) return;
     kinja::charge_add(charge, kinja::ChargeKind::Kills);
-}
-
-template <typename T>
-bool read_field(Obj obj, const char* name, const char* type, T& value) {
-    Field f = obj ? api.class_get_field_from_name(api.object_get_class(obj), name) : nullptr;
-    if (!f || type_name(api.field_get_type(f)) != type) return false;
-    api.field_get_value(obj, f, &value);
-    return true;
 }
 
 // ---- Game calls ----
@@ -662,6 +704,11 @@ inline void sample(backup_ui::Ui& ui) {
                                         static_cast<long long>(e.hp), static_cast<long long>(e.max_hp));
 #endif
         if (die || ignore || e.hp <= 0) continue;
+#if KINJA_OFFLINE_PRIMORDIAL_ARENA
+        arena_refill(ui, gsm, e.id, data);
+        read_field(data, "HP", "System.Int64", e.hp);
+        read_field(data, "MaxHp", "System.Int64", e.max_hp);
+#endif
         e.boss = boss != 0;
         Obj t = ui.trans(go);
         UnityVector3 p{};
@@ -707,7 +754,6 @@ inline int32_t hero_attack(backup_ui::Ui& ui) {
     return attack;
 }
 
-int32_t run_attack = 0;
 
 inline void damage(backup_ui::Ui& ui, const Enemy& e, int64_t amount) {
     Klass fdm_cls = find_class("", "FightDataManager"), ent_cls = find_class("", "EntitysManager");
@@ -942,6 +988,16 @@ inline bool create_ui(backup_ui::Ui& ui, Obj panel) {
     button_transform = hold(ui.trans(button));
     count_label = hold(add_text(ui, holder, ui.go(label_t), "Count", 24, 122, kButtonX, kButtonY - 74));
     banner_label = hold(add_text(ui, holder, ui.go(label_t), "Banner", 50, 124, 0, -290));
+#if KINJA_OFFLINE_PRIMORDIAL_ARENA
+    const auto arena_button = [&](const char* name, const char* text, float y) {
+        Obj go = pacts_rt::add_texture(ui, holder, name, uitex, set_tex, white, 132, 60, 120, kButtonX, y);
+        if (!go || !ui.collider(go) || !ui.bind(go, panel, "OnClickPauseFight")) return false;
+        ui.color(ui.comp(go, uitex), {0.1f, 0.1f, 0.2f, 0.85f});
+        Obj label = add_text(ui, holder, ui.go(label_t), (std::string(name) + "Text").c_str(), 24, 122, kButtonX, y);
+        return label && ui.text(label, text, 24);
+    };
+    if (!arena_button(kNextName, "TROCAR", kButtonY + 110) || !arena_button(kStageName, "FASE", kButtonY + 190)) return false;
+#endif
     LOGI("Primordial HUD created weapon=%d attack=%d", def().weapon, run_attack);
     return true;
 }
@@ -1200,6 +1256,10 @@ inline void on_enter_fight(int32_t region_id) {
     if (mask && region_id > 1)
         for (const auto& w : saved_weapons(load_seed("seed_equipment.json")))
             if (w.worn && kinja::primordial_active(mask, w.id, w.quality)) charge.start(kinja::primordial_index(w.id), kNeedDivisor);
+#if KINJA_OFFLINE_PRIMORDIAL_ARENA
+    next_weapon = next_stage = false;
+    if (charge.index < 0) charge.start(0);
+#endif
     LOGI("Primordial run region=%d mask=%u weapon=%d", region_id, mask, charge.index < 0 ? 0 : def().weapon);
     last_error = saved_error;
 }
@@ -1212,6 +1272,10 @@ inline bool on_click(Obj go) {
     std::string text;
     const uint16_t* chars = api.string_chars(name);
     for (int i = 0; i < api.string_length(name); ++i) if (chars[i] < 128) text += static_cast<char>(chars[i]);
+#if KINJA_OFFLINE_PRIMORDIAL_ARENA
+    if (text == kNextName) { next_weapon = true; return true; }
+    if (text == kStageName) { next_stage = true; return true; }
+#endif
     if (text != kButtonName) return false;
     // Tapped with nobody on screen, the special waits instead of being wasted.
     if (charge.ready) armed = true;
@@ -1219,6 +1283,26 @@ inline bool on_click(Obj go) {
 }
 
 inline void update(Obj panel, float delta) {
+#if KINJA_OFFLINE_PRIMORDIAL_ARENA
+    if (next_weapon) {
+        next_weapon = false;
+        const int32_t index = (charge.index + 1) % kinja::kPrimordialCount;
+        charge = kinja::PrimordialCharge{};
+        charge.start(index);
+        armed = false;
+        banner_left = 0;
+        release_ui();  // the HUD is built again below, with the art of the new weapon
+    }
+    if (charge.active_left <= 0) charge.ready = true;
+    if (next_stage) {
+        next_stage = false;
+        backup_ui::Ui ui;
+        sample(ui);
+        arena_kill = true;
+        for (const auto& e : enemies) if (on_screen(e)) damage(ui, e, e.hp * 2 + 1);
+        arena_kill = false;
+    }
+#endif
     if (!root_handle) {
         backup_ui::Ui ui;
         run_attack = hero_attack(ui);
