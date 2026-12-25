@@ -1,25 +1,23 @@
 #pragma once
-// Runtime of the Primordial tier (primordial.h): forge (HTML modal opened by the original
-// Fuse button of a red +4 weapon), charge during a campaign run, weapon icon and the eight
+// Runtime of the Primordial tier (primordial.h): upgrade in the original fusion
+// screen (a red +4 weapon opens the HTML forge), frame of awakened weapons), charge during a campaign run, weapon icon and the eight
 // specials. Everything runs on the Unity thread. Damage goes through the original
 // FightDataManager.DeductEnemyHp with mainAttack off, so it never feeds the combo; freezing
 // uses EntityItem.SetTimescale, which expires by itself.
 namespace primordial {
 
 using DoUpdateOriginal = void (*)(Obj, float, Method);
-using ClickCompoundOriginal = void (*)(Obj, Obj, Method);
 DoUpdateOriginal original_do_update = nullptr;
-ClickCompoundOriginal original_click_compound = nullptr;
+void (*original_update_tips)(Obj, Method) = nullptr;
 
 // ---- State ----
-#if KINJA_OFFLINE_PRIMORDIAL_LAB
-constexpr int kCopies = 0;  // lab build: free awakening of any weapon, in a file of its own
-constexpr bool kAnyQuality = true;
-inline std::string state_path() { return files_dir + "/offline_save/primordial_state_lab.json"; }
-#else
 constexpr int kCopies = kinja::kPrimordialCopies;
-constexpr bool kAnyQuality = false;
 inline std::string state_path() { return files_dir + "/offline_save/primordial_state.json"; }
+
+#if KINJA_OFFLINE_PRIMORDIAL_FAST
+constexpr int kNeedDivisor = 30;  // local QA only: shorter charge
+#else
+constexpr int kNeedDivisor = 1;
 #endif
 
 inline bool load_mask(uint32_t& mask) {
@@ -34,6 +32,16 @@ inline bool save_mask(uint32_t mask) {
     uint32_t readback = 0;
     return (write_file(state_path(), kinja::primordial_to_json(mask)) && load_mask(readback) && readback == mask) ||
            fail("Cannot persist the primordial state file");
+}
+
+// Items are redrawn all the time: the screens read this copy (Unity thread only).
+inline uint32_t& shown_mask() {
+    static uint32_t mask = [] {
+        uint32_t m = 0;
+        if (!load_mask(m)) LOGE("Primordial state: %s", last_error.c_str());
+        return m;
+    }();
+    return mask;
 }
 
 struct SavedWeapon { int64_t uid = 0, id = 0, quality = 0, level = 0; bool worn = false; };
@@ -90,7 +98,7 @@ inline bool forge() {
     const std::string before = load_seed("seed_equipment.json");
     const auto all = saved_weapons(before);
     const auto root = std::find_if(all.begin(), all.end(), [](const SavedWeapon& w) { return w.uid == forge_uid; });
-    if (root == all.end() || (!kAnyQuality && root->quality != kinja::kPrimordialQuality)) return fail("Primordial forge needs a red +4 weapon");
+    if (root == all.end() || root->quality != kinja::kPrimordialQuality) return fail("Primordial forge needs a red +4 weapon");
     const uint32_t bit = 1u << kinja::primordial_index(root->id);
     uint32_t mask = 0;
     if (!load_mask(mask)) return false;
@@ -113,6 +121,7 @@ inline bool forge() {
             return fail("Primordial forge rolled back: " + cause);
         }
     }
+    shown_mask() = mask | bit;
     LOGI("Primordial forge committed weapon=%lld copies=%d mask=%u->%u", static_cast<long long>(root->id), kCopies, mask, mask | bit);
     return true;
 }
@@ -124,63 +133,6 @@ inline std::string handle_action(int32_t action) {
     if (!ok) LOGE("Primordial forge: %s", last_error.c_str());
     last_error = saved_error;
     return forge_json(ok, !ok);
-}
-
-// UIEquipTips.OnClickCompound: a red +4 weapon has no next original quality (the game only
-// says so); its Fuse button opens the Primordial forge. Other pieces keep the original.
-inline void click_compound_hook(Obj self, Obj go, Method method) {
-    const std::string saved_error = last_error;
-    Field field = self ? api.class_get_field_from_name(api.object_get_class(self), "_curSelectEquipUid") : nullptr;
-    int32_t uid = 0;
-    if (field && type_name(api.field_get_type(field)) == "System.Int32") api.field_get_value(self, field, &uid);
-    bool forgeable = false;
-    uint32_t mask = 0;
-    if (kAnyQuality) load_mask(mask);  // lab: once awakened, the button fuses again
-    if (uid > 0)
-        for (const auto& w : saved_weapons(load_seed("seed_equipment.json")))
-            if (w.uid == uid && (w.quality == kinja::kPrimordialQuality ||
-                (kAnyQuality && !(mask & (1u << kinja::primordial_index(w.id)))))) forgeable = true;
-    if (forgeable) {
-        forge_uid = uid;
-        challenges_rt::open_overlay_jni("primordial", forge_json(false, false), 0, 0, 0, 0, 0, 0, 0);
-    }
-    last_error = saved_error;
-    if (!forgeable) original_click_compound(self, go, method);
-}
-
-// ---- Run state ----
-struct Enemy { int32_t id = 0; int64_t hp = 0, max_hp = 0; bool boss = false, visible = false; float x = 0, y = 0; };
-
-kinja::PrimordialCharge charge;
-std::vector<Enemy> enemies;
-std::unordered_set<int32_t> special_hits;   // enemies whose last hit came from the special
-bool applying = false;                      // inside a special's own DeductEnemyHp
-float sample_left = 0, pulse_left = 0, clear_left = 0, spawn_left = 0, banner_left = 0, clock = 0;
-int32_t pulses = 0;
-float hero_x = 0, hero_y = -580;            // UI units: 720 wide, origin at the top centre
-float ui_height = 1280;
-bool ui_failed = false;
-int bullet_failures = 0;
-
-inline const kinja::PrimordialDef& def() { return kinja::kPrimordial[charge.index]; }
-inline bool is_boss(int32_t id) {
-    for (const auto& e : enemies) if (e.id == id) return e.boss;
-    return false;
-}
-
-// Called by deduct_enemy_hp_hook before the Pacts multiplier.
-inline int64_t on_outgoing(int32_t enemy_id, int64_t damage, bool main_attack) {
-    if (charge.index < 0 || damage <= 0) return damage;
-    if (applying) { special_hits.insert(enemy_id); return damage; }
-    special_hits.erase(enemy_id);
-    if (main_attack) kinja::charge_add(charge, kinja::ChargeKind::Combo);
-    return kinja::primordial_outgoing(charge, damage, main_attack, is_boss(enemy_id));
-}
-inline bool is_special_hit() { return applying; }
-inline int32_t on_incoming(int32_t damage, bool force_kill) { return kinja::primordial_incoming(charge, damage, force_kill); }
-inline void on_kill(int32_t instance_id) {
-    if (charge.index < 0 || special_hits.erase(instance_id)) return;
-    kinja::charge_add(charge, kinja::ChargeKind::Kills);
 }
 
 template <typename T>
@@ -198,6 +150,306 @@ inline Method method_by_count(Klass klass, const char* name, uint32_t count) {
             if (std::strcmp(api.method_get_name(m), name) == 0 && api.method_get_param_count(m) == count) return m;
     }
     return nullptr;
+}
+
+// ---- Equipment screens ----
+void (*original_prepare_effect)(Obj, bool, Method) = nullptr;
+void (*original_collect_effect)(Obj, Method) = nullptr;
+void (*original_fusion_item)(Obj, int32_t, int32_t, UnityVector3, Method) = nullptr;
+void (*original_fusion_click)(Obj, Obj, Method) = nullptr;
+constexpr const char* kFrameName = "OfflinePrimordial.Frame";
+constexpr const char* kInfoName = "OfflinePrimordial.Info";
+uint32_t frame_tex = 0;
+Obj last_item = nullptr;  // EquipItem drawn inside the current original call
+
+inline bool int_field(Obj obj, const char* name, int32_t& value) {
+    Field f = obj ? api.class_get_field_from_name(api.object_get_class(obj), name) : nullptr;
+    if (!f || type_name(api.field_get_type(f)) != "System.Int32") return false;
+    api.field_get_value(obj, f, &value);
+    return true;
+}
+inline Obj object_field(Obj obj, const char* name) {
+    Field f = obj ? api.class_get_field_from_name(api.object_get_class(obj), name) : nullptr;
+    Obj value = nullptr;
+    if (f) api.field_get_value(obj, f, &value);
+    return value;
+}
+inline int32_t item_weapon(Obj item, int32_t& quality) {
+    Obj cfg = object_field(item, "_cfg");
+    int32_t id = 0;
+    quality = 0;
+    return cfg && int_field(cfg, "id", id) && int_field(cfg, "quality", quality) ? id : 0;
+}
+inline Obj named_go(backup_ui::Ui& ui, Obj self, const char* name) {
+    void* args[] = {ui.string(name)};
+    return ui.call(find_method(api.object_get_class(self), "GetGameObject", {"System.String"}, true), self, args, "Primordial named object");
+}
+inline Obj parent_of(backup_ui::Ui& ui, Obj go) {
+    Obj t = go ? ui.trans(go) : nullptr;
+    return t ? ui.call(find_method(ui.transform, "get_parent", {}), t, nullptr, "Primordial parent") : nullptr;
+}
+inline Obj frame_of(backup_ui::Ui& ui, Obj item) {
+    Obj parent = parent_of(ui, named_go(ui, item, "imgIconBg"));
+    Obj t = parent ? ui.find(parent, kFrameName) : nullptr;
+    return t ? ui.go(t) : nullptr;
+}
+
+// The frame takes the layer of the original background. The background only loses its image:
+// it is the touch area of the piece, so it must stay enabled. Every UpdateItem sets it again.
+inline void swap_background(backup_ui::Ui& ui, Obj item, bool awake) {
+    if (awake) {
+        void* args[] = {ui.string("offline_none")};
+        ui.run(find_method(api.object_get_class(item), "SetItemBg", {"System.String"}), item, args, "Primordial original background");
+    }
+    if (Obj effect = object_field(item, "_iconEffect")) ui.active(effect, !awake);
+}
+
+// PrepareEffect ends every UpdateItem of EquipItem (worn pieces, fusion) and of
+// EquipCollectItem (bag, details). Both classes have the same fields and widget names.
+inline void draw_frame(Obj item) {
+    int32_t quality = 0;
+    const int32_t id = item_weapon(item, quality);
+    const bool awake = kinja::primordial_active(shown_mask(), id, quality);
+#if KINJA_OFFLINE_PRIMORDIAL_FAST
+    static int seen = 0;
+    if (kinja::primordial_index(id) >= 0 && seen++ < 40) LOGI("Primordial QA item id=%d quality=%d mask=%u", id, quality, shown_mask());
+#endif
+    if (!awake && !frame_tex) return;  // no frame was ever created
+    backup_ui::Ui ui;
+    if (Obj old = frame_of(ui, item)) {
+        ui.active(old, awake);
+        swap_background(ui, item, awake);
+        if (awake) ui.color(ui.comp(old, ui.widget), {1, 1, 1, 1});
+    } else if (awake) {
+        Klass uitex = find_class("", "UITexture");
+        Method set_tex = uitex ? find_method(uitex, "set_mainTexture", {"UnityEngine.Texture"}) : nullptr;
+        Obj tex = pacts_rt::load_ui_texture("ui/prim_frame.png", frame_tex, ui.roots);
+        Obj bg = named_go(ui, item, "imgIconBg");
+        Obj bg_w = bg ? ui.comp(bg, ui.widget) : nullptr;
+        Obj parent = parent_of(ui, bg);
+        int32_t depth = 0, width = 0, height = 0;
+        UnityVector3 p{}, scale{};
+        if (!set_tex || !tex || !bg_w || !parent ||
+            !unbox(ui.call(find_method(ui.widget, "get_depth", {}), bg_w, nullptr, "Primordial background depth"), depth) ||
+            !unbox(ui.call(find_method(ui.widget, "get_width", {}), bg_w, nullptr, "Primordial background width"), width) ||
+            !unbox(ui.call(find_method(ui.widget, "get_height", {}), bg_w, nullptr, "Primordial background height"), height) ||
+            !unbox(ui.call(find_method(ui.transform, "get_localPosition", {}), ui.trans(bg), nullptr, "Primordial background position"), p) ||
+            !unbox(ui.call(find_method(ui.transform, "get_localScale", {}), ui.trans(bg), nullptr, "Primordial background scale"), scale)) {
+            LOGE("Primordial frame parts are unavailable: %s", last_error.c_str());
+            return;
+        }
+        const int size = static_cast<int>(static_cast<float>(std::max(width, height)) * scale.x * 0.94f);  // neighbours do not touch
+        if (!pacts_rt::add_texture(ui, ui.go(parent), kFrameName, uitex, set_tex, tex, size, size, depth, p.x, p.y)) {
+            LOGE("Primordial frame: %s", last_error.c_str());
+            return;
+        }
+        swap_background(ui, item, true);
+        LOGI("Primordial frame size=%d depth=%d scale=%.2f", size, depth, scale.x);
+    }
+    if (awake)
+        if (Obj token = named_go(ui, item, "imgQualityToken")) ui.active(token, false);  // "+4" is not its level any more
+}
+inline void after_item_drawn(Obj self) {
+    if (!self) return;
+    const std::string saved_error = last_error;
+    const bool quiet = quiet_invokes;
+    quiet_invokes = true;
+    draw_frame(self);
+    quiet_invokes = quiet;
+    last_error = saved_error;
+}
+inline void prepare_effect_hook(Obj self, bool clip, Method method) {
+    original_prepare_effect(self, clip, method);
+    last_item = self;
+    after_item_drawn(self);
+}
+inline void collect_effect_hook(Obj self, Method method) {
+    original_collect_effect(self, method);
+    after_item_drawn(self);
+}
+
+inline int32_t selected_count(Obj page) {
+    Obj list = object_field(page, "_selected");
+    int32_t count = -1;
+    return list && int_field(list, "_size", count) ? count : -1;
+}
+
+// A red +4 weapon with enough copies and not awakened yet.
+inline bool ready_to_fuse(const std::vector<SavedWeapon>& all, int32_t id, int32_t quality) {
+    if (kinja::primordial_index(id) < 0 || quality != kinja::kPrimordialQuality ||
+        kinja::primordial_active(shown_mask(), id, quality)) return false;
+    return std::count_if(all.begin(), all.end(), [&](const SavedWeapon& w) {
+        return w.id == id && w.quality == kinja::kPrimordialCopyQuality && !w.worn;
+    }) >= kCopies;
+}
+
+// UICompoundEquipTips.RefreshGridData: the original leaves red +4 pieces at the end of the
+// list; the weapons ready to become Primordial go to the top.
+void (*original_refresh_grid)(Obj, Method) = nullptr;
+struct EquipInsValue { int32_t uid, id, quality, level, part; };
+inline void refresh_grid_hook(Obj self, Method method) {
+    original_refresh_grid(self, method);
+    if (!self || selected_count(self) != 0) return;
+    const std::string saved_error = last_error;
+    const bool quiet = quiet_invokes;
+    quiet_invokes = true;
+    backup_ui::Ui ui;
+    const auto all = saved_weapons(load_seed("seed_equipment.json"));
+    Obj list = object_field(self, "_gridData");
+    Klass cls = list ? api.object_get_class(list) : nullptr;
+    Method item_m = cls ? method_by_count(cls, "get_Item", 1) : nullptr;
+    Method remove_m = cls ? method_by_count(cls, "RemoveAt", 1) : nullptr;
+    Method insert_m = cls ? method_by_count(cls, "Insert", 2) : nullptr;
+    int32_t count = 0, front = 0;
+    if (item_m && remove_m && insert_m && int_field(list, "_size", count))
+        for (int32_t i = 0; i < count; ++i) {
+            void* index[] = {&i};
+            EquipInsValue value{};
+            if (!unbox(ui.call(item_m, list, index, "Primordial grid item"), value)) break;
+            if (!ready_to_fuse(all, value.id, value.quality)) continue;
+            if (i != front) {
+                void* insert_args[] = {&front, &value};
+                if (!ui.run(remove_m, list, index, "Primordial grid remove") ||
+                    !ui.run(insert_m, list, insert_args, "Primordial grid insert")) break;
+            }
+            ++front;
+        }
+    quiet_invokes = quiet;
+    last_error = saved_error;
+}
+
+// UICompoundEquipTips.OnUpdateItem: the original locks every red +4 piece. A weapon that can
+// become Primordial is unlocked; an awakened one stays locked, with its frame dimmed too.
+inline void fusion_item_hook(Obj self, int32_t pool, int32_t data, UnityVector3 position, Method method) {
+    last_item = nullptr;
+    original_fusion_item(self, pool, data, position, method);
+    Obj item = last_item;
+    int32_t quality = 0;
+    const int32_t id = item ? item_weapon(item, quality) : 0;
+    if (kinja::primordial_index(id) < 0 || quality != kinja::kPrimordialQuality) return;
+    const std::string saved_error = last_error;
+    const bool quiet = quiet_invokes;
+    quiet_invokes = true;
+    backup_ui::Ui ui;
+    if (kinja::primordial_active(shown_mask(), id, quality)) {
+        Obj frame = frame_of(ui, item);
+        if (frame) ui.color(ui.comp(frame, ui.widget), {0.45f, 0.45f, 0.5f, 1});
+    } else if (selected_count(self) == 0) {
+        if (ready_to_fuse(saved_weapons(load_seed("seed_equipment.json")), id, quality)) {
+            uint8_t off = 0;
+            void* lock_args[] = {&off};
+            backup_ui::Color white{1, 1, 1, 1};
+            void* color_args[] = {&white, &off};
+            Klass cls = api.object_get_class(item);
+            ui.run(find_method(cls, "SetLock", {"System.Boolean"}), item, lock_args, "Primordial unlock");
+            ui.run(find_method(cls, "SetSpriteColor", {"UnityEngine.Color", "System.Boolean"}), item, color_args, "Primordial unlocked colour");
+            for (const char* name : {"txtLv", "imgQualityToken", "txtQualityToken", "imgQualityPart", "imgPartToken"})
+                if (Obj part = named_go(ui, item, name))
+                    if (Obj widget = ui.comp(part, ui.widget)) ui.color(widget, white);
+        }
+    }
+    quiet_invokes = quiet;
+    last_error = saved_error;
+}
+
+// UICompoundEquipTips.OnClickCompoundEquipItem: with nothing selected, a red +4 weapon opens
+// its upgrade to Primordial (or shows what is missing).
+inline void fusion_click_hook(Obj self, Obj item, Method method) {
+    const std::string saved_error = last_error;
+    int32_t quality = 0;
+    const int32_t id = item ? item_weapon(item, quality) : 0;
+    if (kinja::primordial_index(id) >= 0 && quality == kinja::kPrimordialQuality && selected_count(self) == 0) {
+        backup_ui::Ui ui;
+        int32_t uid = 0;
+        if (unbox(ui.call(find_method(api.object_get_class(item), "get_Uid", {}), item, nullptr, "Primordial fusion uid"), uid) && uid > 0) {
+            forge_uid = uid;
+            const std::string json = forge_json(false, false);
+            if (!json.empty()) {
+                challenges_rt::open_overlay_jni("primordial", json, 0, 0, 0, 0, 0, 0, 0);
+                last_error = saved_error;
+                return;
+            }
+        }
+    }
+    last_error = saved_error;
+    original_fusion_click(self, item, method);
+}
+
+// UIEquipTips.UpdateTips: an awakened weapon shows its special and how to charge it.
+inline void draw_info(Obj tips) {
+    int32_t quality = 0;
+    const int32_t id = item_weapon(tips, quality);  // same field names as EquipItem
+    const bool awake = kinja::primordial_active(shown_mask(), id, quality);
+    backup_ui::Ui ui;
+    Obj anchor = named_go(ui, tips, "btnBreak");
+    Obj parent = parent_of(ui, anchor);
+    if (!parent) return;
+    Obj old = ui.find(parent, kInfoName);
+    if (!awake) { if (old) ui.active(ui.go(old), false); return; }
+    const auto& def = kinja::kPrimordial[kinja::primordial_index(id)];
+    const int32_t lang = current_game_language();
+    const std::string need = std::to_string(def.need);
+    const bool combo = def.kind == kinja::ChargeKind::Combo;
+    const std::string text = std::string(lang == 8 ? def.pt : def.en) + "\n" +
+        (combo ? (lang == 8 || lang == 7 ? "Combo de " + need : need + "-hit combo")
+               : need + (lang == 8 ? " abates" : lang == 7 ? " bajas" : " kills"));
+    if (Obj name = named_go(ui, tips, "txtEquipQuality")) ui.text(ui.comp(name, ui.label), "Primordial", 24);
+    if (old) {
+        ui.active(ui.go(old), true);
+        ui.text(ui.comp(ui.go(old), ui.label), text.c_str(), 19);
+        return;
+    }
+    UnityVector3 p{};
+    Obj source = named_go(ui, tips, "txtEquipQuality");
+    if (!source || !unbox(ui.call(find_method(ui.transform, "get_localPosition", {}), ui.trans(anchor), nullptr, "Primordial recycle position"), p) ||
+        !ui.add_label(ui.go(parent), source, kInfoName, text.c_str(), 206, 66, 19, 60, p.x - 54, p.y - 536))
+        LOGE("Primordial weapon info: %s", last_error.c_str());
+}
+inline void update_tips_hook(Obj self, Method method) {
+    original_update_tips(self, method);
+    if (!self) return;
+    const std::string saved_error = last_error;
+    draw_info(self);
+    last_error = saved_error;
+}
+
+// ---- Run state ----
+struct Enemy { int32_t id = 0; int64_t hp = 0, max_hp = 0; bool boss = false, visible = false; float x = 0, y = 0; };
+
+kinja::PrimordialCharge charge;
+std::vector<Enemy> enemies;
+std::unordered_set<int32_t> special_hits;   // enemies whose last hit came from the special
+bool applying = false;                      // inside a special's own DeductEnemyHp
+float sample_left = 0, pulse_left = 0, clear_left = 0, spawn_left = 0, banner_left = 0, clock = 0;
+int32_t pulses = 0;
+float hero_x = 0, hero_y = -580;            // UI units: 720 wide, origin at the top centre
+float ui_height = 1280;
+bool ui_failed = false;
+bool armed = false;                         // tapped: fires at the first enemy on screen
+int bullet_failures = 0;
+
+inline const kinja::PrimordialDef& def() { return kinja::kPrimordial[charge.index]; }
+inline bool is_boss(int32_t id) {
+    for (const auto& e : enemies) if (e.id == id) return e.boss;
+    return false;
+}
+
+// Called by deduct_enemy_hp_hook before the Pacts multiplier.
+inline int64_t on_outgoing(int32_t enemy_id, int64_t damage, bool main_attack) {
+    if (charge.index < 0 || damage <= 0) return damage;
+    if (applying) { special_hits.insert(enemy_id); return damage; }
+    special_hits.erase(enemy_id);
+    if (main_attack) kinja::charge_add(charge, kinja::ChargeKind::Combo);
+#if KINJA_OFFLINE_PRIMORDIAL_FAST
+    for (const auto& e : enemies) if (e.id == enemy_id) damage = std::min<int64_t>(damage, e.max_hp / 12 + 1);  // QA: enemies survive
+#endif
+    return kinja::primordial_outgoing(charge, damage, main_attack, is_boss(enemy_id));
+}
+inline bool is_special_hit() { return applying; }
+inline int32_t on_incoming(int32_t damage, bool force_kill) { return kinja::primordial_incoming(charge, damage, force_kill); }
+inline void on_kill(int32_t instance_id) {
+    if (charge.index < 0 || special_hits.erase(instance_id)) return;
+    kinja::charge_add(charge, kinja::ChargeKind::Kills);
 }
 
 template <typename T>
@@ -224,6 +476,7 @@ inline bool viewport_to_ui(backup_ui::Ui& ui, Obj camera, Method viewport, Unity
 
 uint32_t hero_handle = 0;  // PlayerCtrl of this run
 
+inline void sample_hero(backup_ui::Ui& ui, Obj camera, Method viewport);
 inline void sample(backup_ui::Ui& ui) {
     enemies.clear();
     Klass gsm_cls = find_class("", "GameSceneManager"), cam_cls = find_class("UnityEngine", "Camera");
@@ -236,24 +489,7 @@ inline void sample(backup_ui::Ui& ui) {
     Method id_m = find_method(find_class("UnityEngine", "Object"), "GetInstanceID", {});
     if (!gsm || !list_m || !data_m || !camera || !viewport || !position_m || !id_m) return;
 
-    Obj hero = hero_handle ? ui.keep(api.gchandle_get_target(hero_handle)) : nullptr;
-    if (!hero) {
-        Klass player = find_class("", "PlayerCtrl");
-        Obj type = player ? ui.keep(api.type_get_object(api.class_get_type(player))) : nullptr;
-        void* args[] = {type};
-        hero = type ? ui.call(find_method(find_class("UnityEngine", "Object"), "FindObjectOfType", {"System.Type"}), nullptr, args,
-                              "Primordial find hero") : nullptr;
-        if (hero) hero_handle = api.gchandle_new(hero, false);
-    }
-    if (hero) {
-        Obj t = ui.call(find_method(ui.component, "get_transform", {}, true), hero, nullptr, "Primordial hero transform");
-        if (!t) drop(hero_handle);  // hero object replaced: find it again on the next sample
-        UnityVector3 p{};
-        float x = 0, y = 0;
-        bool visible = false;
-        if (t && unbox(ui.call(position_m, t, nullptr, "Primordial hero position"), p) &&
-            viewport_to_ui(ui, camera, viewport, p, x, y, visible) && visible) { hero_x = x; hero_y = y; }
-    }
+    sample_hero(ui, camera, viewport);
 
     // 25 = BeAtkTrap, the type of every attackable enemy. With a null cache the original
     // returns the list it rebuilds each frame; it is only read here.
@@ -286,6 +522,29 @@ inline void sample(backup_ui::Ui& ui) {
     }
 }
 
+inline void sample_hero(backup_ui::Ui& ui, Obj camera, Method viewport) {
+    if (!camera || !viewport) return;
+    Method position_m = find_method(ui.transform, "get_position", {});
+    Obj hero = hero_handle ? ui.keep(api.gchandle_get_target(hero_handle)) : nullptr;
+    if (!hero) {
+        Klass player = find_class("", "PlayerCtrl");
+        Obj type = player ? ui.keep(api.type_get_object(api.class_get_type(player))) : nullptr;
+        void* args[] = {type};
+        hero = type ? ui.call(find_method(find_class("UnityEngine", "Object"), "FindObjectOfType", {"System.Type"}), nullptr, args,
+                              "Primordial find hero") : nullptr;
+        if (hero) hero_handle = api.gchandle_new(hero, false);
+    }
+    if (hero) {
+        Obj t = ui.call(find_method(ui.component, "get_transform", {}, true), hero, nullptr, "Primordial hero transform");
+        if (!t) drop(hero_handle);  // hero object replaced: find it again on the next sample
+        UnityVector3 p{};
+        float x = 0, y = 0;
+        bool visible = false;
+        if (t && unbox(ui.call(position_m, t, nullptr, "Primordial hero position"), p) &&
+            viewport_to_ui(ui, camera, viewport, p, x, y, visible) && visible) { hero_x = x; hero_y = y; }
+    }
+}
+
 inline int32_t hero_attack(backup_ui::Ui& ui) {
     Klass fdm_cls = find_class("", "FightDataManager"), hero_cls = find_class("", "HeroManager");
     Obj fdm = fdm_cls ? singleton(fdm_cls, ui.roots) : nullptr, heroes = hero_cls ? singleton(hero_cls, ui.roots) : nullptr;
@@ -307,6 +566,10 @@ inline void damage(backup_ui::Ui& ui, const Enemy& e, int64_t amount) {
     Method deduct = fdm_cls ? method_by_count(fdm_cls, "DeductEnemyHp", 15) : nullptr;
     Method point_m = ent_cls ? find_method(ent_cls, "GetEnemyDamagePoint", {"System.Int32"}) : nullptr;
     if (!fdm || !deduct || amount <= 0) return;
+#if KINJA_OFFLINE_PRIMORDIAL_FAST
+    LOGI("Primordial QA strike enemy=%d amount=%lld", e.id, static_cast<long long>(amount));
+    if (def().weapon != 1008) amount = std::min<int64_t>(amount, e.max_hp / 12 + 1);  // QA: enemies survive
+#endif
     int32_t id = e.id, source = 2 /* PlayerSkill */, attenuation = 1, element = 0;
     UnityVector3 point{}, euler{};
     void* id_args[] = {&id};
@@ -398,7 +661,8 @@ constexpr const char* kRootName = "OfflinePrimordial";
 constexpr const char* kButtonName = "OfflinePrimordial.Special";
 constexpr const char* kLabelTemplatePath = "Centent/DynamicPanel2/Top/txtWaveLevel/txtWaveLevelTips";
 constexpr float kButtonX = 285.0f, kButtonY = -760.0f;
-constexpr int kButtonSize = 118, kSpriteCount = 14;
+constexpr int kButtonSize = 118, kSpriteCount = 15;
+constexpr int kBlades = 5;  // Iron Cyclone: 5 blades, each with 2 trailing copies
 
 struct Sprite {
     uint32_t go = 0, transform = 0, widget = 0;
@@ -406,6 +670,8 @@ struct Sprite {
     float x = 0, y = 0, vx = 0, vy = 0, rotation = 0, spin = 0, life = 0, phase = 0;
 };
 Sprite sprites[kSpriteCount];
+uint32_t ring_go = 0, ring_transform = 0, ring_widget = 0, ring_tex = 0;
+float cyclone_time = 0;
 uint32_t root_handle = 0, button_widget = 0, button_transform = 0, count_label = 0, banner_label = 0, tint_widget = 0;
 uint32_t icon_tex[kinja::kPrimordialCount]{}, fx_tex[kinja::kPrimordialCount]{}, white_tex = 0;
 std::string shown_count;
@@ -414,7 +680,7 @@ int shown_look = -1;
 
 inline void release_ui() {
     for (auto& s : sprites) { drop(s.go); drop(s.transform); drop(s.widget); s = Sprite{}; }
-    for (uint32_t* h : {&root_handle, &button_widget, &button_transform, &count_label, &banner_label, &tint_widget}) drop(*h);
+    for (uint32_t* h : {&root_handle, &button_widget, &button_transform, &count_label, &banner_label, &tint_widget, &ring_go, &ring_transform, &ring_widget}) drop(*h);
     shown_count.clear();
     shown_look = -1;
 }
@@ -492,7 +758,16 @@ inline bool create_ui(backup_ui::Ui& ui, Obj panel) {
     if (!tint) return false;
     tint_widget = hold(ui.comp(tint, uitex));
     set_color(tint_widget, 1, 1, 1, 0);
-    int width = 96, height = 96;
+    if (def().weapon == 1001) {
+        Obj wind = pacts_rt::load_ui_texture("ui/prim_ring_1001.png", ring_tex, ui.roots);
+        Obj go = wind ? pacts_rt::add_texture(ui, holder, "Wind", uitex, set_tex, wind, 470, 202, 66, 0, 0) : nullptr;
+        if (!go) return false;
+        ring_go = hold(go);
+        ring_transform = hold(ui.trans(go));
+        ring_widget = hold(ui.comp(go, uitex));
+        ui.active(go, false);
+    }
+    int width = 124, height = 124;
     switch (def().weapon) {
         case 1002: width = height = 80; break;
         case 1003: width = height = 110; break;
@@ -517,7 +792,7 @@ inline bool create_ui(backup_ui::Ui& ui, Obj panel) {
     button_widget = hold(ui.comp(button, uitex));
     button_transform = hold(ui.trans(button));
     count_label = hold(add_text(ui, holder, ui.go(label_t), "Count", 24, 122, kButtonX, kButtonY - 74));
-    banner_label = hold(add_text(ui, holder, ui.go(label_t), "Banner", 50, 124, 0, -400));
+    banner_label = hold(add_text(ui, holder, ui.go(label_t), "Banner", 50, 124, 0, -290));
     LOGI("Primordial HUD created weapon=%d attack=%d", def().weapon, run_attack);
     return true;
 }
@@ -541,7 +816,8 @@ inline void draw_button() {
         set_vector(button_transform, "set_localScale", s, s, 1);
     }
     std::string text = " ";
-    if (look == 0) text = std::to_string(charge.progress) + "/" + std::to_string(def().need);
+    if (look == 0) text = std::to_string(charge.progress) + "/" + std::to_string(charge.need);
+    if (look == 1 && armed) text = "...";
     if (look == 2) text = std::to_string(static_cast<int>(std::ceil(charge.active_left))) + "s";
     if (text != shown_count) { shown_count = text; set_text(count_label, text, 24); }
 }
@@ -566,7 +842,46 @@ inline void hide_sprites() {
     for (auto& s : sprites) if (s.on) { s.on = false; set_active(s.go, false); }
 }
 
+// Blades in a tilted orbit (larger and brighter in front of the hero), opening from the hero,
+// diving on the enemy they cut and flying away at the end. vx, vy, phase: target and dive time.
+inline void move_cyclone(float delta) {
+    cyclone_time += delta;
+    const float open = std::min(1.0f, cyclone_time / 0.35f);
+    const float leaving = std::max(0.0f, 1.0f - charge.active_left / 0.4f);
+    const float radius = (1.0f - (1.0f - open) * (1.0f - open)) * (1.0f + 1.6f * leaving);
+    const float alpha = open * (1.0f - leaving);
+    const float cx = hero_x, cy = hero_y + 42.0f;
+    for (int n = 0; n < kBlades; ++n) {
+        Sprite& blade = sprites[n * 3];
+        blade.phase = std::max(0.0f, blade.phase - delta);
+        const float dive = blade.phase > 0 ? std::sin(3.1416f * (1.0f - blade.phase / 0.32f)) : 0.0f;
+        for (int k = 0; k < 3; ++k) {
+            Sprite& s = sprites[n * 3 + k];
+            if (!s.on) continue;
+            const float a = -(cyclone_time - 0.045f * static_cast<float>(k)) * 6.4f + static_cast<float>(n) * 6.2832f / kBlades;
+            const float front = 0.5f - 0.5f * std::sin(a);  // 0 behind the hero, 1 in front
+            const float reach = dive * (1.0f - 0.18f * static_cast<float>(k));
+            const float x = cx + 205.0f * radius * std::cos(a), y = cy + 82.0f * radius * std::sin(a);
+            const float size = (0.62f + 0.5f * front) * (1.0f - 0.12f * static_cast<float>(k)) * (1.0f - 0.25f * dive);
+            const float shade = 0.72f + 0.28f * front;
+            set_vector(s.transform, "set_localPosition", x + (blade.vx - x) * reach, y + (blade.vy - y) * reach, 0);
+            set_vector(s.transform, "set_localScale", size, size, 1);
+            set_vector(s.transform, "set_localEulerAngles", 0, 0, cyclone_time * 1500.0f + static_cast<float>(n * 70));
+            set_color(s.widget, shade, shade, 1, alpha * (k == 0 ? 1.0f : k == 1 ? 0.38f : 0.16f));
+        }
+    }
+    const float beat = 0.94f + 0.06f * std::sin(cyclone_time * 11.0f);
+    const float flip = std::fmod(cyclone_time, 0.24f) < 0.12f ? 1.0f : -1.0f;  // the streaks run around the hero
+    set_vector(ring_transform, "set_localPosition", cx, cy - 6.0f, 0);
+    set_vector(ring_transform, "set_localScale", flip * beat * radius, beat * radius, 1);
+    set_color(ring_widget, 1, 1, 1, 0.62f * alpha);
+}
+
 inline void move_sprites(float delta) {
+    if (charge.index >= 0 && def().weapon == 1001) {
+        if (charge.active_left > 0) move_cyclone(delta);
+        return;
+    }
     int n = 0;
     for (auto& s : sprites) {
         ++n;
@@ -574,11 +889,7 @@ inline void move_sprites(float delta) {
         s.life -= delta;
         if (s.life <= 0) { s.on = false; set_active(s.go, false); continue; }
         s.rotation += s.spin * delta;
-        if (charge.active_left > 0 && def().weapon == 1001) {          // around the hero
-            const float a = clock * 7.0f + static_cast<float>(n) * 6.2832f / 7.0f;
-            s.x = hero_x + 165.0f * std::cos(a);
-            s.y = hero_y + 165.0f * std::sin(a);
-        } else if (charge.active_left > 0 && def().weapon == 1006) {   // fly around, dive on the target
+        if (charge.active_left > 0 && def().weapon == 1006) {   // fly around, dive on the target
             s.phase -= delta;
             float tx = hero_x + 260.0f * std::cos(clock * 1.7f + static_cast<float>(n) * 0.9f);
             float ty = hero_y + 260.0f * std::sin(clock * 2.3f + static_cast<float>(n) * 1.3f);
@@ -602,7 +913,6 @@ inline void tint(float r, float g, float b, float a) { set_color(tint_widget, r,
 
 inline void start_special() {
     backup_ui::Ui ui;
-    sample(ui);
     run_attack = hero_attack(ui);
     pulse_left = 0;
     clear_left = 0;
@@ -615,7 +925,9 @@ inline void start_special() {
     int hits = 0;
     switch (def().weapon) {
         case 1001:
-            for (int i = 0; i < 7; ++i) spawn(hero_x, hero_y, 0, 0, 0, 900, def().seconds);
+            cyclone_time = 0;
+            for (int i = 0; i < kSpriteCount; ++i) spawn(hero_x, hero_y, 0, 0, 0, 0, def().seconds);
+            set_active(ring_go, true);
             break;
         case 1002: tint(0.45f, 0.8f, 1.0f, 0.28f); break;
         case 1003: tint(1.0f, 0.35f, 0.05f, 0.16f); break;
@@ -646,6 +958,10 @@ inline void start_special() {
 
 inline void pulse(backup_ui::Ui& ui) {
     ++pulses;
+#if KINJA_OFFLINE_PRIMORDIAL_FAST
+    for (const auto& e : enemies) LOGI("Primordial QA pulse=%d enemy=%d hp=%lld/%lld boss=%d seen=%d xy=%.0f,%.0f", pulses, e.id,
+        static_cast<long long>(e.hp), static_cast<long long>(e.max_hp), e.boss, e.visible, e.x, e.y);
+#endif
     std::vector<const Enemy*> seen;
     for (const auto& e : enemies) if (on_screen(e)) seen.push_back(&e);
     switch (def().weapon) {
@@ -654,7 +970,14 @@ inline void pulse(backup_ui::Ui& ui) {
                 return std::hypot(a->x - hero_x, a->y - hero_y) < std::hypot(b->x - hero_x, b->y - hero_y);
             });
             if (seen.size() > 5) seen.resize(5);
-            for (const Enemy* e : seen) { add_buff(ui, *e, 10001, 2); strike(ui, *e, 150); }
+            for (size_t i = 0; i < seen.size(); ++i) {
+                Sprite& blade = sprites[i * 3];
+                blade.vx = seen[i]->x;
+                blade.vy = seen[i]->y;
+                blade.phase = 0.32f;
+                add_buff(ui, *seen[i], 10001, 2);
+                strike(ui, *seen[i], 150);
+            }
             pulse_left = 0.5f;
             break;
         }
@@ -718,6 +1041,7 @@ inline void on_enter_fight(int32_t region_id) {
     if (root_handle) set_active(root_handle, false);  // the panel may be reused with another weapon
     release_ui();
     ui_failed = false;
+    armed = false;
     bullet_failures = 0;
     sample_left = banner_left = 0;
     hero_x = 0;
@@ -726,7 +1050,7 @@ inline void on_enter_fight(int32_t region_id) {
     if (!load_mask(mask)) LOGE("Primordial at EnterFight: %s", last_error.c_str());
     if (mask && region_id > 1)
         for (const auto& w : saved_weapons(load_seed("seed_equipment.json")))
-            if (w.worn && kinja::primordial_active(mask, w.id, kAnyQuality ? kinja::kPrimordialQuality : w.quality)) charge.index = kinja::primordial_index(w.id);
+            if (w.worn && kinja::primordial_active(mask, w.id, w.quality)) charge.start(kinja::primordial_index(w.id), kNeedDivisor);
     LOGI("Primordial run region=%d mask=%u weapon=%d", region_id, mask, charge.index < 0 ? 0 : def().weapon);
     last_error = saved_error;
 }
@@ -740,7 +1064,8 @@ inline bool on_click(Obj go) {
     const uint16_t* chars = api.string_chars(name);
     for (int i = 0; i < api.string_length(name); ++i) if (chars[i] < 128) text += static_cast<char>(chars[i]);
     if (text != kButtonName) return false;
-    if (kinja::charge_use(charge)) start_special();
+    // Tapped with nobody on screen, the special waits instead of being wasted.
+    if (charge.ready) armed = true;
     return true;
 }
 
@@ -756,10 +1081,34 @@ inline void update(Obj panel, float delta) {
         }
     }
     clock += delta;
+    if (charge.active_left > 0 && def().seconds >= 4) {  // the blades and bats follow the hero every frame
+        backup_ui::Ui ui;
+        Klass cam = find_class("UnityEngine", "Camera");
+        sample_hero(ui, ui.call(find_method(cam, "get_main", {}), nullptr, nullptr, "Primordial main camera"),
+                    find_method(cam, "WorldToViewportPoint", {"UnityEngine.Vector3"}));
+    }
     if ((sample_left -= delta) <= 0) {
         sample_left = 0.2f;
         backup_ui::Ui ui;
         sample(ui);
+    }
+#if KINJA_OFFLINE_PRIMORDIAL_FAST
+    if (charge.ready) armed = true;  // QA: fires by itself
+    static float boss_log = 0;
+    if ((boss_log -= delta) <= 0)
+        for (const auto& e : enemies) if (e.boss) {
+            boss_log = 0.5f;
+            LOGI("Primordial QA boss=%d hp=%lld/%lld seen=%d progress=%d active=%.1f", e.id, static_cast<long long>(e.hp),
+                 static_cast<long long>(e.max_hp), e.visible, charge.progress, charge.active_left);
+        }
+#endif
+    if (armed && std::any_of(enemies.begin(), enemies.end(), on_screen)) {
+        backup_ui::Ui ui;
+        sample(ui);  // the last enemy may have died since the previous sample
+        if (std::any_of(enemies.begin(), enemies.end(), on_screen)) {
+            armed = false;
+            if (kinja::charge_use(charge)) start_special();
+        }
     }
     const bool was_active = charge.active_left > 0;
     kinja::charge_tick(charge, delta, std::any_of(enemies.begin(), enemies.end(), on_screen));
@@ -772,6 +1121,7 @@ inline void update(Obj panel, float delta) {
     } else if (was_active) {
         tint(1, 1, 1, 0);
         if (def().weapon == 1001 || def().weapon == 1006) hide_sprites();
+        if (def().weapon == 1001) set_active(ring_go, false);
     }
     move_sprites(delta);
     if (banner_left > 0 && (banner_left -= delta) <= 0) set_text(banner_label, " ", 50);
@@ -802,14 +1152,30 @@ inline void install(uintptr_t base) {
         if (!patch_entry(base, 0x27b74dc, update_bytes, "UIFightPanel.DoUpdate", reinterpret_cast<uintptr_t>(&do_update_hook)))
             LOGE("Primordial DoUpdate hook: %s", last_error.c_str());
     } else LOGE("Could not allocate UIFightPanel.DoUpdate trampoline");
-    const std::array<uint8_t,16> compound_bytes = {
-        0xf6,0x57,0xbd,0xa9, 0xf4,0x4f,0x01,0xa9, 0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91
+    const std::array<uint8_t,16> tips_bytes = {
+        0xff,0xc3,0x03,0xd1, 0xe8,0x43,0x00,0xfd, 0xfc,0x6f,0x09,0xa9, 0xfa,0x67,0x0a,0xa9
     };
-    if (void* t = make_entry_trampoline(base, 0x15b0a58, compound_bytes)) {
-        original_click_compound = reinterpret_cast<ClickCompoundOriginal>(t);
-        if (!patch_entry(base, 0x15b0a58, compound_bytes, "UIEquipTips.OnClickCompound", reinterpret_cast<uintptr_t>(&click_compound_hook)))
-            LOGE("Primordial forge hook: %s", last_error.c_str());
-    } else LOGE("Could not allocate UIEquipTips.OnClickCompound trampoline");
+    if (void* t = make_entry_trampoline(base, 0x15b1c34, tips_bytes)) {
+        original_update_tips = reinterpret_cast<void (*)(Obj, Method)>(t);
+        if (!patch_entry(base, 0x15b1c34, tips_bytes, "UIEquipTips.UpdateTips", reinterpret_cast<uintptr_t>(&update_tips_hook)))
+            LOGE("Primordial forge button hook: %s", last_error.c_str());
+    } else LOGE("Could not allocate UIEquipTips.UpdateTips trampoline");
+    const auto hook = [&](uintptr_t rva, const std::array<uint8_t,16>& bytes, const char* name, auto& original, auto handler) {
+        void* t = make_entry_trampoline(base, rva, bytes);
+        if (!t) { LOGE("Could not allocate %s trampoline", name); return; }
+        original = reinterpret_cast<std::remove_reference_t<decltype(original)>>(t);
+        if (!patch_entry(base, rva, bytes, name, reinterpret_cast<uintptr_t>(handler))) LOGE("%s hook: %s", name, last_error.c_str());
+    };
+    hook(0x2c309a8, {0xea,0x0f,0x1a,0xfc, 0xe9,0xa3,0x00,0x6d, 0xf9,0x0f,0x00,0xf9, 0xf8,0x5f,0x02,0xa9},
+         "EquipItem.PrepareEffect", original_prepare_effect, &prepare_effect_hook);
+    hook(0x2c2b2e8, {0xea,0x0f,0x1a,0xfc, 0xe9,0xa3,0x00,0x6d, 0xf9,0x0f,0x00,0xf9, 0xf8,0x5f,0x02,0xa9},
+         "EquipCollectItem.PrepareEffect", original_collect_effect, &collect_effect_hook);
+    hook(0x12f6e78, {0xff,0xc3,0x03,0xd1, 0xfc,0x6f,0x09,0xa9, 0xfa,0x67,0x0a,0xa9, 0xf8,0x5f,0x0b,0xa9},
+         "UICompoundEquipTips.RefreshGridData", original_refresh_grid, &refresh_grid_hook);
+    hook(0x12f7390, {0xff,0x83,0x03,0xd1, 0xee,0x2b,0x00,0xfd, 0xed,0xb3,0x05,0x6d, 0xeb,0xab,0x06,0x6d},
+         "UICompoundEquipTips.OnUpdateItem", original_fusion_item, &fusion_item_hook);
+    hook(0x12f9c18, {0xff,0x83,0x02,0xd1, 0xf7,0x33,0x00,0xf9, 0xf6,0x57,0x07,0xa9, 0xf4,0x4f,0x08,0xa9},
+         "UICompoundEquipTips.OnClickCompoundEquipItem", original_fusion_click, &fusion_click_hook);
 }
 
 }  // namespace primordial

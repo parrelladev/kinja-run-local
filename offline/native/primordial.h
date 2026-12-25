@@ -26,17 +26,19 @@ struct PrimordialDef {
     const char* en;
 };
 
-// Attack with the weapon's own bonus at red +4, level 300: 7916 (1001), 8550 (1002, 1003)
-// and 10917 (divine). Target 11416, the divine Primordial value of the original proposal.
+// Total attack read in the game with the complete red +4, level 300 set: 47070 with 1001,
+// 49161 with 1002 and 1003, 54331 with 1004. The weapon is about 40-50% of the total, so the weapon-only target of the
+// proposal (11416, from 7916, 8550 or 10917) becomes these factors on the damage: every weapon
+// ends near 55500. A run has about 100 enemies, which sets the charge numbers.
 constexpr PrimordialDef kPrimordial[kPrimordialCount] = {
-    {1001, ChargeKind::Kills, 25, 8.0f, 1442, "CICLONE DE FERRO", "IRON CYCLONE"},
-    {1002, ChargeKind::Combo, 150, 5.0f, 1335, "ERA DO GELO", "ICE AGE"},
-    {1003, ChargeKind::Kills, 30, 4.0f, 1335, "CHUVA DE FOGO", "RAIN OF FIRE"},
-    {1004, ChargeKind::Combo, 250, 2.0f, 1046, "JULGAMENTO DE THOR", "THOR'S JUDGMENT"},
-    {1005, ChargeKind::Kills, 50, 0.6f, 1046, "COLHEITA DE ALMAS", "SOUL HARVEST"},
-    {1006, ChargeKind::Kills, 50, 8.0f, 1046, "NOITE ETERNA", "ETERNAL NIGHT"},
-    {1007, ChargeKind::Combo, 250, 6.0f, 1046, "NEVASCA SEM FIM", "ENDLESS BLIZZARD"},
-    {1008, ChargeKind::Combo, 400, 1.2f, 1046, "CINZAS", "ASHES"},
+    {1001, ChargeKind::Kills, 25, 8.0f, 1180, "CICLONE DE FERRO", "IRON CYCLONE"},
+    {1002, ChargeKind::Combo, 60, 5.0f, 1130, "ERA DO GELO", "ICE AGE"},
+    {1003, ChargeKind::Kills, 30, 4.0f, 1130, "CHUVA DE FOGO", "RAIN OF FIRE"},
+    {1004, ChargeKind::Combo, 90, 2.0f, 1022, "JULGAMENTO DE THOR", "THOR'S JUDGMENT"},
+    {1005, ChargeKind::Kills, 50, 0.6f, 1022, "COLHEITA DE ALMAS", "SOUL HARVEST"},
+    {1006, ChargeKind::Kills, 50, 8.0f, 1022, "NOITE ETERNA", "ETERNAL NIGHT"},
+    {1007, ChargeKind::Combo, 90, 6.0f, 1022, "NEVASCA SEM FIM", "ENDLESS BLIZZARD"},
+    {1008, ChargeKind::Combo, 120, 1.2f, 1022, "CINZAS", "ASHES"},
 };
 
 constexpr int32_t primordial_index(int64_t weapon) {
@@ -52,10 +54,12 @@ constexpr bool primordial_active(uint32_t mask, int64_t weapon, int64_t quality)
 // ---- Charge of the equipped weapon during a run ----
 struct PrimordialCharge {
     int32_t index = -1;      // -1: no Primordial weapon in this run
+    int32_t need = 0;
     int32_t progress = 0;    // kills, or hits of the unbroken combo
     float combo_left = 0;
     float active_left = 0;
     bool ready = false;
+    constexpr void start(int32_t i, int32_t divisor = 1) { index = i; need = std::max(1, kPrimordial[i].need / divisor); }
 };
 
 // Seconds without a hit that break the combo, like the original (shorter as it grows).
@@ -65,7 +69,7 @@ constexpr void charge_add(PrimordialCharge& c, ChargeKind kind) {
     if (c.index < 0 || c.ready || c.active_left > 0 || kPrimordial[c.index].kind != kind) return;
     ++c.progress;
     if (kind == ChargeKind::Combo) c.combo_left = combo_window(c.progress);
-    if (c.progress >= kPrimordial[c.index].need) c.ready = true;
+    if (c.progress >= c.need) c.ready = true;
 }
 
 // The combo clock runs only with an enemy on screen: an empty stretch never breaks it.

@@ -1,51 +1,63 @@
 # Nível Primordial e especiais das armas
 
-**Validação: compilação, testes do Backup e conferência do APK. Nada foi visto no jogo ainda.** Build de laboratório: `v2.6.1-lab-primordial1`. Estudo e números de origem: [DLC_NIVEL_PRETO](../development/DLC_NIVEL_PRETO.md).
+**Validação: fusão, moldura, botão, carga e os oito especiais vistos no jogo, no BlueStacks (Android 13, ARM64 traduzido), em 24/12/2026.** Falta celular físico. Build de laboratório: `v2.6.1-lab-primordial4`. Estudo e números de origem: [DLC_NIVEL_PRETO](../development/DLC_NIVEL_PRETO.md).
 
-Código: `offline/native/primordial.h` (regras puras), `offline/native/primordial_runtime.h` (jogo), `offline/assets/ui/primordial.html` (forja). Arte: `tools/assets/make_primordial_art.py`.
+Código: `offline/native/primordial.h` (regras puras), `offline/native/primordial_runtime.h` (jogo), `offline/assets/ui/primordial.html` (janela da fusão). Arte: `tools/assets/make_primordial_art.py`.
 
 ## Como funciona
 
-- **Despertar.** O botão de fundir de uma arma vermelha +4 abre a forja HTML. Ela consome cinco cópias vermelhas (qualidade 11), fora de uso, da mesma arma, começando pelas de menor nível. O estado é por arma (id), não por peça: qualquer vermelha +4 daquela arma passa a valer como Primordial.
+- **Evoluir.** Na tela de fusão original ("Criar", na aba Equipamento). As armas vermelhas +4 com cinco cópias prontas vão para o topo da lista, sem cadeado; o toque nelas abre a janela "Fusão Primordial", com o antes, o depois, o especial e as cópias. As vermelhas +4 sem cópias suficientes seguem com cadeado no lugar de sempre, mas o toque também abre a janela e mostra quantas faltam. Ela consome cinco cópias vermelhas (qualidade 11), fora de uso, da mesma arma, começando pelas de menor nível. O estado é por arma (id), não por peça: qualquer vermelha +4 daquela arma passa a valer como Primordial. "Unir tudo" usa as mesmas cópias vermelhas para fazer +1: quem quer o Primordial precisa guardá-las.
+- **Moldura.** A arte preta e dourada (`prim_frame.png`, da fonte `tools/assets/primordial_frame_source.jpg`, enviada pelo dono do projeto) entra no lugar do fundo da peça na bolsa, na arma vestida, nos detalhes e na fusão, sem o "4". O jogo desenha peças com duas classes gêmeas, `EquipItem` (vestidas e fusão) e `EquipCollectItem` (bolsa e detalhes); cada `UpdateItem` termina em `PrepareEffect`, onde a moldura é posta. O fundo original só perde a imagem (`SetItemBg`): desligar o widget mata o toque da peça.
+- **Detalhes.** "Primordial" no lugar de "Mítico +4", com o nome do especial e a condição ao lado do Livro de Forja.
 - **Save.** `offline_save/primordial_state.json` = `{"Version":1,"WeaponMask":0..255}` (bit = id − 1001). A arma continua com qualidade 15 em `seed_equipment.json`. Por isso não há linha 16, e as telas originais, "Unir tudo" e a reciclagem não mudaram. O arquivo entra no Backup; versões até a v2.6.1 recusam um backup que o tenha.
 - **Ordem da gravação.** O estado é salvo antes de remover as cópias. Uma queda entre as duas gravações deixa a arma desperta sem consumir as cópias, nunca o contrário.
-- **Ataque igual.** O dano dos golpes é multiplicado para as oito armas chegarem ao equivalente a 11.416 de ataque no nível 300: ×1,442 (1001), ×1,335 (1002 e 1003), ×1,046 (divinas). O número de ataque mostrado nas telas do jogo não muda.
-- **Botão.** Só existe com a arma Primordial equipada, na campanha. Ícone da arma escurecido enquanto carrega, com o contador embaixo; cor normal e pulsando quando disponível. O contador zera a cada partida e a cada uso.
-- **Combo.** Conta golpes diretos da arma. Quebra após 5 s sem acertar (3 s a partir de 10 golpes, 2 s a partir de 20). O relógio para sem inimigo na tela. Quebrar zera a carga, mas não tira um especial já disponível.
+- **Ataque igual.** O dano dos golpes e do especial é multiplicado para as oito armas empatarem com o conjunto vermelho +4 no nível 300. Ataques totais lidos no jogo: 47.070 (1001), 49.161 (1002 e 1003), 54.331 (divinas). Fatores: ×1,180, ×1,130 e ×1,022, todos perto de 55.500. Com outras peças mais fracas, o empate é aproximado. O número de ataque mostrado nas telas do jogo não muda.
+- **Botão.** Só existe com a arma Primordial equipada, na campanha. Ícone da arma escurecido enquanto carrega, com o contador embaixo; cor normal e pulsando quando disponível. Tocado sem inimigo na tela, fica armado (mostra "...") e dispara no primeiro que aparecer. O contador zera a cada partida e a cada uso.
+- **Combo.** Conta golpes diretos da arma. Quebra após 5 s sem acertar (3 s a partir de 10 golpes, 2 s a partir de 20). O relógio para sem inimigo na tela. Quebrar zera a carga, mas não tira um especial já disponível. Os números supõem cerca de 100 inimigos por partida (94, 107 e 121 nos registros antigos).
 - Golpes e abates do próprio especial não carregam o próximo.
 
 | Arma | Especial | Condição | Efeito |
 |---|---|---|---|
 | 1001 Bumerangue de Ferro | Ciclone de Ferro | 25 abates | 8 s; 150% do ataque a cada 0,5 s nos 5 inimigos mais próximos; apaga tiros |
-| 1002 Varinha Gelada | Era do Gelo | combo de 150 | 5 s; 99% mais lentos, dano ×2; chefe só recebe ×1,5 |
+| 1002 Varinha Gelada | Era do Gelo | combo de 60 | 5 s; 99% mais lentos, dano ×2; chefe só recebe ×1,5 |
 | 1003 Arco de Chamas | Chuva de Fogo | 30 abates | 4 s; 8 ondas de 375% em todos na tela |
-| 1004 Lança de Thor | Julgamento de Thor | combo de 250 | atordoa por 2 s; 10 raios de 250% no inimigo com mais vida |
+| 1004 Lança de Thor | Julgamento de Thor | combo de 90 | atordoa por 2 s; 10 raios de 250% no inimigo com mais vida |
 | 1005 Foice de Hades | Colheita de Almas | 50 abates | 800% em todos na tela; apaga tiros; cura 3% por inimigo, até 30% |
 | 1006 Varinha Chamorcego | Noite Eterna | 50 abates | 8 s; 24 ataques de 150%; metade do dano recebido |
-| 1007 Inverno Rigoroso | Nevasca sem Fim | combo de 250 | 6 s; golpes diretos ×3 |
-| 1008 Abate Cinzento | Cinzas | combo de 400 | mata todos os inimigos vivos, menos o chefe |
+| 1007 Inverno Rigoroso | Nevasca sem Fim | combo de 90 | 6 s; golpes diretos ×3 |
+| 1008 Abate Cinzento | Cinzas | combo de 120 | mata todos os inimigos vivos, menos o chefe |
 
 Condições, durações e multiplicadores de ataque ficam na tabela `kPrimordial`.
 
+## Animação do Ciclone de Ferro
+
+Cinco lâminas de aço em órbita inclinada (maiores e mais claras na frente do herói), cada uma com duas cópias de rastro, dentro de um anel de vento (`prim_ring_1001.png`). Elas abrem a partir do herói, mergulham no inimigo que cortam e se afastam sumindo no fim (`move_cyclone`).
+
 ## Laboratório
 
-`build-native.ps1 -PrimordialLab` gera `libkinjaoffline-primordial-lab.so`: desperta qualquer arma, sem ser vermelha +4 e sem consumir cópias, e grava em `primordial_state_lab.json`, fora do Backup e ignorado pela build normal.
+`build-native.ps1 -PrimordialFast` gera `libkinjaoffline-primordial-fast.so`, só para teste local: carga 30 vezes menor, especial que dispara sozinho, inimigos que resistem e log por pulso. Não distribuir. Na build normal, a carga é a da tabela e o especial só sai no toque. A antiga variante que despertava sem gastar cópias foi removida.
 
 ## Verificado
 
-- Bridge ARM64 compilado nas duas versões.
-- `tests/primordial_test.cpp`: as regras de carga, combo e dano são `static_assert`, avaliadas pelo compilador. A parte de JSON só foi compilada; este PC não executa os testes C++.
-- `BackupStoreTest` passou, com ida e volta e recusas do arquivo novo.
-- Forja renderizada em navegador no PC, com ícone, fonte e estados.
-- APK: certificado `7508ca8d…a75b3f`, `.so` igual ao compilado, 13 seeds iguais às da v2.6.1.
+No BlueStacks, em cópia isolada com o save God Mod mais cópias vermelhas:
+
+- Fusão de duas armas pela tela "Criar". No backup exportado depois da primeira: 83 → 78 peças, só as cinco cópias vermelhas de menor nível saíram, a sexta ficou, nada mais mudou, `WeaponMask` 128. A fusão comum continuou abrindo, com os materiais certos.
+- Armas prontas no topo e sem cadeado; as despertas saem do topo na hora.
+- Moldura na bolsa, na arma vestida e nos detalhes; toque nas peças com moldura; fundo normal de volta quando a posição passa a mostrar outra peça.
+- Ícone apagado e aceso, contador, espera por inimigo, nome e contagem regressiva; os oito especiais disparam; partida completa com vitória.
+- Dano da Colheita: 445.117, os 800% previstos. Cinzas mata os comuns.
+- Animação nova do Ciclone, gravada e vista quadro a quadro.
+
+No PC: bridge compilado nas duas variantes; regras de `tests/primordial_test.cpp` avaliadas como `static_assert` (a parte de JSON só compilou); `BackupStoreTest` passou; janela da fusão renderizada em três estados; APK com certificado `7508ca8d…`, `.so` e 20 arquivos de arte iguais aos do projeto e 13 seeds iguais às da v2.6.1.
 
 ## Não verificado
 
-- Tudo que depende do jogo: abertura da forja, botão, carga, dano, congelamento, efeitos, remoção de tiros e desempenho.
-- Equilíbrio entre as armas.
-- Tentativa no BlueStacks em 24/12/2026: a conexão ADB abre, mas todo comando é recusado porque o acesso ADB está desligado no emulador.
+- Celular físico, desempenho e equilíbrio entre as armas.
+- A build normal `v2.6.1-lab-primordial4` em si: o que foi visto no jogo é a variante `-PrimordialFast` do mesmo código. Falta jogar com a carga real.
+- Efeito dos especiais no chefe.
+- Raios do Julgamento em inimigos, remoção de tiros e metade do dano na Noite Eterna.
 
 ## Limites conhecidos
 
-- Forja em português, espanhol e inglês (os outros idiomas mostram inglês). O nome do especial na partida sai em português ou inglês.
-- Sem moldura própria na bolsa: falta a arte.
+- Janela da fusão em português, espanhol e inglês (os outros idiomas mostram inglês). O nome do especial na partida e nos detalhes sai em português ou inglês.
+- Trazer as armas prontas para o topo lê o save a cada montagem da lista de fusão.

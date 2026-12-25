@@ -4,9 +4,12 @@
   Unity's ImageConversion.LoadImage does not read WebP.
 - prim_fx_<id>.png: white-to-colour particle of each special, drawn here.
 - prim_white.png: flat texture of the screen tint.
+- prim_ring_1001.png: wind ring of the Iron Cyclone.
+- prim_frame.png: background of Primordial weapons, from the art of the project owner
+  (primordial_frame_source.jpg), with the black outside of the frame made transparent.
 """
 import math, os, random
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
 UI = os.path.join(os.path.dirname(__file__), "..", "..", "offline", "assets", "ui")
 ICON = {1001: 1001, 1002: 1003, 1003: 1002, 1004: 1004, 1005: 1005, 1006: 1006, 1007: 1008, 1008: 1009}
@@ -102,6 +105,55 @@ def ember():
     finish(im, (190, 20, 10), (96, 96), "prim_fx_1008.png")
 
 
+def blade():
+    """Boomerang of Iron as a spinning steel blade: cold tint, rotation blur and white edge."""
+    im = Image.open(os.path.join(UI, "eq_1001.webp")).convert("RGBA")
+    im = im.crop(im.getbbox())
+    side = int(math.hypot(*im.size)) + 60
+    sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    sq.alpha_composite(im, ((side - im.width) // 2, (side - im.height) // 2))
+    a = sq.split()[3].point(lambda v: 255 if v > 200 else 0)
+    grey = ImageOps.autocontrast(sq.convert("L"), cutoff=3, mask=a)
+    steel = ImageOps.colorize(grey, (24, 74, 122), (240, 253, 255), (104, 190, 235)).convert("RGBA")
+    steel.putalpha(a)
+    blur = Image.new("RGBA", sq.size, (150, 225, 255, 0))
+    layers = [a.rotate(-k * 5, Image.BICUBIC) for k in range(1, 13)]
+    trail = Image.new("L", sq.size, 0)
+    for k, layer in enumerate(layers):
+        trail = ImageChops.lighter(trail, layer.point(lambda v, f=0.55 * (1 - k / 12): int(v * f)))
+    blur.putalpha(trail)
+    blur.alpha_composite(steel)
+    finish(blur.resize((S, S), Image.LANCZOS), (40, 170, 255), (144, 144), "prim_fx_1001.png")
+
+
+def ring():
+    im, d = canvas(1024, 440)
+    for start, sweep, inset in ((8, 120, 26), (150, 85, 40), (245, 95, 30), (60, 90, 58), (200, 110, 66)):
+        for k in range(sweep * 4):           # tapered stroke: thin and clear at both ends
+            t = k / (sweep * 4)
+            f = math.sin(math.pi * t) ** 1.3
+            a = math.radians(start + sweep * t)
+            x, y = 512 + (512 - inset) * math.cos(a), 220 + (220 - inset) * math.sin(a)
+            r = 1 + 8 * f
+            d.ellipse([x - r, y - r, x + r, y + r], fill=(215, 246, 255, int(235 * f)))
+    im = im.filter(ImageFilter.GaussianBlur(2))
+    finish(im, (60, 180, 255), (512, 220), "prim_ring_1001.png")
+
+
+def frame():
+    im = Image.open(os.path.join(os.path.dirname(__file__), "primordial_frame_source.jpg")).convert("RGB")
+    im = im.resize((1024, 1024), Image.LANCZOS)
+    mark = im.copy()
+    for x, y in ((0, 0), (1023, 0), (0, 1023), (1023, 1023), (512, 1), (512, 1022), (1, 512), (1022, 512)):
+        if sum(mark.getpixel((x, y))) < 60:
+            ImageDraw.floodfill(mark, (x, y), (255, 0, 255), thresh=34)
+    alpha = Image.new("L", im.size, 255)
+    alpha.putdata([0 if p == (255, 0, 255) else 255 for p in mark.get_flattened_data()])
+    im = ImageEnhance.Brightness(im).enhance(1.12)   # shown at about 130 px, on a dark screen
+    im.putalpha(alpha.filter(ImageFilter.GaussianBlur(1.2)))
+    im.resize((190, 190), Image.LANCZOS).save(os.path.join(UI, "prim_frame.png"), optimize=True)
+
+
 for weapon, icon in ICON.items():
     im = Image.open(os.path.join(UI, f"eq_{icon}.webp")).convert("RGBA")
     im = im.crop(im.getbbox())
@@ -110,8 +162,6 @@ for weapon, icon in ICON.items():
     sq.alpha_composite(im, ((side - im.width) // 2, (side - im.height) // 2))
     sq = sq.resize((160, 160), Image.LANCZOS)
     sq.save(os.path.join(UI, f"prim_weapon_{weapon}.png"), optimize=True)
-    if weapon == 1001:
-        sq.save(os.path.join(UI, "prim_fx_1001.png"), optimize=True)
-for draw in (snowflake, fire_arrow, bolt, slash, bat, shard, ember):
+for draw in (blade, ring, frame, snowflake, fire_arrow, bolt, slash, bat, shard, ember):
     draw()
 Image.new("RGBA", (8, 8), (255, 255, 255, 255)).save(os.path.join(UI, "prim_white.png"))

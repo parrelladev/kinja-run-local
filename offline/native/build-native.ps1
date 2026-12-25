@@ -4,7 +4,7 @@ param(
     [switch]$QaMaxProfile,
     [switch]$QaFusionRepeats,
     [switch]$QaHeroCombat,
-    [switch]$PrimordialLab
+    [switch]$PrimordialFast
 )
 $ErrorActionPreference = 'Stop'
 $offlineNativeRoot = $PSScriptRoot
@@ -21,9 +21,9 @@ $offlineSource = Join-Path $offlineNativeRoot 'offline_bridge.cpp'
 $offlineOutput = Join-Path $offlineBuildRoot 'libkinjaoffline.so'
 if ($QaHeroCombat) { $offlineOutput = Join-Path $offlineBuildRoot 'libkinjaoffline-qa-heroes.so' }
 $offlineExtraFlags = @()
-if ($PrimordialLab) {
-    $offlineOutput = Join-Path $offlineBuildRoot 'libkinjaoffline-primordial-lab.so'
-    $offlineExtraFlags += '-DKINJA_OFFLINE_PRIMORDIAL_LAB=1'
+if ($PrimordialFast) {  # local QA only: short charge, tough enemies, extra log
+    $offlineOutput = Join-Path $offlineBuildRoot 'libkinjaoffline-primordial-fast.so'
+    $offlineExtraFlags += '-DKINJA_OFFLINE_PRIMORDIAL_FAST=1'
 }
 if ($DiagnosticNoWorker) { $offlineExtraFlags += '-DKINJA_OFFLINE_DIAGNOSTIC_NO_WORKER=1' }
 if ($QaMaxProfile) { $offlineExtraFlags += '-DKINJA_OFFLINE_QA_MAX_PROFILE=1' }

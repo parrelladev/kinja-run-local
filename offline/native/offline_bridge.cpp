@@ -324,7 +324,14 @@ std::string class_name(Klass klass) {
     return std::string(ns && *ns ? ns : "") + (ns && *ns ? "." : "") + (name ? name : "<null-class>");
 }
 
+bool quiet_invokes = false;  // per-frame callers (Unity thread only): no success lines, cached classes
 Klass find_class(const char* ns, const char* name) {
+    static std::map<std::string, Klass> cache;  // touched only by those callers
+    const std::string key = quiet_invokes ? std::string(ns) + "." + name : std::string();
+    if (quiet_invokes) {
+        const auto hit = cache.find(key);
+        if (hit != cache.end()) return hit->second;
+    }
     void* domain = api.domain_get();
     if (!domain) { fail("IL2CPP domain is not initialized"); return nullptr; }
     size_t count = 0;
@@ -339,9 +346,10 @@ Klass find_class(const char* ns, const char* name) {
             return nullptr;
         }
         found = candidate;
-        LOGI("Class %s.%s in %s", ns, name, api.image_get_name(image));
+        if (!quiet_invokes) LOGI("Class %s.%s in %s", ns, name, api.image_get_name(image));
     }
     if (!found) fail("Missing class " + std::string(ns) + "." + name);
+    else if (quiet_invokes) cache[key] = found;
     return found;
 }
 
@@ -393,7 +401,6 @@ void log_exception(Obj exception, const std::string& context) {
     }
 }
 
-bool quiet_invokes = false;  // per-frame callers silence the success line (Unity thread only)
 bool invoke(Method method, Obj instance, void** args, const std::string& context, Obj* output = nullptr) {
     if (!method) return false;
     Obj exception = nullptr;

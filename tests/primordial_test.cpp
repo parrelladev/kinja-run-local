@@ -13,7 +13,7 @@ constexpr bool rules() {
 
     // Kills: charge, stay ready, use, no charge while active, charge again.
     PrimordialCharge k;
-    k.index = 0;
+    k.start(0);
     for (int i = 0; i < 24; ++i) charge_add(k, ChargeKind::Kills);
     charge_add(k, ChargeKind::Combo);
     assert(!k.ready && !charge_use(k));
@@ -27,31 +27,30 @@ constexpr bool rules() {
 
     // Combo: an empty screen never breaks it; an enemy on screen for 2 s without a hit does.
     PrimordialCharge c;
-    c.index = 1;
-    for (int i = 0; i < 100; ++i) charge_add(c, ChargeKind::Combo);
+    c.start(1);
+    for (int i = 0; i < 50; ++i) charge_add(c, ChargeKind::Combo);
     charge_tick(c, 60.0f, false);
-    assert(c.progress == 100);
+    assert(c.progress == 50);
     charge_tick(c, 1.5f, true);
-    assert(c.progress == 100);
+    assert(c.progress == 50);
     charge_tick(c, 0.6f, true);
     assert(c.progress == 0);
-    for (int i = 0; i < 150; ++i) charge_add(c, ChargeKind::Combo);
+    for (int i = 0; i < 60; ++i) charge_add(c, ChargeKind::Combo);
     charge_tick(c, 30.0f, true);
     assert(c.ready);
 
-    // Equal attack: 7916, 8550 and 10917 reach 11416 within 0.1%.
+    // Equal attack: the totals read in the game end within 0.1% of each other.
     PrimordialCharge d;
     d.index = 0;
-    assert(primordial_outgoing(d, 7916, true, false) == 11414);
-    d.index = 1;
-    assert(primordial_outgoing(d, 8550, true, false) == 11414);
+    assert(primordial_outgoing(d, 47070, true, false) == 55542);
     d.index = 3;
-    assert(primordial_outgoing(d, 10917, true, false) == 11419);
+    assert(primordial_outgoing(d, 54331, true, false) == 55526);
     d.index = 1;
+    assert(primordial_outgoing(d, 49161, true, false) == 55551);
     d.active_left = 1;
-    assert(primordial_outgoing(d, 1000, false, false) == 2670 && primordial_outgoing(d, 1000, false, true) == 2002);
+    assert(primordial_outgoing(d, 1000, false, false) == 2260 && primordial_outgoing(d, 1000, false, true) == 1695);
     d.index = 6;
-    assert(primordial_outgoing(d, 1000, true, false) == 3138 && primordial_outgoing(d, 1000, false, false) == 1046);
+    assert(primordial_outgoing(d, 1000, true, false) == 3066 && primordial_outgoing(d, 1000, false, false) == 1022);
     assert(primordial_outgoing(PrimordialCharge{}, 1000, true, false) == 1000);
     d.index = 5;
     assert(primordial_incoming(d, 100, false) == 50 && primordial_incoming(d, 100, true) == 100);

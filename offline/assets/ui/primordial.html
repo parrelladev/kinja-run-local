@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Kinja Run Offline — Forja Primordial</title>
+<title>Kinja Run Offline — Fusão Primordial</title>
 <style>
   @font-face { font-family: 'KinjaUI'; src: url('kinja_ui.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
   :root {
@@ -31,18 +31,27 @@
   .close { position: absolute; right: 8px; top: 50%; margin-top: -22px; width: 44px; height: 44px; padding: 2px; border: 0; background: none; }
   .close img { width: 40px; height: 40px; display: block; }
   .body { padding: 14px 15px 16px; display: flex; flex-direction: column; gap: 11px; overflow-y: auto; }
-  .hero { display: flex; align-items: center; gap: 13px; }
-  .weapon { width: 92px; height: 92px; flex-shrink: 0; border-radius: 14px; background: radial-gradient(circle, #594783, #1d1730); border: 2px solid #c99a2b; display: grid; place-items: center; }
-  .weapon img { width: 76px; height: 76px; filter: grayscale(.7) brightness(.6); transition: filter 500ms ease; }
-  .owned .weapon img { filter: none; }
-  .owned .weapon { border-color: var(--gold); }
-  .special { font-size: 21px; line-height: 1.1; color: #fff; }
-  .state { margin-top: 5px; font-size: 13px; font-weight: 900; color: #d9cff5; }
-  .owned .state { color: var(--lime); }
+  .steps { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .step { width: 104px; text-align: center; }
+  .piece { position: relative; width: 104px; height: 104px; display: grid; place-items: center; }
+  .piece img.icon { width: 70px; height: 70px; position: relative; }
+  .piece.red { width: 92px; height: 92px; margin: 6px; border-radius: 12px; background: radial-gradient(circle, #ff4a35, #b4150e); border: 3px solid #5d0805; }
+  .piece.red b { position: absolute; bottom: -11px; left: 50%; margin-left: -13px; width: 26px; height: 26px; line-height: 23px; border-radius: 50%; background: #e2342a; border: 2px solid var(--ink); font-size: 15px; }
+  .piece.prim { background: url('prim_frame.png') center / 100% 100% no-repeat; }
+  .step span { display: block; margin-top: 9px; font-size: 13px; font-weight: 900; color: #d9cff5; }
+  .step.to span { color: var(--gold); }
+  .arrow { width: 30px; height: 30px; flex-shrink: 0; margin-bottom: 24px; background: var(--gold); clip-path: polygon(0 32%, 48% 32%, 48% 4%, 100% 50%, 48% 96%, 48% 68%, 0 68%); }
+  .owned .from, .owned .arrow { display: none; }
+  .copies { display: flex; justify-content: center; gap: 7px; }
+  .copy { width: 46px; height: 46px; border-radius: 9px; background: radial-gradient(circle, #ff4a35, #b4150e); border: 2px solid #5d0805; display: grid; place-items: center; }
+  .copy img { width: 36px; height: 36px; }
+  .copy.off { background: #17121f; border-color: #4b4167; }
+  .copy.off img { filter: grayscale(1) brightness(.45); }
+  .special { font-size: 21px; line-height: 1.1; color: #fff; text-align: center; }
   .tray { background: var(--tray); border-radius: 13px; padding: 11px 13px; display: flex; flex-direction: column; gap: 9px; }
   .label { font-size: 12px; font-weight: 900; color: var(--gold); }
   .value { font-size: 14px; font-weight: 800; line-height: 1.35; color: #f1ecff; margin-top: 1px; }
-  .cost { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+  .cost .line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .count { font-size: 21px; color: #ff7a7a; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .count.ok { color: var(--lime); }
   .msg { font-size: 13px; font-weight: 800; color: #ff9c9c; text-align: center; }
@@ -65,16 +74,19 @@
       <button class="close" id="close" onclick="Forge.close()"><img src="icon_close.png" alt=""></button>
     </header>
     <div class="body" id="body">
-      <div class="hero">
-        <div class="weapon"><img id="icon" src="prim_weapon_1001.png" alt=""></div>
-        <div><div class="special txt" id="special"></div><div class="state" id="state"></div></div>
+      <div class="steps">
+        <div class="step from"><div class="piece red"><img class="icon" src="prim_weapon_1001.png" alt=""><b>4</b></div><span id="lFrom"></span></div>
+        <div class="arrow" aria-hidden="true"></div>
+        <div class="step to"><div class="piece prim"><img class="icon" src="prim_weapon_1001.png" alt=""></div><span>Primordial</span></div>
       </div>
+      <div class="special txt" id="special"></div>
       <div class="tray">
         <div><div class="label" id="lEffect"></div><div class="value" id="effect"></div></div>
         <div><div class="label" id="lCharge"></div><div class="value" id="charge"></div></div>
       </div>
       <div class="tray cost" id="costRow">
-        <div class="value" id="costText"></div><div class="count txt" id="count"></div>
+        <div class="line"><div class="value" id="costText"></div><div class="count txt" id="count"></div></div>
+        <div class="copies" id="copies"></div>
       </div>
       <div class="msg" id="msg" role="status"></div>
       <button class="btn txt" id="forge" type="button" onclick="Forge.forge()"></button>
@@ -84,11 +96,11 @@
 <script>
 // Languages 7 (Spanish) and 8 (Portuguese); every other index reads English.
 const TEXT = {
-  8: { html: "pt-BR", title: "Forja Primordial", locked: "Vermelha +4: pronta para despertar", owned: "Arma Primordial",
+  8: { html: "pt-BR", title: "Fusão Primordial", from: "Mítico +4",
     effect: "Especial", charge: "Como carregar", kills: "Derrote {0} inimigos na corrida.",
     combo: "Acerte {0} golpes seguidos sem quebrar o combo.",
-    cost: "Cópias vermelhas desta arma, fora de uso. Elas serão consumidas.", free: "Versão de teste: não consome cópias.",
-    forge: "Despertar", done: "Despertada", few: "Faltam cópias", failed: "Não foi possível despertar. Nada foi consumido.", close: "Fechar",
+    cost: "Consome cinco cópias vermelhas desta arma, fora de uso.",
+    forge: "Fundir", done: "Já é Primordial", few: "Faltam cópias", failed: "Não foi possível fundir. Nada foi consumido.", close: "Fechar",
     names: ["Ciclone de Ferro", "Era do Gelo", "Chuva de Fogo", "Julgamento de Thor", "Colheita de Almas", "Noite Eterna", "Nevasca sem Fim", "Cinzas"],
     fx: ["Por 8 s, lâminas giram ao seu redor, cortam os inimigos próximos e apagam os tiros.",
       "Por 5 s, os inimigos ficam 99% mais lentos e recebem o dobro do dano. O chefe recebe 50% a mais.",
@@ -98,11 +110,11 @@ const TEXT = {
       "Por 8 s, morcegos atacam os inimigos e você recebe metade do dano.",
       "Por 6 s, seus golpes causam o triplo do dano.",
       "Derrota todos os inimigos vivos, menos o chefe."] },
-  7: { html: "es", title: "Forja Primordial", locked: "Roja +4: lista para despertar", owned: "Arma Primordial",
+  7: { html: "es", title: "Fusión Primordial", from: "Mítico +4",
     effect: "Especial", charge: "Cómo cargarlo", kills: "Derrota a {0} enemigos en la carrera.",
     combo: "Acierta {0} golpes seguidos sin romper el combo.",
-    cost: "Copias rojas de esta arma, sin equipar. Se consumirán.", free: "Versión de prueba: no consume copias.",
-    forge: "Despertar", done: "Despertada", few: "Faltan copias", failed: "No se pudo despertar. No se consumió nada.", close: "Cerrar",
+    cost: "Consume cinco copias rojas de esta arma, sin equipar.",
+    forge: "Fusionar", done: "Ya es Primordial", few: "Faltan copias", failed: "No se pudo fusionar. No se consumió nada.", close: "Cerrar",
     names: ["Ciclón de Hierro", "Era de Hielo", "Lluvia de Fuego", "Juicio de Thor", "Cosecha de Almas", "Noche Eterna", "Ventisca sin Fin", "Cenizas"],
     fx: ["Durante 8 s, unas cuchillas giran a tu alrededor, cortan a los enemigos cercanos y borran los disparos.",
       "Durante 5 s, los enemigos son un 99% más lentos y reciben el doble de daño. El jefe recibe un 50% más.",
@@ -112,11 +124,11 @@ const TEXT = {
       "Durante 8 s, los murciélagos atacan y recibes la mitad del daño.",
       "Durante 6 s, tus golpes causan el triple de daño.",
       "Derrota a todos los enemigos vivos, menos al jefe."] },
-  2: { html: "en", title: "Primordial Forge", locked: "Red +4: ready to awaken", owned: "Primordial weapon",
+  2: { html: "en", title: "Primordial Fusion", from: "Mythic +4",
     effect: "Special", charge: "How to charge", kills: "Defeat {0} enemies in the run.",
     combo: "Land {0} hits in a row without breaking the combo.",
-    cost: "Unequipped red copies of this weapon. They will be consumed.", free: "Test build: no copies are consumed.",
-    forge: "Awaken", done: "Awakened", few: "Not enough copies", failed: "Could not awaken. Nothing was consumed.", close: "Close",
+    cost: "Consumes five unequipped red copies of this weapon.",
+    forge: "Fuse", done: "Already Primordial", few: "Not enough copies", failed: "Could not fuse. Nothing was consumed.", close: "Close",
     names: ["Iron Cyclone", "Ice Age", "Rain of Fire", "Thor's Judgment", "Soul Harvest", "Eternal Night", "Endless Blizzard", "Ashes"],
     fx: ["For 8 s, blades spin around you, cut nearby enemies and erase shots.",
       "For 5 s, enemies are 99% slower and take double damage. The boss takes 50% more.",
@@ -137,17 +149,20 @@ const Forge = {
     document.documentElement.lang = t.html;
     $("title").textContent = t.title;
     $("close").setAttribute("aria-label", t.close);
-    $("icon").src = "prim_weapon_" + (1001 + i) + ".png";
+    const icon = "prim_weapon_" + (1001 + i) + ".png";
+    document.querySelectorAll("img.icon").forEach(im => { im.src = icon; });
     $("body").classList.toggle("owned", !!s.owned);
     $("special").textContent = t.names[i];
-    $("state").textContent = s.owned ? t.owned : t.locked;
+    $("lFrom").textContent = t.from;
+    $("copies").innerHTML = Array.from({ length: s.cost }, (_, k) =>
+      `<div class="copy${k < s.copies ? "" : " off"}"><img src="${icon}" alt=""></div>`).join("");
     $("lEffect").textContent = t.effect;
     $("effect").textContent = t.fx[i];
     $("lCharge").textContent = t.charge;
     $("charge").textContent = (s.combo ? t.combo : t.kills).replace("{0}", s.need);
     $("costRow").style.display = s.owned ? "none" : "";
-    $("costText").textContent = s.cost > 0 ? t.cost : t.free;
-    $("count").textContent = s.cost > 0 ? s.copies + "/" + s.cost : "";
+    $("costText").textContent = t.cost;
+    $("count").textContent = Math.min(s.copies, s.cost) + "/" + s.cost;
     $("count").classList.toggle("ok", enough);
     $("msg").textContent = s.failed ? t.failed : "";
     $("forge").textContent = s.owned ? t.done : enough ? t.forge : t.few;
