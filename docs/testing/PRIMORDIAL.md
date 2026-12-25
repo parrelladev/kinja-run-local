@@ -46,6 +46,7 @@ No BlueStacks, em cópia isolada com o save God Mod mais cópias vermelhas:
 - Moldura na bolsa, na arma vestida e nos detalhes; toque nas peças com moldura; fundo normal de volta quando a posição passa a mostrar outra peça.
 - Ícone apagado e aceso, contador, espera por inimigo, nome e contagem regressiva; os oito especiais disparam; partida completa com vitória.
 - Dano da Colheita: 445.117, os 800% previstos. Cinzas mata os comuns.
+- Ciclone no chefe do capítulo 1: três cortes registrados, vida de 4.838 a zero, vitória. Com o save God Mod o chefe morre antes, em um golpe comum; a variante de teste limita também os golpes normais.
 - Animação nova do Ciclone, gravada e vista quadro a quadro.
 
 No PC: bridge compilado nas duas variantes; regras de `tests/primordial_test.cpp` avaliadas como `static_assert` (a parte de JSON só compilou); `BackupStoreTest` passou; janela da fusão renderizada em três estados; APK com certificado `7508ca8d…`, `.so` e 20 arquivos de arte iguais aos do projeto e 13 seeds iguais às da v2.6.1.
@@ -54,7 +55,7 @@ No PC: bridge compilado nas duas variantes; regras de `tests/primordial_test.cpp
 
 - Celular físico, desempenho e equilíbrio entre as armas.
 - A build normal `v2.6.1-lab-primordial4` em si: o que foi visto no jogo é a variante `-PrimordialFast` do mesmo código. Falta jogar com a carga real.
-- Efeito dos especiais no chefe.
+- Os outros sete especiais no chefe (só o Ciclone foi visto; todos usam a mesma lista e a mesma função de dano).
 - Raios do Julgamento em inimigos, remoção de tiros e metade do dano na Noite Eterna.
 
 ## Limites conhecidos

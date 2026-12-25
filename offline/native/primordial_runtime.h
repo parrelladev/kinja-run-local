@@ -441,7 +441,9 @@ inline int64_t on_outgoing(int32_t enemy_id, int64_t damage, bool main_attack) {
     special_hits.erase(enemy_id);
     if (main_attack) kinja::charge_add(charge, kinja::ChargeKind::Combo);
 #if KINJA_OFFLINE_PRIMORDIAL_FAST
-    for (const auto& e : enemies) if (e.id == enemy_id) damage = std::min<int64_t>(damage, e.max_hp / 12 + 1);  // QA: enemies survive
+    int64_t cap = 40;  // QA: enemies survive, bosses longer; not sampled yet = almost no damage
+    for (const auto& e : enemies) if (e.id == enemy_id) cap = e.max_hp / (e.boss ? 60 : 12) + 1;
+    damage = std::min(damage, cap);
 #endif
     return kinja::primordial_outgoing(charge, damage, main_attack, is_boss(enemy_id));
 }
@@ -509,9 +511,18 @@ inline void sample(backup_ui::Ui& ui) {
         Obj data = ui.call(data_m, gsm, id_args, "Primordial enemy data");
         uint8_t die = 0, ignore = 0, boss = 0;
         if (!read_field(data, "HP", "System.Int64", e.hp) || !read_field(data, "MaxHp", "System.Int64", e.max_hp) ||
-            !read_field(data, "IsBoss", "System.Boolean", boss)) continue;
+            !read_field(data, "IsBoss", "System.Boolean", boss)) {
+#if KINJA_OFFLINE_PRIMORDIAL_FAST
+            LOGI("Primordial QA drop id=%d data=%d error=%s", e.id, data ? 1 : 0, last_error.c_str());
+#endif
+            continue;
+        }
         read_field(data, "Die", "System.Boolean", die);
         read_field(data, "Ignore", "System.Boolean", ignore);
+#if KINJA_OFFLINE_PRIMORDIAL_FAST
+        if (boss || ignore || die) LOGI("Primordial QA flags id=%d boss=%d ignore=%d die=%d hp=%lld/%lld", e.id, boss, ignore, die,
+                                        static_cast<long long>(e.hp), static_cast<long long>(e.max_hp));
+#endif
         if (die || ignore || e.hp <= 0) continue;
         e.boss = boss != 0;
         Obj t = ui.trans(go);
@@ -568,7 +579,7 @@ inline void damage(backup_ui::Ui& ui, const Enemy& e, int64_t amount) {
     if (!fdm || !deduct || amount <= 0) return;
 #if KINJA_OFFLINE_PRIMORDIAL_FAST
     LOGI("Primordial QA strike enemy=%d amount=%lld", e.id, static_cast<long long>(amount));
-    if (def().weapon != 1008) amount = std::min<int64_t>(amount, e.max_hp / 12 + 1);  // QA: enemies survive
+    if (def().weapon != 1008) amount = std::min<int64_t>(amount, e.max_hp / (e.boss ? 60 : 12) + 1);  // QA: enemies survive
 #endif
     int32_t id = e.id, source = 2 /* PlayerSkill */, attenuation = 1, element = 0;
     UnityVector3 point{}, euler{};
