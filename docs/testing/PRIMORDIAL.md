@@ -90,7 +90,8 @@ No BlueStacks, em cópia isolada com o save God Mod mais cópias vermelhas:
 - Animações novas na arena, gravadas e vistas quadro a quadro: os oito em um inimigo, três deles contra 16 inimigos e os oito no chefe do capítulo 1. Cinzas matou as duas aranhas e o chefe ficou vivo. Gravações com média de 49 a 51 quadros por segundo.
 - Inimigos mortos no meio do Ciclone, Chuva de Fogo, Thor, Colheita e Noite Eterna: o especial seguiu na onda seguinte, sem erro no log.
 
-- Tela de níveis (rolagem e especial por arma), janela da fusão com a arte original do Mítico, bolsa redesenhada logo após a fusão, "i" e quinta linha nas oito armas, arma vermelha sem a linha, toque duplo ao fechar.
+- Habilidade com cadeado em armas azuis (Abate Cinzento, Bumerangue) e Mítico +4 (Abate Cinzento, Inverno Rigoroso, Varinha Gelada); acesa com check depois de fundir a Abate Cinzento; ausente numa armadura.
+- Tela de níveis (rolagem e especial por arma), janela da fusão com a arte original do Mítico, bolsa redesenhada logo após a fusão, "i" e habilidade acesa nas oito armas, toque duplo ao fechar.
 
 No PC: bridge compilado nas duas variantes; regras de `tests/primordial_test.cpp` avaliadas como `static_assert` (a parte de JSON só compilou); `BackupStoreTest` passou; APK com certificado `7508ca8d…`, `.so` e os arquivos `prim*` iguais aos do projeto e 13 seeds iguais às da v2.6.1.
 
