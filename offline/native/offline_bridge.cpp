@@ -431,7 +431,7 @@ std::string read_asset(const std::string& path) {
     AAsset* asset = AAssetManager_open(assets, path.c_str(), AASSET_MODE_STREAMING);
     if (!asset) { fail("Missing packaged asset " + path); return {}; }
     const auto length = AAsset_getLength(asset);
-    if (length <= 0 || length > 128 * 1024) { AAsset_close(asset); fail("Invalid seed length " + path); return {}; }
+    if (length <= 0 || length > 1024 * 1024) { AAsset_close(asset); fail("Invalid seed length " + path); return {}; }
     std::string data(static_cast<size_t>(length), '\0');
     size_t read = 0;
     while (read < data.size()) {

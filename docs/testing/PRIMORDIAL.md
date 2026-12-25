@@ -32,9 +32,29 @@ Código: `offline/native/primordial.h` (regras puras), `offline/native/primordia
 
 Condições, durações e multiplicadores de ataque ficam na tabela `kPrimordial`.
 
-## Animação do Ciclone de Ferro
+## Animações
 
-Cinco lâminas de aço em órbita inclinada (maiores e mais claras na frente do herói), cada uma com duas cópias de rastro, dentro de um anel de vento (`prim_ring_1001.png`). Elas abrem a partir do herói, mergulham no inimigo que cortam e se afastam sumindo no fim (`move_cyclone`).
+Motor em `offline/native/primordial_fx.h`. Dois tipos de efeito, os dois presos ao inimigo a que pertencem:
+
+- **Desenhos** (`Part`): 64 `UITexture` reaproveitadas, com uma só imagem (`prim_fx.png`, feita por `tools/assets/make_primordial_fx.py`). Fazem o começo, o clima da tela e o final.
+- **Efeitos do jogo** (`Vfx`): prefabs criados por `SceneWidgetCreator.FetchPrefab` e devolvidos por `ResourceManager.Destroy`, reposicionados a cada quadro em `EntitysManager.GetEnemyDamagePoint`. Fazem os impactos.
+
+O dano entra em uma fila com atraso (`Blow`) e cai junto com o impacto; os totais por especial não mudaram. O tremor usa os métodos da própria `CameraFollow`. O caminho corre no eixo X, a lateral é Z e uma unidade vale de 6 a 8 pixels da interface.
+
+![Efeitos do jogo usados](images/primordial-game-effects.jpg)
+
+| Especial | Do jogo (em `Prefabs/Effects/`) | Desenhos próprios |
+|---|---|---|
+| Ciclone | nenhum; o buff 10001 (tornado vermelho) saiu | cinco lâminas em órbita que mergulham no inimigo, vento, cortes, faíscas, onda final |
+| Era do Gelo | `boss_skill/bingqiu_skill` no estouro | bloco de gelo em cada inimigo, cristais nos cantos, flocos, estilhaços |
+| Chuva de Fogo | `explosion_effect/huo_bao_2`, `boss_skill/zjj_yunshi_behit`; `boss_skill/zjj_Huolongjuan` no fim | um cometa mirando cada inimigo, brasas |
+| Thor | `equip/qiang_luolei`, `skill/shandian_atk`, `attack_effect/skill/BodyDian` no último raio | tela escura, clarões, raios ao fundo |
+| Colheita | `skill/liandao_daoguang_effect`, `equip/liandao_hit` | foice varrendo a tela, almas até o herói; a cura cai na chegada |
+| Noite Eterna | sete morcegos (`Prefabs/Character/guaiwu/bianfu/skill_bianfu`), `skill/blood_behit_boom`, `equip/huanfu_hit2` | lua, garras, revoada final |
+| Nevasca | `equip/Sanshegong_hit` | flechas, espinhos a cada golpe principal, neve, círculo do herói |
+| Cinzas | `equip/Taidao_dazhao2`, `skill/blood_behit_boom` | tela preta, corte atravessando, cinzas; as mortes acontecem 0,68 s depois do toque |
+
+Nenhum desses prefabs tem `AudioSource`, então os especiais não têm som próprio. O colisor dos morcegos é desligado enquanto eles voam e religado antes de voltar ao jogo.
 
 ## Laboratório
 
@@ -46,8 +66,7 @@ Cinco lâminas de aço em órbita inclinada (maiores e mais claras na frente do 
 - O herói não perde vida em combate (quedas ainda contam). O especial está sempre pronto e sai no toque, sem precisar de arma Primordial.
 - **TROCAR** passa para o próximo dos oito especiais. A arma na mão não muda. **FASE** mata os inimigos da tela e segue para a próxima onda ou fase. Cinzas também mata de verdade e encerra a onda.
 - Com save novo, o capítulo 1 chega à onda parada em uns 20 s e fica nela sem limite; a tela mostra só o especial, sem relíquias. As ondas são sorteadas, com um a três inimigos.
-- Visto no BlueStacks em 25/12/2026: os oito especiais seguidos no mesmo inimigo (186 golpes) e a passagem até a fase 3. Chefe ainda não testado na arena.
-- Achados para refazer as animações: o Ciclone usa o buff 10001, cujo tornado vermelho cobre o inimigo; na Chuva de Fogo e na Era do Gelo as imagens caem sem relação com o alvo; o nome do especial cobre o inimigo e se mistura com "Fase terminada".
+- Visto no BlueStacks em 25/12/2026: os oito especiais seguidos no mesmo inimigo (186 golpes) e a passagem até a fase 3. Seguindo com FASE até a fase 10, o chefe do capítulo 1 aparece depois da última onda.
 
 ## Verificado
 
@@ -60,43 +79,21 @@ No BlueStacks, em cópia isolada com o save God Mod mais cópias vermelhas:
 - Ícone apagado e aceso, contador, espera por inimigo, nome e contagem regressiva; os oito especiais disparam; partida completa com vitória.
 - Dano da Colheita: 445.117, os 800% previstos. Cinzas mata os comuns.
 - Ciclone no chefe do capítulo 1: três cortes registrados, vida de 4.838 a zero, vitória. Com o save God Mod o chefe morre antes, em um golpe comum; a variante de teste limita também os golpes normais.
-- Animação nova do Ciclone, gravada e vista quadro a quadro.
+- Animações novas na arena, gravadas e vistas quadro a quadro: os oito em um inimigo, três deles contra 16 inimigos e os oito no chefe do capítulo 1. Cinzas matou as duas aranhas e o chefe ficou vivo. Gravações com média de 49 a 51 quadros por segundo.
+- Inimigos mortos no meio do Ciclone, Chuva de Fogo, Thor, Colheita e Noite Eterna: o especial seguiu na onda seguinte, sem erro no log.
 
 - Tela de níveis (rolagem e especial por arma), janela da fusão com a arte original do Mítico, bolsa redesenhada logo após a fusão, "i" e quinta linha nas oito armas, arma vermelha sem a linha, toque duplo ao fechar.
 
-No PC: bridge compilado nas duas variantes; regras de `tests/primordial_test.cpp` avaliadas como `static_assert` (a parte de JSON só compilou); `BackupStoreTest` passou; APK com certificado `7508ca8d…`, `.so` e 26 arquivos `prim*` iguais aos do projeto e 13 seeds iguais às da v2.6.1.
+No PC: bridge compilado nas duas variantes; regras de `tests/primordial_test.cpp` avaliadas como `static_assert` (a parte de JSON só compilou); `BackupStoreTest` passou; APK com certificado `7508ca8d…`, `.so` e 18 arquivos `prim*` iguais aos do projeto e 13 seeds iguais às da v2.6.1.
 
 ## Não verificado
 
-- Celular físico, desempenho e equilíbrio entre as armas.
+- Celular físico (inclusive desempenho das animações) e equilíbrio entre as armas.
+- As animações novas na build normal: foram vistas só na arena, que usa o mesmo código de efeitos.
 - Uma partida inteira com a carga real: a build normal só foi jogada por um minuto.
-- Os outros sete especiais no chefe (só o Ciclone foi visto; todos usam a mesma lista e a mesma função de dano).
 - Remoção de tiros e metade do dano na Noite Eterna.
 
 ## Limites conhecidos
 
 - Janelas e habilidade em português, espanhol e inglês (os outros idiomas mostram inglês); só o português foi visto no jogo. O nome do especial na partida sai em português ou inglês.
 - Trazer as armas prontas para o topo lê o save a cada montagem da lista de fusão.
-
-## Proposta de animação com efeitos do próprio jogo
-
-Situação: **proposta, ainda não implementada**. Um mostruário provisório (já removido do código) criou 56 prefabs diferentes no BlueStacks, em duas passadas de 50, com `SceneWidgetCreator.FetchPrefab(caminho, true, false)`. Na segunda, cada um foi preso ao transform do inimigo (`GetTrapEntityByInsId` + `SetParent`) na posição de `GetEnemyDamagePoint`. Todos carregaram; nem todos aparecem. Soltos no mundo, os efeitos ficam para trás porque o cenário anda: é preciso prendê-los.
-
-![Efeitos do jogo aproveitáveis](images/primordial-game-effects.jpg)
-
-Caminhos relativos a `Prefabs/Effects/`:
-
-| Especial | Do jogo | Arte nova (`prim_fx.png`) |
-|---|---|---|
-| Ciclone | nenhum; tirar o tornado vermelho do buff 10001 | lâminas, vento, cortes e faíscas |
-| Era do Gelo | `boss_skill/bingqiu_skill` (só no estouro final) | bloco de gelo em cada inimigo, geada nas bordas |
-| Chuva de Fogo | `explosion_effect/huo_bao_2`, `boss_skill/zjj_yunshi_behit`; `boss_skill/zjj_Huolongjuan` no final | cometas caindo |
-| Thor | `equip/qiang_luolei` (mira), `skill/shandian_atk` (raio), `attack_effect/skill/BodyDian` (impacto) | tela escura |
-| Colheita | `skill/liandao_daoguang_effect`, `equip/liandao_hit` | foice grande e almas indo ao herói |
-| Noite Eterna | `equip/huanfu_hit2`, `Prefabs/Character/guaiwu/bianfu/skill_bianfu`, `skill/blood_behit_boom` | lua vermelha e escuridão |
-| Nevasca | `equip/Sanshegong_hit` | flechas, espinhos e neve |
-| Cinzas | `equip/Taidao_dazhao2`, `equip/Taidao_dazhao`, `skill/blood_behit_boom` | corte na tela e cinzas |
-
-Descartados: `skill/bat_dash` apaga o céu; `equip/LeiMingQiang_Skill01` cobre o inimigo; `BodyIce`, `BodyFire`, `bossBing`, `once_thunder` e `FX_yunshi` não apareceram sozinhos.
-
-Não verificado: vários efeitos ao mesmo tempo, desempenho, chefe, tamanho em inimigos grandes e se algum prefab toca som ou causa dano por conta própria.

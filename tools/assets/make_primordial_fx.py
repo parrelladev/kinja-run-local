@@ -150,21 +150,22 @@ def flake():
 
 
 def frost():
-    """Frozen corner of the screen (top left); mirrored for the other three."""
+    """Ice crystals growing from a corner of the screen (top left); mirrored for the other three."""
     random.seed(11)
     im, d = canvas(224, 224)
-
-    def branch(x, y, a, length, width):
-        if length < 7:
-            return
-        x2, y2 = x + length * math.cos(a), y + length * math.sin(a)
-        d.line(scaled([(x, y), (x2, y2)]), fill=(240, 250, 255, 225), width=max(1, int(width * K)))
-        for t in (.35, .6, .85):
-            for s in (-1, 1):
-                branch(x + length * t * math.cos(a), y + length * t * math.sin(a), a + s * math.radians(55), length * (.42 - .2 * t) * random.uniform(.7, 1.2), width * .6)
-    for k in range(11):
-        a = math.radians(3 + k * 8.4)
-        branch(0, 0, a, 200 * (.62 + .38 * abs(math.cos(2 * a))) * random.uniform(.8, 1), 2.6)
+    crystals = []
+    for k in range(17):
+        along = (k // 2) * 23 + random.uniform(-6, 6)
+        root = (along, -6) if k % 2 else (-6, along)
+        lean = math.radians(45 + (28 if k % 2 else -28) * min(1, along / 150) + random.uniform(-9, 9))
+        crystals.append((root, lean, (128 - along * .5) * random.uniform(.72, 1.1), random.uniform(9, 15)))
+    for (x, y), a, n, w in sorted(crystals, key=lambda c: -c[2]):
+        ux, uy = math.cos(a), math.sin(a)
+        p = lambda t, side: (x + ux * n * t - uy * w * side, y + uy * n * t + ux * w * side)
+        d.polygon(scaled([p(0, -1), p(.72, -1), p(1, 0), p(.72, .15), p(0, .15)]), fill=(226, 246, 255, 215))
+        d.polygon(scaled([p(0, .15), p(.72, .15), p(1, 0), p(.72, 1), p(0, 1)]), fill=(128, 200, 240, 205))
+        d.line(scaled([p(0, .15), p(.72, .15), p(1, 0)]), fill=WHITE + (255,), width=int(1.4 * K))
+        d.line(scaled([p(0, -1), p(.72, -1), p(1, 0), p(.72, 1), p(0, 1)]), fill=(70, 150, 205, 230), width=int(1.2 * K), joint="curve")
     y, x = np.mgrid[0:224 * K, 0:224 * K] / (224 * K)
     mist = np.clip(1 - np.hypot(x, y) * 1.05, 0, 1) ** 1.5 * .75
     back = tinted(Image.fromarray((mist * 255).astype("uint8"), "L"), (200, 234, 255))
@@ -252,10 +253,10 @@ def bolts():
             s = 1 if x < 48 else -1
             side.append([(x, y), (x + s * 14, y + 16), (x + s * 12, y + 30), (x + s * 26, y + 48)])
         for pts, w in [(main, 9)] + [(p, 4) for p in side]:
-            d.line(scaled(pts), fill=(255, 214, 70, 255), width=w * K, joint="curve")
+            d.line(scaled(pts), fill=(120, 190, 255, 255), width=w * K, joint="curve")
         for pts, w in [(main, 4)] + [(p, 1.8) for p in side]:
-            d.line(scaled(pts), fill=(255, 255, 246, 255), width=int(w * K), joint="curve")
-        add(name, im, (255, 186, 30), 5, 1.5)
+            d.line(scaled(pts), fill=(250, 253, 255, 255), width=int(w * K), joint="curve")
+        add(name, im, (70, 130, 255), 5, 1.5)
 
 
 # ---- Soul Harvest ----

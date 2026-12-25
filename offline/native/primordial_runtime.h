@@ -559,13 +559,14 @@ int32_t run_attack = 0;
 std::vector<Enemy> enemies;
 std::unordered_set<int32_t> special_hits;   // enemies whose last hit came from the special
 bool applying = false;                      // inside a special's own DeductEnemyHp
-float sample_left = 0, pulse_left = 0, clear_left = 0, spawn_left = 0, banner_left = 0, clock = 0;
-int32_t pulses = 0;
+float sample_left = 0, banner_left = 0, clock = 0;
+UnityVector3 hero_world{};
 float hero_x = 0, hero_y = -580;            // UI units: 720 wide, origin at the top centre
 float ui_height = 1280;
 bool ui_failed = false;
 bool armed = false;                         // tapped: fires at the first enemy on screen
 int bullet_failures = 0;
+std::vector<int32_t> blizzard_hits;         // enemies just struck by the main attack during Endless Blizzard
 
 inline const kinja::PrimordialDef& def() { return kinja::kPrimordial[charge.index]; }
 inline bool is_boss(int32_t id) {
@@ -626,6 +627,7 @@ inline int64_t on_outgoing(int32_t enemy_id, int64_t damage, bool main_attack) {
     if (applying) { special_hits.insert(enemy_id); return damage; }
     special_hits.erase(enemy_id);
     if (main_attack) kinja::charge_add(charge, kinja::ChargeKind::Combo);
+    if (main_attack && charge.active_left > 0 && def().weapon == 1007 && blizzard_hits.size() < 8) blizzard_hits.push_back(enemy_id);
 #if KINJA_OFFLINE_PRIMORDIAL_FAST
     int64_t cap = 40;  // QA: enemies survive, bosses longer; not sampled yet = almost no damage
     for (const auto& e : enemies) if (e.id == enemy_id) cap = e.max_hp / (e.boss ? 60 : 12) + 1;
@@ -737,7 +739,7 @@ inline void sample_hero(backup_ui::Ui& ui, Obj camera, Method viewport) {
         float x = 0, y = 0;
         bool visible = false;
         if (t && unbox(ui.call(position_m, t, nullptr, "Primordial hero position"), p) &&
-            viewport_to_ui(ui, camera, viewport, p, x, y, visible) && visible) { hero_x = x; hero_y = y; }
+            viewport_to_ui(ui, camera, viewport, p, x, y, visible) && visible) { hero_x = x; hero_y = y; hero_world = p; }
     }
 }
 
@@ -852,54 +854,27 @@ inline void heal(backup_ui::Ui& ui, int32_t percent) {
 }
 
 // ---- Screen: weapon icon, banner, tint and particles (plain NGUI widgets) ----
+}  // namespace primordial
+#include "primordial_fx.h"
+namespace primordial {
+
 constexpr const char* kRootName = "OfflinePrimordial";
 constexpr const char* kButtonName = "OfflinePrimordial.Special";
 constexpr const char* kLabelTemplatePath = "Centent/DynamicPanel2/Top/txtWaveLevel/txtWaveLevelTips";
 constexpr float kButtonX = 285.0f, kButtonY = -760.0f;
-constexpr int kButtonSize = 118, kSpriteCount = 15;
-constexpr int kBlades = 5;  // Iron Cyclone: 5 blades, each with 2 trailing copies
-
-struct Sprite {
-    uint32_t go = 0, transform = 0, widget = 0;
-    bool on = false;
-    float x = 0, y = 0, vx = 0, vy = 0, rotation = 0, spin = 0, life = 0, phase = 0;
-};
-Sprite sprites[kSpriteCount];
-uint32_t ring_go = 0, ring_transform = 0, ring_widget = 0, ring_tex = 0;
-float cyclone_time = 0;
-uint32_t root_handle = 0, button_widget = 0, button_transform = 0, count_label = 0, banner_label = 0, tint_widget = 0;
-uint32_t icon_tex[kinja::kPrimordialCount]{}, fx_tex[kinja::kPrimordialCount]{}, white_tex = 0;
+constexpr int kButtonSize = 118;
+uint32_t root_handle = 0, button_widget = 0, button_transform = 0, count_label = 0, banner_label = 0;
+uint32_t icon_tex[kinja::kPrimordialCount]{}, sheet_tex = 0, white_tex = 0;
 std::string shown_count;
 int shown_look = -1;
 
 
 inline void release_ui() {
-    for (auto& s : sprites) { drop(s.go); drop(s.transform); drop(s.widget); s = Sprite{}; }
-    for (uint32_t* h : {&root_handle, &button_widget, &button_transform, &count_label, &banner_label, &tint_widget, &ring_go, &ring_transform, &ring_widget}) drop(*h);
+    { backup_ui::Ui ui; fx_reset(ui); }
+    for (auto& p : parts) { drop(p.go); drop(p.transform); drop(p.widget); p = Part{}; }
+    for (uint32_t* h : {&root_handle, &button_widget, &button_transform, &count_label, &banner_label, &tint_widget}) drop(*h);
     shown_count.clear();
     shown_look = -1;
-}
-
-// Small per-frame setters with the methods resolved once.
-inline void set_vector(uint32_t transform, const char* name, float x, float y, float z) {
-    static std::map<std::string, Method> cache;
-    Method& m = cache[name];
-    if (!m) m = find_method(find_class("UnityEngine", "Transform"), name, {"UnityEngine.Vector3"});
-    UnityVector3 v{x, y, z};
-    void* args[] = {&v};
-    if (Obj t = target(transform)) invoke(m, t, args, name);
-}
-inline void set_color(uint32_t widget, float r, float g, float b, float a) {
-    static Method m = find_method(find_class("", "UIWidget"), "set_color", {"UnityEngine.Color"});
-    backup_ui::Color c{r, g, b, a};
-    void* args[] = {&c};
-    if (Obj w = target(widget)) invoke(m, w, args, "Primordial widget color");
-}
-inline void set_active(uint32_t go, bool value) {
-    static Method m = find_method(find_class("UnityEngine", "GameObject"), "SetActive", {"System.Boolean"});
-    uint8_t v = value ? 1 : 0;
-    void* args[] = {&v};
-    if (Obj o = target(go)) invoke(m, o, args, "Primordial visibility");
 }
 
 inline Obj add_text(backup_ui::Ui& ui, Obj parent, Obj source, const char* name, int size, int depth, float x, float y) {
@@ -931,7 +906,7 @@ inline bool create_ui(backup_ui::Ui& ui, Obj panel) {
     const int i = charge.index;
     const std::string id = std::to_string(def().weapon);
     Obj icon = pacts_rt::load_ui_texture(("ui/prim_weapon_" + id + ".png").c_str(), icon_tex[i], ui.roots);
-    Obj fx = pacts_rt::load_ui_texture(("ui/prim_fx_" + id + ".png").c_str(), fx_tex[i], ui.roots);
+    Obj fx = pacts_rt::load_ui_texture("ui/prim_fx.png", sheet_tex, ui.roots);
     Obj white = pacts_rt::load_ui_texture("ui/prim_white.png", white_tex, ui.roots);
     if (!top_t || !label_t || !set_tex || !icon || !fx || !white) return fail("Primordial HUD parts are unavailable");
     if (Obj old = ui.find(top_t, kRootName)) {  // same panel reused by a new run
@@ -953,33 +928,13 @@ inline bool create_ui(backup_ui::Ui& ui, Obj panel) {
     if (!tint) return false;
     tint_widget = hold(ui.comp(tint, uitex));
     set_color(tint_widget, 1, 1, 1, 0);
-    if (def().weapon == 1001) {
-        Obj wind = pacts_rt::load_ui_texture("ui/prim_ring_1001.png", ring_tex, ui.roots);
-        Obj go = wind ? pacts_rt::add_texture(ui, holder, "Wind", uitex, set_tex, wind, 470, 202, 66, 0, 0) : nullptr;
-        if (!go) return false;
-        ring_go = hold(go);
-        ring_transform = hold(ui.trans(go));
-        ring_widget = hold(ui.comp(go, uitex));
-        ui.active(go, false);
-    }
-    int width = 124, height = 124;
-    switch (def().weapon) {
-        case 1002: width = height = 80; break;
-        case 1003: width = height = 110; break;
-        case 1004: width = 130; height = 520; break;
-        case 1005: width = 700; height = 350; break;
-        case 1006: width = height = 104; break;
-        case 1007: width = 48; height = 96; break;
-        case 1008: width = height = 60; break;
-        default: break;
-    }
-    for (int n = 0; n < kSpriteCount; ++n) {
+    for (int n = 0; n < kPartCount; ++n) {  // behind: ambience; in front: what happens to the enemies
         const std::string name = "Fx" + std::to_string(n);
-        Obj go = pacts_rt::add_texture(ui, holder, name.c_str(), uitex, set_tex, fx, width, height, 70, 0, 0);
+        Obj go = pacts_rt::add_texture(ui, holder, name.c_str(), uitex, set_tex, fx, 64, 64, n < kBackParts ? 62 : 70, 0, 0);
         if (!go) return false;
-        sprites[n].go = hold(go);
-        sprites[n].transform = hold(ui.trans(go));
-        sprites[n].widget = hold(ui.comp(go, uitex));
+        parts[n].go = hold(go);
+        parts[n].transform = hold(ui.trans(go));
+        parts[n].widget = hold(ui.comp(go, uitex));
         ui.active(go, false);
     }
     Obj button = pacts_rt::add_texture(ui, holder, kButtonName, uitex, set_tex, icon, kButtonSize, kButtonSize, 120, kButtonX, kButtonY);
@@ -987,7 +942,7 @@ inline bool create_ui(backup_ui::Ui& ui, Obj panel) {
     button_widget = hold(ui.comp(button, uitex));
     button_transform = hold(ui.trans(button));
     count_label = hold(add_text(ui, holder, ui.go(label_t), "Count", 24, 122, kButtonX, kButtonY - 74));
-    banner_label = hold(add_text(ui, holder, ui.go(label_t), "Banner", 50, 124, 0, -290));
+    banner_label = hold(add_text(ui, holder, ui.go(label_t), "Banner", 44, 124, 0, -560));
 #if KINJA_OFFLINE_PRIMORDIAL_ARENA
     const auto arena_button = [&](const char* name, const char* text, float y) {
         Obj go = pacts_rt::add_texture(ui, holder, name, uitex, set_tex, white, 132, 60, 120, kButtonX, y);
@@ -1027,213 +982,17 @@ inline void draw_button() {
     if (text != shown_count) { shown_count = text; set_text(count_label, text, 24); }
 }
 
-inline float random01() { return static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX); }
-
-inline Sprite* spawn(float x, float y, float vx, float vy, float rotation, float spin, float life) {
-    for (auto& s : sprites) {
-        if (s.on) continue;
-        s.on = true;
-        s.x = x; s.y = y; s.vx = vx; s.vy = vy; s.rotation = rotation; s.spin = spin; s.life = life;
-        s.phase = 0;
-        set_vector(s.transform, "set_localPosition", x, y, 0);
-        set_vector(s.transform, "set_localEulerAngles", 0, 0, rotation);
-        set_active(s.go, true);
-        return &s;
-    }
-    return nullptr;
-}
-
-inline void hide_sprites() {
-    for (auto& s : sprites) if (s.on) { s.on = false; set_active(s.go, false); }
-}
-
-// Blades in a tilted orbit (larger and brighter in front of the hero), opening from the hero,
-// diving on the enemy they cut and flying away at the end. vx, vy, phase: target and dive time.
-inline void move_cyclone(float delta) {
-    cyclone_time += delta;
-    const float open = std::min(1.0f, cyclone_time / 0.35f);
-    const float leaving = std::max(0.0f, 1.0f - charge.active_left / 0.4f);
-    const float radius = (1.0f - (1.0f - open) * (1.0f - open)) * (1.0f + 1.6f * leaving);
-    const float alpha = open * (1.0f - leaving);
-    const float cx = hero_x, cy = hero_y + 42.0f;
-    for (int n = 0; n < kBlades; ++n) {
-        Sprite& blade = sprites[n * 3];
-        blade.phase = std::max(0.0f, blade.phase - delta);
-        const float dive = blade.phase > 0 ? std::sin(3.1416f * (1.0f - blade.phase / 0.32f)) : 0.0f;
-        for (int k = 0; k < 3; ++k) {
-            Sprite& s = sprites[n * 3 + k];
-            if (!s.on) continue;
-            const float a = -(cyclone_time - 0.045f * static_cast<float>(k)) * 6.4f + static_cast<float>(n) * 6.2832f / kBlades;
-            const float front = 0.5f - 0.5f * std::sin(a);  // 0 behind the hero, 1 in front
-            const float reach = dive * (1.0f - 0.18f * static_cast<float>(k));
-            const float x = cx + 205.0f * radius * std::cos(a), y = cy + 82.0f * radius * std::sin(a);
-            const float size = (0.62f + 0.5f * front) * (1.0f - 0.12f * static_cast<float>(k)) * (1.0f - 0.25f * dive);
-            const float shade = 0.72f + 0.28f * front;
-            set_vector(s.transform, "set_localPosition", x + (blade.vx - x) * reach, y + (blade.vy - y) * reach, 0);
-            set_vector(s.transform, "set_localScale", size, size, 1);
-            set_vector(s.transform, "set_localEulerAngles", 0, 0, cyclone_time * 1500.0f + static_cast<float>(n * 70));
-            set_color(s.widget, shade, shade, 1, alpha * (k == 0 ? 1.0f : k == 1 ? 0.38f : 0.16f));
-        }
-    }
-    const float beat = 0.94f + 0.06f * std::sin(cyclone_time * 11.0f);
-    const float flip = std::fmod(cyclone_time, 0.24f) < 0.12f ? 1.0f : -1.0f;  // the streaks run around the hero
-    set_vector(ring_transform, "set_localPosition", cx, cy - 6.0f, 0);
-    set_vector(ring_transform, "set_localScale", flip * beat * radius, beat * radius, 1);
-    set_color(ring_widget, 1, 1, 1, 0.62f * alpha);
-}
-
-inline void move_sprites(float delta) {
-    if (charge.index >= 0 && def().weapon == 1001) {
-        if (charge.active_left > 0) move_cyclone(delta);
-        return;
-    }
-    int n = 0;
-    for (auto& s : sprites) {
-        ++n;
-        if (!s.on) continue;
-        s.life -= delta;
-        if (s.life <= 0) { s.on = false; set_active(s.go, false); continue; }
-        s.rotation += s.spin * delta;
-        if (charge.active_left > 0 && def().weapon == 1006) {   // fly around, dive on the target
-            s.phase -= delta;
-            float tx = hero_x + 260.0f * std::cos(clock * 1.7f + static_cast<float>(n) * 0.9f);
-            float ty = hero_y + 260.0f * std::sin(clock * 2.3f + static_cast<float>(n) * 1.3f);
-            if (s.phase > 0) { tx = s.vx; ty = s.vy; }
-            const float k = std::min(1.0f, delta * (s.phase > 0 ? 14.0f : 5.0f));
-            s.x += (tx - s.x) * k;
-            s.y += (ty - s.y) * k;
-        } else {
-            s.x += s.vx * delta;
-            s.y += s.vy * delta;
-        }
-        set_vector(s.transform, "set_localPosition", s.x, s.y, 0);
-        if (s.spin != 0) set_vector(s.transform, "set_localEulerAngles", 0, 0, s.rotation);
-    }
-}
-
 // ---- The eight specials ----
 inline bool on_screen(const Enemy& e) { return e.visible; }
-
-inline void tint(float r, float g, float b, float a) { set_color(tint_widget, r, g, b, a); }
 
 inline void start_special() {
     backup_ui::Ui ui;
     run_attack = hero_attack(ui);
-    pulse_left = 0;
-    clear_left = 0;
-    spawn_left = 0;
-    pulses = 0;
+    fx_reset(ui);
     banner_left = 1.6f;
-    set_text(banner_label, current_game_language() == 8 ? def().pt : def().en, 50);
+    set_text(banner_label, current_game_language() == 8 ? def().pt : def().en, 44);
     LOGI("Primordial special weapon=%d attack=%d enemies=%zu", def().weapon, run_attack, enemies.size());
-    hide_sprites();
-    int hits = 0;
-    switch (def().weapon) {
-        case 1001:
-            cyclone_time = 0;
-            for (int i = 0; i < kSpriteCount; ++i) spawn(hero_x, hero_y, 0, 0, 0, 0, def().seconds);
-            set_active(ring_go, true);
-            break;
-        case 1002: tint(0.45f, 0.8f, 1.0f, 0.28f); break;
-        case 1003: tint(1.0f, 0.35f, 0.05f, 0.16f); break;
-        case 1004:
-            tint(0.15f, 0.1f, 0.4f, 0.35f);
-            for (const auto& e : enemies) if (on_screen(e) && !e.boss) { add_buff(ui, e, 2000); freeze(ui, e, 2.0f); }
-            break;
-        case 1005:
-            tint(0.1f, 0.8f, 0.45f, 0.25f);
-            spawn(0, -ui_height, 0, ui_height / 0.55f, 0, 0, 0.6f);
-            for (const auto& e : enemies) if (on_screen(e)) { ++hits; add_buff(ui, e, 200801); strike(ui, e, 800); }
-            clear_bullets(ui);
-            heal(ui, std::min(30, hits * 3));
-            break;
-        case 1006:
-            tint(0.08f, 0.0f, 0.16f, 0.5f);
-            for (int i = 0; i < 12; ++i) spawn(hero_x, hero_y, 0, 0, 0, 0, def().seconds);
-            break;
-        case 1007: tint(0.7f, 0.9f, 1.0f, 0.2f); break;
-        case 1008:
-            tint(0.75f, 0.05f, 0.02f, 0.5f);
-            // Every living loaded enemy, on screen or not, except the boss.
-            for (const auto& e : enemies) if (!e.boss) { add_buff(ui, e, 1000); damage(ui, e, e.hp * 2 + 1); }
-            break;
-        default: break;
-    }
-}
-
-inline void pulse(backup_ui::Ui& ui) {
-    ++pulses;
-#if KINJA_OFFLINE_PRIMORDIAL_FAST
-    for (const auto& e : enemies) LOGI("Primordial QA pulse=%d enemy=%d hp=%lld/%lld boss=%d seen=%d xy=%.0f,%.0f", pulses, e.id,
-        static_cast<long long>(e.hp), static_cast<long long>(e.max_hp), e.boss, e.visible, e.x, e.y);
-#endif
-    std::vector<const Enemy*> seen;
-    for (const auto& e : enemies) if (on_screen(e)) seen.push_back(&e);
-    switch (def().weapon) {
-        case 1001: {  // the five closest enemies: 300% per second
-            std::sort(seen.begin(), seen.end(), [](const Enemy* a, const Enemy* b) {
-                return std::hypot(a->x - hero_x, a->y - hero_y) < std::hypot(b->x - hero_x, b->y - hero_y);
-            });
-            if (seen.size() > 5) seen.resize(5);
-            for (size_t i = 0; i < seen.size(); ++i) {
-                Sprite& blade = sprites[i * 3];
-                blade.vx = seen[i]->x;
-                blade.vy = seen[i]->y;
-                blade.phase = 0.32f;
-                add_buff(ui, *seen[i], 10001, 2);
-                strike(ui, *seen[i], 150);
-            }
-            pulse_left = 0.5f;
-            break;
-        }
-        case 1002:  // keeps arriving enemies frozen too
-            for (const Enemy* e : seen) if (!e->boss) { add_buff(ui, *e, 3002); freeze(ui, *e, charge.active_left); }
-            pulse_left = 0.5f;
-            break;
-        case 1003:  // 8 pulses of 375% = 3000% on each enemy
-            if (pulses <= 8) for (const Enemy* e : seen) { add_buff(ui, *e, 1000); strike(ui, *e, 375); }
-            pulse_left = 0.5f;
-            break;
-        case 1004: {  // ten bolts on the enemy with the most life
-            const Enemy* best = nullptr;
-            for (const Enemy* e : seen) if (!best || e->hp > best->hp) best = e;
-            if (best && pulses <= 10) {
-                spawn(best->x, best->y + 250, 0, 0, 0, 0, 0.16f);
-                strike(ui, *best, 250);
-            }
-            pulse_left = 0.18f;
-            break;
-        }
-        case 1006:  // 24 bites of 150%
-            if (!seen.empty() && pulses <= 24) {
-                const Enemy& e = *seen[static_cast<size_t>(std::rand()) % seen.size()];
-                Sprite& bat = sprites[pulses % 12];
-                if (bat.on) { bat.vx = e.x; bat.vy = e.y; bat.phase = 0.3f; }
-                add_buff(ui, e, 200801);
-                strike(ui, e, 150);
-            }
-            pulse_left = 0.33f;
-            break;
-        default: pulse_left = 0.5f; break;
-    }
-}
-
-inline void particles(float delta) {
-    spawn_left -= delta;
-    if (spawn_left > 0) return;
-    spawn_left = 0.09f;
-    const float x = random01() * 680.0f - 340.0f;
-    switch (def().weapon) {
-        case 1002: spawn(x, 40, 30, -650, random01() * 360, 120, ui_height / 600.0f); break;
-        case 1003: spawn(x, 60, 0, -1300, 0, 0, ui_height / 1250.0f); break;
-        case 1007: {
-            const float vx = random01() * 700.0f - 350.0f;
-            spawn(hero_x, hero_y + 60, vx, 1100, -vx * 0.045f, 0, 0.8f);
-            break;
-        }
-        case 1008: spawn(x, -ui_height * random01(), 0, 500, random01() * 360, 200, 0.9f); break;
-        default: break;
-    }
+    start_fx(ui);
 }
 
 // ---- Hooks ----
@@ -1314,14 +1073,8 @@ inline void update(Obj panel, float delta) {
         }
     }
     clock += delta;
-    if (charge.active_left > 0 && def().seconds >= 4) {  // the blades and bats follow the hero every frame
-        backup_ui::Ui ui;
-        Klass cam = find_class("UnityEngine", "Camera");
-        sample_hero(ui, ui.call(find_method(cam, "get_main", {}), nullptr, nullptr, "Primordial main camera"),
-                    find_method(cam, "WorldToViewportPoint", {"UnityEngine.Vector3"}));
-    }
     if ((sample_left -= delta) <= 0) {
-        sample_left = 0.2f;
+        sample_left = charge.active_left > 0 ? 0.1f : 0.2f;
         backup_ui::Ui ui;
         sample(ui);
     }
@@ -1343,21 +1096,9 @@ inline void update(Obj panel, float delta) {
             if (kinja::charge_use(charge)) start_special();
         }
     }
-    const bool was_active = charge.active_left > 0;
     kinja::charge_tick(charge, delta, std::any_of(enemies.begin(), enemies.end(), on_screen));
-    if (charge.active_left > 0) {
-        pulse_left -= delta;
-        clear_left -= delta;
-        if (pulse_left <= 0) { backup_ui::Ui ui; pulse(ui); }
-        if (clear_left <= 0 && def().weapon == 1001) { clear_left = 0.25f; backup_ui::Ui ui; clear_bullets(ui); }
-        particles(delta);
-    } else if (was_active) {
-        tint(1, 1, 1, 0);
-        if (def().weapon == 1001 || def().weapon == 1006) hide_sprites();
-        if (def().weapon == 1001) set_active(ring_go, false);
-    }
-    move_sprites(delta);
-    if (banner_left > 0 && (banner_left -= delta) <= 0) set_text(banner_label, " ", 50);
+    update_fx(delta);
+    if (banner_left > 0 && (banner_left -= delta) <= 0) set_text(banner_label, " ", 44);
     draw_button();
 }
 
