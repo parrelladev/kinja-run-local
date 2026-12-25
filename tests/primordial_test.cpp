@@ -35,7 +35,7 @@ constexpr bool rules() {
     assert(c.progress == 50);
     charge_tick(c, 0.6f, true);
     assert(c.progress == 0);
-    for (int i = 0; i < 60; ++i) charge_add(c, ChargeKind::Combo);
+    for (int i = 0; i < kPrimordial[1].need; ++i) charge_add(c, ChargeKind::Combo);
     charge_tick(c, 30.0f, true);
     assert(c.ready);
 
@@ -54,6 +54,17 @@ constexpr bool rules() {
     assert(primordial_outgoing(PrimordialCharge{}, 1000, true, false) == 1000);
     d.index = 5;
     assert(primordial_incoming(d, 100, false) == 50 && primordial_incoming(d, 100, true) == 100);
+
+    // Blows: the attack rules early, the share of life rules late, and the boss takes its own share.
+    for (int i = 0; i < kPrimordialCount; ++i) {
+        const PrimordialBlow& b = kPrimordialBlow[i];
+        if (kPrimordial[i].weapon == 1008) { assert(b.count == 0); continue; }
+        assert(b.life_permille * b.count >= 600 && b.boss_permille * b.count >= 100 && b.boss_permille * b.count <= 400);
+        assert(primordial_blow(b, i, 55000, 1000, false) == int64_t{55000} * b.attack_percent / 100 * kPrimordial[i].attack_permille / 1000);
+        assert(primordial_blow(b, i, 55000, 1000000000, false) == int64_t{1000000} * b.life_permille);
+        assert(primordial_blow(b, i, 55000, 3000000000, true) == int64_t{3000000} * b.boss_permille);
+        assert(primordial_blow(b, i, 55000, 3000000000, true, 1) == int64_t{1500000} * b.boss_permille);
+    }
 
     return true;
 }

@@ -1,6 +1,6 @@
 # Nível Primordial e especiais das armas
 
-**Validação: fusão, moldura, botão, carga e os oito especiais vistos no jogo, no BlueStacks (Android 13, ARM64 traduzido), em 24 e 25/12/2026.** Falta celular físico. Build de laboratório: `v2.6.1-lab-primordial7`. Estudo e números de origem: [DLC_NIVEL_PRETO](../development/DLC_NIVEL_PRETO.md).
+**Validação: fusão, moldura, botão, carga e os oito especiais vistos no jogo, no BlueStacks (Android 13, ARM64 traduzido), em 24 e 25/12/2026.** Falta celular físico. Build de laboratório: `v2.6.1-lab-primordial9`. Estudo e números de origem: [DLC_NIVEL_PRETO](../development/DLC_NIVEL_PRETO.md). Dano: [PRIMORDIAL_BALANCE](../development/PRIMORDIAL_BALANCE.md). Como as animações são feitas: [PRIMORDIAL_ANIMATIONS](../development/PRIMORDIAL_ANIMATIONS.md).
 
 Código: `offline/native/primordial.h` (regras puras), `offline/native/primordial_runtime.h` (jogo), `offline/assets/ui/primordial.html` (fusão, níveis e especial: campo `view` = `fuse`, `guide` ou `special`). Arte: `tools/assets/make_primordial_art.py`, com as fontes do jogo em `tools/assets/fusion_sources/`.
 
@@ -21,25 +21,28 @@ Código: `offline/native/primordial.h` (regras puras), `offline/native/primordia
 
 | Arma | Especial | Condição | Efeito |
 |---|---|---|---|
-| 1001 Bumerangue de Ferro | Ciclone de Ferro | 25 abates | 8 s; 150% do ataque a cada 0,5 s nos 5 inimigos mais próximos; apaga tiros |
-| 1002 Varinha Gelada | Era do Gelo | combo de 60 | 5 s; 99% mais lentos, dano ×2; chefe só recebe ×1,5 |
-| 1003 Arco de Chamas | Chuva de Fogo | 30 abates | 4 s; 8 ondas de 375% em todos na tela |
-| 1004 Lança de Thor | Julgamento de Thor | combo de 90 | atordoa por 2 s; 10 raios de 250% no inimigo com mais vida |
-| 1005 Foice de Hades | Colheita de Almas | 50 abates | 800% em todos na tela; apaga tiros; cura 3% por inimigo, até 30% |
-| 1006 Varinha Chamorcego | Noite Eterna | 50 abates | 8 s; 24 ataques de 150%; metade do dano recebido |
-| 1007 Inverno Rigoroso | Nevasca sem Fim | combo de 90 | 6 s; golpes diretos ×3 |
-| 1008 Abate Cinzento | Cinzas | combo de 120 | mata todos os inimigos vivos, menos o chefe |
+| 1001 Bumerangue de Ferro | Ciclone de Ferro | 25 abates | 8 s; 16 cortes de 12,5% da vida nos 5 inimigos mais próximos; apaga tiros |
+| 1002 Varinha Gelada | Era do Gelo | combo de 200 | 5 s; 99% mais lentos, dano ×2 (chefe ×1,5); no fim, 80% da vida de todos |
+| 1003 Arco de Chamas | Chuva de Fogo | 30 abates | 4 s; 8 ondas de 12,5% da vida em todos na tela |
+| 1004 Lança de Thor | Julgamento de Thor | combo de 200 | atordoa por 2 s; 10 raios de 20% da vida no inimigo com mais vida e 6% em cada um dos outros |
+| 1005 Foice de Hades | Colheita de Almas | 40 abates | 85% da vida de todos na tela; apaga tiros; cura 3% por inimigo, até 30% |
+| 1006 Varinha Chamorcego | Noite Eterna | 50 abates | 8 s; 24 mergulhos de 12% da vida em até 3 inimigos; metade do dano recebido |
+| 1007 Inverno Rigoroso | Nevasca sem Fim | combo de 150 | 6 s; golpes diretos ×3 e 45 flechas de 8% da vida |
+| 1008 Abate Cinzento | Cinzas | combo de 150 | mata todos os inimigos vivos, menos o chefe |
+
+Cada golpe tem também um mínimo pelo ataque, que manda nos capítulos iniciais. O chefe perde uma parte menor, que cai à metade a cada especial.
 
 Condições, durações e multiplicadores de ataque ficam na tabela `kPrimordial`.
 
 ## Animações
 
-Motor em `offline/native/primordial_fx.h`. Dois tipos de efeito, os dois presos ao inimigo a que pertencem:
+Motor em `offline/native/primordial_fx.h`. Três tipos de efeito:
 
 - **Desenhos** (`Part`): 64 `UITexture` reaproveitadas, com uma só imagem (`prim_fx.png`, feita por `tools/assets/make_primordial_fx.py`). Fazem o começo, o clima da tela e o final.
 - **Efeitos do jogo** (`Vfx`): prefabs criados por `SceneWidgetCreator.FetchPrefab` e devolvidos por `ResourceManager.Destroy`, reposicionados a cada quadro em `EntitysManager.GetEnemyDamagePoint`. Fazem os impactos.
+- **Chão** (`ground_*`): placa 3D deitada aos pés do herói, com `prim_rune.png`. É a aura da Nevasca; o herói fica em cima dela.
 
-O dano entra em uma fila com atraso (`Blow`) e cai junto com o impacto; os totais por especial não mudaram. O tremor usa os métodos da própria `CameraFollow`. O caminho corre no eixo X, a lateral é Z e uma unidade vale de 6 a 8 pixels da interface.
+O dano entra em uma fila com atraso (`Blow`) e cai junto com o impacto. O tremor usa os métodos da própria `CameraFollow`. O caminho corre no eixo X, a lateral é Z e uma unidade vale de 6 a 8 pixels da interface.
 
 ![Efeitos do jogo usados](images/primordial-game-effects.jpg)
 
@@ -48,10 +51,10 @@ O dano entra em uma fila com atraso (`Blow`) e cai junto com o impacto; os totai
 | Ciclone | nenhum; o buff 10001 (tornado vermelho) saiu | cinco lâminas em órbita que mergulham no inimigo, vento, cortes, faíscas, onda final |
 | Era do Gelo | `boss_skill/bingqiu_skill` no estouro | bloco de gelo em cada inimigo, cristais nos cantos, flocos, estilhaços |
 | Chuva de Fogo | `explosion_effect/huo_bao_2`, `boss_skill/zjj_yunshi_behit`; `boss_skill/zjj_Huolongjuan` no fim | um cometa mirando cada inimigo, brasas |
-| Thor | `equip/qiang_luolei`, `skill/shandian_atk`, `attack_effect/skill/BodyDian` no último raio | tela escura, clarões, raios ao fundo |
+| Thor | `equip/qiang_luolei`, `skill/shandian_atk`, `attack_effect/skill/BodyDian` no último raio | tela escura, clarões, raios ao fundo, arco de cada raio até os outros inimigos |
 | Colheita | `skill/liandao_daoguang_effect`, `equip/liandao_hit` | foice varrendo a tela, almas até o herói; a cura cai na chegada |
 | Noite Eterna | sete morcegos (`Prefabs/Character/guaiwu/bianfu/skill_bianfu`), `skill/blood_behit_boom`, `equip/huanfu_hit2` | lua, garras, revoada final |
-| Nevasca | `equip/Sanshegong_hit` | flechas, espinhos a cada golpe principal, neve, círculo do herói |
+| Nevasca | `equip/Sanshegong_hit` | flechas, espinhos a cada golpe principal, neve, aura no chão |
 | Cinzas | `equip/Taidao_dazhao2`, `skill/blood_behit_boom` | tela preta, corte atravessando, cinzas; as mortes acontecem 0,68 s depois do toque |
 
 Nenhum desses prefabs tem `AudioSource`, então os especiais não têm som próprio. O colisor dos morcegos é desligado enquanto eles voam e religado antes de voltar ao jogo.
@@ -62,6 +65,7 @@ Nenhum desses prefabs tem `AudioSource`, então os especiais não têm som próp
 
 **Arena Primordial** (`build-native.ps1 -PrimordialArena`, `libkinjaoffline-primordial-arena.so`): para avaliar animação e efeito nos inimigos. App separado "Arena Primordial"; `build.ps1` recusa essa biblioteca em qualquer pacote que não seja `com.habby.kinjarun.offline.primordial`. Não distribuir.
 
+- O log `Primordial meter` traz o dano por segundo da arma e a parte da vida que cada inimigo perdeu no especial.
 - Os inimigos ficam com 150 vezes o ataque do herói de vida, que volta ao cheio abaixo da metade. `SWInstanceDataBase` é uma estrutura: o valor é devolvido ao jogo por `GameSceneManager.SetInstanceData`; alterar só o retorno do getter não faz nada. Cada golpe é limitado a 1/20 dessa vida.
 - O herói não perde vida em combate (quedas ainda contam). O especial está sempre pronto e sai no toque, sem precisar de arma Primordial.
 - **TROCAR** passa para o próximo dos oito especiais. A arma na mão não muda. **FASE** mata os inimigos da tela e segue para a próxima onda ou fase. Cinzas também mata de verdade e encerra a onda.
@@ -77,20 +81,22 @@ No BlueStacks, em cópia isolada com o save God Mod mais cópias vermelhas:
 - Fundo preto e dourado na bolsa, na arma vestida e nos detalhes, do mesmo tamanho das outras peças; toque nas peças trocadas; fundo normal de volta quando a posição passa a mostrar outra peça.
 - Build normal (em cópia isolada, 25/12/2026): Save Primordial importado, quatro fusões, e no capítulo 10 a carga real contou 8 de 25 abates em um minuto, sem disparar sozinha.
 - Ícone apagado e aceso, contador, espera por inimigo, nome e contagem regressiva; os oito especiais disparam; partida completa com vitória.
-- Dano da Colheita: 445.117, os 800% previstos. Cinzas mata os comuns.
+- Danos novos medidos em um grupo e no chefe do capítulo 30: ver [PRIMORDIAL_BALANCE](../development/PRIMORDIAL_BALANCE.md).
+- Build normal, capítulo 30: Chuva de Fogo carregada por abates reais na fase 5, usada (encerrou a onda) e pronta de novo na 7. Cinzas em 143 de 150 ao fim da fase 7.
+- Aura da Nevasca no chão, com o herói em cima.
 - Ciclone no chefe do capítulo 1: três cortes registrados, vida de 4.838 a zero, vitória. Com o save God Mod o chefe morre antes, em um golpe comum; a variante de teste limita também os golpes normais.
 - Animações novas na arena, gravadas e vistas quadro a quadro: os oito em um inimigo, três deles contra 16 inimigos e os oito no chefe do capítulo 1. Cinzas matou as duas aranhas e o chefe ficou vivo. Gravações com média de 49 a 51 quadros por segundo.
 - Inimigos mortos no meio do Ciclone, Chuva de Fogo, Thor, Colheita e Noite Eterna: o especial seguiu na onda seguinte, sem erro no log.
 
 - Tela de níveis (rolagem e especial por arma), janela da fusão com a arte original do Mítico, bolsa redesenhada logo após a fusão, "i" e quinta linha nas oito armas, arma vermelha sem a linha, toque duplo ao fechar.
 
-No PC: bridge compilado nas duas variantes; regras de `tests/primordial_test.cpp` avaliadas como `static_assert` (a parte de JSON só compilou); `BackupStoreTest` passou; APK com certificado `7508ca8d…`, `.so` e 18 arquivos `prim*` iguais aos do projeto e 13 seeds iguais às da v2.6.1.
+No PC: bridge compilado nas duas variantes; regras de `tests/primordial_test.cpp` avaliadas como `static_assert` (a parte de JSON só compilou); `BackupStoreTest` passou; APK com certificado `7508ca8d…`, `.so` e os arquivos `prim*` iguais aos do projeto e 13 seeds iguais às da v2.6.1.
 
 ## Não verificado
 
-- Celular físico (inclusive desempenho das animações) e equilíbrio entre as armas.
-- As animações novas na build normal: foram vistas só na arena, que usa o mesmo código de efeitos.
-- Uma partida inteira com a carga real: a build normal só foi jogada por um minuto.
+- Celular físico (inclusive desempenho das animações) e equilíbrio em partidas completas.
+- Os outros seis especiais na build normal, e as cargas de Era do Gelo, Thor e Nevasca em partida real.
+- Uma partida inteira, até a vitória, na build normal com os danos novos.
 - Remoção de tiros e metade do dano na Noite Eterna.
 
 ## Limites conhecidos

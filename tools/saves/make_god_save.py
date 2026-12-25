@@ -62,11 +62,13 @@ def float_bits(value):
     return struct.unpack('<I', struct.pack('<f', value))[0]
 
 
-def files(language, account_level, guides, copies=0, chapter=1, max_chapter=1, name='Save God Mod'):
+def files(language, account_level, guides, copies=0, chapter=1, max_chapter=1, name='Save God Mod',
+          weapon=1004, awaken=False):
+    worn = {e for e in WORN if e // 1000 != 1} | {weapon}
     assert sorted(e for e, _ in EQUIPS) and {p for _, p in EQUIPS} == {1, 2, 3, 4, 5, 6}
-    worn_parts = [p for e, p in EQUIPS if e in WORN]
+    worn_parts = [p for e, p in EQUIPS if e in worn]
     assert sorted(worn_parts) == [1, 2, 3, 4, 5, 6], 'one worn item per part'
-    equips = [{'EquipId': e, 'Uid': i + 1, 'Level': LEVEL_MAX, 'Quality': QUALITY_MAX, 'Part': p, 'IsWear': e in WORN}
+    equips = [{'EquipId': e, 'Uid': i + 1, 'Level': LEVEL_MAX, 'Quality': QUALITY_MAX, 'Part': p, 'IsWear': e in worn}
               for i, (e, p) in enumerate(EQUIPS)]
     for e, p in EQUIPS:
         for k in range(copies if p == 1 else 0):
@@ -101,6 +103,8 @@ def files(language, account_level, guides, copies=0, chapter=1, max_chapter=1, n
         'reward_ledger.json': {'Version': 1, 'Paid': ['level_up:%d' % n for n in range(1, account_level)],
                                'VictoryCrystalCounter': 0, 'DefeatPaidCount': 0, 'DefeatPaidDay': 0},
     }
+    if awaken:
+        out['primordial_state.json'] = {'Version': 1, 'WeaponMask': 255}
     return {name: compact(out[name]) for name in FILES if name in out}
 
 
@@ -124,11 +128,14 @@ if __name__ == '__main__':
     ap.add_argument('--weapon-copies', type=int, default=0, help='extra red copies of each weapon')
     ap.add_argument('--chapter', type=int, default=1, help='selected chapter')
     ap.add_argument('--max-chapter', type=int, default=1, help='last open chapter, 1..150')
+    ap.add_argument('--weapon', type=int, default=1004, help='worn weapon, 1001..1008')
+    ap.add_argument('--awaken', action='store_true', help='all eight weapons already Primordial')
     ap.add_argument('--name', default='Save God Mod')
     a = ap.parse_args()
     assert 1 <= a.chapter <= a.max_chapter <= 150 and a.weapon_copies >= 0
+    assert 1001 <= a.weapon <= 1008
     assert 1 <= a.account_level <= ACCOUNT_LEVEL_MAX
-    blob = encode(files(a.language, a.account_level, a.guides, a.weapon_copies, a.chapter, a.max_chapter, a.name))
+    blob = encode(files(a.language, a.account_level, a.guides, a.weapon_copies, a.chapter, a.max_chapter, a.name, a.weapon, a.awaken))
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_bytes(blob)
     print('%s %d bytes sha256 %s' % (a.output, len(blob), hashlib.sha256(blob).hexdigest().upper()))

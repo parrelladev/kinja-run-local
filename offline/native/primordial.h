@@ -32,14 +32,47 @@ struct PrimordialDef {
 // ends near 55500. A run has about 100 enemies, which sets the charge numbers.
 constexpr PrimordialDef kPrimordial[kPrimordialCount] = {
     {1001, ChargeKind::Kills, 25, 8.0f, 1180, "CICLONE DE FERRO", "IRON CYCLONE"},
-    {1002, ChargeKind::Combo, 60, 5.0f, 1130, "ERA DO GELO", "ICE AGE"},
+    {1002, ChargeKind::Combo, 200, 5.0f, 1130, "ERA DO GELO", "ICE AGE"},
     {1003, ChargeKind::Kills, 30, 4.0f, 1130, "CHUVA DE FOGO", "RAIN OF FIRE"},
-    {1004, ChargeKind::Combo, 90, 2.0f, 1022, "JULGAMENTO DE THOR", "THOR'S JUDGMENT"},
-    {1005, ChargeKind::Kills, 50, 0.6f, 1022, "COLHEITA DE ALMAS", "SOUL HARVEST"},
+    {1004, ChargeKind::Combo, 200, 2.0f, 1022, "JULGAMENTO DE THOR", "THOR'S JUDGMENT"},
+    {1005, ChargeKind::Kills, 40, 0.6f, 1022, "COLHEITA DE ALMAS", "SOUL HARVEST"},
     {1006, ChargeKind::Kills, 50, 8.0f, 1022, "NOITE ETERNA", "ETERNAL NIGHT"},
-    {1007, ChargeKind::Combo, 90, 6.0f, 1022, "NEVASCA SEM FIM", "ENDLESS BLIZZARD"},
-    {1008, ChargeKind::Combo, 120, 1.2f, 1022, "CINZAS", "ASHES"},
+    {1007, ChargeKind::Combo, 150, 6.0f, 1022, "NEVASCA SEM FIM", "ENDLESS BLIZZARD"},
+    {1008, ChargeKind::Combo, 150, 1.2f, 1022, "CINZAS", "ASHES"},
 };
+
+// Damage of one blow of a special: the larger of a share of the attack and a share of the target's
+// maximum life. Enemy life grows about 180 times from chapter 10 to 60 and the attack stops at the
+// red set, so the attack alone would be worth nothing late in the game; the life share keeps every
+// special equally strong in every chapter. Bosses take their own, much smaller share.
+struct PrimordialBlow {
+    int32_t attack_percent;
+    int32_t life_permille;
+    int32_t boss_permille;
+    int32_t count;           // blows of a whole special on a target hit by all of them
+};
+
+// Same order as kPrimordial. Ashes has no blow: it kills everything but the boss. Reasons and
+// measurements: docs/development/PRIMORDIAL_BALANCE.md.
+constexpr PrimordialBlow kPrimordialBlow[kPrimordialCount] = {
+    {150, 125, 20, 16},   // 1001: cuts on the five closest enemies
+    {2000, 800, 250, 1},  // 1002: the ice shatters, after 5 s of doubled damage
+    {375, 125, 35, 8},    // 1003: volleys on the whole screen
+    {250, 200, 35, 10},   // 1004: bolts on the healthiest enemy
+    {1500, 850, 250, 1},  // 1005: the scythe
+    {150, 120, 9, 24},    // 1006: each dive bites up to three enemies
+    {150, 80, 4, 45},     // 1007: arrows, on top of the tripled main attack
+    {0, 0, 0, 0},
+};
+constexpr PrimordialBlow kPrimordialChain{125, 60, 20, 10};  // 1004: arc of each bolt on every other enemy
+
+// repeat: how many earlier specials already hit this boss. Each one halves the share of the next,
+// so quick combo weapons cannot melt a boss with specials alone (the sum stays under twice the first).
+constexpr int64_t primordial_blow(const PrimordialBlow& b, int32_t weapon_index, int64_t attack, int64_t max_life, bool boss, int32_t repeat = 0) {
+    const int64_t by_attack = attack * b.attack_percent / 100 * kPrimordial[weapon_index].attack_permille / 1000;
+    const int64_t by_life = boss ? (max_life * b.boss_permille / 1000) >> std::min(repeat, 16) : max_life * b.life_permille / 1000;
+    return std::max(by_attack, by_life);
+}
 
 constexpr int32_t primordial_index(int64_t weapon) {
     return weapon >= kPrimordialFirstId && weapon < kPrimordialFirstId + kPrimordialCount

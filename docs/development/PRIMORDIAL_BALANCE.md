@@ -1,0 +1,67 @@
+# Dano dos especiais Primordiais
+
+Decisões e medições de 25/12/2026. Valores em `kPrimordialBlow`, `kPrimordialChain` e `kPrimordial` (`offline/native/primordial.h`). Efeitos e testes gerais: [PRIMORDIAL](../testing/PRIMORDIAL.md).
+
+## O problema
+
+O ataque para no conjunto vermelho (perto de 55.500), mas a vida dos inimigos continua crescendo. Vida do inimigo comum mais forte do capítulo (tabela `Monster`) e quanto a Colheita antiga, de 800% do ataque (cerca de 444 mil), tirava dele:
+
+| Capítulo | Comum | Chefe | Colheita antiga |
+|---|---|---|---|
+| 10 | 81 mil | 932 mil | mata |
+| 30 | 2,03 mi | 22,9 mi | 22% |
+| 60 | 12,5 mi | 140 mi | 3,5% |
+| 100 | 54 mi | 601 mi | 0,8% |
+
+Só Cinzas, que mata sem olhar a vida, continuava útil.
+
+## A regra
+
+Cada golpe causa **o maior** entre uma parte do ataque e uma parte da vida máxima do alvo. No começo vale o ataque; no fim, a vida. O especial fica igualmente forte em qualquer capítulo.
+
+O chefe tem parte própria, bem menor. Cada especial que já o acertou na partida reduz a do próximo à metade, então a soma nunca chega ao dobro do primeiro. O piso pelo ataque não diminui.
+
+## Força de cada arma
+
+Medida na arena com o conjunto vermelho +4, capítulo 10, sem especial: melhor janela de 5 s, em múltiplos do ataque por segundo, somando os alvos (dois; até quatro no Bumerangue).
+
+| Arma | Dano por segundo |
+|---|---|
+| 1003 Arco de Chamas | 9,0 |
+| 1001 Bumerangue | 10,2 |
+| 1002 Varinha Gelada | 10,4 |
+| 1005 Foice | 10,4 |
+| 1008 Abate Cinzento | 13,4 |
+| 1004 Lança de Thor | 20,8 |
+| 1006 Varinha Chamorcego | 23,7 |
+| 1007 Inverno Rigoroso | 31,8 |
+
+**É uma medida grosseira:** uma partida por arma, com cartas de habilidade sorteadas e poucos alvos. Serve para separar fracas de fortes, não para ordenar vizinhas.
+
+## Os oito especiais
+
+| Especial | Carga | Em inimigos comuns | No chefe (1º uso) | Por quê |
+|---|---|---|---|---|
+| Chuva de Fogo | 30 abates | 100% da vida de **todos** (8 × 12,5%) | 28% | arma mais fraca: melhor área |
+| Ciclone de Ferro | 25 abates | 200% nos **5 mais próximos** (16 × 12,5%); passa para outros quando morrem | 32% | fraca: carga mais rápida e limpa de perto |
+| Era do Gelo | combo de 200 | 80% de **todos** no estouro, após 5 s de dano dobrado | 25%, mais dano ×1,5 | fraca: prepara e finaliza |
+| Colheita de Almas | 40 abates | 85% de **todos**, mais cura | 25% | fraca: dano na hora e cura |
+| Julgamento de Thor | combo de 200 | 200% no de mais vida; 60% nos **outros** | 35% | forte: caça elite e chefe |
+| Noite Eterna | 50 abates | 24 mergulhos de 12% em até **3** por vez | 22% | forte: vale também pela defesa |
+| Nevasca sem Fim | combo de 150 | 45 flechas de 8%, espalhadas, e golpes ×3 | 18%, mais dano ×3 | mais forte: a área é menor, o triplo já rende muito |
+| Cinzas | combo de 150 | mata **todos** | nada | a maior limpeza, com a carga mais lenta |
+
+Era do Gelo, Julgamento, Nevasca e Cinzas pediam combos de 60, 90, 90 e 120. Subiram porque essas armas acertam de 7 a 20 golpes por segundo. A Colheita caiu de 50 para 40 abates.
+
+## Conferido no jogo
+
+- **Arena, capítulo 1, dois inimigos (vida tirada de cada):** Ciclone 200%, Chuva 80 e 100%, Thor 68 e 166%, Colheita 85%, Noite 288%, Nevasca 168 e 184%. A arena soma o dano além de 100% porque ninguém morre.
+- **Arena, capítulo 30, grupo:** Era do Gelo 80%; Thor de 54 a 124% em cinco alvos; Nevasca de 48 a 128% em quatro.
+- **Arena, chefe do capítulo 30:** Chuva 28% no primeiro uso. Thor (11%) e Colheita (10%) vieram depois, já reduzidos; o valor da Colheita foi o piso pelo ataque, porque a arena dá vida menor ao chefe.
+- **Build normal, capítulo 30:** Chuva pronta na fase 5 e de novo na 7; o primeiro uso encerrou a onda. Cinzas em 143 de 150 ao fim da fase 7.
+
+## Não conferido
+
+- As cargas de 200 (Era do Gelo e Thor) e a de 150 da Nevasca em partida real; foram estimadas pelos golpes por segundo.
+- Capítulos acima do 30: a conta é a mesma, mas ninguém jogou.
+- A sensação de equilíbrio em partidas completas com cada arma.

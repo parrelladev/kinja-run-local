@@ -438,27 +438,27 @@ inline void draw_info_icon(backup_ui::Ui& ui, Obj tips, bool awake) {
 
 // What each special does, in kPrimordial order: Portuguese, Spanish, English. Same texts as primordial.html.
 constexpr const char* kSkillText[kinja::kPrimordialCount][3] = {
-    {"Lâminas giram por 8s, cortam e apagam tiros.",
-     "Cuchillas giran 8s, cortan y borran disparos.",
-     "Blades spin for 8s, cutting and erasing shots."},
-    {"Freia inimigos em 99% e dobra o dano por 5s (chefe +50%).",
-     "Frena enemigos un 99% y dobla el daño 5s (jefe +50%).",
-     "Slows enemies by 99% and doubles damage for 5s (boss +50%)."},
-    {"Flechas de fogo na tela toda por 4s.",
-     "Flechas de fuego en toda la pantalla 4s.",
-     "Fire arrows hit the whole screen for 4s."},
-    {"Atordoa todos e lança 10 raios no de mais vida.",
-     "Aturde a todos y lanza 10 rayos al de más vida.",
-     "Stuns all and strikes the healthiest with 10 bolts."},
-    {"Corta a tela, apaga tiros e cura 3% por inimigo (até 30%).",
-     "Corta la pantalla, borra disparos y cura 3% por enemigo (hasta 30%).",
-     "Slashes the screen, erases shots and heals 3% per enemy (up to 30%)."},
-    {"Morcegos atacam e você sofre metade do dano por 8s.",
-     "Murciélagos atacan y sufres la mitad del daño 8s.",
-     "Bats attack and you take half damage for 8s."},
-    {"Dano triplo por 6s.",
-     "Daño triple durante 6s.",
-     "Triple damage for 6s."},
+    {"Por 8s, lâminas derrotam os 5 inimigos mais próximos e apagam tiros.",
+     "Durante 8s, cuchillas derrotan a los 5 enemigos más cercanos y borran disparos.",
+     "For 8s, blades defeat the 5 closest enemies and erase shots."},
+    {"Congela todos e dobra o dano por 5s (chefe +50%); o gelo estoura e tira 80% da vida.",
+     "Congela a todos y dobla el daño 5s (jefe +50%); el hielo estalla y quita 80% de vida.",
+     "Freezes all and doubles damage for 5s (boss +50%); the ice bursts for 80% of their life."},
+    {"Cometas caem em todos por 4s e tiram 100% da vida.",
+     "Cometas caen sobre todos 4s y quitan 100% de vida.",
+     "Comets hit everyone for 4s, dealing 100% of their life."},
+    {"Atordoa todos; 10 raios derrotam o mais forte e tiram 60% da vida dos outros.",
+     "Aturde a todos; 10 rayos derrotan al más fuerte y quitan 60% de vida a los demás.",
+     "Stuns all; 10 bolts defeat the strongest and take 60% of the others' life."},
+    {"Tira 85% da vida de todos, apaga tiros e cura 3% por inimigo (até 30%).",
+     "Quita 85% de vida a todos, borra disparos y cura 3% por enemigo (hasta 30%).",
+     "Takes 85% of everyone's life, erases shots and heals 3% per enemy (up to 30%)."},
+    {"Por 8s, cada mordida dos morcegos tira 12% da vida e você sofre metade do dano.",
+     "Durante 8s, cada mordida de los murciélagos quita 12% de vida y sufres la mitad del daño.",
+     "For 8s, each bat bite takes 12% of life and you take half damage."},
+    {"Por 6s, dano triplo e flechas que tiram 8% da vida cada.",
+     "Durante 6s, daño triple y flechas que quitan 8% de vida cada una.",
+     "For 6s, triple damage and arrows that take 8% of life each."},
     {"Derrota todos, menos o chefe.",
      "Derrota a todos, menos al jefe.",
      "Defeats all but the boss."},
@@ -559,6 +559,9 @@ int32_t run_attack = 0;
 std::vector<Enemy> enemies;
 std::unordered_set<int32_t> special_hits;   // enemies whose last hit came from the special
 bool applying = false;                      // inside a special's own DeductEnemyHp
+struct BossUses { int32_t last = 0, count = 0; };
+std::unordered_map<int32_t, BossUses> boss_uses;  // specials that already hit each boss of this run
+int32_t special_serial = 0;
 float sample_left = 0, banner_left = 0, clock = 0;
 UnityVector3 hero_world{};
 float hero_x = 0, hero_y = -580;            // UI units: 720 wide, origin at the top centre
@@ -587,6 +590,10 @@ bool read_field(Obj obj, const char* name, const char* type, T& value) {
 // the special is always ready, TROCAR changes the weapon it belongs to and FASE clears the wave.
 constexpr const char* kNextName = "OfflinePrimordial.Next";
 constexpr const char* kStageName = "OfflinePrimordial.Stage";
+double meter_main = 0, meter_other = 0;
+float meter_time = 0;
+std::unordered_map<int32_t, int> meter_hits;
+std::unordered_map<int32_t, double> meter_special;  // share of life each enemy lost to the special, in %
 bool next_weapon = false, next_stage = false, arena_kill = false;
 
 // 150 hits: a whole special (15 to 30 hits) moves the life bar and never empties it.
@@ -617,6 +624,10 @@ inline void arena_refill(int32_t enemy_id) {
 inline int64_t on_outgoing(int32_t enemy_id, int64_t damage, bool main_attack) {
     if (charge.index < 0 || damage <= 0) return damage;
 #if KINJA_OFFLINE_PRIMORDIAL_ARENA
+    if (!arena_kill && !applying) {  // strength of the weapon in hand, in multiples of the attack
+        (main_attack ? meter_main : meter_other) += static_cast<double>(damage) / std::max(run_attack, 1);
+        if (main_attack) ++meter_hits[enemy_id];
+    }
     if (!arena_kill && (!applying || def().weapon != 1008)) {  // only Ashes and FASE kill
         const std::string saved_error = last_error;
         arena_refill(enemy_id);
@@ -780,8 +791,18 @@ inline void damage(backup_ui::Ui& ui, const Enemy& e, int64_t amount) {
     applying = false;
 }
 
-inline void strike(backup_ui::Ui& ui, const Enemy& e, int32_t percent) {
-    damage(ui, e, static_cast<int64_t>(run_attack) * percent / 100 * def().attack_permille / 1000);
+inline void strike(backup_ui::Ui& ui, const Enemy& e, const kinja::PrimordialBlow& blow) {
+    int32_t repeat = 0;
+    if (e.boss) {  // counted once per special
+        BossUses& uses = boss_uses[e.id];
+        if (uses.last != special_serial) { uses.last = special_serial; ++uses.count; }
+        repeat = uses.count - 1;
+    }
+    const int64_t amount = kinja::primordial_blow(blow, charge.index, run_attack, e.max_hp, e.boss, repeat);
+#if KINJA_OFFLINE_PRIMORDIAL_ARENA
+    meter_special[e.id] += static_cast<double>(amount) * 100 / static_cast<double>(std::max<int64_t>(e.max_hp, 1));
+#endif
+    damage(ui, e, amount);
 }
 
 // Enemy buff rows carry the game's own body effect (fire, ice, stun, blood, whirlwind).
@@ -988,6 +1009,7 @@ inline bool on_screen(const Enemy& e) { return e.visible; }
 inline void start_special() {
     backup_ui::Ui ui;
     run_attack = hero_attack(ui);
+    ++special_serial;
     fx_reset(ui);
     banner_left = 1.6f;
     set_text(banner_label, current_game_language() == 8 ? def().pt : def().en, 44);
@@ -1001,6 +1023,7 @@ inline void on_enter_fight(int32_t region_id) {
     charge = kinja::PrimordialCharge{};
     enemies.clear();
     special_hits.clear();
+    boss_uses.clear();
     drop(hero_handle);
     if (root_handle) set_active(root_handle, false);  // the panel may be reused with another weapon
     release_ui();
@@ -1053,6 +1076,22 @@ inline void update(Obj panel, float delta) {
         release_ui();  // the HUD is built again below, with the art of the new weapon
     }
     if (charge.active_left <= 0) charge.ready = true;
+    if (charge.active_left <= 0 && !meter_special.empty() && !fx_busy()) {
+        std::string lost;
+        for (const auto& [id, share] : meter_special) {
+            const Enemy* e = enemy(id);
+            lost += " " + std::to_string(static_cast<int>(share + 0.5)) + (e && e->boss ? "% boss" : "%");
+        }
+        LOGI("Primordial meter special=%d life lost by each enemy:%s", def().weapon, lost.c_str());
+        meter_special.clear();
+    }
+    if ((meter_time += delta) >= 5) {
+        int hits = 0, most = 0;
+        for (const auto& h : meter_hits) { hits += h.second; most = std::max(most, h.second); }
+        LOGI("Primordial meter attack=%d enemies=%zu hit=%zu hits=%d most=%d main=%.2f/s other=%.2f/s", run_attack, enemies.size(),
+             meter_hits.size(), hits, most, meter_main / meter_time, meter_other / meter_time);
+        meter_time = 0; meter_main = meter_other = 0; meter_hits.clear();
+    }
     if (next_stage) {
         next_stage = false;
         backup_ui::Ui ui;

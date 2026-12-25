@@ -398,6 +398,73 @@ inline void move_bats(backup_ui::Ui& ui, float delta) {
     }
 }
 
+// ---- Circle on the ground, under the hero ----
+// The interface is always drawn over the scene. This one is a quad of the scene itself, lying at
+// the feet of the hero, so the body covers it.
+uint32_t ground_go = 0, ground_transform = 0, ground_material = 0, ground_tex = 0;
+float ground_left = 0, ground_age = 0, ground_y = 0;
+
+inline void ground_end(backup_ui::Ui& ui) {
+    if (Obj go = target(ground_go); go && unity_alive(ui, ui.keep(go))) {
+        void* args[] = {go};
+        ui.run(find_method(find_class("UnityEngine", "Object"), "Destroy", {"UnityEngine.Object"}), nullptr, args, "Primordial ground circle end");
+    }
+    drop(ground_go); drop(ground_transform); drop(ground_material);
+    ground_left = ground_age = 0;
+}
+inline bool ground_begin(backup_ui::Ui& ui) {
+    Klass game = find_class("UnityEngine", "GameObject"), renderer_cls = find_class("UnityEngine", "Renderer"),
+          collider_cls = find_class("UnityEngine", "Collider"), material_cls = find_class("UnityEngine", "Material");
+    int32_t quad = 5;
+    void* quad_args[] = {&quad};
+    Obj tex = pacts_rt::load_ui_texture("ui/prim_rune.png", ground_tex, ui.roots);
+    Obj go = tex ? ui.call(find_method(game, "CreatePrimitive", {"UnityEngine.PrimitiveType"}), nullptr, quad_args, "Primordial ground circle") : nullptr;
+    if (!go) return false;
+    ground_go = hold(go);
+    ground_transform = hold(ui.trans(go));
+    uint8_t off = 0;
+    void* off_args[] = {&off};
+    if (Obj collider = ui.comp(go, collider_cls)) ui.run(find_method(collider_cls, "set_enabled", {"System.Boolean"}), collider, off_args, "Primordial circle collider");
+    void* shader_args[] = {ui.string("Sprites/Default")};
+    Obj shader = ui.call(find_method(find_class("UnityEngine", "Shader"), "Find", {"System.String"}), nullptr, shader_args, "Primordial circle shader");
+    Obj renderer = ui.comp(go, renderer_cls);
+    Obj material = renderer ? ui.call(find_method(renderer_cls, "get_material", {}), renderer, nullptr, "Primordial circle material") : nullptr;
+    if (!shader || !material) return fail("Primordial ground circle has no material");
+    ground_material = hold(material);
+    void* set_shader[] = {shader};
+    void* set_tex[] = {tex};
+    Obj hero = target(hero_handle);
+    Obj hero_go = hero ? ui.go(ui.keep(hero)) : nullptr;
+    int32_t layer = 0;
+    if (hero_go) unbox(ui.call(find_method(game, "get_layer", {}), hero_go, nullptr, "Primordial hero layer"), layer);
+    void* layer_args[] = {&layer};
+    ground_y = hero_world.y;
+    return ui.run(find_method(material_cls, "set_shader", {"UnityEngine.Shader"}), material, set_shader, "Primordial circle shader") &&
+           ui.run(find_method(material_cls, "set_mainTexture", {"UnityEngine.Texture"}), material, set_tex, "Primordial circle texture") &&
+           ui.run(find_method(game, "set_layer", {"System.Int32"}), go, layer_args, "Primordial circle layer");
+}
+inline void move_ground(backup_ui::Ui& ui, float delta) {
+    if (ground_left <= 0) return;
+    if (!ground_go && !ground_begin(ui)) {
+        LOGE("Primordial ground circle: %s", last_error.c_str());
+        ground_end(ui);
+        return;
+    }
+    ground_age += delta;
+    if ((ground_left -= delta) <= 0) { ground_end(ui); return; }
+    static Method color_m = find_method(find_class("UnityEngine", "Material"), "set_color", {"UnityEngine.Color"});
+    // A jump leaves the circle on the ground; a higher path brings it up again.
+    ground_y = std::min(hero_world.y, ground_y + 25.0f * delta);
+    const float open = std::min(1.0f, ground_age / 0.3f), alpha = std::min(open, ground_left / 0.4f);
+    const float size = 29.0f * (0.4f + 0.6f * open) * (1.0f + 0.03f * std::sin(ground_age * 5.0f));
+    set_vector(ground_transform, "set_position", hero_world.x, ground_y + 0.6f, hero_world.z);
+    set_vector(ground_transform, "set_eulerAngles", 90, ground_age * 40.0f, 0);
+    set_vector(ground_transform, "set_localScale", size, size, 1);
+    backup_ui::Color c{1, 1, 1, 0.95f * alpha};
+    void* args[] = {&c};
+    if (Obj material = target(ground_material)) invoke(color_m, material, args, "Primordial circle color");
+}
+
 // ---- Drawings shared by the specials ----
 inline void sparks(int32_t id, int count, Rgb color, float speed, float size = 1) {
     for (int i = 0; i < count; ++i) {
@@ -433,7 +500,8 @@ inline void gather(Rgb color) {
 }
 
 // ---- Queue of blows ----
-struct Blow { float delay = 0; int32_t id = 0, percent = 0, buff = 0; int number = 0; };
+enum class Hit { Main, Chain, Heal };
+struct Blow { float delay = 0; int32_t id = 0; Hit kind = Hit::Main; int32_t buff = 0; int number = 0, heal = 0; };
 std::vector<Blow> blows;
 std::unordered_set<int32_t> frozen;    // enemies with an ice block
 int pulses = 0;
@@ -449,6 +517,7 @@ inline void fx_reset(backup_ui::Ui& ui) {
     for (auto& v : vfx) if (v.go) vfx_end(ui, v);
     vfx.clear();
     bats_end(ui);
+    ground_end(ui);
     blows.clear();
     frozen.clear();
     blizzard_hits.clear();
@@ -460,7 +529,7 @@ inline void fx_reset(backup_ui::Ui& ui) {
     ended = true;
 }
 inline bool fx_busy() {
-    return !blows.empty() || !vfx.empty() || bats_left > 0 || tint_now.a != 0 ||
+    return !blows.empty() || !vfx.empty() || bats_left > 0 || ground_left > 0 || tint_now.a != 0 ||
            std::any_of(parts, parts + kPartCount, [](const Part& p) { return p.on; });
 }
 
@@ -540,13 +609,30 @@ inline void land(backup_ui::Ui& ui, const Blow& b) {
     }
 }
 
+int32_t chain_from = 0;
+// Arc of Thor from the struck enemy to another one.
+inline void land_chain(const Blow& b) {
+    float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+    place_of(chain_from, x0, y0);
+    place_of(b.id, x1, y1);
+    const float dx = x1 - x0, dy = y1 - y0, length = std::hypot(dx, dy);
+    if (length > 1) {
+        Part& arc = emit(b.number % 3 == 0 ? Art::BoltA : b.number % 3 == 1 ? Art::BoltB : Art::BoltC, (x0 + x1) / 2, (y0 + y1) / 2, 0.15f, 1, 1);
+        arc.tall = length / 384.0f; arc.wide = b.number % 2 ? 0.7f : -0.7f; arc.fade_out = 0.1f;
+        arc.rotation = std::atan2(dy, dx) * 57.2958f - 90.0f;
+    }
+    const float s = size_of(b.id) / 120.0f;
+    glow(b.id, 0.6f * s, 1.5f * s, 0.16f, kBolt, 0.8f);
+    sparks(b.id, 1, kBolt, 420, s);
+}
+
 inline void land_blows(backup_ui::Ui& ui, float delta) {
     std::vector<Blow> now;
     for (auto& b : blows) if ((b.delay -= delta) <= 0) now.push_back(b);
     blows.erase(std::remove_if(blows.begin(), blows.end(), [](const Blow& b) { return b.delay <= 0; }), blows.end());
     for (const auto& b : now) {
-        if (b.id == kHero) {  // the souls arrive
-            heal(ui, b.percent);
+        if (b.kind == Hit::Heal) {  // the souls arrive
+            heal(ui, b.heal);
             glow(kHero, 0.8f, 3.2f, 0.45f, kSoul, 0.9f);
             wave(kHero, 0.3f, 1.8f, 0.4f, kSoul, 0.55f);
             continue;
@@ -554,10 +640,15 @@ inline void land_blows(backup_ui::Ui& ui, float delta) {
         const Enemy* e = enemy(b.id);
         if (!e) continue;  // died before the blow
         const Enemy hit = *e;
+        if (b.kind == Hit::Chain) {
+            if (hit.visible) land_chain(b);
+            strike(ui, hit, kinja::kPrimordialChain);
+            continue;
+        }
         if (hit.visible) land(ui, b);
         if (b.buff) add_buff(ui, hit, b.buff);
         if (def().weapon == 1008) damage(ui, hit, hit.hp * 2 + 1);
-        else strike(ui, hit, b.percent);
+        else strike(ui, hit, kinja::kPrimordialBlow[charge.index]);
     }
 }
 
@@ -630,9 +721,9 @@ inline void start_fx(backup_ui::Ui& ui) {
                 scythe.fade_in = 0.05f;
             }
             int n = 0;
-            for (const Enemy* e : seen) blows.push_back({0.14f + 0.22f * std::clamp((e->x + 360) / 720.0f, 0.0f, 1.0f), e->id, 800, 0, n++});
+            for (const Enemy* e : seen) blows.push_back({0.14f + 0.22f * std::clamp((e->x + 360) / 720.0f, 0.0f, 1.0f), e->id, Hit::Main, 0, n++});
             clear_bullets(ui);
-            if (n) blows.push_back({1.15f, kHero, std::min(30, n * 3), 0, 0});
+            if (n) blows.push_back({1.15f, kHero, Hit::Heal, 0, 0, std::min(30, n * 3)});
             break;
         }
         case 1006: {
@@ -643,13 +734,11 @@ inline void start_fx(backup_ui::Ui& ui) {
             bats_left = def().seconds + 0.5f;
             break;
         }
-        case 1007: {
+        case 1007:
             gather(kIce);
             tint(0.75f, 0.92f, 1.0f, 0.14f);
-            Part& circle = emit(Art::FrostRune, 0, -50, def().seconds, 0.6f, 1.25f, kWhite, 0.85f, true);
-            circle.follow = kHero; circle.tall = 0.5f; circle.fade_in = 0.25f; circle.fade_out = 0.4f;
+            ground_left = def().seconds;
             break;
-        }
         case 1008: {
             tint_now = {0.02f, 0, 0, 0.3f};
             tint(0.02f, 0.0f, 0.01f, 0.58f);
@@ -659,7 +748,7 @@ inline void start_fx(backup_ui::Ui& ui) {
                 cut.age = -0.22f; cut.rotation = -16; cut.tall = i == 0 ? 0.35f : i == 1 ? 0.7f : 1.4f;
             }
             int n = 0;  // every living loaded enemy, on screen or not, except the boss
-            for (const auto& e : enemies) if (!e.boss) blows.push_back({0.68f, e.id, 0, 0, n++});
+            for (const auto& e : enemies) if (!e.boss) blows.push_back({0.68f, e.id, Hit::Main, 0, n++});
             break;
         }
         default: break;
@@ -679,7 +768,7 @@ inline void pulse(backup_ui::Ui& ui) {
             if (seen.size() > kBlades) seen.resize(kBlades);
             for (size_t i = 0; i < seen.size(); ++i) {
                 dives[(i + static_cast<size_t>(pulses) * 2) % kBlades] = {seen[i]->id, 0.32f};
-                blows.push_back({0.15f, seen[i]->id, 150, 0, static_cast<int>(i)});
+                blows.push_back({0.15f, seen[i]->id, Hit::Main, 0, static_cast<int>(i)});
             }
             break;
         }
@@ -694,7 +783,7 @@ inline void pulse(backup_ui::Ui& ui) {
                 const Track& t = tracks[e->id];
                 Part& comet = emit(Art::Comet, t.x + 260 + spread(90), 60, 0.3f, 0.9f, 1.25f);
                 comet.age = -late; comet.move = Move::Fly; comet.follow = e->id; comet.head = -90; comet.fade_out = 0.03f;
-                blows.push_back({0.29f + late, e->id, 375, 1000, n++});
+                blows.push_back({0.29f + late, e->id, Hit::Main, 1000, n++});
             }
             break;
         }
@@ -703,21 +792,29 @@ inline void pulse(backup_ui::Ui& ui) {
             for (const Enemy* e : seen) if (!best || e->hp > best->hp) best = e;
             pulse_left = 0.17f;
             if (!best || pulses > 10) break;
-            blows.push_back({0, best->id, 250, 0, pulses});
+            blows.push_back({0, best->id, Hit::Main, 0, pulses});
+            chain_from = best->id;
+            for (const Enemy* e : seen) if (e != best) blows.push_back({0.07f, e->id, Hit::Chain, 0, pulses});
             const float x = spread(320);
             Part& sky = emit(pulses % 3 == 0 ? Art::BoltA : pulses % 3 == 1 ? Art::BoltB : Art::BoltC, x, -190, 0.14f, 1.1f, 1.1f, kWhite, 0.75f, true);
             sky.wide = pulses % 2 ? 1.0f : -1.0f; sky.fade_out = 0.1f;
             break;
         }
-        case 1006:  // 24 bites of 150%
+        case 1006:  // 24 dives
             pulse_left = 0.33f;
             if (!seen.empty() && pulses <= 24) {
-                const Enemy& e = *seen[static_cast<size_t>(std::rand()) % seen.size()];
-                for (int i : {pulses % kBats, (pulses + 3) % kBats}) { bats[i].prey = e.id; bats[i].dive = 0.36f; }
-                blows.push_back({0.2f, e.id, 150, 0, pulses});
+                // Three bats bite up to three enemies; the rest of the flock waits for the next dive.
+                const size_t first = static_cast<size_t>(std::rand()) % seen.size();
+                for (size_t k = 0; k < std::min<size_t>(3, seen.size()); ++k) {
+                    const Enemy& e = *seen[(first + k) % seen.size()];
+                    Bat& bat = bats[(static_cast<size_t>(pulses) * 3 + k) % kBats];
+                    bat.prey = e.id;
+                    bat.dive = 0.36f;
+                    blows.push_back({0.2f + 0.04f * static_cast<float>(k), e.id, Hit::Main, 0, pulses + static_cast<int>(k)});
+                }
             }
             break;
-        case 1007:  // the damage is the tripled main attack; the arrows show where it goes
+        case 1007:  // arrows, on top of the tripled main attack
             pulse_left = 0.13f;
             if (!seen.empty()) {
                 const Enemy& e = *seen[static_cast<size_t>(std::rand()) % seen.size()];
@@ -725,6 +822,7 @@ inline void pulse(backup_ui::Ui& ui) {
                 arrow.move = Move::Fly; arrow.follow = e.id; arrow.head = 90; arrow.bow = spread(70); arrow.fade_out = 0.03f;
                 Part& star = emit_on(e.id, Art::Spark, 0.2f, 1.0f, 2.2f, kIce);
                 star.age = -0.23f; star.rotation = random01() * 90;
+                blows.push_back({0.24f, e.id, Hit::Main, 0, pulses});
             }
             break;
         default: break;
@@ -799,6 +897,7 @@ inline void end_fx(backup_ui::Ui& ui) {
                 wave(id, 0.3f, 1.4f * size_of(id) / 120.0f, 0.35f, kIce);
                 if (n++ < 3) play(FX "boss_skill/bingqiu_skill", id, 0.4f, 0, 0.8f);
             }
+            for (int32_t id : seen) blows.push_back({0.04f, id, Hit::Main, 0, 0});  // the shattering hurts, the boss too
             frozen.clear();
             shake(ui, Shake::Big);
             break;
@@ -850,6 +949,7 @@ inline void update_fx(float delta) {
     land_blows(ui, delta);
     move_vfx(ui, delta);
     move_bats(ui, delta);
+    move_ground(ui, delta);
     move_parts(delta);
     move_tint(delta);
 }

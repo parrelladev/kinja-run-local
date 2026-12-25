@@ -4,40 +4,38 @@
 namespace primordial {
 
 constexpr float kSheetSize = 1024;
-enum class Art : int { AshA, AshB, BatDown, BatUp, Blade, BoltA, BoltB, BoltC, Burst, Claw, Comet, Cut, Flake, Flame, Frost, FrostRune, Glow, Ice, IceArrow, Moon, Ring, Rune, Scythe, ShardA, ShardB, Smoke, Soul, Spark, Spikes, Streak, Wind, Count };
+enum class Art : int { AshA, AshB, BatDown, BatUp, Blade, BoltA, BoltB, BoltC, Burst, Claw, Comet, Cut, Flake, Flame, Frost, Glow, Ice, IceArrow, Moon, Ring, Scythe, ShardA, ShardB, Smoke, Soul, Spark, Spikes, Streak, Wind, Count };
 struct ArtCell { short x, y, w, h; };
 constexpr ArtCell kArt[] = {
-    {362, 914, 36, 36},  // AshA
-    {402, 914, 36, 36},  // AshB
-    {738, 782, 144, 96},  // BatDown
-    {590, 782, 144, 96},  // BatUp
-    {134, 782, 128, 128},  // Blade
+    {902, 754, 36, 36},  // AshA
+    {942, 754, 36, 36},  // AshB
+    {258, 754, 144, 96},  // BatDown
+    {110, 754, 144, 96},  // BatUp
+    {654, 586, 128, 128},  // Blade
     {2, 2, 96, 384},  // BoltA
     {102, 2, 96, 384},  // BoltB
     {202, 2, 96, 384},  // BoltC
-    {426, 390, 192, 192},  // Burst
-    {482, 782, 104, 104},  // Claw
+    {2, 390, 192, 192},  // Burst
+    {2, 754, 104, 104},  // Claw
     {922, 2, 64, 208},  // Comet
-    {70, 914, 192, 64},  // Cut
-    {946, 782, 72, 72},  // Flake
-    {886, 782, 56, 80},  // Flame
+    {610, 754, 192, 64},  // Cut
+    {466, 754, 72, 72},  // Flake
+    {406, 754, 56, 80},  // Flame
     {530, 2, 224, 224},  // Frost
-    {214, 390, 208, 208},  // FrostRune
-    {778, 602, 128, 128},  // Glow
+    {390, 586, 128, 128},  // Glow
     {758, 2, 160, 208},  // Ice
-    {818, 390, 44, 176},  // IceArrow
-    {622, 390, 192, 192},  // Moon
+    {394, 390, 44, 176},  // IceArrow
+    {198, 390, 192, 192},  // Moon
     {302, 2, 224, 224},  // Ring
-    {2, 390, 208, 208},  // Rune
-    {2, 602, 384, 176},  // Scythe
-    {266, 914, 44, 64},  // ShardA
-    {314, 914, 44, 64},  // ShardB
-    {2, 782, 128, 128},  // Smoke
-    {414, 782, 64, 112},  // Soul
-    {2, 914, 64, 64},  // Spark
-    {266, 782, 144, 128},  // Spikes
-    {442, 914, 256, 24},  // Streak
-    {390, 602, 384, 164},  // Wind
+    {442, 390, 384, 176},  // Scythe
+    {806, 754, 44, 64},  // ShardA
+    {854, 754, 44, 64},  // ShardB
+    {522, 586, 128, 128},  // Smoke
+    {934, 586, 64, 112},  // Soul
+    {542, 754, 64, 64},  // Spark
+    {786, 586, 144, 128},  // Spikes
+    {2, 862, 256, 24},  // Streak
+    {2, 586, 384, 164},  // Wind
 };
 
 }  // namespace primordial

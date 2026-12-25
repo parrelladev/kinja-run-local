@@ -1,6 +1,6 @@
 """Sheet of effects of the Primordial specials.
 
-Writes offline/assets/ui/prim_fx.png (one texture, so every particle shares a material) and
+Writes offline/assets/ui/prim_fx.png (one texture, so every particle shares a material), prim_rune.png and
 offline/native/primordial_atlas.h (cell of each drawing). White drawings are tinted in the game.
 All of it is drawn here, except the blade, which is the game's own icon (eq_1001.webp) in steel.
 """
@@ -175,7 +175,10 @@ def frost():
     add("Frost", back)
 
 
-def circle(name, colour, glow, teeth):
+def ground_rune():
+    """Circle of the Endless Blizzard. It lies on the ground of the scene, under the hero, so it
+    is a texture of its own (prim_rune.png) and not a cell of the sheet."""
+    colour, glow, teeth = (226, 247, 255), (70, 170, 255), 12
     im, d = canvas(208, 208)
     c = 104
     for q, w in ((98, 4), (84, 1.6), (54, 2)):
@@ -187,7 +190,9 @@ def circle(name, colour, glow, teeth):
     for k in range(teeth * 2):
         a = math.pi * k / teeth
         d.polygon(scaled([p(86, a - .06), p(96, a), p(86, a + .06)]), fill=colour + (255,))
-    add(name, im, glow, 4, 1.2)
+    halo = tinted(im.getchannel("A").filter(ImageFilter.GaussianBlur(4 * K)).point(lambda v: min(255, int(v * 1.2))), glow)
+    halo.alpha_composite(im)
+    halo.resize((512, 512), Image.LANCZOS).save(os.path.join(UI, "prim_rune.png"), optimize=True)
 
 
 def ice_arrow():
@@ -350,6 +355,5 @@ def pack():
 
 for draw in (shared, blade, wind, ice, flake, frost, ice_arrow, fire, bolts, harvest, night, ash):
     draw()
-circle("Rune", (255, 236, 150), (255, 190, 40), 8)
-circle("FrostRune", (226, 247, 255), (70, 170, 255), 12)
+ground_rune()
 pack()
