@@ -82,7 +82,7 @@ int main() {
     assert(pact_outgoing_damage(1, kArmored, 0) == 1);     // 0.7 -> minimum 1
     assert(pact_outgoing_damage(0, 31, 5) == 0 && pact_outgoing_damage(-4, 31, 5) == -4);
     assert(pact_outgoing_damage(INT64_MAX, kGlass, 0) == INT64_MAX);
-    assert(pact_outgoing_damage(INT64_MAX / 2, kGlass | kArmored | kFury, 5) == INT64_MAX);
+    assert(pact_outgoing_damage(INT64_MAX / 3 * 2, kGlass | kArmored | kFury, 5) == INT64_MAX);
     assert(pact_outgoing_damage(INT64_MAX, 0, 0) == INT64_MAX);
 
     // Incoming damage: Glass x2, Brutal x1.6, Fury x1.25 when the combo breaks.

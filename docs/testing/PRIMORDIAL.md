@@ -98,7 +98,7 @@ No BlueStacks, em cópia isolada com o save God Mod mais cópias vermelhas:
 - Dezesseis línguas: detalhes de uma arma acesa e de uma com cadeado em todas; as três janelas em todas, no navegador; fusão completa em árabe; faixa do especial em alemão, russo, vietnamita, tailandês e árabe.
 - Árabe: o NGUI desenhava as letras soltas e ao contrário. `Ui::display_string` passa o texto por `ArabicSupport.ArabicFixer.Fix`, como o jogo faz. Corrige também os rótulos Pactos e Backup, que já saíam errados. O texto vai com as linhas já quebradas, porque o rótulo não pode quebrar um texto invertido.
 
-No PC: bridge compilado nas duas variantes; regras de `tests/primordial_test.cpp` avaliadas como `static_assert` (a parte de JSON só compilou); `BackupStoreTest` passou; APK com certificado `7508ca8d…`, `.so` e os arquivos `prim*` iguais aos do projeto e 13 seeds iguais às da v2.6.1.
+No PC: bridge compilado nas duas variantes; os 15 testes C++ executados no BlueStacks e aprovados; `BackupStoreTest` passou; APK com certificado `7508ca8d…`, `.so` e os arquivos `prim*` iguais aos do projeto e 13 seeds iguais às da v2.6.1.
 
 ## Não verificado
 

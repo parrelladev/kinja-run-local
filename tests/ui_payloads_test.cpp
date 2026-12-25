@@ -66,8 +66,8 @@ int main() {
 
     // JSON escape and JNI-safe UTF-8.
     assert(json_escape("a\"b\\c\n\x01") == "a\\\"b\\\\c\\n\\u0001");
-    const uint16_t pt[] = {u'B', 0x00E1, u'u'};  // Baú
-    assert(utf16_to_utf8(pt, 3) == "Ba\xC3\xBA" "u");
+    const uint16_t pt[] = {u'B', 0x00E1, u'u'};  // Báu
+    assert(utf16_to_utf8(pt, 3) == "B\xC3\xA1" "u");
     const uint16_t zh[] = {0x94C1};               // 铁
     assert(utf16_to_utf8(zh, 1) == "\xE9\x93\x81");
     const uint16_t emoji[] = {0xD83D, 0xDE00, 0};  // surrogates as two 3-byte units, NUL dropped
