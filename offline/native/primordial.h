@@ -52,7 +52,7 @@ struct PrimordialBlow {
     int32_t count;           // blows of a whole special on a target hit by all of them
 };
 
-// Same order as kPrimordial. Ashes has no blow: it kills everything but the boss. Reasons and
+// Same order as kPrimordial. Ashes kills everything else outright, so its blow only reaches the boss. Reasons and
 // measurements: docs/development/PRIMORDIAL_BALANCE.md.
 constexpr PrimordialBlow kPrimordialBlow[kPrimordialCount] = {
     {150, 125, 20, 16},   // 1001: cuts on the five closest enemies
@@ -62,7 +62,7 @@ constexpr PrimordialBlow kPrimordialBlow[kPrimordialCount] = {
     {1500, 850, 250, 1},  // 1005: the scythe
     {150, 120, 9, 24},    // 1006: each dive bites up to three enemies
     {150, 80, 4, 45},     // 1007: arrows, on top of the tripled main attack
-    {0, 0, 0, 0},
+    {1500, 1000, 350, 1}, // 1008: the slash, on the boss
 };
 constexpr PrimordialBlow kPrimordialChain{125, 60, 20, 10};  // 1004: arc of each bolt on every other enemy
 

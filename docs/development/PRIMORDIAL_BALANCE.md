@@ -49,7 +49,7 @@ Medida na arena com o conjunto vermelho +4, capítulo 10, sem especial: melhor j
 | Julgamento de Thor | combo de 200 | 200% no de mais vida; 60% nos **outros** | 35% | forte: caça elite e chefe |
 | Noite Eterna | 50 abates | 24 mergulhos de 12% em até **3** por vez | 22% | forte: vale também pela defesa |
 | Nevasca sem Fim | combo de 150 | 45 flechas de 8%, espalhadas, e golpes ×3 | 18%, mais dano ×3 | mais forte: a área é menor, o triplo já rende muito |
-| Cinzas | combo de 150 | mata **todos** | nada | a maior limpeza, com a carga mais lenta |
+| Cinzas | combo de 150 | mata **todos** | 35% | a maior limpeza, com a carga mais lenta; o dano no chefe foi pedido depois |
 
 Era do Gelo, Julgamento, Nevasca e Cinzas pediam combos de 60, 90, 90 e 120. Subiram porque essas armas acertam de 7 a 20 golpes por segundo. A Colheita caiu de 50 para 40 abates.
 
@@ -59,6 +59,7 @@ Era do Gelo, Julgamento, Nevasca e Cinzas pediam combos de 60, 90, 90 e 120. Sub
 - **Arena, capítulo 30, grupo:** Era do Gelo 80%; Thor de 54 a 124% em cinco alvos; Nevasca de 48 a 128% em quatro.
 - **Arena, chefe do capítulo 30:** Chuva 28% no primeiro uso. Thor (11%) e Colheita (10%) vieram depois, já reduzidos; o valor da Colheita foi o piso pelo ataque, porque a arena dá vida menor ao chefe.
 - **Build normal, capítulo 30:** Chuva pronta na fase 5 e de novo na 7; o primeiro uso encerrou a onda. Cinzas em 143 de 150 ao fim da fase 7.
+- **Arena, chefe do capítulo 10:** Cinzas tirou 35% no primeiro uso e 17% no segundo; no terceiro, 10%, o piso pelo ataque com a vida da arena.
 
 ## Não conferido
 

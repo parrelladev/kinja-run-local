@@ -647,7 +647,7 @@ inline void land_blows(backup_ui::Ui& ui, float delta) {
         }
         if (hit.visible) land(ui, b);
         if (b.buff) add_buff(ui, hit, b.buff);
-        if (def().weapon == 1008) damage(ui, hit, hit.hp * 2 + 1);
+        if (def().weapon == 1008 && !hit.boss) damage(ui, hit, hit.hp * 2 + 1);
         else strike(ui, hit, kinja::kPrimordialBlow[charge.index]);
     }
 }
@@ -747,8 +747,8 @@ inline void start_fx(backup_ui::Ui& ui) {
                 Part& cut = emit(Art::Streak, 0, middle + 250, i ? 0.4f : 0.62f, 0.4f, 4.2f, i == 2 ? kBlood : kWhite, i ? 0.6f : 1);
                 cut.age = -0.22f; cut.rotation = -16; cut.tall = i == 0 ? 0.35f : i == 1 ? 0.7f : 1.4f;
             }
-            int n = 0;  // every living loaded enemy, on screen or not, except the boss
-            for (const auto& e : enemies) if (!e.boss) blows.push_back({0.68f, e.id, Hit::Main, 0, n++});
+            int n = 0;  // every living loaded enemy, on screen or not; the boss only loses a share of its life
+            for (const auto& e : enemies) if (!e.boss || e.visible) blows.push_back({0.68f, e.id, Hit::Main, 0, n++});
             break;
         }
         default: break;

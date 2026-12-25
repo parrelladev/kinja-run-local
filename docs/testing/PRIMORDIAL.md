@@ -28,7 +28,7 @@ Código: `offline/native/primordial.h` (regras puras), `offline/native/primordia
 | 1005 Foice de Hades | Colheita de Almas | 40 abates | 85% da vida de todos na tela; apaga tiros; cura 3% por inimigo, até 30% |
 | 1006 Varinha Chamorcego | Noite Eterna | 50 abates | 8 s; 24 mergulhos de 12% da vida em até 3 inimigos; metade do dano recebido |
 | 1007 Inverno Rigoroso | Nevasca sem Fim | combo de 150 | 6 s; golpes diretos ×3 e 45 flechas de 8% da vida |
-| 1008 Abate Cinzento | Cinzas | combo de 150 | mata todos os inimigos vivos, menos o chefe |
+| 1008 Abate Cinzento | Cinzas | combo de 150 | mata todos os inimigos vivos e tira 35% da vida do chefe |
 
 Cada golpe tem também um mínimo pelo ataque, que manda nos capítulos iniciais. O chefe perde uma parte menor, que cai à metade a cada especial.
 

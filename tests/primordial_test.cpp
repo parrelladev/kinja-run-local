@@ -58,7 +58,6 @@ constexpr bool rules() {
     // Blows: the attack rules early, the share of life rules late, and the boss takes its own share.
     for (int i = 0; i < kPrimordialCount; ++i) {
         const PrimordialBlow& b = kPrimordialBlow[i];
-        if (kPrimordial[i].weapon == 1008) { assert(b.count == 0); continue; }
         assert(b.life_permille * b.count >= 600 && b.boss_permille * b.count >= 100 && b.boss_permille * b.count <= 400);
         assert(primordial_blow(b, i, 55000, 1000, false) == int64_t{55000} * b.attack_percent / 100 * kPrimordial[i].attack_permille / 1000);
         assert(primordial_blow(b, i, 55000, 1000000000, false) == int64_t{1000000} * b.life_permille);

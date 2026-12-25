@@ -459,9 +459,9 @@ constexpr const char* kSkillText[kinja::kPrimordialCount][3] = {
     {"Por 6s, dano triplo e flechas que tiram 8% da vida cada.",
      "Durante 6s, daño triple y flechas que quitan 8% de vida cada una.",
      "For 6s, triple damage and arrows that take 8% of life each."},
-    {"Derrota todos, menos o chefe.",
-     "Derrota a todos, menos al jefe.",
-     "Defeats all but the boss."},
+    {"Derrota todos e tira 35% da vida do chefe.",
+     "Derrota a todos y quita 35% de vida al jefe.",
+     "Defeats all and takes 35% of the boss's life."},
 };
 
 inline std::string skill_text(int32_t index) {
