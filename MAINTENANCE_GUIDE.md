@@ -77,7 +77,7 @@ Erros que já custaram crash ou conclusão errada. Detalhes em [MAINTENANCE_LOG.
 4. Os callbacks originais carregam itens, equipamento, talentos, heróis, regiões, tutorial, jogador e baús. Depois vêm UID/PID locais, relógio e status offline.
 5. `FuncManager.SetOpeningFunc` recebe a lista de menus local. O callback de jogador conclui o login original.
 
-## Hooks instalados (104)
+## Hooks instalados (105)
 
 Fonte: `install_hook()` em `offline_bridge.cpp`. Todos conferem o prólogo de 16 bytes. **Falha:** "aborta" significa que o bridge para (login offline não acontece); "segue" significa só `LOGE` e o jogo continua sem aquela função local. **Original** indica que o hook chama o método original por trampoline.
 
@@ -93,8 +93,9 @@ Fonte: `install_hook()` em `offline_bridge.cpp`. Todos conferem o prólogo de 16
 | `UIOpenChest.DoClose` | `0x10c3f38` | `open_chest_do_close_hook` | segue | sim | Só no fluxo nativo da `UIOpenChest` (a Nova Loja não abre mais esse painel desde a v2.5): reabre instantaneamente a Nova Loja HTML (modo `shop_instant`, antes de fechar `UIOpenChest`, sem piscar) com saldos atualizados, exceto quando suprimido por `OnClickAgain`. | este guia |
 | `UIOpenChest.OnClickAgain` | `0x10c7afc` | `open_chest_on_click_again_hook` | segue | sim | Fecha o `UIOpenChest` atual (suprimindo reabertura da Nova Loja) antes de executar `local_buy_treasure_chest_hook`, evitando que o `UIManager.Close` posterior aborte a nova abertura e devolva o jogador à Loja. | este guia |
 | `UIMainPanel.DoOpen` | `0xfd1bb8` | `main_panel_do_open_hook` | segue | sim | Oculta `imgPower`, Correio e centraliza rótulo do capítulo; cria o botão dos Pactos de Punição na fileira acima do Jogar (`Bottom/mainGrid`, à direita de Ganhos Parados) e atualiza a tarja do bônus. Só se a janela de resultado do Grande Reino não tiver aberto (`UIBigSecretFightResult.DoOpen`), abre o hub de Atividades com o resumo dos ganhos. | log v44/v72/v73; [ACTIVITIES_SUMMARY_V3_0](docs/testing/ACTIVITIES_SUMMARY_V3_0.md); [PACTS_V2_4](docs/testing/PACTS_V2_4.md) |
-| `UIMainPanel.OnClickFight` | `0xfda1fc` | `main_panel_on_click_fight_hook` | segue | sim | Bloqueia o Jogar com mensagem quando há Pactos ligados fora da janela de capítulos (não chama o original); senão loga energia antes/depois. | log v44; [PACTS_V2_4](docs/testing/PACTS_V2_4.md) |
-| `UIMainPanel.OnClickFightForBoss` | `0xfda1a0` | `main_panel_on_click_fight_for_boss_hook` | segue | sim | Mesma regra de capítulo dos Pactos na entrada do chefe pela Home (v2.4.0). | [PACTS_V2_4](docs/testing/PACTS_V2_4.md) |
+| `UIMainPanel.DoUpdateScenePlatform` | `0xfcdeec` | `scene_platform_hook` | segue | sim, depois do nosso código | Só guarda o horário da última troca de capítulo, usado por `home_track_ready` no Jogar. | [CHAPTER_TRACK_V3_1](docs/testing/CHAPTER_TRACK_V3_1.md) |
+| `UIMainPanel.OnClickFight` | `0xfda1fc` | `main_panel_on_click_fight_hook` | segue | sim | Ignora o toque enquanto a pista da Home não for a do capítulo escolhido (`home_track_ready`; pede a recarga se preciso). Bloqueia o Jogar com mensagem quando há Pactos ligados fora da janela de capítulos (não chama o original); senão loga energia antes/depois. | log v44; [PACTS_V2_4](docs/testing/PACTS_V2_4.md) |
+| `UIMainPanel.OnClickFightForBoss` | `0xfda1a0` | `main_panel_on_click_fight_for_boss_hook` | segue | sim | Mesma regra de capítulo dos Pactos na entrada do chefe pela Home (v2.4.0) e a mesma conferência da pista. | [PACTS_V2_4](docs/testing/PACTS_V2_4.md) |
 | `UIUnionPanel.DontHaveUnionPartAwake` | `0x186c74c` | `skip_union_online_panel_awake` | segue | não | Ignora warmup de guilda online. | log |
 | `UIUnionPanel.InitDontHaveUnionPartInfo` | `0x1870870` | `skip_union_online_panel_refresh` | segue | não | Ignora carga de guilda online. | log |
 | `UIUnionPanel.UpdateDontHaveUnionPage` | `0x186e9b8` | `skip_union_online_panel_refresh` | segue | não | Ignora página de guilda online. | log |
@@ -305,7 +306,7 @@ Configuração da máquina: [docs/development/SETUP.md](docs/development/SETUP.m
 | Moeda ou recompensa não aparece | `kill_enemy_hook`, `end_game_hook`, callback ET, inventário persistido, ID do item. |
 | Boss Infinito termina sem baús | Log `EndActivity(2001)` e `EndlessBoss result: replayed N/N` (só prova que o hook rodou; N/N sem baús = `InstanceId` divergente ou boss fora de `KillBossList`); ver [ENDLESS_BOSS_CHESTS_V2_6](docs/testing/ENDLESS_BOSS_CHESTS_V2_6.md). |
 | Grande Reino termina sem mostrar ganhos | Log `EndBigSecret(...) gold=... gems=...` (crédito) e `Grand Realm result window opened` (tela); ver [ACTIVITIES_SUMMARY_V3_0](docs/testing/ACTIVITIES_SUMMARY_V3_0.md). |
-| Corrida presa no trecho inicial, "Fase 1/10" | Jogar tocado logo após trocar de capítulo várias vezes; causa em aberto, ver [HERO_ROBIN](docs/testing/HERO_ROBIN.md). |
+| Vitória contada como derrota, ou corrida presa no trecho inicial, "Fase 1/10" | Pista da Home de outro capítulo: log `Home track at …: built=… selected=…`; ver [CHAPTER_TRACK_V3_1](docs/testing/CHAPTER_TRACK_V3_1.md). |
 | Capítulo não avança | `fight_won`, `persist_local_clear`, `MaxRegion`, `refresh_local_regions`. |
 | Revive deixa tela escura ou sem input | Ordem de `OnResurgenceSucceed` e da coroutine original; não fechar só a UI. |
 | Item ganho só aparece depois de comprar na Loja | Reconciliação por `OnItemInit` (resolvida na v129; ver [COMBAT_INVENTORY_V129](docs/testing/COMBAT_INVENTORY_V129.md)). |

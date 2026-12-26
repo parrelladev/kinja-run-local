@@ -7297,8 +7297,72 @@ void main_panel_do_open_hook(Obj self, Method method) {
     }
 }
 
+// The Home track is the track of the run. Changing chapter rebuilds it 0.5 s later, through an
+// async scene load, and SceneMerger.LoadMergeScene drops a request that arrives while another
+// scene is loading. Play then started the run on the previous chapter's track: its boss sits on a
+// brick that is still "stage 10" in the selected chapter's list, so a won run closed as a defeat.
+// Play during the load had the track rebuilt under the run, which got stuck in the opening stretch.
+using ScenePlatformOriginal = void (*)(Obj, float, Method);
+ScenePlatformOriginal original_scene_platform = nullptr;
+int64_t scene_platform_changed_ms = 0;  // Unity thread only, like the rest of this block
+int32_t track_reload_region = 0, track_reload_tries = 0;
+
+void scene_platform_hook(Obj self, float delay, Method method) {
+    scene_platform_changed_ms = telemetry_now_ms();
+    original_scene_platform(self, delay, method);
+}
+
+// False = the selected chapter's track is not built yet; ignore this tap. Anything unreadable
+// lets the original run: this check must never lock the player out of Play.
+bool home_track_ready(Obj panel, const char* source) {
+    const std::string saved_error = last_error;
+    Roots roots;
+    const auto object_field = [](Obj owner, const char* name) -> Obj {
+        Field field = owner ? api.class_get_field_from_name(api.object_get_class(owner), name) : nullptr;
+        Obj value = nullptr;
+        if (field) api.field_get_value(owner, field, &value);
+        return value;
+    };
+    int32_t built = 0, selected = 0, loading = 0;
+    Klass creator_class = find_class("", "SceneWidgetCreator");
+    Field instance = creator_class ? api.class_get_field_from_name(creator_class, "Instance") : nullptr;
+    Obj creator = nullptr;
+    if (instance && api.field_static_get_value) api.field_static_get_value(instance, &creator);
+    telemetry_field_int(object_field(creator, "_curRegionCfg"), "id", built);
+    Klass data_class = find_class("", "SceneDataManager");
+    Obj data = data_class ? singleton(data_class, roots) : nullptr;
+    Method get_selected = data ? find_method(data_class, "GetCurSelectRegionCfg", {}) : nullptr;
+    Obj selected_cfg = nullptr;
+    if (get_selected && invoke(get_selected, data, nullptr, "GetCurSelectRegionCfg at Play", &selected_cfg))
+        telemetry_field_int(selected_cfg, "id", selected);
+    Klass merger_class = find_class("", "SceneMerger");
+    Obj merger = merger_class ? singleton(merger_class, roots) : nullptr;
+    telemetry_field_int(merger, "_loading", loading);
+    const int64_t since_change = telemetry_now_ms() - scene_platform_changed_ms;
+    bool ready = true;
+    if (built > 0 && selected > 0) {
+        // 0.5 s delay of DoUpdateScenePlatform plus a margin; 10 s = a load that never ended.
+        if (since_change < 700 || (loading && since_change < 10000)) ready = false;
+        else if (built != selected) {
+            if (track_reload_region != selected) { track_reload_region = selected; track_reload_tries = 0; }
+            Method reload = find_method(api.object_get_class(panel), "UpdateScenePlatform", {});
+            ready = !reload || track_reload_tries >= 2 ||
+                !invoke(reload, panel, nullptr, "UIMainPanel.UpdateScenePlatform reload track");
+            if (!ready) ++track_reload_tries;
+        }
+        if (built == selected) track_reload_tries = 0;
+    }
+    if (!ready || built != selected)
+        LOGI("Home track at %s: built=%d selected=%d loading=%d sinceChangeMs=%lld reloads=%d -> %s", source,
+             built, selected, loading, static_cast<long long>(since_change), track_reload_tries,
+             ready ? "run" : "wait");
+    last_error = saved_error;
+    return ready;
+}
+
 void main_panel_on_click_fight_hook(Obj self, Obj go, Method method) {
     if (pacts_rt::block_fight_entry("OnClickFight")) return;
+    if (!home_track_ready(self, "OnClickFight")) return;
     int32_t before = 0;
     bool have_before = read_player_power(before);
     if (original_main_panel_on_click_fight) original_main_panel_on_click_fight(self, go, method);
@@ -7313,6 +7377,7 @@ void main_panel_on_click_fight_hook(Obj self, Obj go, Method method) {
 // Boss entry from the Home: same Punishment Pact chapter rule as Play.
 void main_panel_on_click_fight_for_boss_hook(Obj self, Obj go, Method method) {
     if (pacts_rt::block_fight_entry("OnClickFightForBoss")) return;
+    if (!home_track_ready(self, "OnClickFightForBoss")) return;
     if (original_main_panel_on_click_fight_for_boss) original_main_panel_on_click_fight_for_boss(self, go, method);
 }
 
@@ -7814,6 +7879,16 @@ bool install_hook(void* library) {
                          reinterpret_cast<uintptr_t>(&main_panel_on_click_fight_for_boss_hook)))
             original_main_panel_on_click_fight_for_boss = nullptr;
     } else LOGE("Could not allocate UIMainPanel.OnClickFightForBoss trampoline; Pact chapter rule not enforced on boss entry");
+    // stp/str of the callee-saved registers: no PC-relative words.
+    const std::array<uint8_t,16> scene_platform = {
+        0xe8,0x0f,0x1b,0xfc, 0xf9,0x07,0x00,0xf9, 0xf8,0x5f,0x01,0xa9, 0xf6,0x57,0x02,0xa9
+    };
+    if (void* t = make_entry_trampoline(base, 0xfcdeec, scene_platform)) {
+        original_scene_platform = reinterpret_cast<ScenePlatformOriginal>(t);
+        if (!patch_entry(base, 0xfcdeec, scene_platform, "UIMainPanel.DoUpdateScenePlatform",
+                         reinterpret_cast<uintptr_t>(&scene_platform_hook)))
+            LOGE("Chapter change time unavailable at Play: %s", last_error.c_str());
+    } else LOGE("Could not allocate UIMainPanel.DoUpdateScenePlatform trampoline");
     const std::array<uint8_t,16> union_awake = {0xfa,0x67,0xbb,0xa9,0xf8,0x5f,0x01,0xa9,0xf6,0x57,0x02,0xa9,0xf4,0x4f,0x03,0xa9};
     if (!patch_entry(base, 0x186c74c, union_awake, "UIUnionPanel.DontHaveUnionPartAwake", reinterpret_cast<uintptr_t>(&skip_union_online_panel_awake)))
         LOGE("Could not disable optional online union-panel warmup: %s", last_error.c_str());
