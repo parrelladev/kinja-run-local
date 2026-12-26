@@ -76,6 +76,9 @@ if ($NativeLibrary -like '*primordial-arena*') {  # animation lab: never over th
     if ($PackageName -ne 'com.habby.kinjarun.offline.primordial') { throw 'The Primordial arena only ships in its own package' }
     $kinjaLabel = 'Arena Primordial'
 }
+if ($NativeLibrary -like '*qa-channel*' -and $PackageName -notlike 'com.habby.kinjarun.offline.qa.*') {
+    throw 'The test channel only ships in a qa package'
+}
 if ($ChestFixtureCoin -ge 0) {
     $kinjaFixtureSeeds = Join-Path $kinjaWork 'qa-seeds'
     New-Item -ItemType Directory -Path $kinjaFixtureSeeds | Out-Null
@@ -131,22 +134,23 @@ if ($EquipBreakFixture) {
     $kinjaLabel = 'Kinja QA Reciclagem'
 }
 if ($HeroFixture) {
+    # Windows PowerShell 5.1 has no utf8NoBOM encoding, and the bridge does not accept a BOM.
+    function Write-KinjaSeed($Value, [string]$Name) {
+        [IO.File]::WriteAllText((Join-Path $kinjaFixtureSeeds $Name), ($Value | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding $false))
+    }
     $kinjaFixtureSeeds = Join-Path $kinjaWork 'qa-seeds'
     New-Item -ItemType Directory -Path $kinjaFixtureSeeds | Out-Null
     foreach ($kinjaSeed in $kinjaAllSeeds) { Copy-Item -LiteralPath (Join-Path $kinjaSeeds $kinjaSeed) -Destination $kinjaFixtureSeeds }
     $kinjaSeeds = $kinjaFixtureSeeds
     $kinjaFixturePlayer = Get-Content -LiteralPath (Join-Path $kinjaSeeds 'seed_player.json') -Raw | ConvertFrom-Json
     $kinjaFixturePlayer.Level = 20
-    $kinjaFixturePlayer.Coin = 5000
+    $kinjaFixturePlayer.Coin = 2000000
     $kinjaFixturePlayer.PlayerName = 'QA Herois'
-    $kinjaFixturePlayer | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $kinjaSeeds 'seed_player.json') -Encoding utf8NoBOM
-    @{EquipHeroId=1001;HerosInfo=@(@{HeroId=1001;Level=1;Star=0;HeroTalent=@()},@{HeroId=4002;Level=1;Star=1;HeroTalent=@()})} |
-        ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $kinjaSeeds 'seed_heroes.json') -Encoding utf8NoBOM
-    @{ItemsInfo=@(@{ItemId=6001;Count=50},@{ItemId=701001;Count=120},@{ItemId=704003;Count=80})} |
-        ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $kinjaSeeds 'seed_items.json') -Encoding utf8NoBOM
+    Write-KinjaSeed $kinjaFixturePlayer 'seed_player.json'
+    Write-KinjaSeed @{EquipHeroId=1001;HerosInfo=@(@{HeroId=1001;Level=1;Star=0;HeroTalent=@()},@{HeroId=4002;Level=1;Star=1;HeroTalent=@()})} 'seed_heroes.json'
+    Write-KinjaSeed @{ItemsInfo=@(@{ItemId=6001;Count=200000},@{ItemId=701001;Count=120},@{ItemId=704003;Count=80})} 'seed_items.json'
     $kinjaHeroRegions = @(1..14 | ForEach-Object { @{RegionId=$_;IsPass=($_ -lt 14);MaxScore=0;ConsecutiveLostCount=0;DifficultPass=@($false,$false)} })
-    @{SelectRegion=14;MaxRegion=14;MaxRegionProgress=100;RegionsInfo=$kinjaHeroRegions;SupportGifts=@()} |
-        ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $kinjaSeeds 'seed_regions.json') -Encoding utf8NoBOM
+    Write-KinjaSeed @{SelectRegion=14;MaxRegion=14;MaxRegionProgress=100;RegionsInfo=$kinjaHeroRegions;SupportGifts=@()} 'seed_regions.json'
     $kinjaLabel = 'Kinja QA Herois'
 }
 if ($BackupFixture -ne 'None') {

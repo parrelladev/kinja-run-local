@@ -5,7 +5,8 @@ param(
     [switch]$QaFusionRepeats,
     [switch]$QaHeroCombat,
     [switch]$PrimordialFast,
-    [switch]$PrimordialArena
+    [switch]$PrimordialArena,
+    [switch]$QaChannel
 )
 $ErrorActionPreference = 'Stop'
 $offlineNativeRoot = $PSScriptRoot
@@ -30,6 +31,10 @@ if ($PrimordialArena) {  # local QA only: enemies that do not die, special alway
     if ($PrimordialFast) { throw 'Choose PrimordialFast or PrimordialArena' }
     $offlineOutput = Join-Path $offlineBuildRoot 'libkinjaoffline-primordial-arena.so'
     $offlineExtraFlags += '-DKINJA_OFFLINE_PRIMORDIAL_ARENA=1'
+}
+if ($QaChannel) {  # test copies only: commands from tools/qa/kinja_qa.py. The name is what build.ps1 checks, so it comes last.
+    $offlineOutput = $offlineOutput -replace '\.so$', '-qa-channel.so'
+    $offlineExtraFlags += '-DKINJA_OFFLINE_QA_CHANNEL=1'
 }
 if ($DiagnosticNoWorker) { $offlineExtraFlags += '-DKINJA_OFFLINE_DIAGNOSTIC_NO_WORKER=1' }
 if ($QaMaxProfile) { $offlineExtraFlags += '-DKINJA_OFFLINE_QA_MAX_PROFILE=1' }
