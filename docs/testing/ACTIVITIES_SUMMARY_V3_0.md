@@ -30,6 +30,7 @@ Nenhum crédito ou save mudou.
 - **Causa:** toda resposta do bridge chamava `render()`, que refazia a página e zerava `scrollTop`.
 - **Correção (só `activities.html`):** o toque troca na hora apenas o cartão do Desafio Diário; se o jogo confirmar o mesmo estado, a página não é refeita. Se recusar, volta ao estado do jogo. As demais atualizações da mesma aba (baús, fases) mantêm a rolagem; trocar de aba ou abrir a tela começa no topo.
 - **Validação:** página real no navegador (375x560) com bridge simulado: 2/3/4 modificadores na hora, botões na mesma posição, outros cartões e banner mantidos, recusa, resgate de baú, troca de aba e abertura. APK de teste `build/kinja-run-offline-v3.0.0-lab-summary2.apk` (commit `d7486fe`, mesma `.so` da `summary1`), SHA-256 `C3A044FD3367441C75F6E80770DEEDDAD2E121C2F50A79E6006D68001217CEFE`; certificado, `.so`, seeds e `assets/ui` conferidos. **Não instalado pelo agente e sem jogo.**
+- APK `v3.0.0-lab-summary3` (commit `ae8f38e`, mesma `.so`): igual ao `summary2`, mais a arte cristal do Primordial e do Mítico no tamanho certo ([PRIMORDIAL](PRIMORDIAL.md)). SHA-256 `954D7F05C6F1BA25938C1E946AD030582F237D170F9124D839540B968098B75D`. Conteúdo conferido; sem jogo.
 
 ## Como testar
 
