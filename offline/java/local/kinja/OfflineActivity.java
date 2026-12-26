@@ -523,13 +523,6 @@ public final class OfflineActivity extends UnityPlayerActivity {
             final String name = event;
             queueOnUnityThread(() -> playUiEvent(name));
         }
-        /** Hides the floating active-tab icon while a full-screen page layer (chest reveal) is up. */
-        @JavascriptInterface public void setTabIconVisible(boolean visible) {
-            runOnUiThread(() -> {
-                if (tabIconView != null && overlayVisible && "shop".equals(activeOverlayMode))
-                    tabIconView.setVisibility(visible ? View.VISIBLE : View.GONE);
-            });
-        }
         @JavascriptInterface public void shopClaimDaily() {
             dispatchOverlayAction(102, 0);
         }

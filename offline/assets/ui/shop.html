@@ -518,8 +518,6 @@ const Shop = {
       legendary: t.legendary, mythic: t.mythic, divine: t.divine
     };
     const titles = { bronze: t.tBronze, diamond: t.tDiamond, weapon: t.tWeapon };
-    const bridge = window.KinjaBridge;
-    if (bridge && bridge.setTabIconVisible) bridge.setTabIconVisible(false);
     const again = rv.again || {};
     ChestFX.open({
       chestType: rv.chestType,
@@ -527,14 +525,12 @@ const Shop = {
       rewards: rv.rewards.map((r) => ({ id: r.id, name: clean(r.name), sprite: r.sprite || "", rarity: r.rarity, qty: r.qty })),
       again: { enabled: again.enabled !== false, icon: again.icon || "", cost: again.cost ? fmt(again.cost) : "" }
     }).then((res) => {
-      if (bridge && bridge.setTabIconVisible) bridge.setTabIconVisible(true);
       if (res && res.action === "again") this.buyChest(rv.chestId);
     });
   },
   handleBack() {
     if (window.ChestFX && ChestFX.isOpen && ChestFX.isOpen()) {
       ChestFX.close();
-      if (window.KinjaBridge && window.KinjaBridge.setTabIconVisible) window.KinjaBridge.setTabIconVisible(true);
       return true;
     }
     const rb = document.getElementById("rulesBackdrop");

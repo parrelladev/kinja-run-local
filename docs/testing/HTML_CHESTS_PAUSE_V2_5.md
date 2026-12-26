@@ -61,7 +61,7 @@ Duas telas novas no `WebView` compartilhado. Elas partem de dois protótipos ent
   | collect | `audio_qianbi` |
 
   Nomes fora da lista não chegam ao `PlaySound`.
-- **Voltar e ícone:** Voltar passa primeiro por `KinjaUI.handleBack()`: fecha a revelação ou o modal de taxas antes de fechar a Loja. O ícone flutuante da aba fica oculto durante a revelação.
+- **Voltar e ícone:** Voltar passa primeiro por `KinjaUI.handleBack()`: fecha a revelação ou o modal de taxas antes de fechar a Loja. O ícone flutuante da aba ficava oculto durante a revelação; desde 2026-12-26 fica sempre visível, porque a barra inferior continua na tela e a aba Loja aparecia vazia (captura do usuário na `v3.0.0-lab-chests2`). Ele passa cerca de 2% da largura acima da barra e os botões da revelação ficam a 6%, então não se tocam.
 - **Barra inferior:** continua ativa durante a revelação. Trocar de aba fecha a Loja (`on_reset_tab`). A compra já está gravada, então o efeito é só visual.
 - **Fluxo nativo antigo:** os hooks da `UIOpenChest` (`DoClose`, `OnClickAgain` e as guardas) continuam instalados para a Loja original, mas a Nova Loja não passa mais por eles.
 
