@@ -29,7 +29,7 @@ Nenhum crédito ou save mudou.
 - **Relato:** ao trocar o nível do Desafio Diário, a página voltava ao topo.
 - **Causa:** toda resposta do bridge chamava `render()`, que refazia a página e zerava `scrollTop`.
 - **Correção (só `activities.html`):** o toque troca na hora apenas o cartão do Desafio Diário; se o jogo confirmar o mesmo estado, a página não é refeita. Se recusar, volta ao estado do jogo. As demais atualizações da mesma aba (baús, fases) mantêm a rolagem; trocar de aba ou abrir a tela começa no topo.
-- **Validação:** página real no navegador (375x560) com bridge simulado: 2/3/4 modificadores na hora, botões na mesma posição, outros cartões e banner mantidos, recusa, resgate de baú, troca de aba e abertura. **Sem APK e sem jogo.**
+- **Validação:** página real no navegador (375x560) com bridge simulado: 2/3/4 modificadores na hora, botões na mesma posição, outros cartões e banner mantidos, recusa, resgate de baú, troca de aba e abertura. APK de teste `build/kinja-run-offline-v3.0.0-lab-summary2.apk` (commit `d7486fe`, mesma `.so` da `summary1`), SHA-256 `C3A044FD3367441C75F6E80770DEEDDAD2E121C2F50A79E6006D68001217CEFE`; certificado, `.so`, seeds e `assets/ui` conferidos. **Não instalado pelo agente e sem jogo.**
 
 ## Como testar
 
