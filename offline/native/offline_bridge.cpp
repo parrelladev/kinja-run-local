@@ -5137,6 +5137,7 @@ namespace pause_rt { void on_enter_fight(); }
 namespace death_rt { bool is_open(); void on_enter_fight(); }
 namespace primordial {
 void on_enter_fight(int32_t region_id);
+void on_enter_mode(int32_t mode_id);
 int64_t on_outgoing(int32_t enemy_id, int64_t damage, bool main_attack);
 int32_t on_incoming(int32_t damage, bool force_kill);
 bool is_special_hit();

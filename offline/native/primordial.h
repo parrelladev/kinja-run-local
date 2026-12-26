@@ -90,6 +90,8 @@ struct PrimordialCharge {
     float combo_left = 0;
     float active_left = 0;
     bool ready = false;
+    bool boss_rush = false;  // Endless Boss: hits charge the kill weapons too
+    int32_t hits = 0;        // hits since the last one that counted as a kill
     constexpr void start(int32_t i, int32_t divisor = 1) { index = i; need = std::max(1, kPrimordial[i].need / divisor); }
 };
 
@@ -101,6 +103,18 @@ constexpr void charge_add(PrimordialCharge& c, ChargeKind kind) {
     ++c.progress;
     if (kind == ChargeKind::Combo) c.combo_left = combo_window(c.progress);
     if (c.progress >= c.need) c.ready = true;
+}
+
+// Endless Boss brings one boss at a time, so 25 to 50 kills would never come. There, two direct
+// hits are worth one kill: about the ratio of a campaign run (130 to 170 hits for some 80 kills).
+constexpr int32_t kBossRushHitsPerKill = 2;
+
+constexpr void charge_hit(PrimordialCharge& c) {
+    if (c.index < 0) return;
+    if (!c.boss_rush || kPrimordial[c.index].kind != ChargeKind::Kills) { charge_add(c, ChargeKind::Combo); return; }
+    if (c.ready || c.active_left > 0 || ++c.hits < kBossRushHitsPerKill) return;
+    c.hits = 0;
+    charge_add(c, ChargeKind::Kills);
 }
 
 // The combo clock runs only with an enemy on screen: an empty stretch never breaks it.

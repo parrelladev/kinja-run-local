@@ -21,7 +21,7 @@ Código: `offline/native/primordial.h` (regras puras), `offline/native/primordia
 - **Save.** `offline_save/primordial_state.json` = `{"Version":1,"WeaponMask":0..255}` (bit = id − 1001). A arma continua com qualidade 15 em `seed_equipment.json`. Por isso não há linha 16, e as telas originais, "Unir tudo" e a reciclagem não mudaram. O arquivo entra no Backup; versões até a v2.6.1 recusam um backup que o tenha.
 - **Ordem da gravação.** O estado é salvo antes de remover as cópias. Uma queda entre as duas gravações deixa a arma desperta sem consumir as cópias, nunca o contrário.
 - **Ataque igual.** O dano dos golpes e do especial é multiplicado para as oito armas empatarem com o conjunto vermelho +4 no nível 300. Ataques totais lidos no jogo: 47.070 (1001), 49.161 (1002 e 1003), 54.331 (divinas). Fatores: ×1,180, ×1,130 e ×1,022, todos perto de 55.500. Com outras peças mais fracas, o empate é aproximado. O número de ataque mostrado nas telas do jogo não muda.
-- **Botão.** Só existe com a arma Primordial equipada, na campanha. Ícone da arma escurecido enquanto carrega, com o contador embaixo; cor normal e pulsando quando disponível. Tocado sem inimigo na tela, fica armado (mostra "...") e dispara no primeiro que aparecer. O contador zera a cada partida e a cada uso.
+- **Botão.** Só existe com a arma Primordial equipada, em todos os modos (ver [Modos](#modos)); no capítulo 1, o tutorial, não aparece. Ícone da arma escurecido enquanto carrega, com o contador embaixo; cor normal e pulsando quando disponível. Tocado sem inimigo na tela, fica armado (mostra "...") e dispara no primeiro que aparecer. O contador zera a cada partida e a cada uso.
 - **Combo.** Conta golpes diretos da arma. Quebra após 5 s sem acertar (3 s a partir de 10 golpes, 2 s a partir de 20). O relógio para sem inimigo na tela. Quebrar zera a carga, mas não tira um especial já disponível. Os números supõem cerca de 100 inimigos por partida (94, 107 e 121 nos registros antigos).
 - Golpes e abates do próprio especial não carregam o próximo.
 
@@ -39,6 +39,24 @@ Código: `offline/native/primordial.h` (regras puras), `offline/native/primordia
 Cada golpe tem também um mínimo pelo ataque, que manda nos capítulos iniciais. O chefe perde uma parte menor, que cai à metade a cada especial.
 
 Condições, durações e multiplicadores de ataque ficam na tabela `kPrimordial`.
+
+## Modos
+
+Até a `v3.0.0-lab-celestial3` o especial era só da campanha, por decisão de 24/12/2026 ([DLC_NIVEL_PRETO](../development/DLC_NIVEL_PRETO.md)). A carga só era preparada em `EnterFight`, só contava os abates da campanha, e o botão só vivia em `UIFightPanel`. No Desafio Diário e no Grande Reino, que usam esse mesmo painel, sobrava o estado da última partida da campanha. Desde 26/12/2026 vale em todos:
+
+| Modo | Painel | O que liga o especial |
+|---|---|---|
+| Campanha, Desafio Diário (3001), Grande Reino (201 a 220) | `UIFightPanel` | `DoUpdate`, como antes |
+| Reino Secreto (101 a 130) | `UIActivityFightPanel` | `UIBase.Update` |
+| Baiacu (1002) | `UIActivity1FightPanel` | `UIBase.Update`; o botão espera a escolha dos buffs |
+| Boss Infinito (2001) | `UIActivityBossFightPanel` | `UIBase.Update`; o toque copia o callback do botão de pausa |
+
+- Toda entrada aceita, "Tentar de novo" inclusive, chama `on_enter_fight` ou `on_enter_mode` e começa com a carga zerada. Os abates chegam pelos hooks de abate de cada modo. O ponto de apoio, a fonte e o toque de cada painel estão na tabela `kPanels`.
+- **Boss Infinito:** quatro armas (1001, 1003, 1005 e 1006) carregam por 25 a 50 abates, e ali há um chefe por vez, 20 no máximo. Nelas, só nesse modo, cada 2 golpes diretos valem também 1 abate (`kBossRushHitsPerKill`). As armas de combo não mudam. A parte do chefe volta ao valor cheio a cada chefe novo.
+- **`UIBase.Update` sem frame.** Esse método roda em todas as telas, e algumas lançam exceção nele (`UIResourceBar.UpdatePowerCountdown`, sem servidor), que a Unity trata. A primeira versão do hook chamava o original e voltava; a exceção passava pelo nosso frame e o app fechava na Home (SIGSEGV em `unw_get_proc_info`, dentro do `libkinjaoffline.so`). O hook agora faz o trabalho antes e salta para o original (`musttail`). Não trocar por uma chamada comum.
+- **Efeito nas recompensas.** O ouro por abate do Baiacu não tem teto, e os baús do Boss Infinito e dos Reinos e as estrelas do Reino Secreto ficam mais fáceis. Nenhuma recompensa foi reduzida.
+
+**Validação (26/12/2026, BlueStacks, pacote de teste, arma 1001):** nos cinco modos o botão apareceu no lugar, a carga subiu e o Ciclone de Ferro saiu no toque e acertou os inimigos. Boss Infinito e Baiacu com a carga normal; Desafio Diário, Grande Reino, Reino Secreto e campanha com a carga 8 vezes menor (no Desafio, a carga normal foi vista subindo até 3/25). Pausa vista em todos; "Tentar de novo" com a carga zerada, no Boss Infinito; reviver, no Baiacu. O save que fechava o app passou a abrir. Não vistos nos modos novos: as outras sete armas, celular físico e tela de outra proporção.
 
 ## Animações
 

@@ -241,6 +241,7 @@ Obj enter_secret_hook(int32_t secret_id, int32_t /*enemy_count*/, Method) {
     current_run = SecretRunTotals{};
     current_run.is_big = false;
     current_run.secret_id = secret_id;
+    primordial::on_enter_mode(secret_id);
     current_run.start_time = static_cast<int64_t>(std::time(nullptr));
     challenges_rt::in_activity_or_secret_run = true;
     challenges_rt::returning_from_activity_run = false;
@@ -252,9 +253,10 @@ Obj enter_secret_hook(int32_t secret_id, int32_t /*enemy_count*/, Method) {
     return activity_rt::complete_bool_task(enter_secret_task, true, roots);
 }
 
-Obj kill_secret_enemy_hook(int32_t /*enemy_id*/, int32_t /*instance_id*/, uint8_t is_boss, uint8_t is_elite, Method) {
+Obj kill_secret_enemy_hook(int32_t /*enemy_id*/, int32_t instance_id, uint8_t is_boss, uint8_t is_elite, Method) {
     Roots roots;
     const std::string saved_error = last_error;
+    primordial::on_kill(instance_id);
     const int32_t sid = current_run.secret_id >= kinja::kSmallSecretFirstId
         ? current_run.secret_id : kinja::kSmallSecretFirstId;
     const kinja::SecretKillReward r = kinja::small_secret_kill_reward(
@@ -441,6 +443,7 @@ Obj enter_big_secret_hook(int32_t /*enemy_count*/, Method) {
     current_run.is_big = true;
     last_run_summary = LastSecretRunSummary{};
     current_run.secret_id = st.big_secret_id;
+    primordial::on_enter_mode(st.big_secret_id);
     current_run.start_time = static_cast<int64_t>(std::time(nullptr));
     challenges_rt::in_activity_or_secret_run = true;
     challenges_rt::returning_from_activity_run = false;
@@ -453,9 +456,10 @@ Obj enter_big_secret_hook(int32_t /*enemy_count*/, Method) {
     return activity_rt::complete_obj_task(enter_big_secret_task, "G2C_EnterBigSecret", o.str(), roots);
 }
 
-Obj kill_big_secret_enemy_hook(int32_t /*enemy_id*/, int32_t /*instance_id*/, uint8_t is_boss, uint8_t is_elite, Method) {
+Obj kill_big_secret_enemy_hook(int32_t /*enemy_id*/, int32_t instance_id, uint8_t is_boss, uint8_t is_elite, Method) {
     Roots roots;
     const std::string saved_error = last_error;
+    primordial::on_kill(instance_id);
     const int32_t bid = current_run.secret_id >= kinja::kBigSecretFirstId
         ? current_run.secret_id : kinja::kBigSecretFirstId;
     const kinja::SecretKillReward r = kinja::big_secret_kill_reward(

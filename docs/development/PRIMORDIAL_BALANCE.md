@@ -53,6 +53,8 @@ Medida na arena com o conjunto vermelho +4, capítulo 10, sem especial: melhor j
 
 Era do Gelo, Julgamento, Nevasca e Cinzas pediam combos de 60, 90, 90 e 120. A primeira conta, pelos golpes por segundo da arena, deu 200, 200, 150 e 150. Em partida real no capítulo 30 os inimigos morrem e o total de golpes é parecido entre as armas (166 com a Varinha Gelada e 129 com Thor ao entrar na fase 8), então as três primeiras caíram para 100, 100 e 120. Com 100, Thor soltou só um especial na partida inteira, perto do fim, e ficou em 80. A Colheita caiu de 50 para 40 abates.
 
+No Boss Infinito não há inimigos comuns para abater, então as quatro armas de abate contam também 1 abate a cada 2 golpes diretos, só nesse modo. É escolha de projeto, não medida: com a 1001 (25 abates), o primeiro especial ficou pronto entre o 10º e o 12º chefe, num save forte que derruba cada chefe em 2 ou 3 golpes; com chefes que resistem mais, carrega em menos chefes.
+
 ## Conferido no jogo
 
 - **Arena, capítulo 1, dois inimigos (vida tirada de cada):** Ciclone 200%, Chuva 80 e 100%, Thor 68 e 166%, Colheita 85%, Noite 288%, Nevasca 168 e 184%. A arena soma o dano além de 100% porque ninguém morre.
@@ -74,3 +76,4 @@ Era do Gelo, Julgamento, Nevasca e Cinzas pediam combos de 60, 90, 90 e 120. A p
 
 - O chefe nos capítulos 60 e 100, e capítulos acima do 100.
 - A sensação de equilíbrio jogando à mão.
+- O equilíbrio fora da campanha: os números daqui foram feitos para ela. No Baiacu, com o save de teste, a carga de 25 abates enche em menos de 5 s.

@@ -244,6 +244,7 @@ inline void pause_click_hook(Obj self, Obj go, Method method) {
 
 inline void activity1_pause_click_hook(Obj self, Obj go, Method method) {
     const std::string saved_error = last_error;
+    if (primordial::on_click(go)) { last_error = saved_error; return; }
     if (page_open || death_rt::is_open()) { last_error = saved_error; return; }
     Roots roots;
     if (!open_html_pause(self, roots, "activity1-button")) {
@@ -256,6 +257,7 @@ inline void activity1_pause_click_hook(Obj self, Obj go, Method method) {
 
 inline void activity_fight_pause_click_hook(Obj self, Obj go, Method method) {
     const std::string saved_error = last_error;
+    if (primordial::on_click(go)) { last_error = saved_error; return; }
     if (page_open || death_rt::is_open()) { last_error = saved_error; return; }
     Roots roots;
     if (!open_html_pause(self, roots, "secret-button")) {
@@ -344,9 +346,11 @@ inline void click_back_hook(Obj ui_mgr, uint8_t is_double, uint8_t is_showing_ti
 }
 
 // Replaces UIActivityBossFightPanel.<>c.<DoAwake>b__30_0 (0x100dc8c) so Endless Boss's pause
-// button opens pause.html instead of the legacy native UIFightPause.
-inline void activity_boss_pause_click_hook(Obj /*closure*/, Obj /*go*/, Method) {
+// button opens pause.html instead of the legacy native UIFightPause. The Celestial special button
+// shares this callback.
+inline void activity_boss_pause_click_hook(Obj /*closure*/, Obj go, Method) {
     const std::string saved_error = last_error;
+    if (primordial::on_click(go)) { last_error = saved_error; return; }
     Roots roots;
     Klass ui_cls = find_class("", "UIManager");
     Obj ui_mgr = ui_cls ? singleton(ui_cls, roots) : nullptr;

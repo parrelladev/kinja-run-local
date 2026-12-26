@@ -39,6 +39,27 @@ constexpr bool rules() {
     charge_tick(c, 30.0f, true);
     assert(c.ready);
 
+    // Hits never charge a kill weapon, except in Endless Boss, where two are worth one kill.
+    PrimordialCharge h;
+    h.start(0);
+    for (int i = 0; i < 500; ++i) charge_hit(h);
+    assert(h.progress == 0 && !h.ready);
+    h.boss_rush = true;
+    for (int i = 0; i < 49; ++i) charge_hit(h);
+    assert(h.progress == 24 && !h.ready);
+    charge_hit(h);
+    assert(h.ready && charge_use(h));
+    charge_hit(h);
+    assert(h.progress == 0 && h.hits == 0);
+    // A combo weapon charges the same way in every mode.
+    PrimordialCharge t;
+    t.start(3);
+    t.boss_rush = true;
+    for (int i = 0; i < 79; ++i) charge_hit(t);
+    assert(!t.ready);
+    charge_hit(t);
+    assert(t.ready);
+
     // Equal attack: the totals read in the game end within 0.1% of each other.
     PrimordialCharge d;
     d.index = 0;

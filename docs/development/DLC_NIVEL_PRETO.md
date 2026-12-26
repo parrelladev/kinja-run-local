@@ -144,7 +144,7 @@ Pontos a ajustar na proposta:
 - A carga zera em `EnterFight`. Em pausa, morte ou escolha de habilidade, o botão não responde.
 - As telas de luta das Atividades não herdam de `UIFightPanel`; cada uma exigiria um botão próprio.
 
-**Modos:** primeira versão só na campanha. No Sushi de Baiacu, o ouro por abate não tem teto. No Boss Infinito e nos Reinos, os outros poderes ainda facilitariam baús e estrelas.
+**Modos:** primeira versão só na campanha; desde 26/12/2026, a pedido do usuário, em todos ([PRIMORDIAL](../testing/PRIMORDIAL.md#modos)). O motivo da restrição era a recompensa. No Sushi de Baiacu, o ouro por abate não tem teto. No Boss Infinito e nos Reinos, os outros poderes ainda facilitariam baús e estrelas.
 
 ## 6. Moldura e nome
 
@@ -166,4 +166,4 @@ Cada fase termina numa build de laboratório testada por Ângelo. A seguinte só
 
 ## 8. Decisões
 
-Em 24/12 o usuário delegou as decisões. Cinco cópias; relógio do combo parado sem inimigo na tela; só campanha; reciclagem sem mudança. Falta a arte da moldura em 2048 × 2048.
+Em 24/12 o usuário delegou as decisões. Cinco cópias; relógio do combo parado sem inimigo na tela; só campanha (revisto em 26/12: todos os modos); reciclagem sem mudança. Falta a arte da moldura em 2048 × 2048.

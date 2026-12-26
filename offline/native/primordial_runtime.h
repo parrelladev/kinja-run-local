@@ -1,6 +1,6 @@
 #pragma once
 // Runtime of the Primordial tier (primordial.h): upgrade in the original fusion
-// screen (a red +4 weapon opens the HTML forge), frame of awakened weapons), charge during a campaign run, weapon icon and the eight
+// screen (a red +4 weapon opens the HTML forge), frame of awakened weapons), charge during a run of any mode, weapon icon and the eight
 // specials. Everything runs on the Unity thread. Damage goes through the original
 // FightDataManager.DeductEnemyHp with mainAttack off, so it never feeds the combo; freezing
 // uses EntityItem.SetTimescale, which expires by itself.
@@ -785,7 +785,7 @@ inline int64_t on_outgoing(int32_t enemy_id, int64_t damage, bool main_attack) {
 #endif
     if (applying) { special_hits.insert(enemy_id); return damage; }
     special_hits.erase(enemy_id);
-    if (main_attack) kinja::charge_add(charge, kinja::ChargeKind::Combo);
+    if (main_attack) kinja::charge_hit(charge);
     if (main_attack && charge.active_left > 0 && def().weapon == 1007 && blizzard_hits.size() < 8) blizzard_hits.push_back(enemy_id);
 #if KINJA_OFFLINE_PRIMORDIAL_FAST
     int64_t cap = 40;  // QA: enemies survive, bosses longer; not sampled yet = almost no damage
@@ -799,6 +799,7 @@ inline int32_t on_incoming(int32_t damage, bool force_kill) {
     return kinja::primordial_incoming(charge, damage, force_kill);
 }
 inline void on_kill(int32_t instance_id) {
+    boss_uses.erase(instance_id);  // the game may reuse the object, and its id, for the next boss
     if (charge.index < 0 || special_hits.erase(instance_id)) return;
     kinja::charge_add(charge, kinja::ChargeKind::Kills);
 }
@@ -1030,8 +1031,32 @@ namespace primordial {
 constexpr const char* kRootName = "OfflinePrimordial";
 constexpr const char* kButtonName = "OfflinePrimordial.Special";
 constexpr const char* kLabelTemplatePath = "Centent/DynamicPanel2/Top/txtWaveLevel/txtWaveLevelTips";
+// Each mode has its own combat panel, and only UIFightPanel is hooked by its DoUpdate. Paths read
+// from the 1.9.1 prefabs: the anchor sticks to the top edge and no animation moves it; the label
+// is only a font to clone, so it has no children. x brings the holder back to the centre.
+struct PanelHud { const char* panel; const char* anchor; float x; const char* label; const char* pause; };
+constexpr PanelHud kPanels[] = {
+    {"UIFightPanel", pacts_rt::kFightTopPath, 0, kLabelTemplatePath, nullptr},          // campaign, Daily Challenge, Grand Realm
+    {"UIActivityFightPanel", pacts_rt::kFightTopPath, 0, kLabelTemplatePath, nullptr},  // Secret Realm
+    {"UIActivity1FightPanel", "Content/Fighting/TopRight", -360, "Content/Fighting/TopLeft/imgTimeBg/txtTime (1)", nullptr},  // Fugu
+    // Endless Boss: its pause button calls a closure, not a method of the panel.
+    {"UIActivityBossFightPanel", "Content/Top", 0, "Content/Top/TopHP/sliderTop/txtHP", "Content/Top/btnClose"},
+};
+constexpr size_t kPanelCount = sizeof(kPanels) / sizeof(kPanels[0]);
+
+inline const PanelHud* panel_hud(Obj panel) {
+    static const std::array<Klass, kPanelCount> classes = [] {
+        std::array<Klass, kPanelCount> found{};
+        for (size_t i = 0; i < kPanelCount; ++i) found[i] = find_class("", kPanels[i].panel);
+        return found;
+    }();
+    Klass cls = panel ? api.object_get_class(panel) : nullptr;
+    for (size_t i = 0; i < kPanelCount; ++i) if (cls && classes[i] == cls) return &kPanels[i];
+    return nullptr;
+}
 constexpr float kButtonX = 285.0f, kButtonY = -760.0f;
 constexpr int kButtonSize = 118;
+uint32_t panel_handle = 0;  // panel that holds the HUD
 uint32_t root_handle = 0, button_widget = 0, button_transform = 0, count_label = 0, banner_label = 0;
 uint32_t icon_tex[kinja::kPrimordialCount]{}, sheet_tex = 0, white_tex = 0;
 std::string shown_count;
@@ -1041,7 +1066,7 @@ int shown_look = -1;
 inline void release_ui() {
     { backup_ui::Ui ui; fx_reset(ui); }
     for (auto& p : parts) { drop(p.go); drop(p.transform); drop(p.widget); p = Part{}; }
-    for (uint32_t* h : {&root_handle, &button_widget, &button_transform, &count_label, &banner_label, &tint_widget}) drop(*h);
+    for (uint32_t* h : {&panel_handle, &root_handle, &button_widget, &button_transform, &count_label, &banner_label, &tint_widget}) drop(*h);
     shown_count.clear();
     shown_look = -1;
 }
@@ -1066,10 +1091,38 @@ inline Obj add_text(backup_ui::Ui& ui, Obj parent, Obj source, const char* name,
     return lw;
 }
 
-inline bool create_ui(backup_ui::Ui& ui, Obj panel) {
+inline Obj panel_part(backup_ui::Ui& ui, Obj panel, const char* path) {
     Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), panel, nullptr, "Primordial panel transform");
-    Obj top_t = root ? ui.find(root, pacts_rt::kFightTopPath) : nullptr;
-    Obj label_t = root ? ui.find(root, kLabelTemplatePath) : nullptr;
+    return root ? ui.find(root, path) : nullptr;
+}
+
+// Fugu keeps its combat page off until the player picks the buffs.
+inline bool page_is_on(backup_ui::Ui& ui, Obj panel, const PanelHud& hud) {
+    Obj top_t = panel_part(ui, panel, hud.anchor);
+    uint8_t on = 0;
+    if (!top_t) return true;  // create_ui reports the missing part
+    return unbox(ui.call(find_method(ui.game, "get_activeInHierarchy", {}), ui.go(top_t), nullptr, "Primordial combat page"), on) && on;
+}
+
+// Every tap goes through the pause callback of the panel, already hooked, which tells the buttons apart by name.
+inline bool bind_tap(backup_ui::Ui& ui, Obj button, Obj panel, const PanelHud& hud) {
+    if (!hud.pause) return ui.bind(button, panel, "OnClickPauseFight");
+    Klass listener = find_class("", "UIEventListener");
+    Method getter = listener ? find_method(listener, "get_onClick", {}) : nullptr;
+    Method setter = listener ? method_by_count(listener, "set_onClick", 1) : nullptr;
+    Method get = listener ? find_method(listener, "Get", {"UnityEngine.GameObject"}) : nullptr;
+    Obj pause_t = panel_part(ui, panel, hud.pause);
+    Obj source = pause_t && listener ? ui.comp(ui.go(pause_t), listener) : nullptr;
+    Obj callback = source && getter ? ui.call(getter, source, nullptr, "Primordial pause callback") : nullptr;
+    void* get_args[] = {button};
+    Obj own = callback && get ? ui.call(get, nullptr, get_args, "Primordial button listener") : nullptr;
+    void* set_args[] = {callback};
+    return own && setter && ui.run(setter, own, set_args, "Primordial button callback");
+}
+
+inline bool create_ui(backup_ui::Ui& ui, Obj panel, const PanelHud& hud) {
+    Obj top_t = panel_part(ui, panel, hud.anchor);
+    Obj label_t = panel_part(ui, panel, hud.label);
     Klass uitex = find_class("", "UITexture");
     Method set_tex = uitex ? find_method(uitex, "set_mainTexture", {"UnityEngine.Texture"}) : nullptr;
     const int i = charge.index;
@@ -1091,8 +1144,9 @@ inline bool create_ui(backup_ui::Ui& ui, Obj panel) {
         ui_height = 720.0f * static_cast<float>(h) / static_cast<float>(w);
 
     Obj holder = ui.child(ui.go(top_t), kRootName);
-    if (!holder || !ui.position(holder, 0, 0)) return false;
+    if (!holder || !ui.position(holder, hud.x, 0)) return false;
     root_handle = hold(holder);
+    panel_handle = hold(panel);
     Obj tint = pacts_rt::add_texture(ui, holder, "Tint", uitex, set_tex, white, 900, static_cast<int>(ui_height) + 200, 60, 0, -ui_height / 2);
     if (!tint) return false;
     tint_widget = hold(ui.comp(tint, uitex));
@@ -1107,7 +1161,7 @@ inline bool create_ui(backup_ui::Ui& ui, Obj panel) {
         ui.active(go, false);
     }
     Obj button = pacts_rt::add_texture(ui, holder, kButtonName, uitex, set_tex, icon, kButtonSize, kButtonSize, 120, kButtonX, kButtonY);
-    if (!button || !ui.collider(button) || !ui.bind(button, panel, "OnClickPauseFight")) return false;
+    if (!button || !ui.collider(button) || !bind_tap(ui, button, panel, hud)) return false;
     button_widget = hold(ui.comp(button, uitex));
     button_transform = hold(ui.trans(button));
     count_label = hold(add_text(ui, holder, ui.go(label_t), "Count", 24, 122, kButtonX, kButtonY - 74));
@@ -1115,14 +1169,14 @@ inline bool create_ui(backup_ui::Ui& ui, Obj panel) {
 #if KINJA_OFFLINE_PRIMORDIAL_ARENA
     const auto arena_button = [&](const char* name, const char* text, float y) {
         Obj go = pacts_rt::add_texture(ui, holder, name, uitex, set_tex, white, 132, 60, 120, kButtonX, y);
-        if (!go || !ui.collider(go) || !ui.bind(go, panel, "OnClickPauseFight")) return false;
+        if (!go || !ui.collider(go) || !bind_tap(ui, go, panel, hud)) return false;
         ui.color(ui.comp(go, uitex), {0.1f, 0.1f, 0.2f, 0.85f});
         Obj label = add_text(ui, holder, ui.go(label_t), (std::string(name) + "Text").c_str(), 24, 122, kButtonX, y);
         return label && ui.text(label, text, 24);
     };
     if (!arena_button(kNextName, "TROCAR", kButtonY + 110) || !arena_button(kStageName, "FASE", kButtonY + 190)) return false;
 #endif
-    LOGI("Primordial HUD created weapon=%d attack=%d", def().weapon, run_attack);
+    LOGI("Primordial HUD created panel=%s weapon=%d attack=%d", hud.panel, def().weapon, run_attack);
     return true;
 }
 
@@ -1166,7 +1220,7 @@ inline void start_special() {
 }
 
 // ---- Hooks ----
-inline void on_enter_fight(int32_t region_id) {
+inline void begin_run(const char* kind, int32_t id, bool allowed, bool boss_rush) {
     const std::string saved_error = last_error;
     charge = kinja::PrimordialCharge{};
     enemies.clear();
@@ -1183,16 +1237,21 @@ inline void on_enter_fight(int32_t region_id) {
     hero_y = -580;
     uint32_t mask = 0;
     if (!load_mask(mask)) LOGE("Primordial at EnterFight: %s", last_error.c_str());
-    if (mask && region_id > 1)
+    if (mask && allowed)
         for (const auto& w : saved_weapons(load_seed("seed_equipment.json")))
             if (w.worn && kinja::primordial_active(mask, w.id, w.quality)) charge.start(kinja::primordial_index(w.id), kNeedDivisor);
 #if KINJA_OFFLINE_PRIMORDIAL_ARENA
     next_weapon = next_stage = false;
     if (charge.index < 0) charge.start(0);
 #endif
-    LOGI("Primordial run region=%d mask=%u weapon=%d", region_id, mask, charge.index < 0 ? 0 : def().weapon);
+    charge.boss_rush = boss_rush;
+    LOGI("Primordial run %s=%d mask=%u weapon=%d", kind, id, mask, charge.index < 0 ? 0 : def().weapon);
     last_error = saved_error;
 }
+// Every accepted entry goes through one of these two: a run never inherits the charge of another.
+inline void on_enter_fight(int32_t region_id) { begin_run("region", region_id, region_id > 1, false); }  // 1 = tutorial
+// Daily events (1002, 2001, 3001) and realms (101 to 130, 201 to 220).
+inline void on_enter_mode(int32_t mode_id) { begin_run("mode", mode_id, true, mode_id == kinja::kActivityIdEndlessBoss); }
 
 inline bool on_click(Obj go) {
     if (!go || charge.index < 0) return false;
@@ -1212,13 +1271,15 @@ inline bool on_click(Obj go) {
     return true;
 }
 
-inline void update(Obj panel, float delta) {
+inline void update(Obj panel, const PanelHud& hud, float delta) {
 #if KINJA_OFFLINE_PRIMORDIAL_ARENA
     if (next_weapon) {
         next_weapon = false;
         const int32_t index = (charge.index + 1) % kinja::kPrimordialCount;
+        const bool boss_rush = charge.boss_rush;
         charge = kinja::PrimordialCharge{};
         charge.start(index);
+        charge.boss_rush = boss_rush;
         armed = false;
         banner_left = 0;
         release_ui();  // the HUD is built again below, with the art of the new weapon
@@ -1249,10 +1310,15 @@ inline void update(Obj panel, float delta) {
         arena_kill = false;
     }
 #endif
+    if (root_handle && target(panel_handle) != panel) {  // the game opened another panel for this run
+        set_active(root_handle, false);
+        release_ui();
+    }
     if (!root_handle) {
         backup_ui::Ui ui;
+        if (!page_is_on(ui, panel, hud)) return;
         run_attack = hero_attack(ui);
-        if (!create_ui(ui, panel)) {
+        if (!create_ui(ui, panel, hud)) {
             ui_failed = true;
             if (Obj holder = target(root_handle)) ui.active(ui.keep(holder), false);
             LOGE("Primordial HUD: %s", last_error.c_str());
@@ -1289,8 +1355,7 @@ inline void update(Obj panel, float delta) {
     draw_button();
 }
 
-inline void do_update_hook(Obj self, float delta, Method method) {
-    original_do_update(self, delta, method);
+inline void tick(Obj self, const PanelHud& hud) {
     if (charge.index < 0 || ui_failed || pause_rt::page_open || death_rt::is_open()) return;
     const std::string saved_error = last_error;
     quiet_invokes = true;
@@ -1299,9 +1364,27 @@ inline void do_update_hook(Obj self, float delta, Method method) {
     Obj boxed = nullptr;
     float scaled = 0;
     if (time_m && invoke(time_m, nullptr, nullptr, "Primordial Time.deltaTime", &boxed) && unbox(boxed, scaled) &&
-        scaled > 0 && scaled < 0.5f) update(self, scaled);
+        scaled > 0 && scaled < 0.5f) update(self, hud, scaled);
     quiet_invokes = false;
     last_error = saved_error;
+}
+
+inline void do_update_hook(Obj self, float delta, Method method) {
+    original_do_update(self, delta, method);
+    tick(self, kPanels[0]);
+}
+// UIBase.Update runs for every open screen: only the combat panels of the other modes matter here.
+// Some screens throw inside it (UIResourceBar does, without a server) and Unity handles that, so
+// this hook may not leave a frame in the way: the exception crashed in our static unwinder. It
+// does its work first and then jumps to the original.
+void (*original_base_update)(Obj, Method) = nullptr;
+[[gnu::noinline]] inline void tick_other_modes(Obj self) {
+    const PanelHud* hud = panel_hud(self);
+    if (hud && hud != &kPanels[0]) tick(self, *hud);
+}
+inline void base_update_hook(Obj self, Method method) {
+    if (charge.index >= 0) tick_other_modes(self);
+    [[clang::musttail]] return original_base_update(self, method);
 }
 
 inline void install(uintptr_t base) {
@@ -1327,6 +1410,8 @@ inline void install(uintptr_t base) {
         original = reinterpret_cast<std::remove_reference_t<decltype(original)>>(t);
         if (!patch_entry(base, rva, bytes, name, reinterpret_cast<uintptr_t>(handler))) LOGE("%s hook: %s", name, last_error.c_str());
     };
+    hook(0x141f3c8, {0xff,0x83,0x01,0xd1, 0xe8,0x1b,0x00,0xfd, 0xf4,0x4f,0x04,0xa9, 0xfd,0x7b,0x05,0xa9},
+         "UIBase.Update", original_base_update, &base_update_hook);
     hook(0x15b0a58, {0xf6,0x57,0xbd,0xa9, 0xf4,0x4f,0x01,0xa9, 0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91},
          "UIEquipTips.OnClickCompound", original_click_compound, &click_compound_hook);
     hook(0x12f6b08, {0xf5,0x0f,0x1d,0xf8, 0xf4,0x4f,0x01,0xa9, 0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91},
