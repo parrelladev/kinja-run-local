@@ -1187,7 +1187,7 @@ inline void set_text(uint32_t label, const std::string& text, int size) {
 
 inline void draw_button() {
     // Dim while charging, normal colour when available (user request).
-    const int look = charge.active_left > 0 ? 2 : charge.ready ? 1 : 0;
+    const int look = charge.active_left > 0 ? 2 : charge.ready ? 1 : charge.rest_left > 0 ? 3 : 0;
     if (look != shown_look) {
         shown_look = look;
         if (look == 1) set_color(button_widget, 1, 1, 1, 1);
@@ -1201,7 +1201,7 @@ inline void draw_button() {
     std::string text = " ";
     if (look == 0) text = std::to_string(charge.progress) + "/" + std::to_string(charge.need);
     if (look == 1 && armed) text = "...";
-    if (look == 2) text = std::to_string(static_cast<int>(std::ceil(charge.active_left))) + "s";
+    if (look >= 2) text = std::to_string(static_cast<int>(std::ceil(look == 2 ? charge.active_left : charge.rest_left))) + "s";
     if (text != shown_count) { shown_count = text; set_text(count_label, text, 24); }
 }
 

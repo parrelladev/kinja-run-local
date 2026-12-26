@@ -3569,6 +3569,15 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
         api.field_get_value(cfg, box_id_field, &pool_id);
         api.field_get_value(cfg, weight_field, &weight);
         if (pool_id != expected_box_id || weight < 0) return fail("TBContentCfg differs from the verified 1.9.1 chest pool");
+        if (weight == 0 && !bronze_chest) {
+            Field item_field = api.class_get_field_from_name(content_class, "item_id");
+            Field quality_field = api.class_get_field_from_name(content_class, "quality");
+            int32_t item_id = 0, quality = 0;
+            if (!item_field || !quality_field) return false;
+            api.field_get_value(cfg, item_field, &item_id);
+            api.field_get_value(cfg, quality_field, &quality);
+            weight = kinja::extra_piece_weight(cfg_id, item_id, quality);
+        }
         if (weight > 0) {
             bool divine = false;
             if (!bronze_chest) {
@@ -3678,7 +3687,7 @@ bool local_chest_purchase(Obj shop, int chest_id, bool free, Obj effect_point, M
             content_ids.push_back(sanguis);
             continue;
         }
-        if (!divine_draw && item_weight > 0 && std::uniform_int_distribution<int>(0, 99)(rng) < kinja::kChestItemPercent) {
+        if (!divine_draw && item_weight > 0 && std::uniform_int_distribution<int>(0, 9999)(rng) < kinja::kChestItemPermyriad) {
             int64_t item_roll = std::uniform_int_distribution<int64_t>(0, item_weight - 1)(rng);
             for (const auto& candidate : item_content) {
                 if (item_roll < candidate.second) { content_ids.push_back(candidate.first); break; }

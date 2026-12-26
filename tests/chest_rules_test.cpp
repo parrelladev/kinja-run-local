@@ -19,16 +19,20 @@ static double rate_of(const char* row) {
 int main() {
     // Diamond 108/115: same order of rolls as offline_bridge.cpp (divine, Sanguis, items, pool).
     const double rest = 98.0, after_sanguis = rest * (100 - kSanguisPercent) / 100.0;
-    const double pool = after_sanguis * (100 - kChestItemPercent) / 100.0;
+    const double pool = after_sanguis * (10000 - kChestItemPermyriad) / 10000.0;
     const double sanguis = rest * kSanguisPercent / 100.0;
     const double total_pool = kDiamondGoodWeight + kDiamondRareWeight + kDiamondEpicWeight;
+    int extra[5] = {};
+    for (const auto& e : extra_piece_table()) extra[e.quality] += e.weight;
+    assert(kDiamondGoodWeight == 4058 + extra[2] && kDiamondRareWeight == 1231 + extra[3] && kDiamondEpicWeight == 272 + extra[4]);
+    assert(extra_piece_weight(1183, 3003, 2) == 350 && extra_piece_weight(1183, 3003, 3) == 0 && extra_piece_weight(1176, 1002, 2) == 0);
     int64_t sanguis_q[5] = {};
     for (const auto& e : sanguis_table()) sanguis_q[e.quality] += e.weight;
     const double sanguis_total = static_cast<double>(sanguis_total_weight());
     const double epic = pool * kDiamondEpicWeight / total_pool + sanguis * sanguis_q[4] / sanguis_total;
     const double rare = pool * kDiamondRareWeight / total_pool + sanguis * sanguis_q[3] / sanguis_total;
     const double good = pool * kDiamondGoodWeight / total_pool + sanguis * sanguis_q[2] / sanguis_total;
-    const double items = after_sanguis * kChestItemPercent / 100.0;
+    const double items = after_sanguis * kChestItemPermyriad / 10000.0;
     const auto& d = diamond_chest_rates();
     assert(rate_of(d[0]) == 2.0);
     assert(std::fabs(rate_of(d[1]) - epic) < 0.01);

@@ -39,6 +39,26 @@ constexpr bool rules() {
     charge_tick(c, 30.0f, true);
     assert(c.ready);
 
+    // Combo weapons recharge for 15 s after the effect, with or without enemies; kill weapons do not.
+    for (int i = 0; i < kPrimordialCount; ++i) {
+        const ChargeKind kind = kPrimordial[i].kind;
+        PrimordialCharge r;
+        r.start(i);
+        for (int n = 0; n < r.need; ++n) charge_add(r, kind);
+        assert(charge_use(r));
+        charge_tick(r, kPrimordial[i].seconds + 0.1f, true);
+        assert(r.active_left == 0 && r.rest_left == (kind == ChargeKind::Combo ? 15.0f : 0.0f));
+        if (kind == ChargeKind::Combo) {
+            charge_add(r, kind);
+            charge_tick(r, 14.9f, false);
+            charge_add(r, kind);
+            assert(r.progress == 0 && r.rest_left > 0);
+            charge_tick(r, 0.2f, false);
+        }
+        charge_add(r, kind);
+        assert(r.progress == 1);
+    }
+
     // Equal attack: the totals read in the game end within 0.1% of each other.
     PrimordialCharge d;
     d.index = 0;

@@ -11,10 +11,10 @@
 // (102/116) chests in the game language; the bronze chest (101) is left as is.
 //
 // Displayed rates (two decimals, largest remainder so the panel adds up):
-// - Diamond 108/115: 2% Divine; then 3% Sanguis (quality 2/3/4 = 72/23/5) and 5%
+// - Diamond 108/115: 2% Divine; then 3% Sanguis (quality 2/3/4 = 72/23/5) and 2.45%
 //   items (chest_item_table) of the remaining draws; the rest from the original pool
-//   1021 weights (quality 2/3/4 = 4058/1231/272, total 5561). Sanguis pieces are
-//   counted in their quality row; the 4.75% of items is stated in the rule text.
+//   1021 weights plus the five pieces of extra_piece_table() (quality 2/3/4 = 5749/1743/384, total 7876). Sanguis pieces are
+//   counted in their quality row; the 2.33% of items is stated in the rule text.
 // - Weapon 102/116: 2% Divine; 98% base weapons with weights 491/149/34.
 // Translations other than Portuguese were written for this project and need a
 // native-speaker review. Unknown language indices fall back to English.
@@ -25,22 +25,22 @@ namespace kinja {
 constexpr int kChestRulesLanguageCount = 16;
 constexpr int kChestRulesEnglish = 2;
 
-// Original pool 1021 (diamond chests) non-Divine weights by quality, CHESTS_V148.
-constexpr int kDiamondGoodWeight = 4058;
-constexpr int kDiamondRareWeight = 1231;
-constexpr int kDiamondEpicWeight = 272;
+// Original pool 1021 (diamond chests) non-Divine weights by quality (CHESTS_V148) plus extra_piece_table().
+constexpr int kDiamondGoodWeight = 4058 + 1691;
+constexpr int kDiamondRareWeight = 1231 + 512;
+constexpr int kDiamondEpicWeight = 272 + 112;
 
 // Rows in the original order of probability_desc: Divine, Epic, Rare, Good.
 inline const std::array<const char*, 4>& diamond_chest_rates() {
     static const std::array<const char*, 4> rows = {
         "unknown_equip$4$c_gold_equip$2%",
-        "unknown_equip$4$c_epic_equip$4.56%",
-        "unknown_equip$3$c_rare_equip$20.67%",
-        "unknown_equip$2$c_good_equip$68.02%",
+        "unknown_equip$4$c_epic_equip$4.67%",
+        "unknown_equip$3$c_rare_equip$21.20%",
+        "unknown_equip$2$c_good_equip$69.80%",
     };
     return rows;
 }
-constexpr double kDiamondItemRate = 4.75;   // stated in the rule text, not a row
+constexpr double kDiamondItemRate = 2.33;   // stated in the rule text, not a row
 
 inline const std::array<const char*, 4>& weapon_chest_rates() {
     static const std::array<const char*, 4> rows = {
@@ -59,22 +59,22 @@ inline const char* pick_language(const char* const (&texts)[kChestRulesLanguageC
 // Replaces "Baús Divinos concedem equipamento Divino limitado regularmente..."
 inline const char* diamond_chest_rule_text(int language) {
     static const char* const kTexts[kChestRulesLanguageCount] = {
-        "神装：每次抽取2%，无期限轮换。4.75%的抽取获得道具（钥匙、魂石等）。凝血装备计入上方品质概率。",
-        "神裝：每次抽取2%，無期限輪換。4.75%的抽取獲得道具（鑰匙、魂石等）。凝血裝備計入上方品質機率。",
-        "Divine: 2% per draw, no rotating period. 4.75% of draws give an item (keys, Soulstone and more). Sanguis pieces are included in the qualities above.",
-        "신화: 뽑기마다 2%, 기간 교체 없음. 뽑기의 4.75%는 아이템(열쇠, 영혼석 등)입니다. 핏빛 장비는 위 등급 확률에 포함됩니다.",
-        "神装：1回ごとに2%、期間ごとの入れ替えなし。4.75%の確率でアイテム（鍵、ソウルストーンなど）。ブラッド装備は上の品質確率に含まれます。",
-        "Göttlich: 2 % pro Ziehung, ohne wechselnde Zeiträume. 4,75 % der Ziehungen geben einen Gegenstand (Schlüssel, Seelenstein u. a.). Blut-Teile zählen zu den Qualitäten oben.",
-        "Divin : 2 % par tirage, sans rotation périodique. 4,75 % des tirages donnent un objet (clés, Pierre d'âme, etc.). Les pièces Sanguis sont comprises dans les qualités ci-dessus.",
-        "Divino: 2 % por tirada, sin rotación por periodo. El 4,75 % de las tiradas da un objeto (llaves, Piedra de alma y más). Las piezas de Sanguis están en las calidades de arriba.",
-        "Divino: 2% por sorteio, sem rodízio por período. 4,75% dos sorteios dão um item (chaves, Pedra da Alma e outros). Peças Sanguinárias entram nas qualidades acima.",
-        "Божественное: 2% за попытку, без смены по периодам. 4,75% попыток дают предмет (ключи, Камень души и др.). Кровавые предметы входят в качества выше.",
-        "Divino: 2% per estrazione, senza rotazione periodica. Il 4,75% delle estrazioni dà un oggetto (chiavi, Pietra dell'anima e altro). I pezzi Sanguis rientrano nelle qualità sopra.",
-        "Divine: 2% per tarikan, tanpa rotasi periode. 4,75% tarikan memberi item (kunci, Batu Jiwa, dan lainnya). Bagian Sanguis termasuk dalam kualitas di atas.",
-        "เทวะ: 2% ต่อการสุ่ม ไม่มีการหมุนเวียนตามช่วงเวลา 4.75% ของการสุ่มได้ไอเทม (กุญแจ ศิลาวิญญาณ และอื่นๆ) ชิ้นส่วนโลหิตรวมอยู่ในระดับด้านบน",
-        "Thần Thánh: 2% mỗi lượt, không luân phiên theo kỳ. 4,75% lượt nhận vật phẩm (chìa khóa, Linh Thạch và khác). Trang bị Nhuốm Máu tính trong các phẩm chất trên.",
-        "مقدس: 2% لكل سحب، بلا تبديل دوري. 4.75% من السحوبات تمنح عنصرًا (مفاتيح، حجر الروح وغيرها). قطع الدماء مشمولة في الجودات أعلاه.",
-        "İlahi: Çekiliş başına %2, dönemsel değişim yok. Çekilişlerin %4,75'i eşya verir (anahtarlar, Ruh Taşı ve diğerleri). Pıhtı parçaları yukarıdaki kalitelere dahildir.",
+        "神装：每次抽取2%，无期限轮换。2.33%的抽取获得道具（钥匙或英雄手册）。凝血装备计入上方品质概率。",
+        "神裝：每次抽取2%，無期限輪換。2.33%的抽取獲得道具（鑰匙或英雄手冊）。凝血裝備計入上方品質機率。",
+        "Divine: 2% per draw, no rotating period. 2.33% of draws give an item (keys or Hero Manual). Sanguis pieces are included in the qualities above.",
+        "신화: 뽑기마다 2%, 기간 교체 없음. 뽑기의 2.33%는 아이템(열쇠 또는 히어로 책)입니다. 핏빛 장비는 위 등급 확률에 포함됩니다.",
+        "神装：1回ごとに2%、期間ごとの入れ替えなし。2.33%の確率でアイテム（カギまたは英雄マニュアル）。ブラッド装備は上の品質確率に含まれます。",
+        "Göttlich: 2 % pro Ziehung, ohne wechselnde Zeiträume. 2,33 % der Ziehungen geben einen Gegenstand (Schlüssel oder Heldenhandbuch). Blut-Teile zählen zu den Qualitäten oben.",
+        "Divin : 2 % par tirage, sans rotation périodique. 2,33 % des tirages donnent un objet (clés ou Manuel du héros). Les pièces Sanguis sont comprises dans les qualités ci-dessus.",
+        "Divino: 2 % por tirada, sin rotación por periodo. El 2,33 % de las tiradas da un objeto (llaves o Manual del héroe). Las piezas de Sanguis están en las calidades de arriba.",
+        "Divino: 2% por sorteio, sem rodízio por período. 2,33% dos sorteios dão um item (chaves ou Manual do Herói). Peças Sanguinárias entram nas qualidades acima.",
+        "Божественное: 2% за попытку, без смены по периодам. 2,33% попыток дают предмет (ключи или Руководство для героя). Кровавые предметы входят в качества выше.",
+        "Divino: 2% per estrazione, senza rotazione periodica. Il 2,33% delle estrazioni dà un oggetto (chiavi o Manuale dell'Eroe). I pezzi Sanguis rientrano nelle qualità sopra.",
+        "Divine: 2% per tarikan, tanpa rotasi periode. 2,33% tarikan memberi item (kunci atau Manual Hero). Bagian Sanguis termasuk dalam kualitas di atas.",
+        "เทวะ: 2% ต่อการสุ่ม ไม่มีการหมุนเวียนตามช่วงเวลา 2.33% ของการสุ่มได้ไอเทม (กุญแจหรือคู่มือฮีโร่) ชิ้นส่วนโลหิตรวมอยู่ในระดับด้านบน",
+        "Thần Thánh: 2% mỗi lượt, không luân phiên theo kỳ. 2,33% lượt nhận vật phẩm (chìa khóa hoặc Hướng Dẫn Anh Hùng). Trang bị Nhuốm Máu tính trong các phẩm chất trên.",
+        "مقدس: 2% لكل سحب، بلا تبديل دوري. 2.33% من السحوبات تمنح عنصرًا (مفاتيح أو دليل البطل). قطع الدماء مشمولة في الجودات أعلاه.",
+        "İlahi: Çekiliş başına %2, dönemsel değişim yok. Çekilişlerin %2,33'i eşya verir (anahtarlar veya Kahraman El Kitabı). Pıhtı parçaları yukarıdaki kalitelere dahildir.",
     };
     return pick_language(kTexts, language);
 }

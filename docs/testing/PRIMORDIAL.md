@@ -24,6 +24,7 @@ Código: `offline/native/primordial.h` (regras puras), `offline/native/primordia
 - **Botão.** Só existe com a arma Primordial equipada, em todos os modos (ver [Modos](#modos)); no capítulo 1, o tutorial, não aparece. Ícone da arma escurecido enquanto carrega, com o contador embaixo; cor normal e pulsando quando disponível. Tocado sem inimigo na tela, fica armado (mostra "...") e dispara no primeiro que aparecer. O contador zera a cada partida e a cada uso.
 - **Combo.** Conta golpes diretos da arma. Quebra após 5 s sem acertar (3 s a partir de 10 golpes, 2 s a partir de 20). O relógio para sem inimigo na tela. Quebrar zera a carga, mas não tira um especial já disponível. Os números supõem cerca de 100 inimigos por partida (94, 107 e 121 nos registros antigos).
 - Golpes e abates do próprio especial não carregam o próximo.
+- **Recarga (decisão do usuário, 26/12/2026).** Nas quatro armas de combo (1002, 1004, 1007 e 1008), os golpes só voltam a contar 15 s depois que o efeito acaba (`kComboRestSeconds`). O tempo corre sempre, com ou sem inimigo; a pausa o para. O botão mostra a contagem, e a página do especial explica a recarga nas 16 línguas. As armas de abate não têm recarga, e o dano não mudou. Coberto por `primordial_test`; no jogo, ainda não visto.
 
 | Arma | Especial | Condição | Efeito |
 |---|---|---|---|

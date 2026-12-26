@@ -89,15 +89,21 @@ struct PrimordialCharge {
     int32_t progress = 0;    // kills, or hits of the unbroken combo
     float combo_left = 0;
     float active_left = 0;
+    float rest_left = 0;     // combo weapons: recharge after the effect
     bool ready = false;
     constexpr void start(int32_t i, int32_t divisor = 1) { index = i; need = std::max(1, kPrimordial[i].need / divisor); }
 };
+
+// Recharge of the combo weapons, from the end of the effect (user decision): hits do not count until
+// it ends. It always runs, with or without enemies. Kill weapons have none: the enemies of a run
+// already limit them.
+constexpr float kComboRestSeconds = 15.0f;
 
 // Seconds without a hit that break the combo, like the original (shorter as it grows).
 constexpr float combo_window(int32_t combo) { return combo >= 20 ? 2.0f : combo >= 10 ? 3.0f : 5.0f; }
 
 constexpr void charge_add(PrimordialCharge& c, ChargeKind kind) {
-    if (c.index < 0 || c.ready || c.active_left > 0 || kPrimordial[c.index].kind != kind) return;
+    if (c.index < 0 || c.ready || c.active_left > 0 || c.rest_left > 0 || kPrimordial[c.index].kind != kind) return;
     ++c.progress;
     if (kind == ChargeKind::Combo) c.combo_left = combo_window(c.progress);
     if (c.progress >= c.need) c.ready = true;
@@ -107,7 +113,12 @@ constexpr void charge_add(PrimordialCharge& c, ChargeKind kind) {
 // Breaking it loses the progress, but not a special that is already available.
 constexpr void charge_tick(PrimordialCharge& c, float delta, bool enemy_on_screen) {
     if (c.index < 0) return;
-    if (c.active_left > 0) { c.active_left = std::max(0.0f, c.active_left - delta); return; }
+    if (c.active_left > 0) {
+        c.active_left = std::max(0.0f, c.active_left - delta);
+        if (c.active_left <= 0 && kPrimordial[c.index].kind == ChargeKind::Combo) c.rest_left = kComboRestSeconds;
+        return;
+    }
+    if (c.rest_left > 0) { c.rest_left = std::max(0.0f, c.rest_left - delta); return; }
     if (c.ready || c.progress == 0 || kPrimordial[c.index].kind != ChargeKind::Combo || !enemy_on_screen) return;
     c.combo_left -= delta;
     if (c.combo_left <= 0) c.progress = 0;
