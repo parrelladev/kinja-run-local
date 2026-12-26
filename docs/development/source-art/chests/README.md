@@ -25,6 +25,8 @@ Forma, materiais e câmera ficam em `chest.glsl`; ângulo da tampa e enquadramen
 
 **Posição no cartão:** o quadro fechado tem espaço vazio em cima, reservado à tampa aberta, então o desenho fica baixo. `shop.html` compensa por baú com `--art-x`/`--art-y`. Se o enquadramento mudar, meça de novo.
 
-**APK de teste:** `v3.0.0-lab-chests1` (commit `85728b1`, package `audit1`, mesma `.so` da `lab-summary5`), SHA-256 `1EA0172BD2B176939FB99896E368B587BDA5E61BF16EEDD2CE0D9377BEEB8BAF`. Certificado, `.so`, seeds e os 244 arquivos de `assets/ui` conferidos; não instalado.
+**APK atual:** `v3.0.0-lab-chests2` (commit `af2a518`), igual ao anterior mais a centralização na Loja, SHA-256 `CE6221E0B84AD2F8DF17A30E6E7CFA3D9CEEF64BD8AB198B4194D50A601DA5B9`; mesmas conferências, não instalado.
+
+**APK anterior:** `v3.0.0-lab-chests1` (commit `85728b1`, package `audit1`, mesma `.so` da `lab-summary5`), SHA-256 `1EA0172BD2B176939FB99896E368B587BDA5E61BF16EEDD2CE0D9377BEEB8BAF`. Certificado, `.so`, seeds e os 244 arquivos de `assets/ui` conferidos; visto pelo usuário no jogo.
 
 Ao gerar de novo, copie os `.webp` para os nomes de destino da tabela. As versões desenhadas no VectorCraft foram descartadas; estão no commit `f86550b`.
