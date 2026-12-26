@@ -43,7 +43,7 @@ Avisos esperados:
 
 ## Notas do release
 
-Ao publicar no GitHub Releases, guarde o texto em `docs/releases/<versão>.md` (cobrindo tudo desde o release anterior). O aviso de atualização do jogo compara a tag do release (`v2.4.18` etc.) com `CURRENT_VERSION_CODE`.
+Ao publicar no GitHub Releases, guarde o texto em `docs/releases/<versão>.md` (cobrindo tudo desde o release anterior). O aviso de atualização do jogo compara a tag do release (`v2.4.18` etc.) com `CURRENT_VERSION_CODE`. Antes de compilar, troque o número nos três lugares: `CURRENT_VERSION_CODE` e `CURRENT_DISPLAY_VERSION` (`OfflineActivity.java`) e `kOfflineDisplayVersion` (`backup_text.h`).
 
 ## 5. Depois dos testes do usuário
 

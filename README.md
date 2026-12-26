@@ -6,11 +6,11 @@
 
 **Kinja Run is back: no server, no ads, and new content.**
 
-[**⬇️ Download the latest version**](https://github.com/parrelladev/kinja-run-local/releases/latest) · [What's new](docs/releases/v3.0.0.md) · [Telegram group](https://t.me/+qQOFTsU3Vyw0YWFh) · [Report a problem](https://github.com/parrelladev/kinja-run-local/issues)
+[**⬇️ Download the latest version**](https://github.com/parrelladev/kinja-run-local/releases/latest) · [What's new](docs/releases/v3.1.0.md) · [Telegram group](https://t.me/+qQOFTsU3Vyw0YWFh) · [Report a problem](https://github.com/parrelladev/kinja-run-local/issues)
 
-Version **v3.0.0** · Android · 16 languages · tested on a phone and on BlueStacks
+Version **v3.1.0** · Android · 16 languages · tested on a phone and on BlueStacks
 
-<img src="docs/images/readme/especiais.webp" alt="Four Primordial specials in action: Rain of Fire, Ice Age, Eternal Night and Iron Cyclone" width="820">
+<img src="docs/images/readme/especiais.webp" alt="Four Celestial specials in action: Rain of Fire, Ice Age, Eternal Night and Iron Cyclone" width="820">
 
 </div>
 
@@ -20,11 +20,11 @@ The combat, the heroes and the art are still the ones from the original game.
 
 ## What's new
 
-### ⚔️ Primordial weapons
+### ⚔️ Celestial weapons
 
-A tier above Mythic +4. Fuse a Mythic +4 weapon with three Mythic copies of it on the **Craft** screen, and it turns black and gold and gains its **own special attack**. There are eight weapons and eight specials, charged by kills or by an unbroken combo.
+A tier above Mythic +4. Fuse a Mythic +4 weapon with three Mythic copies of it on the **Craft** screen, and it takes on a crystal look and gains its **own special attack**, in every mode. There are eight weapons and eight specials, charged by kills or by an unbroken combo.
 
-<p align="center"><img src="docs/images/readme/primordial.webp" alt="Primordial weapons in the bag and the details of Cinder Slay" width="620"></p>
+<p align="center"><img src="docs/images/readme/primordial.webp" alt="Celestial weapons in the bag and the details of Cinder Slay" width="620"></p>
 
 ### 🎮 Events and Secret Realms
 
@@ -40,7 +40,7 @@ A tier above Mythic +4. Fuse a Mythic +4 weapon with three Mythic copies of it o
 
 ### 🔥 Pacts, challenges and achievements
 
-- **Pacts:** five optional handicaps, like playing without revives or taking double damage. Win and earn up to **+145%** gold and EXP.
+- **Pacts:** five optional handicaps, like playing without revives or taking double damage. They open at Chapter 5. Win and earn up to **+145%** gold and EXP.
 - **Challenges:** three a day, with a bonus for completing them all.
 - **Achievements:** 237 permanent ones, all with rewards.
 
