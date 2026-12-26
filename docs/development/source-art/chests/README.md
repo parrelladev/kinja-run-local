@@ -1,8 +1,8 @@
 # Baús da Loja: arte nova
 
-Três baús em 3D com a forma do Diamond Chest original do jogo e os materiais de três peitorais. Propostos para substituir os `bau_*` atuais, que destoam.
+Três baús em 3D com a forma do Diamond Chest original do jogo e os materiais de três peitorais. Substituíram os `bau_*` antigos, que destoavam.
 
-| Arquivos | Materiais | Destino proposto em `offline/assets/ui/` |
+| Arquivos | Materiais | Destino em `offline/assets/ui/` |
 |---|---|---|
 | `bau_simples_{1,2,3}` | Couro emborrachado, lona oliva e âmbar (`eq_2001`) | `bau_madeira_{1,2,3}.webp` |
 | `bau_armas_{1,2,3}` | Laca carmesim, marfim e olho de fenda | `bau_armamentos_{1,2,3}.webp` |
@@ -21,4 +21,6 @@ Três baús em 3D com a forma do Diamond Chest original do jogo e os materiais d
 
 Forma, materiais e câmera ficam em `chest.glsl`; ângulo da tampa e enquadramento, em `render.html`.
 
-**Estado:** vistos na Loja e na animação de abertura, no navegador (cópia temporária de `offline/assets/ui`, 420×800). **Não estão no jogo** e não foram vistos no aparelho. As versões desenhadas no VectorCraft foram descartadas; estão no commit `f86550b`.
+**Estado:** em uso em `offline/assets/ui`. Vistos na Loja e na animação de abertura no navegador (420×800). Ainda não entraram em uma build nem foram vistos no aparelho.
+
+Ao gerar de novo, copie os `.webp` para os nomes de destino da tabela. As versões desenhadas no VectorCraft foram descartadas; estão no commit `f86550b`.
