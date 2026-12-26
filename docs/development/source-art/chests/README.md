@@ -8,9 +8,11 @@ Três baús desenhados no VectorCraft a partir de peças do próprio jogo, para 
 | `bau_armas` | Peitoral carmesim com olho | `bau_armamentos_1.webp` |
 | `bau_equipamentos` | Peitoral de ouro e cristal (`eq_2004`) | `bau_equipamentos_1.webp` |
 
-- `.vectorcraft`: fonte editável, em grupos nomeados (base, tampa, emblema). `.svg`: vetor. `.png`: 1280×1280. `.webp`: 640×640, o tamanho que a Loja usa. Todos com fundo transparente.
-- Sem sombra nem halo embutidos: `shop.html` e `chest_open.css` já os aplicam.
-- `prancha.png`: comparação com a referência, o baú atual e `act_starbox_2`, sobre as cores de cada cartão, em 410, 114 e 60 px.
+- `.vectorcraft`: fonte editável, uma peça por grupo nomeado. `.svg`: o mesmo desenho, com filtros de luz. `.png`: 1280×1280. `.webp`: 640×640, o tamanho que a Loja usa. Todos com fundo transparente.
+- **Pintura (2ª versão):** a primeira era chapada demais perto dos originais. Agora cada peça tem relevo iluminado, espessura, sombra de contato e um material próprio: emborrachado, laca, marfim polido, ouro e gema.
+- **Gerador:** `tools/assets/chests/` (`paint.py` = materiais; `simples.py`, `armas.py` e `equipamentos.py` = peças). `python tools/assets/chests/armas.py saida.svg` refaz o SVG. Abra-o no VectorCraft, ajuste os efeitos raster para 144 ppi e exporte o PNG em escala 2.
+- A sombra no chão e o halo não estão embutidos: `shop.html` e `chest_open.css` já os aplicam.
+- `prancha.png`: comparação com a referência, sobre as cores de cada cartão, em 480 e 114 px.
 
 **Estado:** arte pronta e vista em `shop.html` no navegador (cópia temporária, 420×800). **Não está no jogo** e não foi vista no aparelho.
 
