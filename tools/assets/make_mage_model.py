@@ -1,0 +1,529 @@
+"""Build the model of the fifth hero (the mage) from the user's turnaround picture.
+
+The picture (docs/development/source-art/mage/reference_turnaround.jpg) was drawn over the four views of
+Robin's body, so the two match to a few pixels. The body, with its weights, comes from Robin (see
+make_robin_model.py); hat, scarf, capelet, tunic and small pieces are modelled here, in the pixels of the
+picture; and the picture itself, seen from each side, is the texture.
+
+Space of the new parts: "picture space" (px, Y, pz) = pixels right of the middle of the front view, down from
+the top of the picture, and right of the middle of the second view. place() turns it into the posed model.
+
+Output (offline/assets/ui): mage_model.bundle (one Mesh, `mage_mesh`), mage_color.png and mage_light.png.
+Read-only on the APK. Usage: python tools/assets/make_mage_model.py [--out <dir>] [--preview <png>]
+"""
+import argparse, hashlib, json, math, pathlib, zipfile
+
+import make_robin_model as base
+import numpy as np
+import UnityPy
+from PIL import Image
+from scipy import ndimage, sparse
+from scipy.sparse import csgraph
+
+REPO = base.REPO
+PICTURE = REPO / 'docs/development/source-art/mage/reference_turnaround.jpg'
+SCALE, MID_Y, MID_YW, MID_ZW = 973.0, 316.0, 0.2935, -0.1075  # pixels per unit; picture middle in the model
+VIEWS = [250, 750, 1250, 1750]                                # middle column of each view
+DIRS = np.array([[0, 0, 1], [-1, 0, 0], [0, 0, -1], [1, 0, 0]], float)  # where the camera of each view stands
+KEEP = {0, 2, 4, 22, 25, 26}  # parts of Robin: arms, body with legs and tail, head, bracers, hands
+ATLAS = 1024
+FUR, LEATHER, CLAW = (40, 35, 50), (92, 68, 66), (222, 200, 200)
+PURPLE, PURPLE_DARK, NAVY, PINK, SILVER, TEAL = (88, 52, 128), (52, 30, 82), (44, 36, 88), (132, 44, 98), (176, 172, 196), (32, 92, 100)
+SWATCHES = [FUR, LEATHER, CLAW, PURPLE, PURPLE_DARK, NAVY, PINK, SILVER, TEAL, (70, 200, 90), (120, 60, 200), (150, 210, 235), (180, 90, 50), (110, 60, 235)]
+
+
+def place(p):
+    p = np.asarray(p, float)
+    return np.stack([p[..., 0] / SCALE, MID_YW - (p[..., 1] - MID_Y) / SCALE, p[..., 2] / SCALE + MID_ZW], -1)
+
+
+def project(v, view):
+    """Model points -> pixel of the picture (x, y) and depth towards the camera of that view."""
+    side = [v[:, 0], v[:, 2] - MID_ZW, -v[:, 0], -(v[:, 2] - MID_ZW)][view]
+    return VIEWS[view] + side * SCALE, MID_Y - (v[:, 1] - MID_YW) * SCALE, v @ DIRS[view]
+
+
+# ---- new parts ----------------------------------------------------------------------------------------
+
+class Part:
+    """Triangles in picture space. weigh(points) -> {bone: weights}. swatch: colour where no view sees it."""
+
+    def __init__(self, name, points, faces, weigh, swatch, flat=False):
+        self.name, self.p, self.f = name, np.asarray(points, float), np.asarray(faces, int)
+        self.weigh, self.swatch, self.flat = weigh, swatch, flat
+
+
+CLOTH = ('scarf', 'cape', 'cape inside', 'skirt', 'skirt inside', 'skirt back', 'panel')
+
+
+def grid(rows, closed=True, flip=False):
+    n, faces = len(rows[0]), []
+    for r in range(len(rows) - 1):
+        for c in range(n if closed else n - 1):
+            a, b = r * n + c, r * n + (c + 1) % n
+            faces += [(a, b, a + n), (b, b + n, a + n)]
+    return [p for row in rows for p in row], [f[::-1] for f in faces] if flip else faces
+
+
+def lining(points, faces, push):
+    """The inside of a cloth: same shape, turned over and a little inwards."""
+    p = np.asarray(points, float)
+    middle = p.mean(0)
+    d = p - middle
+    d[:, 1] = 0
+    return p - d / (np.linalg.norm(d, axis=1, keepdims=True) + 1e-9) * push, [f[::-1] for f in faces]
+
+
+def only(**bones):
+    return lambda p: {b.replace('_', ' '): np.full(len(p), w) for b, w in bones.items()}
+
+
+def box(centre, half, turn):
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    points, faces = [], []
+    for axis in range(3):
+        for sign in (-1, 1):
+            u, v = [i for i in range(3) if i != axis]
+            quad = []
+            for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                q = np.zeros(3)
+                q[axis], q[u], q[v] = sign * half[axis], a * half[u], b * half[v]
+                quad.append((centre[0] + q[0] * c - q[1] * s, centre[1] + q[0] * s + q[1] * c, centre[2] + q[2]))
+            n = len(points)
+            points += quad
+            faces += [(n, n + 1, n + 2), (n, n + 2, n + 3)]
+    return points, faces
+
+
+def ball(c, r, rows=6, n=9, squash=1.0):
+    ring = lambda t: [(c[0] + r * math.sin(t) * math.sin(a), c[1] - r * squash * math.cos(t), c[2] + r * math.sin(t) * math.cos(a))
+                      for a in np.arange(n) * 2 * math.pi / n]
+    return grid([ring(max(0.02, min(math.pi - 0.02, math.pi * k / rows))) for k in range(rows + 1)])
+
+
+def torus(c, r, thick, axis, n=12, m=5):
+    axis = np.array(axis, float) / np.linalg.norm(axis)
+    u = np.cross(axis, [0.3, 1, 0.2])
+    u /= np.linalg.norm(u)
+    v = np.cross(axis, u)
+    rows = []
+    for i in range(n + 1):
+        a = 2 * math.pi * i / n
+        out = u * math.cos(a) + v * math.sin(a)
+        rows.append([tuple(np.array(c) + out * (r + thick * math.cos(b)) + axis * thick * math.sin(b)) for b in np.arange(m) * 2 * math.pi / m])
+    return grid(rows)
+
+
+def rod(a, b, ra, rb, n=8):
+    a, b = np.array(a, float), np.array(b, float)
+    d = (b - a) / np.linalg.norm(b - a)
+    u = np.cross(d, [0, 0.2, 1])
+    u /= np.linalg.norm(u)
+    v = np.cross(d, u)
+    ring = lambda c, r: [tuple(c + r * (u * math.cos(t) + v * math.sin(t))) for t in np.arange(n) * 2 * math.pi / n]
+    return grid([ring(a, 0.01), ring(a, ra), ring(b, rb), ring(b, 0.01)])
+
+
+def ring(angles, rx, front, back, y):
+    """Points around the body: angle 0 is the front, 90 the right of the picture."""
+    out = []
+    for d in angles:
+        a = math.radians(d)
+        out.append((rx * math.sin(a), y(d) if callable(y) else y, (front + back) / 2 + (front - back) / 2 * math.cos(a)))
+    return out
+
+
+def curve(*points):
+    xs, ys = zip(*points)
+    return lambda d: float(np.interp((d + 180) % 360 - 180, xs, ys))
+
+
+def parts():
+    head = only(Head=1)
+    out = []
+    add = lambda name, shape, weigh, swatch, **k: out.append(Part(name, shape[0], shape[1], weigh, swatch, **k))
+    around = np.arange(0, 360, 15)
+
+    # Hat. Each ring of the cone: its front and back points in the side view, and half its width in the front view.
+    cone = [((166, 169), (34, 171), 58), ((158, 141), (45, 143), 50), ((147, 119), (50, 121), 43), ((126, 95), (54, 112), 38), ((104, 72), (54, 104), 33),
+            ((76, 55), (54, 100), 29), ((50, 43), (50, 97), 23), ((32, 56), (32, 93), 16), ((14, 70), (13, 95), 10), ((-26, 61), (-26, 63), 1)]
+    rows = []
+    for (fz, fy), (bz, by), rx in cone:
+        rows.append([(rx * math.sin(math.radians(d)), (fy + by) / 2 + (fy - by) / 2 * math.cos(math.radians(d)),
+                      (fz + bz) / 2 + (fz - bz) / 2 * math.cos(math.radians(d))) for d in around])
+    add('hat', grid(rows), head, PURPLE)
+    edge = curve((-180, 208), (-130, 204), (-90, 192), (-40, 188), (0, 199), (40, 201), (90, 205), (130, 209), (180, 208))
+    brim = [ring(around, 58, 166, 34, 169), ring(around, 100, 203, 0, lambda d: 170 + 0.42 * (edge(d) - 170)), ring(around, 146, 238, -36, edge)]
+    top = grid(brim)
+    add('brim', top, head, PURPLE)
+    add('brim under', ([(x, y + 3, z) for x, y, z in top[0]], [f[::-1] for f in top[1]]), head, PURPLE_DARK)
+    add('buckle', box((-6, 146, 163), (20, 20, 6), 0), head, (170, 130, 80), flat=True)
+    feather = [(64, 59), (52, 70), (43, 88), (31, 100), (38, 116), (46, 134), (53, 116), (60, 98), (65, 80)]
+    for z, turn in ((112, 1), (109, -1)):
+        f = [(0, i, i + 1)[::turn] for i in range(1, len(feather) - 1)]
+        add('feather', ([(x, y, z) for x, y in feather], f), head, (110, 60, 235), flat=True)
+    add('crystal', ball((0, 136, 14.5), 8, 4, 6, 2.5), head, (150, 210, 235), flat=True)
+    add('beads', ball((0, 109, 15), 4, 4, 6, 2.0), head, SILVER)
+    add('thread', rod((0, 90, 15), (0, 104, 15), 1.2, 1.2, 5), head, SILVER)
+    add('hat ring', torus((0, 82, 15), 13, 2, (0, 0.15, 1), 10, 4), head, SILVER)
+    add('earring L', torus((-88, 142, 110), 11, 2.2, (0.35, 0.2, 1), 12, 5), only(er01L=1), SILVER)
+    add('earring R', torus((88, 148, 110), 12, 2.2, (-0.35, 0.2, 1), 12, 5), only(er01R=1), SILVER)
+
+    # Cloth. The seams are closed; the pictures paint the openings.
+    scarf = [ring(around, 46, 128, 50, curve((-180, 251), (-90, 266), (0, 279), (90, 266), (180, 251))),
+             ring(around, 63, 150, 37, curve((-180, 281), (-90, 285), (0, 300), (90, 285), (180, 281))),
+             ring(around, 57, 150, 34, curve((-180, 317), (-150, 311), (-90, 303), (-40, 322), (0, 338), (40, 322), (90, 303), (150, 311), (180, 317)))]
+    s = grid(scarf)
+    add('scarf', s, lambda p: {'Spine1': np.full(len(p), 0.8), 'Neck': np.full(len(p), 0.2)}, PINK)
+
+    def cape_weights(p):
+        arm = np.clip((np.abs(p[:, 0]) - 45) / 70, 0, 0.45)
+        return {'Spine1': 1 - arm, 'L UpperArm': arm * (p[:, 0] < 0), 'R UpperArm': arm * (p[:, 0] >= 0)}
+    hem = curve((-180, 346), (-140, 345), (-95, 341), (-60, 345), (-35, 356), (-24, 356), (-18, 322), (18, 322), (24, 356), (35, 356), (60, 345), (95, 338), (140, 340), (180, 346))
+    fine = np.concatenate([np.arange(-180, -40, 14), [-35, -24, -18, -6, 6, 18, 24, 35], np.arange(42, 180, 14)])
+    cape = [ring(fine, 56, 142, 42, 291), ring(fine, 86, 145, 36, 313), ring(fine, 111, 147, 35, hem)]
+    c = grid(cape)
+    add('cape', c, cape_weights, PURPLE)
+    add('cape inside', lining(*c, 3), cape_weights, PURPLE_DARK)
+
+    def skirt_weights(p):
+        leg = np.clip((p[:, 1] - 425) / 70, 0, 1) * 0.55 * np.clip(np.abs(p[:, 0]) / 40, 0, 1)
+        return {'Pelvis': 1 - leg, 'L Thigh': leg * (p[:, 0] < 0), 'R Thigh': leg * (p[:, 0] >= 0)}
+    # Column by column from the front edge to the slit of the tail: waist, belt line and hem.
+    half = [((-14, 390, 146), (-20, 425, 149), (-48, 493, 167)), ((-34, 388, 141), (-42, 425, 147), (-62, 478, 152)), ((-49, 386, 118), (-62, 425, 122), (-83, 463, 118)),
+            ((-53, 386, 92), (-68, 425, 88), (-88, 462, 84)), ((-49, 386, 66), (-62, 425, 55), (-85, 461, 50)), ((-30, 385, 44), (-38, 425, 34), (-50, 484, 17)),
+            ((-13, 385, 38), (-14, 425, 28), (-16, 505, 3)), ((-6, 385, 37), (-8, 412, 32), (-10, 474, 12))]
+    for side in (-1, 1):
+        rows = [[(-side * x, y, z) if side == 1 else (x, y, z) for x, y, z in level] for level in zip(*half)]
+        g = grid(rows, closed=False, flip=side == 1)
+        g = (g[0], [f[::-1] for f in g[1]])
+        add('skirt', g, skirt_weights, NAVY)
+        add('skirt inside', lining(*g, 3), skirt_weights, PURPLE_DARK)
+    add('skirt back', grid([[(-6, 385, 37), (6, 385, 37)], [(-8, 412, 32), (8, 412, 32)]], closed=False), skirt_weights, NAVY)
+    front = [[(-16, 388, 145), (0, 388, 147), (16, 388, 145)], [(-22, 425, 146), (0, 425, 149), (22, 425, 146)], [(-28, 469, 150), (0, 473, 154), (28, 469, 150)]]
+    add('panel', (grid(front, closed=False)[0], [f[::-1] for f in grid(front, closed=False)[1]]), only(Pelvis=1), TEAL)
+
+    waist = only(Spine=0.3, Pelvis=0.7)
+    add('book', box((-62, 415, 129), (17, 28, 21), 20), waist, LEATHER, flat=True)
+    add('pouch', box((57, 408, 122), (15, 21, 17), -20), waist, (120, 62, 44), flat=True)
+    add('buckle belt', box((2, 408, 150), (16, 13, 4), -8), waist, (170, 130, 80), flat=True)
+    chest = only(Spine1=1)
+    for x, y, z, cx, cy, tone in ((-14, 362, 155, 1, 342, (70, 200, 90)), (14, 381, 152, 25, 362, (120, 60, 200))):
+        add('potion', ball((x, y, z), 10.5), chest, tone)
+        add('cork', rod(((x + cx) / 2, (y + cy) / 2, z), (cx, cy, z), 5, 5.5), chest, (150, 170, 200))
+    add('tail ring', torus((0, 456, -160), 19, 2.6, (0, 0.12, 1), 14, 5), 'tail', SILVER)
+    return out
+
+
+# ---- assembly -----------------------------------------------------------------------------------------
+
+def normals(v, f, flat):
+    n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    out = np.zeros_like(v)
+    for k in range(3):
+        np.add.at(out, f[:, k], n)
+    return out / (np.linalg.norm(out, axis=1, keepdims=True) + 1e-12)
+
+
+def robin_body(views, tree, posed, robin_texture):
+    """Kept parts of Robin: faces, and the colour each hidden face should get, told by his own texture."""
+    faces = np.frombuffer(bytes(tree['m_IndexBuffer']), '<u2').reshape(-1, 3).astype(int)
+    _, weld = np.unique(np.round(views[0], 5), axis=0, return_inverse=True)
+    weld = weld.ravel()
+    e = np.r_[faces[:, [0, 1]], faces[:, [1, 2]]]
+    n = weld.max() + 1
+    label = csgraph.connected_components(sparse.coo_matrix((np.ones(len(e)), (weld[e[:, 0]], weld[e[:, 1]])), (n, n)), False)[1][weld]
+    faces = faces[np.isin(label[faces[:, 0]], list(KEEP))]
+    uv = views[4][faces].astype(float).mean(1)
+    h, w = robin_texture.shape[:2]
+    c = robin_texture[(((1 - uv[:, 1]) % 1) * (h - 1)).astype(int), ((uv[:, 0] % 1) * (w - 1)).astype(int)].astype(int)
+    swatch = np.zeros(len(faces), int)                                  # orange fur
+    swatch[c.max(1) < 135] = 1                                          # brown leather
+    swatch[(c.min(1) > 150)] = 2                                        # claws
+    body = label[faces[:, 0]] == 2
+    height = posed[faces].mean(1)[:, 1]
+    swatch[body & (height > 0.17)] = SWATCHES.index(PURPLE_DARK)        # his shirt becomes the tunic
+    swatch[body & (height <= 0.17) & (swatch != 2)] = 0
+    return faces, swatch
+
+
+def clean_picture():
+    """The picture with the grey background replaced by the nearest colour of the figure."""
+    im = np.asarray(Image.open(PICTURE).convert('RGB'))
+    back = np.median(im.reshape(-1, 3), 0)
+    figure = np.abs(im.astype(int) - back).max(2) > 9
+    figure = ndimage.binary_opening(ndimage.binary_closing(figure, iterations=2), iterations=1)
+    label, n = ndimage.label(figure)
+    size = ndimage.sum(figure, label, range(1, n + 1))
+    figure = np.isin(label, 1 + np.flatnonzero(size > 60))
+    core = ndimage.binary_erosion(figure, iterations=2)
+    near = ndimage.distance_transform_edt(~core, return_distances=False, return_indices=True)
+    return im[near[0], near[1]], figure
+
+
+def seen(v, faces, view):
+    """Share of the pixels of each face that no other face hides in that view."""
+    x, y, z = project(v, view)
+    x = x - VIEWS[view] + 250
+    depth, shares = np.full((640, 500), -1e9), np.zeros(len(faces))
+    cells = []
+    for a, b, c in faces:
+        x0, x1 = int(max(0, math.floor(min(x[a], x[b], x[c])))), int(min(499, math.ceil(max(x[a], x[b], x[c]))))
+        y0, y1 = int(max(0, math.floor(min(y[a], y[b], y[c])))), int(min(639, math.ceil(max(y[a], y[b], y[c]))))
+        area = (x[b] - x[a]) * (y[c] - y[a]) - (x[c] - x[a]) * (y[b] - y[a])
+        if x1 < x0 or y1 < y0 or abs(area) < 1e-6:
+            cells.append(None)
+            continue
+        gx, gy = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
+        w1 = ((gx - x[a]) * (y[c] - y[a]) - (x[c] - x[a]) * (gy - y[a])) / area
+        w2 = ((x[b] - x[a]) * (gy - y[a]) - (gx - x[a]) * (y[b] - y[a])) / area
+        ok = (w1 >= -0.02) & (w2 >= -0.02) & (w1 + w2 <= 1.02)
+        if not ok.any():  # smaller than a pixel: judge by its middle
+            gx, gy = np.array([[int(round((x[a] + x[b] + x[c]) / 3))]]).clip(0, 499), np.array([[int(round((y[a] + y[b] + y[c]) / 3))]]).clip(0, 639)
+            d, yy, xx = np.array([(z[a] + z[b] + z[c]) / 3]), gy[0], gx[0]
+        else:
+            d, yy, xx = ((1 - w1 - w2) * z[a] + w1 * z[b] + w2 * z[c])[ok], gy[ok], gx[ok]
+        depth[yy, xx] = np.maximum(depth[yy, xx], d)
+        cells.append((yy, xx, d))
+    for n, cell in enumerate(cells):
+        if cell:
+            shares[n] = (cell[2] >= depth[cell[0], cell[1]] - 0.006).mean()
+    return shares
+
+
+def build(apk):
+    env, obj, tree, views, binds, hashes = base.retarget(apk)
+    world = base.host_paths(apk)
+    path_of = {base.crc(p): p for p in world}
+    bones = [path_of[h] for h in hashes]
+    short = {p.split('/')[-1].replace('Bip001 ', ''): n for n, p in enumerate(bones)}
+    skin = np.array([world[p] @ b for p, b in zip(bones, binds)])
+    robin_texture = np.asarray(base.load(apk, base.COLOR)[1].read().image.convert('RGB'))
+    w0, j0 = views[12].astype(float), views[13].astype(int)
+    move = np.einsum('nk,nkij->nij', w0, skin[j0])
+    posed = np.einsum('nij,nj->ni', move, np.c_[views[0].astype(float), np.ones(len(views[0]))])[:, :3]
+    faces, swatch = robin_body(views, tree, posed, robin_texture)
+    posed_n = np.einsum('nij,nj->ni', move[:, :3, :3], views[1].astype(float))
+    posed_n /= np.linalg.norm(posed_n, axis=1, keepdims=True) + 1e-12
+
+    # The body tells which order of the corners looks outwards in this game.
+    cross = np.cross(posed[faces[:, 1]] - posed[faces[:, 0]], posed[faces[:, 2]] - posed[faces[:, 0]])
+    sign = np.sign((cross * posed_n[faces].mean(1)).sum())
+    V, N, W, J, F, S, own = [posed], [posed_n], [w0], [j0], [faces], [swatch], [np.zeros(len(faces), int)]
+    at = len(posed)
+    for index, part in enumerate(parts(), 1):
+        f = part.f
+        p = part.p
+        if part.flat:
+            p, f = p[f].reshape(-1, 3), np.arange(3 * len(f)).reshape(-1, 3)
+        v = place(p)
+        f = turn_out(part, v, f, sign)
+        if part.weigh == 'tail':
+            near = np.argmin(((posed[:, None, :] - v.mean(0)) ** 2).sum(-1)[:, 0])
+            w, j = np.repeat(w0[near:near + 1], len(v), 0), np.repeat(j0[near:near + 1], len(v), 0)
+        else:
+            table = part.weigh(p)
+            w, j = np.zeros((len(v), 4)), np.zeros((len(v), 4), int)
+            for k, (bone, amount) in enumerate(table.items()):
+                w[:, k], j[:, k] = amount, short[bone]
+        V.append(v); N.append(normals(v, f, part.flat) * sign); W.append(w); J.append(j); F.append(f + at)
+        S.append(np.full(len(f), SWATCHES.index(part.swatch) if part.swatch in SWATCHES else add_swatch(part.swatch)))
+        own.append(np.full(len(f), index))
+        at += len(v)
+    V, N, W, J, F, S, own = map(np.concatenate, (V, N, W, J, F, S, own))
+
+    facing = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]) * sign
+    outward = facing / (np.linalg.norm(facing, axis=1, keepdims=True) + 1e-12)
+
+    # Which view paints each face.
+    share = np.stack([seen(V, F, k) for k in range(4)], 1)
+    look = outward @ DIRS.T
+    # The eyes and the mouth are drawn in the front view: keep the whole face in it.
+    middle = V[F].mean(1)
+    is_face = (own == 0) & (np.abs(middle[:, 0]) < 0.075) & (middle[:, 1] > 0.33) & (middle[:, 1] < 0.42) & (middle[:, 2] > 0.02)
+    look[is_face & (look[:, 0] > 0.15), 0] += 1
+    view = np.full(len(F), -1)
+    for least_share, least_look in ((0.5, 0.1), (0.2, 0.1), (0.2, -0.3)):  # good views first
+        score = np.where((share > least_share) & (look > least_look), look, -9)
+        view = np.where((view < 0) & (score.max(1) > -9), score.argmax(1), view)
+    view = agree(V, F, own, view, share, look)
+    inside = np.isin(own, [i for i, p in enumerate(parts(), 1) if 'inside' in p.name or 'under' in p.name or p.swatch == SILVER])
+    view[inside] = -1
+    return dict(env=env, obj=obj, tree=tree, binds=binds, hashes=hashes, skin=skin, world=world, V=V, N=N, W=W, J=J, F=F, S=S, own=own, view=view)
+
+
+def turn_out(part, v, f, sign):
+    """Order of the corners so that each face looks away from the part (towards it, for linings)."""
+    n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]) * sign
+    c = v[f].mean(1)
+    if part.name in ('brim', 'brim under'):
+        away = np.tile([0.0, 1.0, 0.0], (len(f), 1))
+    elif part.name in CLOTH:
+        away = c - place([0, 0, 92])
+        away[:, 1] = 0
+    else:
+        away = c - v.mean(0)
+    if part.name in ('brim under', 'cape inside', 'skirt inside'):
+        away = -away
+    dot = (n * away).sum(1)
+    wrong = dot < 0 if part.flat and part.name != 'feather' else np.full(len(f), dot.sum() < 0)
+    if part.name == 'feather':
+        wrong = np.full(len(f), (n[:, 2].sum() > 0) != (part.p[0, 2] > 110))
+    f = f.copy()
+    f[wrong] = f[wrong][:, ::-1]
+    return f
+
+
+def agree(v, f, own, view, share, look):
+    """Neighbours taking their colour from different views leave stripes: let each face follow the ones around it."""
+    _, weld = np.unique(np.c_[np.round(v, 4)], axis=0, return_inverse=True)
+    corners = weld.ravel()[f]
+    owner, pairs = {}, []
+    for n, tri in enumerate(corners):
+        for k in range(3):
+            edge = (min(tri[k], tri[k - 1]), max(tri[k], tri[k - 1]))
+            for other in owner.setdefault(edge, []):
+                if own[other] == own[n]:
+                    pairs.append((n, other))
+            owner[edge].append(n)
+    pairs = np.array(pairs)
+    allowed = (share > 0.3) & (look > 0.05)
+    for _ in range(12):
+        votes = np.zeros((len(f), 4))
+        for a, b in ((0, 1), (1, 0)):
+            ok = view[pairs[:, b]] >= 0
+            np.add.at(votes, (pairs[ok, a], view[pairs[ok, b]]), 1)
+        score = np.where(allowed, look + 0.45 * votes, -9)
+        view = np.where(score.max(1) > -9, score.argmax(1), view)
+    return view
+
+
+def add_swatch(colour):
+    SWATCHES.append(colour)
+    return len(SWATCHES) - 1
+
+
+BOXES = [(50, 32, 450, 612), (514, 32, 994, 612), (1050, 32, 1450, 612), (1510, 32, 1988, 612)]  # each view in the picture
+FIT = 0.87
+
+
+def paint(m):
+    """Atlas: the four views in a 2x2 grid and a strip of plain colours. Returns the image and each corner's UV."""
+    picture, _ = clean_picture()
+    atlas = Image.new('RGB', (ATLAS, ATLAS), FUR)
+    offset = []
+    for k, (x0, y0, x1, y1) in enumerate(BOXES):
+        w, h = round((x1 - x0) * FIT), round((y1 - y0) * FIT)
+        ox, oy = (k % 2) * 420 + 8, (k // 2) * 510 + 2
+        ox = [2, 356, 2, 356][k]
+        atlas.paste(Image.fromarray(picture[y0:y1, x0:x1]).resize((w, h), Image.LANCZOS), (ox, oy))
+        offset.append((ox, oy))
+    cell = 28
+    for n, colour in enumerate(SWATCHES):
+        atlas.paste(colour, (800 + (n % 7) * cell, 10 + (n // 7) * cell, 800 + (n % 7 + 1) * cell, 10 + (n // 7 + 1) * cell))
+    F, uv = m['F'], np.zeros((len(m['F']), 3, 2))
+    for k in range(4):
+        pick = m['view'] == k
+        x, y, _ = project(m['V'][F[pick]].reshape(-1, 3), k)
+        x0, y0, x1, y1 = BOXES[k]
+        uv[pick, :, 0] = ((x.clip(x0, x1 - 1) - x0) * FIT + offset[k][0]).reshape(-1, 3)
+        uv[pick, :, 1] = ((y.clip(y0, y1 - 1) - y0) * FIT + offset[k][1]).reshape(-1, 3)
+    none = m['view'] < 0
+    uv[none] = np.stack([800 + (m['S'][none] % 7 + 0.5) * cell, 10 + (m['S'][none] // 7 + 0.5) * cell], 1)[:, None, :]
+    uv /= ATLAS
+    uv[..., 1] = 1 - uv[..., 1]
+    return atlas, uv
+
+
+def pack(m, uv):
+    """Final vertices: one for each (vertex, UV), back in the bind space the game skins from."""
+    key = np.c_[m['F'].reshape(-1, 1), np.round(uv.reshape(-1, 2) * 16384)].astype(int)
+    unique, first, back = np.unique(key, axis=0, return_index=True, return_inverse=True)
+    source, uvs = unique[:, 0], uv.reshape(-1, 2)[first]
+    w, j = m['W'][source], m['J'][source]
+    w = w / w.sum(1, keepdims=True)
+    order = np.argsort(-w, axis=1)
+    w, j = np.take_along_axis(w, order, 1), np.take_along_axis(j, order, 1)
+    j[w == 0] = 0
+    move = np.einsum('nk,nkij->nij', w, m['skin'][j])
+    pos = np.einsum('nij,nj->ni', np.linalg.inv(move), np.c_[m['V'][source], np.ones(len(source))])[:, :3]
+    nor = np.einsum('nji,nj->ni', move[:, :3, :3], m['N'][source])
+    nor /= np.linalg.norm(nor, axis=1, keepdims=True) + 1e-12
+    return pos, nor, uvs, w, j, back.ravel().reshape(-1, 3)
+
+
+def fill(m, pos, nor, uvs, w, j, faces):
+    """Write the arrays into the mesh tree, keeping the vertex layout Robin's mesh has."""
+    tree, count = m['tree'], len(pos)
+    if count > 65535:
+        raise SystemExit('too many vertices')
+    vd = tree['m_VertexData']
+    size = {0: 4, 1: 2, 10: 4}
+    stride, start, total = {}, {}, 0
+    for c in vd['m_Channels']:
+        d = c['dimension'] & 15
+        if d:
+            stride[c['stream']] = max(stride.get(c['stream'], 0), c['offset'] + d * size[c['format']])
+    for s in sorted(stride):
+        stride[s] = (stride[s] + 3) & ~3
+        start[s] = total
+        total = (total + stride[s] * count + 15) & ~15
+    vd['m_VertexCount'], vd['m_DataSize'] = count, bytes(total)
+    raw, views = base.channels(tree)
+    if set(views) != {0, 1, 4, 12, 13}:
+        raise SystemExit('unexpected vertex channels: %s' % sorted(views))
+    views[0][:], views[1][:], views[4][:], views[12][:], views[13][:] = pos, nor, uvs, w, j
+    vd['m_DataSize'] = bytes(raw)
+    tree['m_IndexBuffer'] = list(faces.astype('<u2').tobytes()) if isinstance(tree['m_IndexBuffer'], list) else faces.astype('<u2').tobytes()
+    lo, hi = pos.min(0), pos.max(0)
+    bounds = {'m_Center': dict(zip('xyz', map(float, (lo + hi) / 2))), 'm_Extent': dict(zip('xyz', map(float, (hi - lo) / 2)))}
+    if len(tree['m_SubMeshes']) != 1:
+        raise SystemExit('unexpected submeshes')
+    tree['m_SubMeshes'][0].update(firstByte=0, indexCount=faces.size, baseVertex=0, firstVertex=0, vertexCount=count, localAABB=bounds)
+    tree['m_LocalAABB'] = bounds
+    boxes = []
+    for n, b in enumerate(m['binds']):
+        used = ((j == n) & (w > 0)).any(axis=1)
+        local = (np.c_[pos[used], np.ones(used.sum())] @ b.T)[:, :3] if used.any() else None
+        a, z = (local.min(0), local.max(0)) if used.any() else (np.full(3, np.inf), np.full(3, -np.inf))
+        boxes.append({'m_Min': dict(zip('xyz', map(float, a))), 'm_Max': dict(zip('xyz', map(float, z)))})
+    tree['m_BonesAABB'] = boxes
+    tree['m_Name'] = 'mage_mesh'
+    return views
+
+
+def light_map(apk):
+    """Neutral light map: the most common value of Robin's, since that one follows another drawing."""
+    im = np.asarray(base.load(apk, base.LIGHT)[1].read().image.convert('RGB')).reshape(-1, 3)
+    values, counts = np.unique(im // 4, axis=0, return_counts=True)
+    top = np.argsort(-counts)[:6]
+    print('light map values', [(tuple(int(x) * 4 for x in values[t]), round(counts[t] / len(im), 3)) for t in top])
+    return Image.new('RGB', (64, 64), tuple(int(x) * 4 for x in values[top[0]]))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', type=pathlib.Path, default=REPO / 'offline' / 'assets' / 'ui')
+    ap.add_argument('--preview', type=pathlib.Path)
+    a = ap.parse_args()
+    apk_path = REPO / json.loads((REPO / 'config' / 'local.json').read_text(encoding='utf-8-sig'))['originalApk']
+    if hashlib.sha256(apk_path.read_bytes()).hexdigest() != base.APK_SHA256:
+        raise SystemExit('unexpected APK')
+    apk = zipfile.ZipFile(apk_path)
+    m = build(apk)
+    atlas, uv = paint(m)
+    arrays = pack(m, uv)
+    views = fill(m, *arrays)
+    a.out.mkdir(parents=True, exist_ok=True)
+    atlas.save(a.out / 'mage_color.png', optimize=True)
+    light_map(apk).save(a.out / 'mage_light.png')
+    base.write_bundle(m['env'], m['obj'], m['tree'], a.out / 'mage_model.bundle', 'mage')
+    back = next(iter(UnityPy.load(str(a.out / 'mage_model.bundle')).container.values())).read_typetree()
+    assert back['m_Name'] == 'mage_mesh' and back['m_VertexData']['m_VertexCount'] == len(arrays[0])
+    print('vertices %d, triangles %d, painted by view %s' % (len(arrays[0]), len(arrays[5]), np.bincount(m['view'] + 1, minlength=5).tolist()))
+    if a.preview:
+        base.preview(a.preview, a.out / 'mage_color.png', views, m['binds'], m['hashes'], m['tree'], m['world'], centre=(0, MID_YW, MID_ZW), scale=739.5)
+
+
+if __name__ == '__main__':
+    main()

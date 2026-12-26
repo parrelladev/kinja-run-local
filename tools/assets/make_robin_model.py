@@ -175,29 +175,29 @@ def retarget(apk):
     return env, robin_obj, robin, views, binds, host_hash
 
 
-def write_bundle(env, mesh_obj, tree, path):
+def write_bundle(env, mesh_obj, tree, path, name='robin'):
     """Keep only the mesh and the AssetBundle object of the source bundle, under new names."""
     file = env.assets[0]
     mesh_obj.save_typetree(tree)
     ab = next(o for o in env.objects if o.type.name == 'AssetBundle')
     t = ab.read_typetree()
-    t.update(m_Name='robin_model.bundle', m_AssetBundleName='robin_model.bundle', m_Dependencies=[], m_SceneHashes=[],
+    t.update(m_Name=name + '_model.bundle', m_AssetBundleName=name + '_model.bundle', m_Dependencies=[], m_SceneHashes=[],
              m_PreloadTable=[{'m_FileID': 0, 'm_PathID': mesh_obj.path_id}],
-             m_Container=[('robin_mesh', {'preloadIndex': 0, 'preloadSize': 1,
+             m_Container=[(name + '_mesh', {'preloadIndex': 0, 'preloadSize': 1,
                                           'asset': {'m_FileID': 0, 'm_PathID': mesh_obj.path_id}})])
     ab.save_typetree(t)
     for pid in [p for p in file.objects if p not in (mesh_obj.path_id, ab.path_id)]:
         del file.objects[pid]
     file.externals.clear()
     old = file.name
-    new = 'CAB-' + hashlib.md5(b'kinja-offline-robin-model').hexdigest()
+    new = 'CAB-' + hashlib.md5(b'kinja-offline-%s-model' % name.encode()).hexdigest()
     bundle = env.file
     bundle.files[new] = bundle.files.pop(old)
     file.name = new
     path.write_bytes(bundle.save(packer='lz4'))
 
 
-def preview(path, tex, views, binds, host_hash, tree, world):
+def preview(path, tex, views, binds, host_hash, tree, world, centre=None, scale=None):
     """Software render of the skinned mesh in the host prefab's rest pose, front and side."""
     from PIL import Image
     names = {crc(p): p for p in world}
@@ -216,9 +216,9 @@ def preview(path, tex, views, binds, host_hash, tree, world):
     print('posed extent', span.round(3), 'min', out.min(0).round(3))
     for n, yaw in enumerate((0, math.pi / 2, math.pi, -math.pi / 2)):
         c, s = math.cos(yaw), math.sin(yaw)
-        v = out - (out.max(0) + out.min(0)) / 2
+        v = out - ((out.max(0) + out.min(0)) / 2 if centre is None else np.array(centre))
         v = v @ np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]]).T
-        k = 440 / np.ptp(out[:, 1])
+        k = scale or 440 / np.ptp(out[:, 1])
         X, Y, Z = 190 + v[:, 0] * k, 240 - v[:, 1] * k, v[:, 2] * k
         img, zb = np.full((480, 380, 3), 60, np.uint8), np.full((480, 380), -1e9)
         for a, b, d in faces:
