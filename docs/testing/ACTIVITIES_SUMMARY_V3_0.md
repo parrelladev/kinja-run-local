@@ -21,7 +21,8 @@ Nenhum crédito ou save mudou.
 
 - Bridge ARM64 compilado; `BackupStoreTest` passou; testes C++ só COMPILADOS, e nenhum cobre estes hooks.
 - Página real no navegador, com estado simulado: 2/3/4 modificadores nos três níveis (pt e en) e banner na aba do Grande Reino.
-- **Sem APK e sem jogo.**
+- APK de teste `build/kinja-run-offline-v3.0.0-lab-summary1.apk` (código do commit `b45496d`, package `audit1`, chave de laboratório), SHA-256 `1FFAA07C75261A9F3FD4D0C2DE789FB23877722427D81273142A31F415BE59F8`; `.so` `CC7AA6F919E0838980CB35191CD038CB861C216F17BE9853FA2EE0571390F2C4`. Certificado, `.so`, seeds e `assets/ui` conferidos dentro do APK.
+- **Não instalado pelo agente e sem jogo.**
 
 ## Como testar
 
