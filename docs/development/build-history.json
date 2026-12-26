@@ -916,5 +916,11 @@
     "package": "com.habby.kinjarun.offline.audit1",
     "apkSha256": "D2C049E9D7C6E47618D3AC9F55F519E5FE11DF2FBEE77F7A72417589C89D8E0A",
     "nativeSha256": "9C0A3D0F0877757BC561B6F633EA263C9F817ADB54B78A20D8F1BEB07B4E2FDA"
+  },
+  {
+    "buildId": "v3.0.0-lab-chests1",
+    "package": "com.habby.kinjarun.offline.audit1",
+    "apkSha256": "1EA0172BD2B176939FB99896E368B587BDA5E61BF16EEDD2CE0D9377BEEB8BAF",
+    "nativeSha256": "9c0a3d0f0877757bc561b6f633ea263c9f817adb54b78a20d8f1beb07b4e2fda"
   }
 ]
