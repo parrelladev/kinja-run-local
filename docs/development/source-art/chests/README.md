@@ -1,19 +1,24 @@
-# Baús da Loja: arte nova (fechados)
+# Baús da Loja: arte nova
 
-Três baús desenhados no VectorCraft a partir de peças do próprio jogo, para substituir os atuais `bau_*_1.webp`, que destoam (contorno de tinta, rebites, veios de madeira).
+Três baús em 3D com a forma do Diamond Chest original do jogo e os materiais de três peitorais. Propostos para substituir os `bau_*` atuais, que destoam.
 
-| Arquivo | Referência | Destino proposto em `offline/assets/ui/` |
+| Arquivos | Materiais | Destino proposto em `offline/assets/ui/` |
 |---|---|---|
-| `bau_simples` | Peitoral de couro com broche âmbar (`eq_2001`) | `bau_madeira_1.webp` |
-| `bau_armas` | Peitoral carmesim com olho | `bau_armamentos_1.webp` |
-| `bau_equipamentos` | Peitoral de ouro e cristal (`eq_2004`) | `bau_equipamentos_1.webp` |
+| `bau_simples_{1,2,3}` | Couro emborrachado, lona oliva e âmbar (`eq_2001`) | `bau_madeira_{1,2,3}.webp` |
+| `bau_armas_{1,2,3}` | Laca carmesim, marfim e olho de fenda | `bau_armamentos_{1,2,3}.webp` |
+| `bau_equipamentos_{1,2,3}` | Ouro, cristal azul e gema ciano (`eq_2004`) | `bau_equipamentos_{1,2,3}.webp` |
 
-- `.vectorcraft`: fonte editável, uma peça por grupo nomeado. `.svg`: o mesmo desenho, com filtros de luz. `.png`: 1280×1280. `.webp`: 640×640, o tamanho que a Loja usa. Todos com fundo transparente.
-- **Pintura (2ª versão):** a primeira era chapada demais perto dos originais. Agora cada peça tem relevo iluminado, espessura, sombra de contato e um material próprio: emborrachado, laca, marfim polido, ouro e gema.
-- **Gerador:** `tools/assets/chests/` (`paint.py` = materiais; `simples.py`, `armas.py` e `equipamentos.py` = peças). `python tools/assets/chests/armas.py saida.svg` refaz o SVG. Abra-o no VectorCraft, ajuste os efeitos raster para 144 ppi e exporte o PNG em escala 2.
-- A sombra no chão e o halo não estão embutidos: `shop.html` e `chest_open.css` já os aplicam.
-- `prancha.png`: comparação com a referência, sobre as cores de cada cartão, em 480 e 114 px.
+- Quadros: `_1` fechado, `_2` entreaberto, `_3` aberto, os mesmos que `chest_open.js` alterna. `.png` 1280×1280, `.webp` 640×640, fundo transparente.
+- **Forma:** modelada do zero, olhando os quadros originais (blocos laterais, miolo em barril, aba grossa, medalhão com espinhos, pés quadrados). A malha do jogo não foi extraída nem usada.
+- A sombra no chão não está embutida: `shop.html` e `chest_open.css` já a aplicam. O brilho interno dos quadros 2 e 3 está embutido.
+- `prancha.png`: original e referência em cima, os três quadros, e a comparação em 122 px.
 
-**Estado:** arte pronta e vista em `shop.html` no navegador (cópia temporária, 420×800). **Não está no jogo** e não foi vista no aparelho.
+**Gerar de novo** (`tools/assets/chests3d/`; precisa de GPU com WebGL2, numpy, scipy e Pillow):
 
-**Antes de trocar:** `chest_open.js` alterna três quadros (`_1` fechado, `_2` entreaberto, `_3` aberto). Só existe o quadro fechado; trocar apenas o `_1` faz o baú virar o antigo no meio da abertura.
+1. `python serve.py <pasta temporária> 8942`
+2. Abrir `http://127.0.0.1:8942/render.html` e rodar `all(1280, 512)` no console. Terminou quando `res` tem 9 itens.
+3. `python export.py <pasta temporária> docs/development/source-art/chests`
+
+Forma, materiais e câmera ficam em `chest.glsl`; ângulo da tampa e enquadramento, em `render.html`.
+
+**Estado:** vistos na Loja e na animação de abertura, no navegador (cópia temporária de `offline/assets/ui`, 420×800). **Não estão no jogo** e não foram vistos no aparelho. As versões desenhadas no VectorCraft foram descartadas; estão no commit `f86550b`.

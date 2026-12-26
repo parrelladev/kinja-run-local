@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf8"><title>render</title><canvas id="c"></canvas><script>
+async function render(theme,lid,name,N,spp,cy=1.12,fl=5.6){
+ const src=await (await fetch('chest.glsl?'+Math.random())).text(); const c=document.getElementById('c'); c.width=c.height=N;
+ const gl=c.getContext('webgl2',{premultipliedAlpha:false,preserveDrawingBuffer:true}); if(!gl.getExtension('EXT_color_buffer_float')) throw 'float';
+ const V='#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}';
+ const mk=(f)=>{const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,V],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);gl.attachShader(p,o);}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw gl.getProgramInfoLog(p);return p;};
+ const P=mk(`#version 300 es\n#define THEME ${theme}\n#define CY ${cy.toFixed(3)}\n#define FL ${fl.toFixed(3)}\n`+src);
+ const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,N,N);
+ const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+ gl.getExtension('EXT_float_blend');gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.viewport(0,0,N,N);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.enable(gl.SCISSOR_TEST);gl.useProgram(P);
+ const L=n=>gl.getUniformLocation(P,n);gl.uniform2f(L('uRes'),N,N);gl.uniform1f(L('uLid'),lid);
+ const T=N/4,one=new Float32Array(4),t0=performance.now();
+ for(let s=0;s<spp;s++){gl.uniform1i(L('uFrame'),s);for(let y=0;y<N;y+=T)for(let x=0;x<N;x+=T){gl.scissor(x,y,T,T);gl.drawArrays(gl.TRIANGLES,0,3);}
+  if(s%2==1){gl.readPixels(0,0,1,1,gl.RGBA,gl.FLOAT,one);window.prog=name+' '+s+' '+((performance.now()-t0)/1000).toFixed(1);if(s%8==7)await new Promise(r=>{const m=new MessageChannel();m.port1.onmessage=r;m.port2.postMessage(0)});}}
+ const out=new Float32Array(N*N*4);gl.readPixels(0,0,N,N,gl.RGBA,gl.FLOAT,out);
+ await fetch('/save/'+name+'?n='+N+'&s='+spp+'&g='+(lid?1:0),{method:'POST',body:out.buffer});return name+' '+((performance.now()-t0)/1000).toFixed(1)+'s';}
+// 9 quadros: tampa fechada, entreaberta e aberta
+window.res=[];
+async function all(N,spp){res.length=0;try{for(const [t,n,cy,fl] of [[0,'simples',1.40,3.35],[1,'armas',1.50,3.2],[2,'equipamentos',1.42,3.3]])for(let k=0;k<3;k++)res.push(await render(t,-[0,.22,.78][k],'d_'+n+'_'+(k+1),N,spp,cy,fl));}catch(e){res.push('ERR '+e)}}
+</script>
