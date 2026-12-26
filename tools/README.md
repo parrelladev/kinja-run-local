@@ -25,6 +25,7 @@ Scripts próprios do projeto. Binários de terceiros (JDK, build-tools, NDK, ADB
 | Script | O que faz |
 |---|---|
 | `assets/extract_ui_sprites.py` | Extrai do APK 1.9.1 (hash conferido) os ícones originais dos atlases NGUI `EquipIcon`, `ItemIcon`, `Halidom` e `Common_N` (retângulos em `clientgameobjectsuie.ht`, texturas em `atlas*.ht`) como `offline/assets/ui/eq_*`, `it_*`, `hal_*` e `cmn_*.webp` (nomes planos: o build só empacota o nível de `assets/ui`). Usados pela abertura de baús, pausa e tela de morte em HTML. Uso: `python tools/assets/extract_ui_sprites.py [--dry-run] [--out <pasta>]`. |
+| `assets/make_robin_data.py`, `make_robin_model.py`, `make_robin_art.py` | Herói 4004: linhas de tabela e textos (`--check` só compara), malha refeita para o esqueleto do herói 1001 (`--preview <png>`) e cartão, fragmento e ícones (`--sheet <png>`). Rode o modelo antes da arte. Só leem o APK. |
 | `assets/make_pacts_hud_numbers.py` | Gera o bônus dos Pactos na partida no estilo do contador de moedas: `offline/assets/ui/pacts_pct_<N>.png` para os 15 bônus possíveis (somas lidas de `pacts.h`) com os sprites de dígitos `InGameNumbers_0..9` do jogo, "+" e "%" da fonte `supercell_num` com o mesmo contorno; e `pacts_hud_bg.png` (sprite `tips_bg3` em 9 fatias, 195×53). Fontes em `docs/development/source-art/`. Uso: `python tools/assets/make_pacts_hud_numbers.py`. |
 
 ## Conferência do checkout
