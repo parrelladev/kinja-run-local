@@ -596,18 +596,14 @@ inline void draw_skill(backup_ui::Ui& ui, Obj tips, int32_t index, bool awake) {
 
 // Top of the details window. The crystal behind the level name is "quality<show_quality>", so a
 // Primordial weapon had the red one of Mythic: its own takes that place. "specialToken" holds the
-// golden ornaments of the divine pieces and the "Divine" tag; a common Primordial weapon gets the
-// ornaments, not the tag. UpdateTips sets quality1..6 and specialToken again on every call.
+// golden ornaments of the divine pieces and the "Divine" tag; a common Primordial weapon gets it
+// too. UpdateTips sets quality1..6 and specialToken again on every call.
 inline void draw_header(backup_ui::Ui& ui, Obj tips, bool awake) {
     Obj cfg = object_field(tips, "_cfg");
     int32_t special = 0, shown = 0;
     const bool known = int_field(cfg, "special", special) && int_field(cfg, "show_quality", shown);
-    const bool common = awake && known && special == 0;
-    if (Obj token = named_go(ui, tips, "specialToken")) {
-        if (common) ui.active(token, true);
-        for (const char* part : {"txtEquipDivine", "imgTipsPropertyBg (3)"})
-            if (Obj t = ui.find(ui.trans(token), part)) ui.active(ui.go(t), !common);
-    }
+    if (awake && known && special == 0)
+        if (Obj token = named_go(ui, tips, "specialToken")) ui.active(token, true);
     Obj original = named_go(ui, tips, ("quality" + std::to_string(known ? shown : 6)).c_str());
     Obj root = parent_of(ui, original);
     if (!root) { if (awake) LOGE("Primordial plaque: no original crystal"); return; }
