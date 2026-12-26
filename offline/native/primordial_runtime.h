@@ -594,6 +594,28 @@ inline void draw_skill(backup_ui::Ui& ui, Obj tips, int32_t index, bool awake) {
         ui.run(find_method(scroll, "InvalidateBounds", {}), view, nullptr, "Primordial attribute list bounds");
 }
 
+// The game paints the name of a piece in the colour of its level, with an NGUI code at the start of
+// the text ("[ff0000]Name"). Only the code changes, so the translated (and, in Arabic, already
+// shaped) name stays as the original wrote it. Every original call writes the text again.
+constexpr const char* kNameColor = "[d9c8ff]";  // lilac of the crystal
+inline void paint_name(backup_ui::Ui& ui, Obj window) {
+    Obj go = named_go(ui, window, "txtEquipName");
+    Obj label = go ? ui.comp(go, ui.label) : nullptr;
+    Obj text = label ? ui.call(find_method(ui.label, "get_text", {}), label, nullptr, "Primordial weapon name") : nullptr;
+    const int32_t length = text ? api.string_length(text) : 0;
+    const uint16_t* chars = length > 8 ? api.string_chars(text) : nullptr;
+    if (!chars || chars[0] != '[' || chars[7] != ']') { LOGE("Primordial name colour: unexpected text"); return; }
+    int32_t start = 8;
+    void* cut[] = {&start};
+    Klass string_cls = api.object_get_class(text);
+    Obj name = ui.call(find_method(string_cls, "Substring", {"System.Int32"}), text, cut, "Primordial plain name");
+    void* parts[] = {ui.string(kNameColor), name};
+    Obj painted = name ? ui.call(find_method(string_cls, "Concat", {"System.String", "System.String"}), nullptr, parts, "Primordial painted name") : nullptr;
+    void* args[] = {painted};
+    if (!painted || !ui.run(find_method(ui.label, "set_text", {"System.String"}), label, args, "Primordial name colour"))
+        LOGE("Primordial name colour: %s", last_error.c_str());
+}
+
 // Top of the details window. The crystal behind the level name is "quality<show_quality>", so a
 // Primordial weapon had the red one of Mythic: its own takes that place. "specialToken" holds the
 // golden ornaments of the divine pieces and the "Divine" tag; a common Primordial weapon gets it
@@ -629,6 +651,7 @@ inline void draw_info(Obj tips) {
     backup_ui::Ui ui;
     draw_info_icon(ui, tips, awake);
     draw_header(ui, tips, awake);
+    if (awake) paint_name(ui, tips);
     if (awake)
         if (Obj name = named_go(ui, tips, "txtEquipQuality")) ui.text(ui.comp(name, ui.label), game_text().tier, 24);
     draw_skill(ui, tips, kinja::primordial_index(id), awake);
@@ -659,6 +682,7 @@ inline void show_equip_hook(Obj self, Obj response, Method method) {
     Obj block = named_go(ui, self, "buff");
     if (block) ui.position(block, 0, ours ? 40.0f : -217.0f);
     if (!ours) { last_error = saved_error; return; }
+    paint_name(ui, self);
     if (Obj name = named_go(ui, self, "txtEquipQualityType")) ui.text(ui.comp(name, ui.label), game_text().tier, 24);
     int32_t quality = 0;
     Obj item = named_go(ui, self, "EquipItem");
