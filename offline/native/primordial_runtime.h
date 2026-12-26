@@ -203,9 +203,11 @@ void (*original_fusion_click)(Obj, Obj, Method) = nullptr;
 constexpr const char* kFrameName = "OfflinePrimordial.Frame";
 constexpr const char* kSkillName = "OfflinePrimordial.Skill";
 constexpr const char* kInfoIconName = "OfflinePrimordial.InfoIcon";
+constexpr const char* kPlaqueName = "OfflinePrimordial.Plaque";
 void (*original_click_compound)(Obj, Obj, Method) = nullptr;
 void (*original_guide_click)(Obj, Obj, Method) = nullptr;
 uint32_t info_tex = 0;
+uint32_t plaque_tex = 0;
 uint32_t frame_tex = 0;
 Obj last_item = nullptr;  // EquipItem drawn inside the current original call
 
@@ -311,13 +313,47 @@ inline void after_item_drawn(Obj self) {
     quiet_invokes = quiet;
     last_error = saved_error;
 }
+
+// The golden wings and the light that runs over a piece are one effect of the game (UI_special1,
+// UI_special_clip1), which PrepareEffect picks for EquipCfg.special == 1. A common weapon that became
+// Primordial shows it too: the row says "divine" only while the original runs. The row is shared by
+// the whole game (chests, sorting), so it must always get its own value back.
+class DivineLook {
+public:
+    explicit DivineLook(Obj item) {
+        int32_t quality = 0, special = 0;
+        const int32_t id = item ? item_weapon(item, quality) : 0;
+        if (!kinja::primordial_active(shown_mask(), id, quality)) return;
+        Obj cfg = object_field(item, "_cfg");
+        if (!int_field(cfg, "special", special) || special != 0) return;
+        cfg_ = roots_.retain(cfg);
+        write(1);
+    }
+    ~DivineLook() { if (cfg_) write(0); }
+    DivineLook(const DivineLook&) = delete;
+    DivineLook& operator=(const DivineLook&) = delete;
+
+private:
+    void write(int32_t value) {
+        api.field_set_value(cfg_, api.class_get_field_from_name(api.object_get_class(cfg_), "special"), &value);
+    }
+    Roots roots_;
+    Obj cfg_ = nullptr;
+};
+
 inline void prepare_effect_hook(Obj self, bool clip, Method method) {
-    original_prepare_effect(self, clip, method);
+    {
+        DivineLook look(self);
+        original_prepare_effect(self, clip, method);
+    }
     last_item = self;
     after_item_drawn(self);
 }
 inline void collect_effect_hook(Obj self, Method method) {
-    original_collect_effect(self, method);
+    {
+        DivineLook look(self);
+        original_collect_effect(self, method);
+    }
     after_item_drawn(self);
 }
 
@@ -558,6 +594,37 @@ inline void draw_skill(backup_ui::Ui& ui, Obj tips, int32_t index, bool awake) {
         ui.run(find_method(scroll, "InvalidateBounds", {}), view, nullptr, "Primordial attribute list bounds");
 }
 
+// Top of the details window. The crystal behind the level name is "quality<show_quality>", so a
+// Primordial weapon had the red one of Mythic: its own takes that place. "specialToken" holds the
+// golden ornaments of the divine pieces and the "Divine" tag; a common Primordial weapon gets the
+// ornaments, not the tag. UpdateTips sets quality1..6 and specialToken again on every call.
+inline void draw_header(backup_ui::Ui& ui, Obj tips, bool awake) {
+    Obj cfg = object_field(tips, "_cfg");
+    int32_t special = 0, shown = 0;
+    const bool known = int_field(cfg, "special", special) && int_field(cfg, "show_quality", shown);
+    const bool common = awake && known && special == 0;
+    if (Obj token = named_go(ui, tips, "specialToken")) {
+        if (common) ui.active(token, true);
+        for (const char* part : {"txtEquipDivine", "imgTipsPropertyBg (3)"})
+            if (Obj t = ui.find(ui.trans(token), part)) ui.active(ui.go(t), !common);
+    }
+    Obj original = named_go(ui, tips, ("quality" + std::to_string(known ? shown : 6)).c_str());
+    Obj root = parent_of(ui, original);
+    if (!root) { if (awake) LOGE("Primordial plaque: no original crystal"); return; }
+    Obj old = ui.find(root, kPlaqueName);
+    Obj plaque = old ? ui.go(old) : nullptr;
+    if (!plaque && awake) {
+        Klass uitex = find_class("", "UITexture");
+        Method set_tex = uitex ? find_method(uitex, "set_mainTexture", {"UnityEngine.Texture"}) : nullptr;
+        Obj tex = pacts_rt::load_ui_texture("ui/prim_plaque.png", plaque_tex, ui.roots);
+        // Place, size and depth of the original sprites (between the ornaments, 11, and the text, 100).
+        if (set_tex && tex) plaque = pacts_rt::add_texture(ui, ui.go(root), kPlaqueName, uitex, set_tex, tex, 168, 48, 12, -3, 552);
+        if (!plaque) { LOGE("Primordial plaque: %s", last_error.c_str()); return; }  // the red one stays
+    }
+    if (plaque) ui.active(plaque, awake);
+    if (awake) ui.active(original, false);
+}
+
 // UIEquipTips.UpdateTips: every weapon lists its special and how to charge it, locked until awakened.
 inline void draw_info(Obj tips) {
     int32_t quality = 0;
@@ -565,6 +632,7 @@ inline void draw_info(Obj tips) {
     const bool awake = kinja::primordial_active(shown_mask(), id, quality);
     backup_ui::Ui ui;
     draw_info_icon(ui, tips, awake);
+    draw_header(ui, tips, awake);
     if (awake)
         if (Obj name = named_go(ui, tips, "txtEquipQuality")) ui.text(ui.comp(name, ui.label), game_text().tier, 24);
     draw_skill(ui, tips, kinja::primordial_index(id), awake);
