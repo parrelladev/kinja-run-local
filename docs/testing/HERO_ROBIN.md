@@ -42,7 +42,7 @@ Níveis 20/40/60/80/100: velocidade de ataque +20%, ATQ +20%, taxa crítica +10%
 
 ## Save de teste
 
-`saves/save-robin.kinjabak` (importar pela tela de Backup; **substitui o progresso atual**): Robin bloqueado com 1800 fragmentos, o bastante para liberar e chegar a 8 estrelas, moedas e item de nível, equipamentos no máximo com o Arco de Chamas equipado, e os 150 capítulos abertos. Só para builds com o Robin. Aceito pelo `BackupStore.decode` de produção; a importação pela tela do jogo não foi testada. Com esse equipamento, não serve para julgar o equilíbrio. O comando está no topo de `tools/saves/make_god_save.py`.
+`saves/save-robin.kinjabak` (importar pela tela de Backup; **substitui o progresso atual**): Robin bloqueado com 1800 fragmentos, o bastante para liberar e chegar a 8 estrelas, moedas e item de nível, equipamentos no máximo com o Arco de Chamas equipado, e os 150 capítulos abertos. Só para builds com o Robin. Aceito pelo `BackupStore.decode` de produção; o agente não testou a importação pela tela do jogo. Com esse equipamento, não serve para julgar o equilíbrio. O comando está no topo de `tools/saves/make_god_save.py`.
 
 ## Se algo falhar
 
@@ -78,9 +78,13 @@ Relato do usuário com a `v3.1.0-lab-hero1`: o jogo fecha enquanto ele mexe no p
 
 Também visto na versão corrigida: fragmento do 4003 após 6 trocas, níveis, estrelas até a 6ª, seleção, Equipamento e entrada na partida.
 
-**Limite:** o fechamento em si não foi reproduzido. A liberação dupla explica o relato, mas falta confirmar no aparelho do usuário.
+**Limite:** o fechamento em si não foi reproduzido. A liberação dupla explica o relato, mas não foi provada. Na `v3.1.0-lab-hero3` o usuário não relatou novo fechamento.
 
-**Não testado:**
+## Aprovação do usuário (26/12/2026, `v3.1.0-lab-hero3`)
+
+O usuário fez "quase todos os testes" e considerou o Robin pronto, sem detalhar item por item. No registro do BlueStacks dele, a parte que ainda existia mostra: tela de heróis aberta várias vezes, uma vitória no capítulo 4 (92 de 92 inimigos, chefe morto; o registro não diz qual herói) e nenhum fechamento do jogo. Nessa vitória nenhum herói podia mais receber fragmentos, ou seja, os quatro já estavam no máximo, inclusive o Robin.
+
+**Não confirmado item por item** (o agente não testou, e o relato do usuário é geral):
 
 - celular físico;
 - outras línguas na tela (as traduções não foram revisadas por falantes);
