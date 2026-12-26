@@ -7250,9 +7250,11 @@ void main_panel_do_open_hook(Obj self, Method method) {
         }
         last_error = saved_error;
     }
-    // Always stay on Home (Battle) after an Activity/Secret match exits so the HTML
-    // Activities overlay can never cover a native fight result screen while DoOpen runs.
-    challenges_rt::returning_from_activity_run = false;
+    // Stay on Home (Battle) after an Activity/Secret match so the HTML hub never covers a native
+    // reward screen. Exception: the Grand Realm, whose native result screen shows no rewards;
+    // GameSceneManager.Exit arms this flag only after that screen was dismissed.
+    const bool show_big_summary = !in_activity_fight && challenges_rt::returning_from_activity_run;
+    if (!in_activity_fight) challenges_rt::returning_from_activity_run = false;
     challenges_rt::reopen_activities_after_do_open = false;
     // Never allow UIMainPanel.DoOpen's saved-tab restore to auto-open Desafios/Loja HTML
     // overlays (which otherwise cover native fight result screens); tabs only open on click.
@@ -7272,6 +7274,10 @@ void main_panel_do_open_hook(Obj self, Method method) {
         ensure_diamond_chest_key_alignment(box_class, get_box, roots);
     }
     if(!backup_ui::initialize(self))LOGE("Native backup UI initialization failed: %s",last_error.c_str());
+    if (show_big_summary) {
+        LOGI("UIMainPanel.DoOpen after Grand Realm run -> opening hub with the gains summary");
+        secret_rt::open_activities_hub_now("big");
+    }
 }
 
 void main_panel_on_click_fight_hook(Obj self, Obj go, Method method) {

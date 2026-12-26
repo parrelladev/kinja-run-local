@@ -819,12 +819,12 @@ const I18N = {
       'Cada chefe derrotado concede ouro, EXP e pergaminhos de equipamento.'
     ],
     dailyName: 'Desafio Diário',
-    dailyShort: 'Run especial com 4 modificadores diários, 3 dificuldades e 3 baús de gemas.',
+    dailyShort: 'Run especial com 2 a 4 modificadores diários, 3 dificuldades e 3 baús de gemas.',
     diffs: ['Normal', 'Difícil', 'Pesadelo'],
     dailyStage: (s) => `Melhor estágio hoje: ${s}`,
     dailyInfo: [
       'Desbloqueado a partir do Capítulo 15 (2 entradas grátis + 1 extra por 100 gemas por dia).',
-      'Escolha a dificuldade (Normal, Difícil ou Pesadelo) antes de iniciar.',
+      'Escolha a dificuldade antes de iniciar: Normal ativa 2 modificadores, Difícil 3 e Pesadelo 4.',
       'Avance até os estágios 2, 5 e 11 para liberar os 3 baús de gemas do dia.'
     ],
     secretTitle: (n) => `Santuário da Coragem Nível ${n}`,
@@ -888,12 +888,12 @@ const I18N = {
       'Each defeated boss drops gold, EXP, and equipment scrolls.'
     ],
     dailyName: 'Daily Challenge',
-    dailyShort: 'Daily run with 4 modifiers, 3 difficulties, and 3 gem chests.',
+    dailyShort: 'Daily run with 2 to 4 modifiers, 3 difficulties, and 3 gem chests.',
     diffs: ['Normal', 'Hard', 'Nightmare'],
     dailyStage: (s) => `Best stage today: ${s}`,
     dailyInfo: [
       'Unlocks at Chapter 15 (2 free entries + 1 extra for 100 gems per day).',
-      'Pick a difficulty (Normal, Hard, or Nightmare) before entering.',
+      'Pick a difficulty before entering: Normal uses 2 modifiers, Hard 3, and Nightmare 4.',
       'Reach stages 2, 5, and 11 to claim all 3 daily gem chests.'
     ],
     secretTitle: (n) => `Sanctuary of Courage Stage ${n}`,
@@ -1097,7 +1097,8 @@ function renderEvents(body) {
     ).join('') + `</div>`;
 
     if (d.buffs && d.buffs.length) {
-      dailyInner += `<div class="buff-list">` + d.buffs.map(bf =>
+      // Same rule as ActivityManager.GetActivityBuffs (1.9.1): the first SelectHard + 1 buffs apply.
+      dailyInner += `<div class="buff-list">` + d.buffs.slice(0, selHard + 1).map(bf =>
         `<span class="buff-chip">${esc(bf)}</span>`
       ).join('') + `</div>`;
     }

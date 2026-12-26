@@ -6,6 +6,7 @@ Um relatório por sistema ou correção. O estado resumido de cada sistema fica 
 
 | Relatório | Sistema | Evidência mais alta |
 |---|---|---|
+| [ACTIVITIES_SUMMARY_V3_0](ACTIVITIES_SUMMARY_V3_0.md) | Atividades: ganhos do Grande Reino e modificadores do Desafio Diário por nível | compilação + página no navegador; sem jogo |
 | [OVERLAY_CURTAIN_V2_6](OVERLAY_CURTAIN_V2_6.md) | Telas HTML: cortina que esconde a tela anterior na troca (v2.6.1) | tela (relato do usuário, `v2.6.0-lab-curtain1`) |
 | [PRIMORDIAL](PRIMORDIAL.md) | Nível Primordial: fusão, fundo, carga e os oito especiais das armas | visto no BlueStacks; testado em celular físico (relato do usuário) |
 | [ENDLESS_BOSS_CHESTS_V2_6](ENDLESS_BOSS_CHESTS_V2_6.md) | Boss Infinito: baús ausentes na tela de resultado (v2.6.1) | gameplay (relato do usuário, `v2.6.0-lab-boss1`) |

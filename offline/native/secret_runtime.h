@@ -439,6 +439,7 @@ Obj enter_big_secret_hook(int32_t /*enemy_count*/, Method) {
     load_and_rollover(st);
     current_run = SecretRunTotals{};
     current_run.is_big = true;
+    last_run_summary = LastSecretRunSummary{};
     current_run.secret_id = st.big_secret_id;
     current_run.start_time = static_cast<int64_t>(std::time(nullptr));
     challenges_rt::in_activity_or_secret_run = true;
@@ -983,7 +984,12 @@ inline void close_stale_fight_uis(Roots& roots) {
 void game_scene_exit_hook(Obj self, Method method) {
     if (challenges_rt::in_activity_or_secret_run) {
         challenges_rt::in_activity_or_secret_run = false;
-        LOGI("GameSceneManager.Exit from Activity/Secret run -> returning cleanly to Home");
+        // UIBigSecretFightResult never receives G2C_EndBigSecret, so the hub banner is the only
+        // place that shows the Grand Realm gains. Every other mode stays on Home.
+        challenges_rt::returning_from_activity_run =
+            last_launched_tab == "big" && last_run_summary.valid && last_run_summary.is_big;
+        LOGI("GameSceneManager.Exit from Activity/Secret run -> Home (Grand Realm summary=%d)",
+             challenges_rt::returning_from_activity_run ? 1 : 0);
     }
     {
         const std::string saved_error = last_error;

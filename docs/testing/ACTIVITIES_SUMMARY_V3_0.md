@@ -1,0 +1,32 @@
+# Atividades: ganhos do Grande Reino e modificadores do Desafio Diário (após v3.0.0)
+
+## Relato
+
+(1) Ao finalizar o Grande Reino, os ganhos não aparecem. (2) No Desafio Diário, trocar Normal/Difícil/Pesadelo não muda a lista de modificadores.
+
+## Causa (leitura estática do binário 1.9.1 e do bridge; não reproduzida em aparelho)
+
+1. `GameSceneManager.OnGetActivityFightResult(G2C_EndBigSecret)` (`0x269791c`) abre `UIBigSecretFightResult` sem usar a resposta: o callback `b__1` (`0x26b2740`) só roda o tween. A classe não tem campo de dados nem `UpdatePage`. O bridge credita em `end_big_secret_hook`; faltava mostrar. O único lugar com os valores é o banner `lastRun` do hub, que deixou de reabrir sozinho no commit `f4f35d9`.
+2. O original usa os primeiros `SelectHard + 1` buffs do dia, na lista (`DifficultyItem.RefreshItem`, `0x2bc51b0`) e na partida (`ActivityManager.GetActivityBuffs`, `0x2a6d294`): Normal 2, Difícil 3, Pesadelo 4. O hub mostrava sempre os 4. A partida usa o método original com o `SelectHard` sincronizado.
+
+## Correção
+
+- `GameSceneManager.Exit`, chamado depois que o jogador fecha a tela nativa, arma `returning_from_activity_run` só se a partida saiu da aba do Grande Reino e `EndBigSecret` gerou resumo. O `UIMainPanel.DoOpen` seguinte abre o hub na aba `big` com o banner. Os outros modos continuam voltando para a Home.
+- `EnterBigSecret` limpa o resumo anterior.
+- `activities.html` mostra `buffs.slice(0, dificuldade + 1)`; textos em português e inglês ajustados.
+
+Nenhum crédito ou save mudou.
+
+## Validação
+
+- Bridge ARM64 compilado; `BackupStoreTest` passou; testes C++ só COMPILADOS, e nenhum cobre estes hooks.
+- Página real no navegador, com estado simulado: 2/3/4 modificadores nos três níveis (pt e en) e banner na aba do Grande Reino.
+- **Sem APK e sem jogo.**
+
+## Como testar
+
+1. Anotar ouro e gemas, jogar o Grande Reino e fechar a tela final. Esperado: o hub abre na aba Grande Reino com os ganhos, e os saldos subiram. Repetir encerrando pela pausa.
+2. Terminar o Reino Secreto e um Evento Diário: devem voltar para a Home, sem abrir o hub.
+3. Antes da primeira entrada do dia no Desafio Diário, trocar o nível: 2, 3 e 4 modificadores.
+
+Log: `Grand Realm summary=1` e `opening hub with the gains summary`.
