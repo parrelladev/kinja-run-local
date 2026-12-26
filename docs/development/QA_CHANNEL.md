@@ -10,7 +10,7 @@ Deixa o PC mandar comandos para uma **cópia de teste** do jogo e ler o estado e
 
 ## Nunca na versão do jogador
 
-- Só entra com `build-native.ps1 -QaChannel`, que gera `libkinjaoffline-qa-channel.so`. Sem a opção, a biblioteca normal é a mesma, byte a byte (conferido em 26/12/2026 contra a `v3.1.0-lab-hero3`).
+- Só entra com `build-native.ps1 -QaChannel`, que gera `libkinjaoffline-qa-channel.so`. Sem a opção, a biblioteca normal é a mesma, byte a byte (conferido em 26/12/2026 contra a v3.1.0 publicada).
 - `build.ps1` recusa essa biblioteca fora de um pacote `com.habby.kinjarun.offline.qa.*`; o próprio canal também não liga fora dele.
 - Só o adb consegue conectar: o canal confere o usuário do outro lado. O programa do PC se recusa a falar com o pacote do jogador.
 
@@ -43,7 +43,8 @@ Parte de um save fixo e confere: ícones de cada herói sozinho; ícones de cada
 
 | BlueStacks, 26/12/2026 | Resultado | Tempo |
 |---|---|---:|
-| Código atual | tudo certo | 109 s |
+| Código com o Robin, quatro heróis | tudo certo | 109 s |
+| Código da `main` (v3.1.0, três heróis) | tudo certo | 206 s, dos quais 129 s de instalação e primeira abertura |
 | Com o defeito antigo dos ícones do Robin (`a6d481f`) | 12 falhas, com o nome dos ícones que somem | 131 s, com a instalação |
 
 ## Limites
@@ -52,4 +53,5 @@ Parte de um save fixo e confere: ícones de cada herói sozinho; ícones de cada
 - Não joga: começa a partida, mas não desvia nem mede dano.
 - Confere se o ícone existe no atlas, não se está bonito. Modelo 3D, cor e posição ainda pedem uma olhada na foto que o roteiro salva.
 - O jogo precisa estar na frente. Em segundo plano o Unity para, e o canal avisa em vez de travar.
+- A primeira abertura depois de instalar do zero leva de um a dois minutos; as seguintes, uns 10 s. Causa não investigada.
 - `quality_lv_4`, um enfeite do jogo original, não tem desenho para nenhum herói; o roteiro o ignora.
