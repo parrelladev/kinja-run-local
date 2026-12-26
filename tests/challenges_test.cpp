@@ -66,6 +66,37 @@ static void test_daily_selection_and_rollover() {
     assert(s.ach_claimed[0] == 1);
 }
 
+// Locked Pacts (before Chapter 5) never appear among the challenges of the day.
+static void test_dailies_before_pacts() {
+    const auto is_pact = [](int32_t i) { return i >= 39; };
+    std::array<int, 3> swapped{};
+    for (int month = 1; month <= 12; ++month)
+        for (int d = 1; d <= 28; ++d) {
+            const int32_t day = 20270000 + month * 100 + d;
+            const auto open = kinja::select_dailies_for_day(day);
+            const auto closed = kinja::select_dailies_for_day(day, false);
+            for (int i = 0; i < 3; ++i) {
+                assert(closed[i] >= i * 13 && closed[i] < (i + 1) * 13);
+                assert(is_pact(open[i]) || open[i] == closed[i]);
+                if (!is_pact(open[i])) continue;
+                ++swapped[i];
+                // Reaching Chapter 5 that day: progress is not carried over, a finished one stays finished.
+                for (const bool done : {false, true}) {
+                    kinja::ChallengesState s;
+                    kinja::ensure_daily_day(s, day);
+                    kinja::sync_profile_snapshots(s, 4, 1, 0, 0, 1, 1, 1, 1);
+                    assert(kinja::active_dailies(s) == closed);
+                    const int32_t target = kinja::daily_pool()[static_cast<size_t>(closed[i])].target;
+                    s.daily_progress[i] = done ? target : target - 1;
+                    kinja::sync_profile_snapshots(s, 5, 1, 0, 0, 1, 1, 1, 1);
+                    assert(kinja::active_dailies(s) == open);
+                    assert(s.daily_progress[i] == (done ? kinja::daily_pool()[static_cast<size_t>(open[i])].target : 0));
+                }
+            }
+        }
+    assert(swapped[0] > 0 && swapped[1] > 0 && swapped[2] > 0);
+}
+
 static void test_combat_mastery_and_streaks() {
     kinja::ChallengesState s;
     const int32_t day = 20261216;
@@ -279,6 +310,7 @@ static void test_daily_scrolls_pacts_and_legacy_parse() {
 int main() {
     test_catalog_integrity();
     test_daily_selection_and_rollover();
+    test_dailies_before_pacts();
     test_combat_mastery_and_streaks();
     test_forge_shop_and_claims();
     test_persistence_roundtrip_and_rejection();

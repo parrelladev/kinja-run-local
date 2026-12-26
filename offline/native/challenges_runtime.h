@@ -1250,6 +1250,9 @@ inline void record_combat(int32_t region, int64_t score, bool passed, bool reach
     const std::string saved_error = last_error;
     kinja::ChallengesState state;
     if (!load_state(state)) { last_error = saved_error; return; }
+    // The challenges of the day depend on the chapter reached (Pacts).
+    kinja::ensure_daily_day(state, local_calendar_day());
+    sync_from_saves(state);
     kinja::CombatChallengeEvent ev;
     ev.won = passed;
     ev.reached_boss = passed || reached_boss;

@@ -132,13 +132,20 @@ inline void apply_home_button(Obj home) {
     backup_ui::Ui ui;
     if (home_handle) api.gchandle_free(home_handle);
     home_handle = api.gchandle_new(home, false);
+    const bool unlocked = kinja::pacts_unlocked(frontier_chapter());
     if (Obj existing = home_button(ui, home)) {
         // A partial first creation left it inactive; show it again.
-        ui.active(existing, true);
-        refresh_badge(ui, existing);
+        // A save imported or reset in this session may have closed the Pacts again.
+        ui.active(existing, unlocked);
+        if (unlocked) refresh_badge(ui, existing);
         // The neighbours may have been unlocked since.
         if (Obj row_t = ui.find(ui.call(find_method(ui.component, "get_transform", {}, true), home, nullptr, "Pacts home transform"), kHomeParentPath))
             reposition_row(ui, row_t);
+        last_error = saved_error;
+        return;
+    }
+    if (!unlocked) {
+        LOGI("Pacts Home button hidden until Chapter %d", kinja::kPactUnlockChapter);
         last_error = saved_error;
         return;
     }
@@ -218,9 +225,9 @@ inline bool block_fight_entry(const char* source) {
     const int32_t frontier = frontier_chapter(), chapter = selected_chapter();
     last_error = saved_error;
     if (mask == 0) return false;
-    // Unreadable progress (frontier 0): no window to point to; EnterFight suspends the Pacts.
+    // Still locked, or unreadable progress (frontier 0): EnterFight suspends the Pacts.
     // An unreadable or pre-chapter selection (chapter 0) is outside the window: blocked.
-    if (frontier <= 0 || kinja::pact_chapter_allowed(chapter, frontier)) return false;
+    if (!kinja::pacts_unlocked(frontier) || kinja::pact_chapter_allowed(chapter, frontier)) return false;
     const int32_t low = kinja::pact_window_low(frontier);
     LOGI("Pacts blocked %s: mask=%u chapter=%d window=%d..%d", source, mask, chapter, low, frontier);
     show_popup("[ff4040]" + kinja::pact_block_message(current_game_language(), low, frontier));

@@ -145,6 +145,12 @@ inline int32_t pact_incoming_damage(int32_t damage, uint32_t mask, bool fury_com
 }
 
 // Chapter window. Frontier = highest unlocked chapter (MaxRegion - 1).
+// The Pacts open when the player reaches Chapter 5 (user decision), between Idle gains (Chapter 2
+// won) and Activities (Chapter 7). Until then the Home button is hidden, a Pact left on in the save
+// has no effect, and no daily challenge asks for one (challenges.h). Frontier 0 = unreadable: closed.
+constexpr int32_t kPactUnlockChapter = 5;
+constexpr bool pacts_unlocked(int32_t frontier) { return frontier >= kPactUnlockChapter; }
+
 inline int32_t pact_window_low(int32_t frontier) {
     return frontier <= 2 ? 1 : frontier - 1;
 }

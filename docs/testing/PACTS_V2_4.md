@@ -261,4 +261,12 @@ A pedido do usuário, o botão saiu da coluna esquerda e virou o terceiro da fil
 - `OfflinePacts.Open` agora é filho de `Content/Page/Main/Bottom/mainGrid`, a `UIGrid` do jogo (pivô central, célula de 132, ignora inativos, ordem dos filhos). `Reposition` centraliza a fileira com um, dois ou três botões, então perfis novos também ficam certos.
 - Caixinha: clone de `btnActivityPage/imgIcon`, cópia inativa da arte `huodong_kuang` que os vizinhos desenham como malha; espelhada, porque neles a sombra cai para a esquerda.
 - O nome "Pactos" saiu. Com Pactos ligados, a tarja de Ganhos Parados (`txtHangUpCountDown`, clonada) mostra o bônus, "+55%": branco quando vale no capítulo escolhido, vermelho quando não vale. Sem Pactos, só o ícone. Como antes, a tarja não muda ao trocar de capítulo sem sair da Home.
-- **Visto no BlueStacks, em pacote de teste:** perfil novo (Pactos sozinho no centro), save avançado (os três alinhados, 132 px entre eles), toque nos Pactos e em Atividades, tarja vermelha com dois Pactos no capítulo 10. Não vistos: tarja branca, toque em Ganhos Parados com a fileira nova, celular físico e outra proporção de tela.
+- **Visto no BlueStacks, em pacote de teste:** perfil novo (Pactos sozinho no centro), save avançado (os três alinhados, 132 px entre eles), toque nos Pactos e em Atividades, tarja vermelha com dois Pactos no capítulo 10. Depois, no Capítulo 5: tarja branca e toque em Ganhos Parados. Não vistos: celular físico e outra proporção de tela.
+
+## Liberação no Capítulo 5 (após v3.0.0)
+
+Decisão do usuário: os Pactos abrem ao chegar no Capítulo 5 (`kPactUnlockChapter` em `pacts.h`), entre Ganhos Parados (Capítulo 2 vencido) e Atividades (Capítulo 7).
+
+- Antes disso o botão da Home não é criado, um Pacto ligado no save não tem efeito na partida e não bloqueia o Jogar. O save não é alterado.
+- **Desafios Diários:** os 3 de Pactos (índices 39 a 41) não saem; a vaga recebe outro da mesma categoria. Se o Capítulo 5 for alcançado num dia em que a vaga seria de Pactos, o desafio troca: um já completo continua completo, e o progresso parcial do antigo não vale para o novo (`sync_profile_snapshots`). O fim de cada partida agora sincroniza o capítulo antes de contar o progresso. As 4 conquistas de Pactos continuam visíveis.
+- **Validação:** testes de host (um ano de sorteios, com a troca no meio do dia); no BlueStacks, botão ausente num save do Capítulo 4 e presente num do Capítulo 5. Não vistos: a liberação ao vencer o Capítulo 4 jogando, e um Pacto ligado num save abaixo do 5.

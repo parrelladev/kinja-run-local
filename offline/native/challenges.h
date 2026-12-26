@@ -19,6 +19,8 @@
 #include <utility>
 #include <vector>
 
+#include "pacts.h"  // chapter that opens the Pacts
+
 namespace kinja {
 
 constexpr int kChallengesStateVersion = 1;
@@ -493,17 +495,25 @@ inline int32_t completed_achievement_tiers(const ChallengesState& state) {
 // Deterministic daily selection for a given YYYYMMDD date:
 // Slot 0: {0..12, 39} (Combat + Pacts), Slot 1: {13..25, 40} (Skill + Pacts),
 // Slot 2: {26..38, 41} (Progression + Pacts).
-inline std::array<int32_t, kDailySlotCount> select_dailies_for_day(int32_t yyyymmdd) {
+// While the Pacts are locked, a slot that would ask for one gives another challenge of its category.
+inline std::array<int32_t, kDailySlotCount> select_dailies_for_day(int32_t yyyymmdd, bool pacts_open = true) {
     uint32_t h = static_cast<uint32_t>(yyyymmdd) * 2654435761u;
     h ^= (h >> 13);
     h *= 1597334677u;
     const int32_t r0 = static_cast<int32_t>(h % kDailyPerCategory);
     const int32_t r1 = static_cast<int32_t>((h / kDailyPerCategory) % kDailyPerCategory);
     const int32_t r2 = static_cast<int32_t>((h / (kDailyPerCategory * kDailyPerCategory)) % kDailyPerCategory);
-    const int32_t s0 = (r0 < 13) ? r0 : 39;
-    const int32_t s1 = (r1 < 13) ? (13 + r1) : 40;
-    const int32_t s2 = (r2 < 13) ? (26 + r2) : 41;
+    const int32_t other = static_cast<int32_t>(static_cast<uint32_t>(yyyymmdd) % 13u);
+    const int32_t s0 = (r0 < 13) ? r0 : pacts_open ? 39 : other;
+    const int32_t s1 = (r1 < 13) ? (13 + r1) : pacts_open ? 40 : 13 + other;
+    const int32_t s2 = (r2 < 13) ? (26 + r2) : pacts_open ? 41 : 26 + other;
     return {s0, s1, s2};
+}
+
+// The challenges of the current day of this profile.
+inline std::array<int32_t, kDailySlotCount> active_dailies(const ChallengesState& state) {
+    return select_dailies_for_day(state.daily_day,
+        pacts_unlocked(static_cast<int32_t>(state.stat(ChallengeStat::MaxChapter))));
 }
 
 inline int32_t scaled_daily_gold(int32_t max_chapter) {
@@ -586,7 +596,7 @@ inline void ensure_daily_day(ChallengesState& state, int32_t yyyymmdd) {
 
 inline void add_daily_progress_by_id(ChallengesState& state, int32_t daily_index, int32_t delta) {
     if (delta <= 0 || !valid_daily_day(state.daily_day)) return;
-    const auto active = select_dailies_for_day(state.daily_day);
+    const auto active = active_dailies(state);
     const auto& pool = daily_pool();
     for (int i = 0; i < kDailySlotCount; ++i) {
         if (active[i] == daily_index) {
@@ -605,7 +615,16 @@ inline void sync_profile_snapshots(ChallengesState& state, int32_t max_chapter, 
                                    int32_t common_talents, int32_t blue_talents,
                                    int32_t heroes_owned, int32_t max_hero_level, int32_t max_hero_star,
                                    int32_t max_equip_quality) {
+    const auto before = active_dailies(state);
     raise_stat_max(state, ChallengeStat::MaxChapter, max_chapter, 1000);
+    // Reaching the Pacts may change a challenge of the day: a finished one stays finished, and the
+    // progress of the old one does not count for the new one.
+    const auto after = active_dailies(state);
+    for (int i = 0; i < kDailySlotCount; ++i) {
+        if (before[i] == after[i]) continue;
+        const bool done = state.daily_progress[i] >= daily_pool()[static_cast<size_t>(before[i])].target;
+        state.daily_progress[i] = done ? daily_pool()[static_cast<size_t>(after[i])].target : 0;
+    }
     raise_stat_max(state, ChallengeStat::AccountLevel, account_level, 200);
     raise_stat_max(state, ChallengeStat::CommonTalents, common_talents, 500);
     raise_stat_max(state, ChallengeStat::BlueTalents, blue_talents, 100);
@@ -808,7 +827,7 @@ inline void record_hero_growth(ChallengesState& state, int32_t yyyymmdd, int32_t
 
 inline int32_t completed_daily_count(const ChallengesState& state) {
     if (!valid_daily_day(state.daily_day)) return 0;
-    const auto active = select_dailies_for_day(state.daily_day);
+    const auto active = active_dailies(state);
     const auto& pool = daily_pool();
     int32_t count = 0;
     for (int i = 0; i < kDailySlotCount; ++i) {
@@ -820,7 +839,7 @@ inline int32_t completed_daily_count(const ChallengesState& state) {
 inline bool claim_daily(ChallengesState& state, int32_t slot, ChallengeRewardBundle& out) {
     if (slot < 0 || slot >= kDailySlotCount || !valid_daily_day(state.daily_day)) return false;
     if (state.daily_claimed[slot]) return false;
-    const auto active = select_dailies_for_day(state.daily_day);
+    const auto active = active_dailies(state);
     const int32_t idx = active[slot];
     const int32_t target = daily_pool()[static_cast<size_t>(idx)].target;
     if (state.daily_progress[slot] < target) return false;
@@ -869,7 +888,7 @@ inline bool claim_all_achievements(ChallengesState& state, ChallengeRewardBundle
 
 inline int32_t claimable_daily_count(const ChallengesState& state) {
     if (!valid_daily_day(state.daily_day)) return 0;
-    const auto active = select_dailies_for_day(state.daily_day);
+    const auto active = active_dailies(state);
     const auto& pool = daily_pool();
     int32_t n = 0;
     for (int i = 0; i < kDailySlotCount; ++i) {
@@ -1072,7 +1091,7 @@ inline std::string build_challenges_ui_json(const ChallengesState& state, const 
     auto bstr = [](bool b) -> const char* { return b ? "true" : "false"; };
     const char* lang = (ctx.lang && ctx.lang[0]) ? ctx.lang : "pt";
     const auto active = valid_daily_day(state.daily_day)
-        ? select_dailies_for_day(state.daily_day)
+        ? active_dailies(state)
         : std::array<int32_t, kDailySlotCount>{0, 13, 26};
     const auto& pool = daily_pool();
     const auto& cat = achievement_catalog();

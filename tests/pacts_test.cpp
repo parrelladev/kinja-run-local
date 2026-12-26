@@ -108,6 +108,7 @@ int main() {
     assert(!pact_chapter_allowed(1, 0) && !pact_chapter_allowed(0, 0));
 
     // Save JSON: exact form, round trip for every valid mask, tolerant reader, strict rejections.
+    assert(!pacts_unlocked(0) && !pacts_unlocked(4) && pacts_unlocked(5) && pacts_unlocked(150));
     assert(pacts_state_to_json(31) == "{\"Version\":1,\"ActiveMask\":31}");
     assert(pacts_state_to_json(0) == "{\"Version\":1,\"ActiveMask\":0}");
     for (uint32_t mask = 0; mask <= 31; ++mask) {
