@@ -83,6 +83,13 @@ constexpr bool primordial_active(uint32_t mask, int64_t weapon, int64_t quality)
 }
 
 // ---- Charge of the equipped weapon during a run ----
+// Endless Boss has at most 20 bosses, one at a time, and a strong hero needs only one to three hits
+// for each (1.3 and 2.1 in two runs with 1008): the campaign charge, 25 to 50 kills or combos of 80 to 150,
+// would hardly ever come. There, a direct hit is worth a kill, the charge is shorter, and combos do
+// not break: the entrance of each boss takes longer than the 2 s window. The slowest weapon, 1008,
+// had its special ready around the 14th boss.
+constexpr int32_t kBossRushKillDivisor = 2, kBossRushComboDivisor = 8;
+
 struct PrimordialCharge {
     int32_t index = -1;      // -1: no Primordial weapon in this run
     int32_t need = 0;
@@ -90,9 +97,13 @@ struct PrimordialCharge {
     float combo_left = 0;
     float active_left = 0;
     bool ready = false;
-    bool boss_rush = false;  // Endless Boss: hits charge the kill weapons too
-    int32_t hits = 0;        // hits since the last one that counted as a kill
-    constexpr void start(int32_t i, int32_t divisor = 1) { index = i; need = std::max(1, kPrimordial[i].need / divisor); }
+    bool boss_rush = false;  // Endless Boss
+    constexpr void start(int32_t i, int32_t divisor = 1, bool rush = false) {
+        index = i;
+        boss_rush = rush;
+        if (rush) divisor *= kPrimordial[i].kind == ChargeKind::Kills ? kBossRushKillDivisor : kBossRushComboDivisor;
+        need = std::max(1, kPrimordial[i].need / divisor);
+    }
 };
 
 // Seconds without a hit that break the combo, like the original (shorter as it grows).
@@ -105,16 +116,9 @@ constexpr void charge_add(PrimordialCharge& c, ChargeKind kind) {
     if (c.progress >= c.need) c.ready = true;
 }
 
-// Endless Boss brings one boss at a time, so 25 to 50 kills would never come. There, two direct
-// hits are worth one kill: about the ratio of a campaign run (130 to 170 hits for some 80 kills).
-constexpr int32_t kBossRushHitsPerKill = 2;
-
+// A direct hit of the weapon.
 constexpr void charge_hit(PrimordialCharge& c) {
-    if (c.index < 0) return;
-    if (!c.boss_rush || kPrimordial[c.index].kind != ChargeKind::Kills) { charge_add(c, ChargeKind::Combo); return; }
-    if (c.ready || c.active_left > 0 || ++c.hits < kBossRushHitsPerKill) return;
-    c.hits = 0;
-    charge_add(c, ChargeKind::Kills);
+    if (c.index >= 0) charge_add(c, c.boss_rush ? kPrimordial[c.index].kind : ChargeKind::Combo);
 }
 
 // The combo clock runs only with an enemy on screen: an empty stretch never breaks it.
@@ -122,7 +126,7 @@ constexpr void charge_hit(PrimordialCharge& c) {
 constexpr void charge_tick(PrimordialCharge& c, float delta, bool enemy_on_screen) {
     if (c.index < 0) return;
     if (c.active_left > 0) { c.active_left = std::max(0.0f, c.active_left - delta); return; }
-    if (c.ready || c.progress == 0 || kPrimordial[c.index].kind != ChargeKind::Combo || !enemy_on_screen) return;
+    if (c.ready || c.boss_rush || c.progress == 0 || kPrimordial[c.index].kind != ChargeKind::Combo || !enemy_on_screen) return;
     c.combo_left -= delta;
     if (c.combo_left <= 0) c.progress = 0;
 }

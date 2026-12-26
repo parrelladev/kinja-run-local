@@ -1239,12 +1239,11 @@ inline void begin_run(const char* kind, int32_t id, bool allowed, bool boss_rush
     if (!load_mask(mask)) LOGE("Primordial at EnterFight: %s", last_error.c_str());
     if (mask && allowed)
         for (const auto& w : saved_weapons(load_seed("seed_equipment.json")))
-            if (w.worn && kinja::primordial_active(mask, w.id, w.quality)) charge.start(kinja::primordial_index(w.id), kNeedDivisor);
+            if (w.worn && kinja::primordial_active(mask, w.id, w.quality)) charge.start(kinja::primordial_index(w.id), kNeedDivisor, boss_rush);
 #if KINJA_OFFLINE_PRIMORDIAL_ARENA
     next_weapon = next_stage = false;
-    if (charge.index < 0) charge.start(0);
+    if (charge.index < 0) charge.start(0, 1, boss_rush);
 #endif
-    charge.boss_rush = boss_rush;
     LOGI("Primordial run %s=%d mask=%u weapon=%d", kind, id, mask, charge.index < 0 ? 0 : def().weapon);
     last_error = saved_error;
 }
@@ -1278,8 +1277,7 @@ inline void update(Obj panel, const PanelHud& hud, float delta) {
         const int32_t index = (charge.index + 1) % kinja::kPrimordialCount;
         const bool boss_rush = charge.boss_rush;
         charge = kinja::PrimordialCharge{};
-        charge.start(index);
-        charge.boss_rush = boss_rush;
+        charge.start(index, 1, boss_rush);
         armed = false;
         banner_left = 0;
         release_ui();  // the HUD is built again below, with the art of the new weapon
