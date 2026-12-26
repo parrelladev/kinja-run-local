@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="640" viewBox="0 0 640 640">
+  <defs>
+    <linearGradient id="linear-gradient-1" x1="247" y1="318" x2="247" y2="548" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3a0610"/>
+      <stop offset="0.45" stop-color="#8a0c1a"/>
+      <stop offset="1" stop-color="#4c0713"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-2" x1="478" y1="306" x2="478" y2="548" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1e030a"/>
+      <stop offset="0.5" stop-color="#560814"/>
+      <stop offset="1" stop-color="#2c050d"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-3" x1="154.202" y1="343.8" x2="231.798" y2="478.2" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7a0a18"/>
+      <stop offset="1" stop-color="#e3202a"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-4" x1="308.978" y1="376.414" x2="289.022" y2="489.586" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5c0814"/>
+      <stop offset="1" stop-color="#b81422"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-5" x1="123" y1="322" x2="123" y2="436" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2a040c"/>
+      <stop offset="0.5" stop-color="#7a0c1c"/>
+      <stop offset="1" stop-color="#4a0713"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-6" x1="373" y1="378" x2="373" y2="506" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2a040c"/>
+      <stop offset="0.5" stop-color="#8a1020"/>
+      <stop offset="1" stop-color="#520815"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-7" x1="412" y1="372" x2="412" y2="506" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1a0208"/>
+      <stop offset="0.5" stop-color="#4a0713"/>
+      <stop offset="1" stop-color="#300510"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-8" x1="96.658" y1="463.666" x2="263.342" y2="524.334" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d9a566"/>
+      <stop offset="1" stop-color="#f0cd94"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-9" x1="246.759" y1="520.38" x2="401.241" y2="547.62" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a8703f"/>
+      <stop offset="1" stop-color="#cf9a5c"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-10" x1="386.461" y1="506.229" x2="570.539" y2="473.771" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8a5534"/>
+      <stop offset="1" stop-color="#5a3023"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-11" x1="241" y1="238" x2="241" y2="392" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b81020"/>
+      <stop offset="1" stop-color="#5a0815"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-12" x1="258" y1="166" x2="258" y2="292" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e8242c"/>
+      <stop offset="1" stop-color="#a80e1c"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-13" x1="307" y1="118" x2="307" y2="206" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7a0a18"/>
+      <stop offset="1" stop-color="#c81824"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-14" x1="110" y1="234" x2="110" y2="346" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e2b071"/>
+      <stop offset="1" stop-color="#9a643c"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-15" x1="110.337" y1="144.23" x2="151.663" y2="257.77" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff3d6"/>
+      <stop offset="1" stop-color="#f0c88c"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-16" x1="121" y1="135.5" x2="266" y2="135.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e0ad6e"/>
+      <stop offset="1" stop-color="#b87f4c"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-17" x1="365" y1="278" x2="365" y2="402" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d9a566"/>
+      <stop offset="1" stop-color="#8d5836"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-18" x1="359.345" y1="179.503" x2="402.655" y2="298.497" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff0cf"/>
+      <stop offset="1" stop-color="#e6b87a"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-19" x1="411" y1="290" x2="411" y2="402" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a06a40"/>
+      <stop offset="1" stop-color="#6b3e2a"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-20" x1="567.5" y1="226" x2="567.5" y2="326" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6f412b"/>
+      <stop offset="1" stop-color="#4a251e"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-21" x1="196.683" y1="176" x2="196.683" y2="262" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff4636"/>
+      <stop offset="1" stop-color="#7a0a18"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-22" x1="301" y1="196" x2="301" y2="274" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f0322c"/>
+      <stop offset="1" stop-color="#6a0815"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-23" x1="180.18" y1="50.939" x2="180.18" y2="244" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8a0a18"/>
+      <stop offset="0.5" stop-color="#a30e1c"/>
+      <stop offset="1" stop-color="#4a0713"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-24" x1="128.128" y1="43.946" x2="203.872" y2="252.054" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff6a50"/>
+      <stop offset="0.5" stop-color="#e41c26"/>
+      <stop offset="1" stop-color="#8e0b19"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-25" x1="334.871" y1="66" x2="334.871" y2="262" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8a0a18"/>
+      <stop offset="0.5" stop-color="#980c1a"/>
+      <stop offset="1" stop-color="#400611"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-26" x1="373.287" y1="50.454" x2="296.455" y2="261.546" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff5a44"/>
+      <stop offset="0.5" stop-color="#da1a22"/>
+      <stop offset="1" stop-color="#8a0a18"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-27" x1="155.818" y1="184.331" x2="228.182" y2="309.669" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fffaf0"/>
+      <stop offset="1" stop-color="#f6d49e"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-28" x1="231.301" y1="195.621" x2="342.699" y2="328.379" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f3cd92"/>
+      <stop offset="1" stop-color="#cf9a5c"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-29" x1="147.127" y1="295.349" x2="244.873" y2="464.651" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#dca869"/>
+      <stop offset="1" stop-color="#a8703f"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-30" x1="331.753" y1="323.548" x2="249.247" y2="466.452" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9a643c"/>
+      <stop offset="1" stop-color="#6b3e2a"/>
+    </linearGradient>
+    <radialGradient id="radial-gradient-1" cx="240" cy="324" r="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff6a4a"/>
+      <stop offset="0.45" stop-color="#e8141f"/>
+      <stop offset="1" stop-color="#6a0512"/>
+    </radialGradient>
+  </defs>
+  <title>bau_carmesim</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g id="BASE">
+      <polygon id="base_frente" data-name="base frente" points="98,318 394,382 396,548 116,474" fill="url(#linear-gradient-1)"/>
+      <polygon id="base_lado" data-name="base lado" points="394,382 562,306 548,458 396,548" fill="url(#linear-gradient-2)"/>
+      <polygon id="placa_esq_clara" data-name="placa esq clara" points="140,352 212,372 246,470 150,432" fill="url(#linear-gradient-3)"/>
+      <polygon id="placa_dir_clara" data-name="placa dir clara" points="352,398 282,384 246,470 352,482" fill="url(#linear-gradient-4)"/>
+      <polygon id="placa_lado_cima" data-name="placa lado cima" points="430,392 540,340 486,412" fill="#3c0611"/>
+      <polygon id="placa_lado_esq" data-name="placa lado esq" points="430,392 486,412 430,474" fill="#8a0d1b"/>
+      <polygon id="placa_lado_dir" data-name="placa lado dir" points="540,340 534,412 430,474 486,412" fill="#6a0a17"/>
+      <polygon id="coluna_esq" data-name="coluna esq" points="94,322 140,334 152,436 108,424" fill="url(#linear-gradient-5)"/>
+      <polygon id="coluna_canto_frente" data-name="coluna canto frente" points="350,378 394,388 396,506 352,492" fill="url(#linear-gradient-6)"/>
+      <polygon id="coluna_canto_lado" data-name="coluna canto lado" points="394,388 430,372 430,484 396,506" fill="url(#linear-gradient-7)"/>
+      <polygon id="coluna_fundo" data-name="coluna fundo" points="536,326 564,312 556,408 532,422" fill="#2a040c"/>
+      <polygon id="rodape_esq_topo" data-name="rodape esq topo" points="102,418 246,482 250,502 106,438" fill="#fff0cf"/>
+      <polygon id="rodape_dir_topo" data-name="rodape dir topo" points="246,482 396,494 397,514 250,502" fill="#f0cb92"/>
+      <polygon id="rodape_esq" data-name="rodape esq" points="106,438 250,502 254,550 114,486" fill="url(#linear-gradient-8)"/>
+      <polygon id="rodape_dir" data-name="rodape dir" points="250,502 397,514 398,566 254,550" fill="url(#linear-gradient-9)"/>
+      <polygon id="rodape_lado_topo" data-name="rodape lado topo" points="396,494 560,398 560,414 397,514" fill="#b98250"/>
+      <polygon id="rodape_lado" data-name="rodape lado" points="397,514 560,414 552,464 398,566" fill="url(#linear-gradient-10)"/>
+      <polygon id="vao" points="88,316 394,380 572,300 566,322 394,402 94,338" fill="#1a0208"/>
+    </g>
+    <polyline id="brilho_aro_dir" data-name="brilho aro dir" points="397,289 427,197 486,143" fill="none" stroke="#fffaf0" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
+    <g id="TAMPA">
+      <polygon id="barbatana_esq_luz" data-name="barbatana esq luz" points="92,224 34,128 40,214 84,262" fill="#fbe3b6"/>
+      <polygon id="barbatana_esq_meio" data-name="barbatana esq meio" points="84,262 40,214 6,258 84,296" fill="#dca869"/>
+      <polygon id="barbatana_esq_sombra" data-name="barbatana esq sombra" points="84,296 6,258 46,300 86,326" fill="#8d5836"/>
+      <polygon id="barbatana_dir_luz" data-name="barbatana dir luz" points="566,214 620,118 612,204 574,252" fill="#e8bd80"/>
+      <polygon id="barbatana_dir_meio" data-name="barbatana dir meio" points="574,252 612,204 636,240 576,286" fill="#b57c49"/>
+      <polygon id="barbatana_dir_sombra" data-name="barbatana dir sombra" points="576,286 636,240 606,286 576,314" fill="#6b3e2a"/>
+      <polygon id="tampa_frente" data-name="tampa frente" points="84,326 88,238 398,292 394,392" fill="url(#linear-gradient-11)"/>
+      <polygon id="tampa_chanfro" data-name="tampa chanfro" points="88,238 128,166 428,206 398,292" fill="url(#linear-gradient-12)"/>
+      <polygon id="tampa_topo" data-name="tampa topo" points="128,166 212,118 486,152 428,206" fill="url(#linear-gradient-13)"/>
+      <polygon id="tampa_lado_fundo" data-name="tampa lado fundo" points="394,392 398,292 428,206 486,152 552,170 574,230 574,310" fill="#2a040c"/>
+      <polygon id="tampa_lado_gema_a" data-name="tampa lado gema a" points="426,366 428,300 450,230 490,272" fill="#a81020"/>
+      <polygon id="tampa_lado_gema_b" data-name="tampa lado gema b" points="450,230 492,190 532,202 490,272" fill="#d81c28"/>
+      <polygon id="tampa_lado_gema_c" data-name="tampa lado gema c" points="532,202 548,242 548,312 490,272" fill="#7a0a18"/>
+      <polygon id="tampa_lado_gema_d" data-name="tampa lado gema d" points="426,366 490,272 548,312" fill="#560814"/>
+      <polygon id="aro_esq_frente" data-name="aro esq frente" points="76,330 78,234 144,246 142,346" fill="url(#linear-gradient-14)"/>
+      <polygon id="aro_esq_chanfro" data-name="aro esq chanfro" points="78,234 121,156 184,165 144,246" fill="url(#linear-gradient-15)"/>
+      <polygon id="aro_esq_topo" data-name="aro esq topo" points="121,156 210,106 266,114 184,165" fill="url(#linear-gradient-16)"/>
+      <polygon id="aro_esq_espessura" data-name="aro esq espessura" points="144,246 184,165 266,114 270,124 192,174 153,250 151,348 142,346" fill="#5a1a18"/>
+      <polygon id="aro_dir_espessura" data-name="aro dir espessura" points="334,384 336,278 368,190 436,136 428,134 358,188 326,276 325,382" fill="#5c0713"/>
+      <polygon id="aro_dir_frente" data-name="aro dir frente" points="334,386 336,278 396,290 392,402" fill="url(#linear-gradient-17)"/>
+      <polygon id="aro_dir_chanfro" data-name="aro dir chanfro" points="336,278 368,188 426,196 396,290" fill="url(#linear-gradient-18)"/>
+      <polygon id="aro_dir_topo" data-name="aro dir topo" points="368,188 436,134 488,140 426,196" fill="#d29c5e"/>
+      <polygon id="face_1" data-name="face 1" points="392,402 396,290 430,300 426,368" fill="url(#linear-gradient-19)"/>
+      <polygon id="face_2" data-name="face 2" points="396,290 426,196 452,230 430,300" fill="#c08a50"/>
+      <polygon id="face_3" data-name="face 3" points="426,196 488,140 494,188 452,230" fill="#e2b276"/>
+      <polygon id="face_4" data-name="face 4" points="488,140 558,160 534,200 494,188" fill="#b47c4a"/>
+      <polygon id="face_5" data-name="face 5" points="558,160 584,226 550,242 534,200" fill="#8a5534"/>
+      <polygon id="face_6" data-name="face 6" points="584,226 586,308 549,326 550,242" fill="url(#linear-gradient-20)"/>
+      <polygon id="face_base" data-name="face base" points="392,402 426,368 549,312 586,308 584,316" fill="#4a251e"/>
+      <polyline id="brilho_aro_esq" data-name="brilho aro esq" points="80,235 122,158 204,111" fill="none" stroke="#fffaf0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    </g>
+    <g id="CHIFRES">
+      <path id="chama_esq" data-name="chama esq" d="M200 262 C172 246 160 216 172 176 C182 204 200 214 226 222 Z" fill="url(#linear-gradient-21)"/>
+      <path id="chama_dir" data-name="chama dir" d="M272 274 C306 262 336 236 340 196 C318 220 292 226 262 230 Z" fill="url(#linear-gradient-22)"/>
+      <path id="chifre_esq_sombra" data-name="chifre esq sombra" d="M196 244 C176 210 196 176 178 128 C166 96 142 70 106 52 C172 44 232 82 250 140 C258 168 254 196 246 214 Z" fill="url(#linear-gradient-23)"/>
+      <path id="chifre_esq_luz" data-name="chifre esq luz" d="M196 244 C176 210 196 176 178 128 C166 96 142 70 106 52 C158 60 204 92 218 138 C228 174 222 206 226 232 Z" fill="url(#linear-gradient-24)"/>
+      <path id="chifre_esq_brilho" data-name="chifre esq brilho" d="M142 68 C176 90 194 118 200 154 C202 126 190 88 142 68 Z" fill="#ffc4b2" opacity="0.85"/>
+      <path id="chifre_dir_sombra" data-name="chifre dir sombra" d="M254 224 C250 160 292 94 416 66 C382 94 364 124 360 156 C354 200 332 238 286 262 Z" fill="url(#linear-gradient-25)"/>
+      <path id="chifre_dir_luz" data-name="chifre dir luz" d="M254 224 C250 160 292 94 416 66 C356 92 326 122 316 160 C308 194 296 224 270 246 Z" fill="url(#linear-gradient-26)"/>
+      <path id="chifre_dir_brilho" data-name="chifre dir brilho" d="M372 82 C314 98 278 132 270 178 C288 138 318 108 372 82 Z" fill="#ffc4b2" opacity="0.8"/>
+    </g>
+    <g id="EMBLEMA">
+      <polygon id="emblema_sombra" data-name="emblema sombra" points="240,206 340,344 250,476 146,304" fill="#1a0208" opacity="0.6"/>
+      <polygon id="emblema_TL" data-name="emblema TL" points="238,190 238,238 184,304 146,296" fill="url(#linear-gradient-27)"/>
+      <polygon id="emblema_TR" data-name="emblema TR" points="238,190 336,334 294,326 238,238" fill="url(#linear-gradient-28)"/>
+      <polygon id="emblema_BL" data-name="emblema BL" points="146,296 184,304 245,412 246,464" fill="url(#linear-gradient-29)"/>
+      <polygon id="emblema_BR" data-name="emblema BR" points="336,334 246,464 245,412 294,326" fill="url(#linear-gradient-30)"/>
+      <polygon id="orbita" points="238,238 294,326 245,412 184,304" fill="#2a030a"/>
+      <path id="olho" d="M238 250 C264 270 284 298 286 325 C280 352 264 382 245 398 C220 372 200 336 194 306 C202 284 218 264 238 250 Z" fill="url(#radial-gradient-1)"/>
+      <path id="olho_reflexo_baixo" data-name="olho reflexo baixo" d="M210 334 C220 358 232 378 245 390 C260 376 272 354 278 336 C262 358 232 358 210 334 Z" fill="#ff7a50" opacity="0.7"/>
+      <path id="pupila" d="M240 268 C254 296 256 344 245 380 C230 346 228 300 240 268 Z" fill="#23020a"/>
+      <path id="olho_brilho" data-name="olho brilho" d="M232 264 C216 276 206 292 203 306 C210 312 216 310 219 304 C221 290 226 276 232 264 Z" fill="#ffe3da" opacity="0.92"/>
+      <polyline id="brilho_emblema" data-name="brilho emblema" points="150,295 238,193 330,330" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
+    </g>
+    <line id="brilho_canto" data-name="brilho canto" x1="395" y1="410" x2="396" y2="488" fill="none" stroke="#ff5a4a" stroke-width="3" stroke-linecap="round" stroke-miterlimit="10" opacity="0.75"/>
+  </g>
+</svg>

@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="640" viewBox="0 0 640 640">
+  <defs>
+    <linearGradient id="linear-gradient-1" x1="224.207" y1="293.394" x2="273.793" y2="574.606" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2b2a1c"/>
+      <stop offset="0.35" stop-color="#4c4b30"/>
+      <stop offset="1" stop-color="#67653f"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-2" x1="404.521" y1="300.648" x2="552.729" y2="557.352" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1f1e14"/>
+      <stop offset="0.5" stop-color="#38371f"/>
+      <stop offset="1" stop-color="#29281a"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-3" x1="250.5" y1="432" x2="250.5" y2="562" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8b8857"/>
+      <stop offset="0.5" stop-color="#6d6b43"/>
+      <stop offset="1" stop-color="#484729"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-4" x1="393.965" y1="412.808" x2="566.035" y2="557.192" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4f4e2f"/>
+      <stop offset="1" stop-color="#2e2d1c"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-5" x1="111.251" y1="400.993" x2="152.749" y2="515.007" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d29a6a"/>
+      <stop offset="1" stop-color="#85502f"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-6" x1="337.112" y1="430.5" x2="389.888" y2="575.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#cf9565"/>
+      <stop offset="1" stop-color="#8a5433"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-7" x1="392.363" y1="438.677" x2="466.637" y2="567.323" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7a4729"/>
+      <stop offset="1" stop-color="#4d2b19"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-8" x1="251.869" y1="81.29" x2="313.834" y2="432.71" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b87a4e"/>
+      <stop offset="0.35" stop-color="#a0653d"/>
+      <stop offset="1" stop-color="#643c24"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-9" x1="431.724" y1="180.695" x2="546.392" y2="379.305" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5e5c39"/>
+      <stop offset="0.6" stop-color="#403f27"/>
+      <stop offset="1" stop-color="#28271a"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-10" x1="355.175" y1="222.187" x2="628.894" y2="321.813" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d09866"/>
+      <stop offset="0.35" stop-color="#a0653d"/>
+      <stop offset="1" stop-color="#5a341e"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-11" x1="97.54" y1="81.954" x2="231.879" y2="370.046" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#dca676"/>
+      <stop offset="0.5" stop-color="#ad7146"/>
+      <stop offset="1" stop-color="#744629"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-12" x1="181.422" y1="81.1" x2="330.578" y2="490.9" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d39a6b"/>
+      <stop offset="0.4" stop-color="#bb7d51"/>
+      <stop offset="1" stop-color="#8f5a37"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-13" x1="272.153" y1="339.561" x2="318.847" y2="420.439" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffc458"/>
+      <stop offset="1" stop-color="#e8891f"/>
+    </linearGradient>
+  </defs>
+  <title>bau_simples</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g id="BASE">
+      <path id="corpo_frente" data-name="corpo frente" d="M96 316 L396 380 C394 440 396 500 402 552 L104 478 C102 420 100 370 96 316 Z" fill="url(#linear-gradient-1)"/>
+      <path id="corpo_lado" data-name="corpo lado" d="M396 380 L562 306 C558 360 554 410 556 458 L402 552 C396 500 394 440 396 380 Z" fill="url(#linear-gradient-2)"/>
+      <path id="dobra_corpo" data-name="dobra corpo" d="M160 352 C170 400 174 440 172 476 C190 440 188 396 184 356 Z" fill="#2b2a1c" opacity="0.6"/>
+      <path id="barra_frente" data-name="barra frente" d="M98 432 C200 462 300 486 398 504 L403 562 C300 542 196 516 102 486 Z" fill="url(#linear-gradient-3)"/>
+      <polygon id="barra_lado" data-name="barra lado" points="398,504 562,408 562,462 403,562" fill="url(#linear-gradient-4)"/>
+      <path id="ponteira_esq" data-name="ponteira esq" d="M92 408 C104 440 128 456 168 460 L172 508 L98 488 Z" fill="url(#linear-gradient-5)"/>
+      <path id="ponteira_canto_frente" data-name="ponteira canto frente" d="M322 496 C364 500 390 480 397 436 L405 570 L324 550 Z" fill="url(#linear-gradient-6)"/>
+      <path id="ponteira_canto_lado" data-name="ponteira canto lado" d="M397 436 C414 472 436 478 462 462 L462 534 L405 570 Z" fill="url(#linear-gradient-7)"/>
+      <path id="ponteira_fundo" data-name="ponteira fundo" d="M564 390 C556 416 540 428 522 436 L522 494 L566 466 Z" fill="#54301c"/>
+      <polygon id="vao" points="84,322 396,388 574,306 568,330 396,416 92,348" fill="#17140c"/>
+    </g>
+    <g id="TAMPA">
+      <path id="tampa_couro" data-name="tampa couro" d="M78 334 C74 240 110 150 214 112 L488 146 C430 180 400 250 396 402 Z" fill="url(#linear-gradient-8)"/>
+      <path id="tampa_lado" data-name="tampa lado" d="M396 402 C400 250 430 180 488 146 C548 150 588 220 586 312 Z" fill="#3a2113"/>
+      <path id="tampa_lado_fundo" data-name="tampa lado fundo" d="M426 376 C430 270 456 210 494 184 C530 188 554 240 552 318 Z" fill="url(#linear-gradient-9)"/>
+      <path id="rolo_lado" data-name="rolo lado" d="M388 412 C390 246 424 168 490 132 C556 136 598 214 596 312 L590 322 L552 338 C558 252 534 196 494 190 C460 206 434 268 430 392 Z" fill="url(#linear-gradient-10)"/>
+      <path id="rolo_esq" data-name="rolo esq" d="M68 342 C62 232 102 136 212 96 L262 102 C154 148 124 246 128 356 Z" fill="url(#linear-gradient-11)"/>
+      <path id="rolo_lado_luz" data-name="rolo lado luz" d="M400 384 C396 250 430 174 490 140 C520 140 544 158 562 188 C540 166 518 156 492 156 C442 188 414 260 400 384 Z" fill="#ecc093" opacity="0.85"/>
+      <path id="rolo_esq_luz" data-name="rolo esq luz" d="M84 318 C74 232 116 146 216 102 C134 154 100 226 84 318 Z" fill="#f4d0a8" opacity="0.85"/>
+      <path id="tampa_luz_dir" data-name="tampa luz dir" d="M392 150 C418 150 440 152 462 154 C430 180 410 212 396 250 C390 212 388 180 392 150 Z" fill="#e8b98a" opacity="0.35"/>
+    </g>
+    <g id="ABA">
+      <path id="aba_sombra" data-name="aba sombra" d="M300 140 L396 138 C370 200 372 290 376 352 C372 410 344 466 306 494 C262 462 236 420 206 388 C180 364 152 342 128 328 Z" fill="#1f1008" opacity="0.55"/>
+      <path id="aba_espessura" data-name="aba espessura" d="M256 102 L388 120 C356 190 358 284 364 350 C360 404 336 456 302 484 C260 454 232 412 204 380 C178 356 150 334 124 318 C126 232 164 148 256 102 Z" fill="#5f3820"/>
+      <path id="aba" d="M256 102 L388 120 C352 188 350 280 356 344 C352 394 332 442 302 470 C264 442 236 400 208 368 C182 344 152 322 124 306 C126 230 164 148 256 102 Z" fill="url(#linear-gradient-12)"/>
+      <path id="aba_luz_topo" data-name="aba luz topo" d="M256 102 L388 120 C376 142 368 164 363 186 C310 168 230 170 146 206 C168 160 206 124 256 102 Z" fill="#eebd90" opacity="0.5"/>
+      <path id="prega_1" data-name="prega 1" d="M126 268 C180 270 236 306 270 356 C230 326 184 302 126 268 Z" fill="#7a4a2c" opacity="0.85"/>
+      <path id="prega_1_luz" data-name="prega 1 luz" d="M126 268 C184 302 230 326 270 356 C226 338 178 318 126 268 Z" fill="#eebd90" opacity="0.55"/>
+      <path id="prega_2" data-name="prega 2" d="M150 196 C216 216 268 268 290 334 C252 280 210 236 150 196 Z" fill="#84512f" opacity="0.8"/>
+      <path id="prega_2_luz" data-name="prega 2 luz" d="M150 196 C210 236 252 280 290 334 C244 292 196 256 150 196 Z" fill="#f4cda4" opacity="0.6"/>
+      <path id="prega_3" data-name="prega 3" d="M322 132 C304 200 306 270 318 334 C328 270 322 200 322 132 Z" fill="#84512f" opacity="0.55"/>
+      <path id="aba_fio_de_luz" data-name="aba fio de luz" d="M130 304 C160 324 188 346 212 370 C222 382 232 396 242 410" fill="none" stroke="#f0c49a" stroke-width="3.5" stroke-linecap="round" stroke-miterlimit="10" opacity="0.7"/>
+    </g>
+    <g id="BROCHE">
+      <polygon id="broche_sombra" data-name="broche sombra" points="298,334 362,374 346,446 268,448 240,380" fill="#2a1408" opacity="0.6"/>
+      <polygon id="broche_1" data-name="broche 1" points="292,318 356,360 330,370 294,346" fill="#ffcf7a"/>
+      <polygon id="broche_2" data-name="broche 2" points="356,360 338,434 320,412 330,370" fill="#c96a16"/>
+      <polygon id="broche_3" data-name="broche 3" points="338,434 260,438 277,414 320,412" fill="#96470e"/>
+      <polygon id="broche_4" data-name="broche 4" points="260,438 232,366 261,373 277,414" fill="#dd8424"/>
+      <polygon id="broche_5" data-name="broche 5" points="232,366 292,318 294,346 261,373" fill="#ffe3a6"/>
+      <polygon id="broche_mesa" data-name="broche mesa" points="294,346 330,370 320,412 277,414 261,373" fill="url(#linear-gradient-13)"/>
+      <polygon id="broche_brilho" data-name="broche brilho" points="290,354 304,363 276,392 267,375" fill="#fff2cf" opacity="0.75"/>
+    </g>
+  </g>
+</svg>
