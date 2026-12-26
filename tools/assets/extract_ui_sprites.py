@@ -35,7 +35,7 @@ ATLASES = {
 # Derived from the 1.9.1 tables (analysis/bundles/tables):
 #   EquipIcon: EquipCfg.icon of every equipment in the chest pools 1011/1021, the Sanguis
 #              rows 5111-5130 and the weapon chest (1001-1008).
-#   ItemIcon:  Item.icon of weapon_chest.h chest_item_table (14 items).
+#   ItemIcon:  Item.icon of weapon_chest.h chest_item_table (14 items), except 1002.
 #   Halidom:   every non-empty HalidomCfg.icon (pause menu skills).
 ALLOW = {
     'EquipIcon': {
@@ -45,7 +45,8 @@ ALLOW = {
         '6005', '6006',
     },
     'ItemIcon': {
-        '10002', '1001', '1002', '1004', '105', '3002', '40002', '50001', '60001', '60002', '60003',
+        # '1002' (purple key) is left out: it_1002.webp is our own art, see make_chest_key.py
+        '10002', '1001', '1004', '105', '3002', '40002', '50001', '60001', '60002', '60003',
         '60004', 'hero_exp',
     },
     'Halidom': {
