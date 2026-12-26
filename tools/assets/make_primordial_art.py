@@ -4,10 +4,10 @@ make_primordial_fx.py.
 - prim_weapon_<id>.png: the game's own weapon icon (eq_*.webp) as PNG, because
   Unity's ImageConversion.LoadImage does not read WebP.
 - prim_white.png: flat texture of the screen tint.
-- prim_frame.png: background of Primordial weapons, the game's own quality_6 sprite
-  (fusion_sources/quality_6.png, atlas Common_N) recoloured to black and gold.
-- prim_mythic.png, prim_mythic_badge.png: the original quality_6 and quality_add6 (circle of
-  the "+4"), unchanged, for the fusion window.
+- prim_frame.png, prim_mythic.png: background of Primordial weapons and of the Mythic piece in
+  the fusion window, both from the user's art (fusion_sources/prim_piece_art.png), 240x240 with
+  the atlas padding of quality_6.
+- prim_mythic_badge.png: the original quality_add6 (circle of the "+4"), unchanged.
 - prim_tiles.png: strip of 120x120 tiles for the fusion levels: quality_1..6 with their atlas
   padding and the Primordial one; prim_badges.png: circles of the epic, legendary and mythic "+N";
   prim_part.png: the "any weapon" glyph; prim_info.png: the game's own "i" button.
@@ -31,8 +31,22 @@ def ramp(stops, t):
     return stops[-1][1]
 
 
+def piece_art():
+    """The user's art on the 120x120 grid of quality_6 (padding 14, 14, 15, 7) at twice the size,
+    so it covers the same pixels as the original background."""
+    im = Image.open(os.path.join(SOURCES, "prim_piece_art.png")).convert("RGBA")
+    im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox())
+    # premultiplied: the grey left under transparent pixels must not reach the edge
+    small = im.convert("RGBa").resize((182, 198), Image.LANCZOS).convert("RGBA")
+    out = Image.new("RGBA", (240, 240), (0, 0, 0, 0))
+    out.paste(small, (28, 28))
+    for name in ("prim_frame.png", "prim_mythic.png"):
+        out.save(os.path.join(UI, name), optimize=True)
+
+
 def frame():
-    """quality_6 of the game (91x99) in black and gold: same shape, light, volume and shadow.
+    """quality_6 of the game (91x99) in black and gold, for the fusion levels strip: same shape,
+    light, volume and shadow.
 
     The result keeps the atlas padding (14, 14, 15, 7), so at the size of the original
     background widget it lands on the same pixels as the red one."""
@@ -67,10 +81,8 @@ def frame():
     piece.putalpha(im.getchannel("A"))
     out = Image.new("RGBA", (120, 120), (0, 0, 0, 0))
     out.paste(piece, (14, 14))
-    out.save(os.path.join(UI, "prim_frame.png"), optimize=True)
     red = Image.new("RGBA", (120, 120), (0, 0, 0, 0))
     red.paste(im, (14, 14))
-    red.save(os.path.join(UI, "prim_mythic.png"), optimize=True)
     source = lambda n: Image.open(os.path.join(SOURCES, n + ".png")).convert("RGBA")
     source("quality_add6").save(os.path.join(UI, "prim_mythic_badge.png"), optimize=True)
     tiles = Image.new("RGBA", (840, 120), (0, 0, 0, 0))
@@ -96,5 +108,6 @@ for weapon, icon in ICON.items():
     sq.alpha_composite(im, ((side - im.width) // 2, (side - im.height) // 2))
     sq = sq.resize((160, 160), Image.LANCZOS)
     sq.save(os.path.join(UI, f"prim_weapon_{weapon}.png"), optimize=True)
+piece_art()
 frame()
 Image.new("RGBA", (8, 8), (255, 255, 255, 255)).save(os.path.join(UI, "prim_white.png"))
