@@ -303,7 +303,7 @@ inline Obj mesh(backup_ui::Ui& ui) {
     return loaded;
 }
 
-inline bool dress(Obj model) {
+inline bool dress(Obj model, bool fight) {
     backup_ui::Ui ui;
     ui.keep(model);
     Klass skin_class = find_class("UnityEngine", "SkinnedMeshRenderer"), renderer = find_class("UnityEngine", "Renderer");
@@ -321,8 +321,10 @@ inline bool dress(Obj model) {
     void* light_args[] = {ui.string("_LiMTex"), light};
     bool ok = ui.run(set_texture, material, color_args, "Robin colours") && ui.run(set_texture, material, light_args, "Robin light map");
     // Shading of cat_robin_day_sign_mat, the only material of his the game still has.
-    const std::pair<const char*, float> shading[] = {{"_FirShadow", 0.5f}, {"_SecShadow", 0.591f}, {"_Gloss", 7.2f}, {"_RimIntensity", 0.25f}};
+    // The screen material needs its own stronger emission; on the track that one washes his colours out.
+    const std::pair<const char*, float> shading[] = {{"_FirShadow", 0.5f}, {"_SecShadow", 0.591f}, {"_Gloss", 7.2f}, {"_RimIntensity", 0.25f}, {"_Emission", 1.1f}};
     for (const auto& s : shading) {
+        if (!fight && std::strcmp(s.first, "_Emission") == 0) continue;
         float value = s.second;
         void* args[] = {ui.string(s.first), &value};
         if (set_float) ui.run(set_float, material, args, "Robin shading");
@@ -351,7 +353,7 @@ Obj fetch_prefab_hook(Obj self, Obj name, Method method) {
                 if (model && !look_failed) {
                     const std::string saved = last_error;
                     roots.retain(model);
-                    if (dress(model)) LOGI("Robin model ready (%s)", fight ? "fight" : "screen");
+                    if (dress(model, fight)) LOGI("Robin model ready (%s)", fight ? "fight" : "screen");
                     else { look_failed = true; LOGE("Robin keeps the look of hero 1001: %s", last_error.c_str()); }
                     last_error = saved;
                 }

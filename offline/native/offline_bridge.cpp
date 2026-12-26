@@ -7911,6 +7911,7 @@ bool install_hook(void* library) {
                      reinterpret_cast<uintptr_t>(&pause_rt::network_state_change_hook))) {
         LOGE("Could not install GameSceneManager.OnNetworkStateChange hook: %s", last_error.c_str());
     }
+#ifndef KINJA_OFFLINE_ROBIN_OFF
     // Fourth hero (robin_runtime.h): his two prefabs do not exist, so the request is served with the
     // ones of hero 1001 wearing his mesh. First 16 bytes are str/stp/stp/add, no PC-relative code.
     const std::array<uint8_t,16> fetch_prefab = {
@@ -7949,6 +7950,7 @@ bool install_hook(void* library) {
                          reinterpret_cast<uintptr_t>(&robin::set_sprite_name_hook)))
             LOGE("Could not install UISprite.set_spriteName hook: %s", last_error.c_str());
     } else LOGE("Could not allocate UISprite.set_spriteName trampoline");
+#endif
     // HTML death / resurgence screen (death_runtime.h): intercepts GameSceneManager.OnHeroDie
     // (sole caller of UIManager.Open<UIResurgenceTips>() in 1.9.1) and falls back to original on
     // non-prompt paths or freeze failure. First 16 bytes are stp/stp/stp/add, no PC-relative code.

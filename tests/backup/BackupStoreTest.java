@@ -150,6 +150,13 @@ public final class BackupStoreTest {
         for(String bad:new String[]{"{\"Version\":1,\"WeaponMask\":256}","{\"Version\":2,\"WeaponMask\":1}","{\"Version\":1}","{\"Version\":1,\"WeaponMask\":1,\"X\":1}"}){
             Map<String,byte[]> malformed=copy(incoming);malformed.put("primordial_state.json",bad.getBytes(StandardCharsets.UTF_8));rejects(()->BackupStore.encode(malformed),"primordial state schema "+bad);
         }
+        // Fourth hero (4004) and his shards; stars and levels follow the same table as the others.
+        String robin="{\"EquipHeroId\":4004,\"HerosInfo\":[{\"HeroId\":1001,\"Level\":1,\"Star\":1,\"HeroTalent\":[10010101]},{\"HeroId\":4004,\"Level\":LV,\"Star\":2,\"HeroTalent\":[40040101,40040102]}]}";
+        Map<String,byte[]> withRobin=copy(incoming);withRobin.put("seed_heroes.json",robin.replace("LV","30").getBytes(StandardCharsets.UTF_8));
+        withRobin.put("seed_items.json","{\"ItemsInfo\":[{\"ItemId\":704004,\"Count\":35}]}".getBytes(StandardCharsets.UTF_8));
+        check(Arrays.equals(BackupStore.decode(BackupStore.encode(withRobin)).get("seed_heroes.json"),withRobin.get("seed_heroes.json")),"hero 4004 round trip");
+        Map<String,byte[]> robinTooHigh=copy(withRobin);robinTooHigh.put("seed_heroes.json",robin.replace("LV","31").getBytes(StandardCharsets.UTF_8));
+        rejects(()->BackupStore.encode(robinTooHigh),"hero 4004 level above his star cap");
         Map<String,byte[]> noLedger=copy(incoming);noLedger.remove("chapter_rewards.json");BackupStore.validate(noLedger);
         check(BackupStore.decode(BackupStore.encode(noLedger)).keySet().equals(noLedger.keySet()),"chapter ledger stays optional");
         Map<String,byte[]> missing=copy(incoming);missing.remove("seed_heroes.json");rejects(()->BackupStore.encode(missing),"missing required model");

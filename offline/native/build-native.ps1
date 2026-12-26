@@ -5,7 +5,8 @@ param(
     [switch]$QaFusionRepeats,
     [switch]$QaHeroCombat,
     [switch]$PrimordialFast,
-    [switch]$PrimordialArena
+    [switch]$PrimordialArena,
+    [switch]$RobinOff
 )
 $ErrorActionPreference = 'Stop'
 $offlineNativeRoot = $PSScriptRoot
@@ -30,6 +31,10 @@ if ($PrimordialArena) {  # local QA only: enemies that do not die, special alway
     if ($PrimordialFast) { throw 'Choose PrimordialFast or PrimordialArena' }
     $offlineOutput = Join-Path $offlineBuildRoot 'libkinjaoffline-primordial-arena.so'
     $offlineExtraFlags += '-DKINJA_OFFLINE_PRIMORDIAL_ARENA=1'
+}
+if ($RobinOff) {  # local QA only: the session a player would get if Robin's data failed to load
+    $offlineOutput = Join-Path $offlineBuildRoot 'libkinjaoffline-robin-off.so'
+    $offlineExtraFlags += '-DKINJA_OFFLINE_ROBIN_OFF=1'
 }
 if ($DiagnosticNoWorker) { $offlineExtraFlags += '-DKINJA_OFFLINE_DIAGNOSTIC_NO_WORKER=1' }
 if ($QaMaxProfile) { $offlineExtraFlags += '-DKINJA_OFFLINE_QA_MAX_PROFILE=1' }
