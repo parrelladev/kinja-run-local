@@ -253,3 +253,12 @@ Captura da v2.4.17 (Capítulo 4): fileira centralizada na horizontal e abaixo da
 ## Fases seguintes
 
 - Fase 3: missões de Pactos na aba Desafios (categoria nova em `challenges.h`).
+
+## Botão na fileira da Home (após v3.0.0)
+
+A pedido do usuário, o botão saiu da coluna esquerda e virou o terceiro da fileira acima do Jogar: Atividades, Ganhos Parados, Pactos.
+
+- `OfflinePacts.Open` agora é filho de `Content/Page/Main/Bottom/mainGrid`, a `UIGrid` do jogo (pivô central, célula de 132, ignora inativos, ordem dos filhos). `Reposition` centraliza a fileira com um, dois ou três botões, então perfis novos também ficam certos.
+- Caixinha: clone de `btnActivityPage/imgIcon`, cópia inativa da arte `huodong_kuang` que os vizinhos desenham como malha; espelhada, porque neles a sombra cai para a esquerda.
+- O nome "Pactos" saiu. Com Pactos ligados, a tarja de Ganhos Parados (`txtHangUpCountDown`, clonada) mostra o bônus, "+55%": branco quando vale no capítulo escolhido, vermelho quando não vale. Sem Pactos, só o ícone. Como antes, a tarja não muda ao trocar de capítulo sem sair da Home.
+- **Visto no BlueStacks, em pacote de teste:** perfil novo (Pactos sozinho no centro), save avançado (os três alinhados, 132 px entre eles), toque nos Pactos e em Atividades, tarja vermelha com dois Pactos no capítulo 10. Não vistos: tarja branca, toque em Ganhos Parados com a fileira nova, celular físico e outra proporção de tela.

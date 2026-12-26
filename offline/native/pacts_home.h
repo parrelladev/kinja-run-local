@@ -8,19 +8,19 @@ namespace pacts_rt {
 
 constexpr const char* kHomeButtonName = "OfflinePacts.Open";
 constexpr const char* kHomeBadgeName = "OfflinePacts.Badge";
-// Left side column, like the original event icons: Top/leftIconGrid sits at local (-282, -408)
-// with one icon every 120 units (first slot btnPiggy at y 0, hidden offline). The button is a
-// child of Top, outside the grid, so UpdateMenusShrink/UpdateLeftShrink never move or hide it.
-constexpr const char* kHomeParentPath = "Content/Page/Main/Top";
-constexpr const char* kHomeLabelTemplatePath = "Content/Page/Main/Top/StoragePanel/imgStorageBg/btnSetting/txtSetting";
-// Device checks: v2.4.1 (-290, 270) next to Play covered the chapter arrow; v2.4.2 above the
-// arrow was too big. Side-icon size now, with a small label under it.
-constexpr float kHomeButtonX = -282.0f;
-constexpr float kHomeButtonY = -408.0f;
-constexpr int kHomeIconWidth = 76;
-constexpr int kHomeIconHeight = 85;  // 228x256 PNG aspect
-constexpr int kHomeBadgeWidth = 150;
-constexpr int kHomeBadgeSize = 20;
+// Third button of the row above Play: Activities, Idle gains, Pacts (user request). mainGrid is the
+// game's own UIGrid (pivot Center, one cell every 132 units, inactive children skipped, order of the
+// children), so a third child keeps the row centred by itself. Same mould as its neighbours: the gray
+// box is huodong_kuang, cloned from the inactive imgIcon of the Activities button, and the strip is
+// the one of the Idle gains countdown, shown only with Pacts on.
+constexpr const char* kHomeParentPath = "Content/Page/Main/Bottom/mainGrid";
+constexpr const char* kHomeBoxTemplatePath = "btnActivityPage/imgIcon";
+constexpr const char* kHomeStripTemplatePath = "btnHangUp/txtHangUpCountDown";
+constexpr int kHomeButtonSize = 100;                   // like the two neighbours
+constexpr int kHomeBoxWidth = 97, kHomeBoxHeight = 94;
+constexpr int kHomeIconWidth = 60, kHomeIconHeight = 67;  // 228x256 PNG aspect
+constexpr float kHomeStripY = -45.0f;
+constexpr int kHomeBadgeSize = 15;
 uint32_t home_handle = 0;
 uint32_t icon_tex_handle = 0;
 uint32_t hud_bg_tex_handle = 0;
@@ -80,29 +80,34 @@ inline Obj load_ui_texture(const char* asset, uint32_t& handle, Roots& roots) {
 
 inline Obj load_icon_texture(Roots& roots) { return load_ui_texture("ui/icon_pacts.png", icon_tex_handle, roots); }
 
-// Label under the Home button: name when off, "2 Pacts +55%" inside the chapter
-// window, "Pacts inactive in this chapter" outside it.
-inline std::string badge_text(uint32_t mask, int lang) {
-    if (mask == 0) return kinja::pact_home_label(lang);
-    if (!kinja::pact_chapter_allowed(selected_chapter(), frontier_chapter())) return kinja::pact_inactive_badge(lang);
-    return kinja::pact_badge_text(lang, mask);
-}
-
+// Strip of the Home button: the bonus of the Pacts that are on, red when they do not count in the
+// selected chapter. Hidden with no Pact on.
 inline void refresh_badge(backup_ui::Ui& ui, Obj button_go) {
     uint32_t mask = 0;
     const std::string saved_error = last_error;
     if (!load_mask(mask)) LOGE("Pacts badge: %s", last_error.c_str());
     Obj badge_t = ui.find(ui.trans(button_go), kHomeBadgeName);
-    Obj badge_w = badge_t ? ui.comp(ui.go(badge_t), ui.label) : nullptr;
+    Obj badge_go = badge_t ? ui.go(badge_t) : nullptr;
+    Obj badge_w = badge_go ? ui.comp(badge_go, ui.label) : nullptr;
     if (badge_w) {
-        const std::string text = badge_text(mask, current_game_language());
-        ui.text(badge_w, text.c_str(), kHomeBadgeSize);
-        ui.color(badge_w, mask != 0 ? backup_ui::Color{1.0f, 0.55f, 0.55f, 1.0f} : backup_ui::Color{1, 1, 1, 1});
+        ui.active(badge_go, mask != 0);
+        if (mask != 0) {
+            const bool counts = kinja::pact_chapter_allowed(selected_chapter(), frontier_chapter());
+            ui.text(badge_w, ("+" + std::to_string(kinja::pact_bonus_percent(mask)) + "%").c_str(), kHomeBadgeSize);
+            ui.color(badge_w, counts ? backup_ui::Color{1, 1, 1, 1} : backup_ui::Color{1.0f, 0.4f, 0.4f, 1.0f});
+        }
     }
     last_error = saved_error;
 }
 
-// Long labels ("Pactos inativos neste capítulo") shrink to the label box instead of
+inline void reposition_row(backup_ui::Ui& ui, Obj row_t) {
+    Klass grid_cls = find_class("", "UIGrid");
+    Obj grid = grid_cls ? ui.comp(ui.go(row_t), grid_cls) : nullptr;
+    if (!grid || !ui.run(find_method(grid_cls, "Reposition", {}), grid, nullptr, "Home row reposition"))
+        LOGE("Home row not centred: %s", last_error.c_str());
+}
+
+// Long labels shrink to the label box instead of
 // running past the screen edge. UILabel.Overflow.ShrinkContent = 0.
 inline void shrink_to_width(backup_ui::Ui& ui, Obj label_go) {
     Obj lw = ui.comp(label_go, ui.label);
@@ -131,40 +136,57 @@ inline void apply_home_button(Obj home) {
         // A partial first creation left it inactive; show it again.
         ui.active(existing, true);
         refresh_badge(ui, existing);
+        // The neighbours may have been unlocked since.
+        if (Obj row_t = ui.find(ui.call(find_method(ui.component, "get_transform", {}, true), home, nullptr, "Pacts home transform"), kHomeParentPath))
+            reposition_row(ui, row_t);
         last_error = saved_error;
         return;
     }
     Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), home, nullptr, "Pacts home transform");
-    Obj parent_t = root ? ui.find(root, kHomeParentPath) : nullptr;
-    Obj label_template_t = root ? ui.find(root, kHomeLabelTemplatePath) : nullptr;
+    Obj row_t = root ? ui.find(root, kHomeParentPath) : nullptr;
+    Obj box_t = row_t ? ui.find(row_t, kHomeBoxTemplatePath) : nullptr;
+    Obj strip_t = row_t ? ui.find(row_t, kHomeStripTemplatePath) : nullptr;
     Klass uitex_cls = find_class("", "UITexture");
     Method set_tex = uitex_cls ? find_method(uitex_cls, "set_mainTexture", {"UnityEngine.Texture"}) : nullptr;
     Roots roots;
     Obj tex = load_icon_texture(roots);
-    if (!parent_t || !label_template_t || !uitex_cls || !set_tex || !tex) {
-        LOGE("Pacts Home button unavailable (parent=%d template=%d texture=%d)", parent_t ? 1 : 0,
-             label_template_t ? 1 : 0, tex ? 1 : 0);
+    if (!box_t || !strip_t || !set_tex || !tex) {
+        LOGE("Pacts Home button unavailable (row=%d box=%d strip=%d texture=%d)", row_t ? 1 : 0, box_t ? 1 : 0,
+             strip_t ? 1 : 0, tex ? 1 : 0);
         last_error = saved_error;
         return;
     }
-    Obj button_go = ui.child(ui.go(parent_t), kHomeButtonName);
-    Obj uitex = button_go ? ui.add_component(button_go, uitex_cls) : nullptr;
+    Obj button_go = ui.child(ui.go(row_t), kHomeButtonName);
+    Obj area = button_go ? ui.add_component(button_go, ui.widget) : nullptr;
+    Obj box_go = area ? ui.clone(button_go, ui.go(box_t), "Box") : nullptr;
+    Obj box_w = box_go ? ui.comp(box_go, ui.widget) : nullptr;
+    Obj icon_go = box_w ? ui.child(button_go, "Icon") : nullptr;
+    Obj icon_w = icon_go ? ui.add_component(icon_go, uitex_cls) : nullptr;
     void* t_args[] = {tex};
-    // 228x256 PNG: keep the aspect ratio.
-    if (!uitex || !ui.run(set_tex, uitex, t_args, "UITexture.set_mainTexture pacts icon") ||
-        !ui.dimensions(uitex, kHomeIconWidth, kHomeIconHeight) || !ui.depth(uitex, 40) ||
-        !ui.position(button_go, kHomeButtonX, kHomeButtonY) || !ui.collider(button_go) || !ui.bind(button_go, home)) {
+    if (!icon_w || !ui.dimensions(area, kHomeButtonSize, kHomeButtonSize) ||
+        !ui.dimensions(box_w, kHomeBoxWidth, kHomeBoxHeight) || !ui.position(box_go, 0, -2) || !ui.active(box_go, true) ||
+        !ui.run(set_tex, icon_w, t_args, "UITexture.set_mainTexture pacts icon") ||
+        !ui.dimensions(icon_w, kHomeIconWidth, kHomeIconHeight) || !ui.depth(icon_w, 0) || !ui.position(icon_go, 1, 0) ||
+        !ui.collider(button_go) || !ui.bind(button_go, home)) {
         LOGE("Pacts Home button creation failed: %s", last_error.c_str());
         if (button_go) ui.active(button_go, false);
+        reposition_row(ui, row_t);
         last_error = saved_error;
         return;
     }
-    Obj badge = ui.add_label(button_go, ui.go(label_template_t), kHomeBadgeName, "", kHomeBadgeWidth, 28, kHomeBadgeSize, 41, 0, -56);
-    if (!badge) LOGE("Pacts Home badge creation failed: %s", last_error.c_str());
-    else shrink_to_width(ui, badge);
+    // The neighbours draw the box mirrored, with its shadow on the left. UIBasicSprite.Flip.Horizontally = 1.
+    int32_t mirrored = 1;
+    void* flip_args[] = {&mirrored};
+    if (!ui.run(find_method(find_class("", "UIBasicSprite"), "set_flip", {"UIBasicSprite.Flip"}), box_w, flip_args, "Pacts box flip"))
+        LOGE("Pacts Home box not mirrored: %s", last_error.c_str());
+    Obj badge_go = ui.clone(button_go, ui.go(strip_t), kHomeBadgeName);
+    Obj strip_bg_t = badge_go && ui.position(badge_go, 0, kHomeStripY) ? ui.find(ui.trans(badge_go), "imgIconBg") : nullptr;
+    Obj strip_bg = strip_bg_t ? ui.comp(ui.go(strip_bg_t), ui.widget) : nullptr;
+    if (!strip_bg || !ui.depth(strip_bg, 1)) LOGE("Pacts Home strip creation failed: %s", last_error.c_str());
     ui.active(button_go, true);
     refresh_badge(ui, button_go);
-    LOGI("Punishment Pacts Home button created next to Play");
+    reposition_row(ui, row_t);
+    LOGI("Punishment Pacts Home button created in the row above Play");
     last_error = saved_error;
 }
 
