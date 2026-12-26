@@ -21,7 +21,9 @@ Três baús em 3D com a forma do Diamond Chest original do jogo e os materiais d
 
 Forma, materiais e câmera ficam em `chest.glsl`; ângulo da tampa e enquadramento, em `render.html`.
 
-**Estado:** em uso em `offline/assets/ui`. Vistos na Loja e na animação de abertura no navegador (420×800). Não foram vistos no aparelho.
+**Estado:** em uso em `offline/assets/ui`. Vistos na Loja e na animação de abertura no navegador (420×800). Arte e animação aprovadas pelo usuário na `v3.0.0-lab-chests1`.
+
+**Posição no cartão:** o quadro fechado tem espaço vazio em cima, reservado à tampa aberta, então o desenho fica baixo. `shop.html` compensa por baú com `--art-x`/`--art-y`. Se o enquadramento mudar, meça de novo.
 
 **APK de teste:** `v3.0.0-lab-chests1` (commit `85728b1`, package `audit1`, mesma `.so` da `lab-summary5`), SHA-256 `1EA0172BD2B176939FB99896E368B587BDA5E61BF16EEDD2CE0D9377BEEB8BAF`. Certificado, `.so`, seeds e os 244 arquivos de `assets/ui` conferidos; não instalado.
 

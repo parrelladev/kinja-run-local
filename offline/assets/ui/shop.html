@@ -139,7 +139,12 @@
     width: 122px; height: 114px; object-fit: contain; flex-shrink: 0;
     margin: -14px -8px -14px -10px;
     filter: drop-shadow(0 5px 8px rgba(10, 14, 42, 0.91));
+    transform: translate(var(--art-x, 0), var(--art-y, 0));
   }
+  /* The closed frame keeps empty space above for the open lid, so the drawing sits low; recentre it here only. */
+  .chest-card.simple .chest-art { --art-x: 3px; --art-y: -12.4px; }
+  .chest-card.weapon .chest-art { --art-x: 3px; --art-y: -10.7px; }
+  .chest-card.equip .chest-art { --art-x: 3px; --art-y: -14.8px; }
   .wide-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
   .wide-desc {
     font-size: 11.5px; font-weight: 800; color: #fff; line-height: 1.3;
