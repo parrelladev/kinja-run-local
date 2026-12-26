@@ -39,7 +39,7 @@ Em Python: `game = kinja_qa.Game(); game.boot(); game.click('UIMainPanel', 'tabH
 
 ## Roteiro dos heróis
 
-Parte de um save fixo e confere: ícones de cada herói sozinho; ícones de cada um depois de cada outro, em todos os pares; obter, níveis, estrelas até 8, selecionar, reiniciar e começar uma partida; nenhum crash. Para um herói novo: `--heroes 1001,4002,4003,4004,4005`, na ordem dos cartões; o último é o que evolui.
+Parte de um save fixo e confere: ícones de cada herói sozinho; ícones de cada um depois de cada outro, em todos os pares; obter, níveis, estrelas até 8, selecionar, reiniciar e começar uma partida; nenhum crash. Os heróis são os cartões que a cópia mostra; o último é o que evolui. Para um herói novo, acrescentar o ID em `CARDS`, na ordem dos cartões.
 
 | BlueStacks, 26/12/2026 | Resultado | Tempo |
 |---|---|---:|

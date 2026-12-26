@@ -19,6 +19,7 @@ SCREEN = 'UIHeroInfomation'
 ORIGINAL_HOLES = {'quality_lv_4'}
 # Pages of the screen that stay behind the one in front, still showing the previous hero.
 BEHIND = {'cartao': '/unitPanel/', 'treino': '/StarInfo/', 'estrelas': '/Levellnfo/'}
+CARDS = [1001, 4002, 4003, 4004]  # heroes in the order of the cards; a copy may have fewer
 STAR_COST_ITEM = 1800  # shards that take a hero from locked to 8 stars
 
 
@@ -58,6 +59,16 @@ def open_heroes(game):
     game.click('UIMainPanel', 'tabHero/togHero')
     game.click('UIMainPanel', 'btnSelectHero')
     game.wait('open', SCREEN)
+
+
+def heroes_on_screen(game):
+    """Cards that are not a "???" plate. Restarts first: the game may be on any screen."""
+    game.boot()
+    open_heroes(game)
+    cards = [b for b in game.buttons(SCREEN) if '/heroItem' in b['path'] and '???' not in b['text']]
+    if len(cards) > len(CARDS):
+        raise kinja_qa.QaError('%d hero cards, %d known: add the new id to CARDS' % (len(cards), len(CARDS)))
+    return CARDS[:len(cards)]
 
 
 def icons(game, step):
@@ -143,11 +154,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--apk')
     ap.add_argument('--out', default=str(kinja_qa.ROOT / 'build/qa-heroes'))
-    ap.add_argument('--heroes', default='1001,4002,4003,4004', help='in the order of the cards; the last one is taken to 8 stars')
+    ap.add_argument('--heroes', help='ids in the order of the cards, default: the ones on the screen; the last one is taken to 8 stars')
     ap.add_argument('--no-run', action='store_true', help='skip the run')
     ap.add_argument('--serial')
     a = ap.parse_args()
-    heroes = [int(h) for h in a.heroes.split(',')]
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     game, r, pictures = kinja_qa.Game(serial=a.serial), Report(), []
@@ -157,6 +167,8 @@ def main():
     elif game.front() != game.package:
         game.boot()
     game.must('state')
+    heroes = [int(h) for h in a.heroes.split(',')] if a.heroes else heroes_on_screen(game)
+    print('Heróis: %s' % heroes)
     game.put(fixed_save(heroes))
     pid = game.pid()
     state = game.state()
