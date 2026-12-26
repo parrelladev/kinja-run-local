@@ -308,13 +308,13 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v3.1.0 — compilada e assinada; mudanças vistas nas builds de laboratório, APK final não instalado
+### Build normal v3.1.0 — compilada e assinada; testada pelo usuário (relato)
 
 `v3.1.0`: tudo desde a v3.0.0. Primordial vira Celestial, com visual de cristal; especiais em todos os modos e recarga de 15 s nas armas de combo; baús 3D e Baú de Equipamentos sem itens inúteis e com mais cinco peças; Pactos na fileira da Home, a partir do Capítulo 5; ganhos no resultado do Grande Reino; modificadores do Desafio Diário por dificuldade. Commit `76b4125`, gerada por `new-normal-build.ps1`. Notas em [v3.1.0](docs/releases/v3.1.0.md).
 
 - APK `build/kinja-run-offline-v3.1.0.apk`, SHA-256 `465027444B35B276EB36A871DF98F177AE7B34647D7DA8E7E7964D8F6C784E02`.
 - `libkinjaoffline.so` SHA-256 `31A1031598D4282A17414A29E75C04031DC9DE5E4D69E2006D6B3424BFCB7462`, igual à do APK.
-- `BackupStoreTest` passou; nesta build os testes C++ só foram COMPILADOS (BlueStacks fechado). Os 17 rodaram e passaram na `v3.0.0-lab-homerow2`, que só difere no número da versão. O usuário testou a `v3.0.0-lab-celestial6` e relatou tudo certo; a fileira da Home e os Pactos no Capítulo 5 o agente viu no BlueStacks, em pacote de teste. Limites de cada item nos relatórios.
+- `BackupStoreTest` passou; nesta build os testes C++ só foram COMPILADOS (BlueStacks fechado). Os 17 rodaram e passaram na `v3.0.0-lab-homerow2`, que só difere no número da versão. O usuário testou a `v3.0.0-lab-celestial6` e relatou tudo certo; a fileira da Home e os Pactos no Capítulo 5 o agente viu no BlueStacks, em pacote de teste. O usuário testou a build e relatou tudo funcional, sem detalhes por item. Limites de cada item nos relatórios.
 
 ### Build normal v3.0.0 — compilada, assinada e jogada no BlueStacks em pacote de teste; testada pelo usuário em celular físico (relato) (substituída por v3.1.0)
 
