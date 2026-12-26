@@ -22,7 +22,14 @@ Nenhum crédito ou save mudou.
 - Bridge ARM64 compilado; `BackupStoreTest` passou; testes C++ só COMPILADOS, e nenhum cobre estes hooks.
 - Página real no navegador, com estado simulado: 2/3/4 modificadores nos três níveis (pt e en) e banner na aba do Grande Reino.
 - APK de teste `build/kinja-run-offline-v3.0.0-lab-summary1.apk` (código do commit `b45496d`, package `audit1`, chave de laboratório), SHA-256 `1FFAA07C75261A9F3FD4D0C2DE789FB23877722427D81273142A31F415BE59F8`; `.so` `CC7AA6F919E0838980CB35191CD038CB861C216F17BE9853FA2EE0571390F2C4`. Certificado, `.so`, seeds e `assets/ui` conferidos dentro do APK.
-- **Não instalado pelo agente e sem jogo.**
+- 26/12/2026: depois do APK de teste, o usuário relatou "parece que foi tudo consertado", sem detalhar cada passo. O agente não instalou a build.
+
+## Troca de nível sem voltar ao topo (após `v3.0.0-lab-summary1`)
+
+- **Relato:** ao trocar o nível do Desafio Diário, a página voltava ao topo.
+- **Causa:** toda resposta do bridge chamava `render()`, que refazia a página e zerava `scrollTop`.
+- **Correção (só `activities.html`):** o toque troca na hora apenas o cartão do Desafio Diário; se o jogo confirmar o mesmo estado, a página não é refeita. Se recusar, volta ao estado do jogo. As demais atualizações da mesma aba (baús, fases) mantêm a rolagem; trocar de aba ou abrir a tela começa no topo.
+- **Validação:** página real no navegador (375x560) com bridge simulado: 2/3/4 modificadores na hora, botões na mesma posição, outros cartões e banner mantidos, recusa, resgate de baú, troca de aba e abertura. **Sem APK e sem jogo.**
 
 ## Como testar
 

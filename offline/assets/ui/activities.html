@@ -785,6 +785,9 @@
 let STATE = null;
 let ACTIVE_TAB = 'events';
 let SELECTED_SECRET_IDX = -1;
+let RENDERED_TAB = null;
+let HARD_PENDING = false;
+const ONE_SHOT_KEYS = ['lastRun', 'initialTab', 'claimedReward'];
 
 const I18N = {
   pt: {
@@ -1061,6 +1064,7 @@ function renderEvents(body) {
   const reqStages = [2, 5, 11];
 
   const dailyCard = document.createElement('div');
+  dailyCard.id = 'dailyCard';
   dailyCard.className = 'ev-card' + (d.unlocked ? '' : ' locked');
   let dailyInner = `
     <button class="info-btn" data-info="daily">!</button>
@@ -1121,7 +1125,17 @@ function renderEvents(body) {
   body.appendChild(dailyCard);
   dailyCard.querySelector('[data-info="daily"]').onclick = () => openInfo(t.dailyName, t.dailyInfo);
   dailyCard.querySelectorAll('[data-diff]').forEach(btn => {
-    btn.onclick = () => { if (!diffLocked) callNative(702, parseInt(btn.getAttribute('data-diff'), 10)); };
+    btn.onclick = () => {
+      const lv = parseInt(btn.getAttribute('data-diff'), 10);
+      if (diffLocked || lv === selHard) return;
+      // Swap only this card now; setState() skips the full render if the game confirms the choice.
+      d.hard = lv;
+      HARD_PENDING = true;
+      const fresh = document.createElement('div');
+      renderEvents(fresh);
+      dailyCard.replaceWith(fresh.querySelector('#dailyCard'));
+      callNative(702, lv);
+    };
   });
   dailyCard.querySelectorAll('[data-dbox]').forEach(btn => {
     btn.onclick = () => {
@@ -1369,12 +1383,14 @@ function render() {
   });
 
   const body = document.getElementById('body');
+  const keepScroll = RENDERED_TAB === ACTIVE_TAB ? body.scrollTop : 0;
+  RENDERED_TAB = ACTIVE_TAB;
   body.innerHTML = '';
-  body.scrollTop = 0;
   renderLastRunBanner(body);
   if (ACTIVE_TAB === 'events') renderEvents(body);
   else if (ACTIVE_TAB === 'secret') renderSmallSecret(body);
   else renderBigSecret(body);
+  body.scrollTop = keepScroll;
 
   updateDots();
 }
@@ -1401,6 +1417,7 @@ function closeRewardPopup() {
 
 window.KinjaUI = {
   enter: function() {
+    document.getElementById('body').scrollTop = 0;
     requestAnimationFrame(() => document.getElementById('backdrop').classList.add('in'));
   },
   leave: function() {
@@ -1408,7 +1425,12 @@ window.KinjaUI = {
   },
   setState: function(jsonOrObj) {
     try {
-      STATE = (typeof jsonOrObj === 'string') ? JSON.parse(jsonOrObj) : jsonOrObj;
+      const next = (typeof jsonOrObj === 'string') ? JSON.parse(jsonOrObj) : jsonOrObj;
+      const pending = HARD_PENDING;
+      HARD_PENDING = false;
+      const lasting = o => JSON.stringify(o, (k, v) => ONE_SHOT_KEYS.includes(k) ? undefined : v);
+      if (pending && STATE && lasting(STATE) === lasting(next)) return;
+      STATE = next;
       if (STATE && (STATE.initialTab === 'events' || STATE.initialTab === 'secret' || STATE.initialTab === 'big')) {
         ACTIVE_TAB = STATE.initialTab;
       }
