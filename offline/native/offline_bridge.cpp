@@ -31,6 +31,11 @@
 #include <utility>
 #include <unordered_set>
 #include <vector>
+#ifdef KINJA_OFFLINE_QA_CHANNEL
+#include <condition_variable>
+#include <sys/socket.h>
+#include <sys/un.h>
+#endif
 #include "fusion_batch_plan.h"
 #include "account_progression.h"
 #include "combat_exp.h"
@@ -6080,6 +6085,9 @@ namespace activity_rt { inline bool is_in_activity_fight(Roots& roots); }
 #include "death_runtime.h"
 #include "activity_runtime.h"
 #include "secret_runtime.h"
+#ifdef KINJA_OFFLINE_QA_CHANNEL
+#include "qa_channel.h"
+#endif
 #include "primordial_runtime.h"
 #include "robin_runtime.h"
 
@@ -8527,6 +8535,9 @@ Java_local_kinja_OfflineActivity_configure(JNIEnv* env, jclass activity, jstring
     status("diagnostic_no_worker", "JNI configured; worker and all IL2CPP calls/hooks are disabled");
 #else
     std::thread(wait_for_game).detach();
+#ifdef KINJA_OFFLINE_QA_CHANNEL
+    qa_channel::start();
+#endif
 #endif
 }
 

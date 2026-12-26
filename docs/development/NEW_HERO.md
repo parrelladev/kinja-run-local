@@ -46,4 +46,6 @@ Roteiro tirado do Robin (4004), o único herói acrescentado até agora. O que e
 
 ## Conferir antes de entregar
 
+Rodar primeiro `tools/qa/test_heroes.py` ([QA_CHANNEL](QA_CHANNEL.md)), que cobre ícones, evolução, alternância e reinício em menos de dois minutos. O resto da lista ainda é manual.
+
 Bloqueado, obter, selecionar, níveis, estrelas 1 a 8, alternância entre todos os heróis, reinício, Equipamento, corrida, pulo, queda, dano, chefe e resultado, armas na mão, vitória com fragmentos, login com o herói desligado (`-RobinOff`), export e import de Backup, e os testes de host com `-Serial`.

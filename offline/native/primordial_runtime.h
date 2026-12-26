@@ -1380,6 +1380,9 @@ void (*original_base_update)(Obj, Method) = nullptr;
     if (hud && hud != &kPanels[0]) tick(self, *hud);
 }
 inline void base_update_hook(Obj self, Method method) {
+#ifdef KINJA_OFFLINE_QA_CHANNEL
+    qa_channel::tick();
+#endif
     if (charge.index >= 0) tick_other_modes(self);
     [[clang::musttail]] return original_base_update(self, method);
 }

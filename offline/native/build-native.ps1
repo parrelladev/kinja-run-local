@@ -6,7 +6,8 @@ param(
     [switch]$QaHeroCombat,
     [switch]$PrimordialFast,
     [switch]$PrimordialArena,
-    [switch]$RobinOff
+    [switch]$RobinOff,
+    [switch]$QaChannel
 )
 $ErrorActionPreference = 'Stop'
 $offlineNativeRoot = $PSScriptRoot
@@ -35,6 +36,10 @@ if ($PrimordialArena) {  # local QA only: enemies that do not die, special alway
 if ($RobinOff) {  # local QA only: the session a player would get if Robin's data failed to load
     $offlineOutput = Join-Path $offlineBuildRoot 'libkinjaoffline-robin-off.so'
     $offlineExtraFlags += '-DKINJA_OFFLINE_ROBIN_OFF=1'
+}
+if ($QaChannel) {  # test copies only: commands from tools/qa/kinja_qa.py. The name is what build.ps1 checks, so it comes last.
+    $offlineOutput = $offlineOutput -replace '\.so$', '-qa-channel.so'
+    $offlineExtraFlags += '-DKINJA_OFFLINE_QA_CHANNEL=1'
 }
 if ($DiagnosticNoWorker) { $offlineExtraFlags += '-DKINJA_OFFLINE_DIAGNOSTIC_NO_WORKER=1' }
 if ($QaMaxProfile) { $offlineExtraFlags += '-DKINJA_OFFLINE_QA_MAX_PROFILE=1' }

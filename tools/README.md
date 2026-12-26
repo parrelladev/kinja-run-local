@@ -34,6 +34,13 @@ Scripts próprios do projeto. Binários de terceiros (JDK, build-tools, NDK, ADB
 |---|---|
 | `workspace/check-workspace.ps1` | Confere que o checkout é autossuficiente: caminhos de `config/local.json` dentro dele, APK original (hash), NDK, toolchain, extrações de `analysis/`, UnityPy, certificado da chave de laboratório e que nada disso está no Git. |
 
+## Testes no jogo
+
+| Script | O que faz |
+|---|---|
+| `qa/kinja_qa.py` | Comandos para uma cópia de teste com o canal de testes: estado, botões, toques, esperas, saves e fotos ([QA_CHANNEL](../docs/development/QA_CHANNEL.md)). |
+| `qa/test_heroes.py` | Testa todos os heróis de ponta a ponta em menos de dois minutos. |
+
 ## Saves de teste
 
 | Script | O que faz |

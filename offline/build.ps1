@@ -76,6 +76,9 @@ if ($NativeLibrary -like '*primordial-arena*') {  # animation lab: never over th
     if ($PackageName -ne 'com.habby.kinjarun.offline.primordial') { throw 'The Primordial arena only ships in its own package' }
     $kinjaLabel = 'Arena Primordial'
 }
+if ($NativeLibrary -like '*qa-channel*' -and $PackageName -notlike 'com.habby.kinjarun.offline.qa.*') {
+    throw 'The test channel only ships in a qa package'
+}
 if ($ChestFixtureCoin -ge 0) {
     $kinjaFixtureSeeds = Join-Path $kinjaWork 'qa-seeds'
     New-Item -ItemType Directory -Path $kinjaFixtureSeeds | Out-Null
