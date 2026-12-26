@@ -38,6 +38,7 @@ Nenhum crédito ou save mudou.
 - **Evidência (logcat dessa partida):** `EndBigSecret(220) ... gold=70380 gems=10 items=5` às 11:27:12, com o saldo relido e gravado (`Coin=100181779 Diamond=996069`). A tela original ficou aberta até 11:27:20 e só então a Home abriu o hub com os valores. O crédito funcionava; faltava mostrá-lo na tela final. `UIBigSecretFightResult` só tem `DoAwake`, `DoOpen`, `DoClose` e `OnClickClose`.
 - **Correção:** hook em `UIBigSecretFightResult.DoOpen` (`0x12a1ad0`) abre `activities.html` com `runResult` (estágio, ouro, gemas, EXP e pergaminhos) por cima da tela original. "Confirmar" ou voltar envia a ação 710, que fecha a janela e chama o `OnClickClose` original. O hub não abre mais sozinho depois; o caminho antigo só vale se o hook não rodar. Crédito e save não mudaram.
 - **Validação:** bridge ARM64 compilado; janela vista no navegador com estado simulado (com e sem ganhos, toque fora, toque duplo, volta ao hub). **Sem jogo.**
+- APK `v3.0.0-lab-summary5` (commit `7d5f07b`): inclui também o nome Celestial e as telas de fusão claras ([PRIMORDIAL](PRIMORDIAL.md)). SHA-256 `D2C049E9D7C6E47618D3AC9F55F519E5FE11DF2FBEE77F7A72417589C89D8E0A`; `.so` `9C0A3D0F0877757BC561B6F633EA263C9F817ADB54B78A20D8F1BEB07B4E2FDA`. Certificado, `.so`, seeds e `assets/ui` conferidos; sem jogo. A `summary4` foi interrompida e descartada.
 
 ## Como testar
 
