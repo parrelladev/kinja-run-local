@@ -374,6 +374,10 @@ using SetSpriteNameOriginal = void (*)(Obj, Obj, Method);
 SetSpriteNameOriginal original_set_sprite_name = nullptr;
 uint32_t atlas_handle = 0, icons_handle = 0;
 std::map<Obj, uint32_t> atlas_before;  // sprite now showing our atlas -> handle of the atlas it had
+// UISprite.set_atlas clears the name and calls set_spriteName again with the old one, so our hook is
+// entered from inside choose_atlas. That inner call must go straight to the game: when it was handled,
+// it erased the record the outer call was still using (double free) and put our atlas back.
+bool switching_atlas = false;
 
 inline const kinja::RobinIcon* icon_named(Obj name) {
     const int32_t length = name ? api.string_length(name) : 0;
@@ -428,30 +432,33 @@ inline bool set_atlas(backup_ui::Ui& ui, Obj sprite, Obj value) {
 inline void choose_atlas(Obj sprite, bool ours) {
     backup_ui::Ui ui;
     ui.keep(sprite);
-    const auto known = atlas_before.find(sprite);
     Obj now = ui.call(find_method(ui.sprite, "get_atlas", {}), sprite, nullptr, "Robin current atlas");
     Obj mine = held(ui, atlas_handle);
+    if (ours && now && now == mine) return;
+    // Take the record out before calling the game: nothing below may hold on to a map entry.
+    uint32_t before_handle = 0;
+    const auto known = atlas_before.find(sprite);
+    if (known != atlas_before.end()) { before_handle = known->second; atlas_before.erase(known); }
     if (ours) {
-        if (now && now == mine) return;
         Obj made = atlas(ui, now);
-        if (!made) { LOGE("Robin icon unavailable: %s", last_error.c_str()); return; }
-        if (known != atlas_before.end()) { api.gchandle_free(known->second); atlas_before.erase(known); }
-        if (set_atlas(ui, sprite, made)) atlas_before[sprite] = api.gchandle_new(now, false);
-        return;
+        if (!made) LOGE("Robin icon unavailable: %s", last_error.c_str());
+        else if (set_atlas(ui, sprite, made)) atlas_before[sprite] = api.gchandle_new(now, false);
+    } else if (now && now == mine) {
+        // The address may belong to a newer sprite by now: only undo what is really ours.
+        if (Obj before = held(ui, before_handle)) set_atlas(ui, sprite, before);
     }
-    // The address may belong to a newer sprite by now: only undo what is really ours.
-    if (now && now == mine) if (Obj before = held(ui, known->second)) set_atlas(ui, sprite, before);
-    api.gchandle_free(known->second);
-    atlas_before.erase(known);
+    if (before_handle) api.gchandle_free(before_handle);
 }
 
 // Called for every icon change of the game: without Robin on screen it costs one length test.
 void set_sprite_name_hook(Obj sprite, Obj name, Method method) {
-    if (sprite && data_ready) {
+    if (sprite && data_ready && !switching_atlas) {
         const bool ours = icon_named(name) != nullptr;
         if (ours || (!atlas_before.empty() && atlas_before.count(sprite))) {
             const std::string saved = last_error;
+            switching_atlas = true;
             choose_atlas(sprite, ours);
+            switching_atlas = false;
             last_error = saved;
         }
     }

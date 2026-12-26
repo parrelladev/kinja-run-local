@@ -59,6 +59,23 @@ O login nunca é bloqueado. Se os dados não entrarem, a sessão abre sem o Robi
 
 **Testes de host:** os 18 passaram, com os C++ executados no emulador. Novos: backup com o 4004, destino dos fragmentos e linhas geradas (`robin_data`).
 
+## Crash ao mexer no herói (corrigido na `v3.1.0-lab-hero2`)
+
+Relato do usuário com a `v3.1.0-lab-hero1`: o jogo fecha enquanto ele mexe no personagem. Não houve registro do aparelho dele.
+
+**Defeito encontrado.** Para devolver o atlas original a um sprite, o gancho chamava `UISprite.set_atlas` (`0x16ed320`). Esse método limpa o nome e chama `set_spriteName` de novo com o nome antigo (`0x16ed5d4`), ou seja, entra outra vez no mesmo gancho. A chamada interna apagava do `std::map` o registro que a externa ainda usava: liberação dupla de memória. Também devolvia o nosso atlas ao sprite, e os ícones do herói seguinte sumiam.
+
+**Correção.** A chamada interna vai direto para o jogo (`switching_atlas`), e o registro sai do mapa antes de chamar o jogo.
+
+| No BlueStacks, com o mesmo roteiro (estrelas do Robin ↔ do 4002, 7 vezes) | Código antigo | Corrigido |
+|---|---|---|
+| Ícones de estrela e fragmento do 4002 | somem na primeira troca | aparecem sempre |
+| Jogo | não fechou | não fechou |
+
+Também visto na versão corrigida: fragmento do 4003 após 6 trocas, níveis, estrelas até a 6ª, seleção, Equipamento e entrada na partida.
+
+**Limite:** o fechamento em si não foi reproduzido. A liberação dupla explica o relato, mas falta confirmar no aparelho do usuário.
+
 **Não testado:**
 
 - celular físico;
@@ -71,4 +88,4 @@ O login nunca é bloqueado. Se os dados não entrarem, a sessão abre sem o Robi
 
 - **Backup:** versões até a v3.1.0 recusam um backup que tenha o Robin ou os fragmentos dele. Instalar uma versão antiga por cima de um save com ele também não é seguro.
 - "Caminho do Herói" (Conquistas) continua com três heróis; vitórias com o Robin não contam ali.
-- **Vitória contada como derrota** (traçado de 79 inimigos) e **corrida presa** no começo: não eram do Robin nem da variante de dano. A partida entrava com a pista de outro capítulo quando se trocava de capítulo depressa na Home. Causa e correção em [CHAPTER_TRACK_V3_1](CHAPTER_TRACK_V3_1.md); a `v3.1.0-lab-hero1` ainda não tem a correção.
+- **Vitória contada como derrota** (traçado de 79 inimigos) e **corrida presa** no começo: não eram do Robin nem da variante de dano. A partida entrava com a pista de outro capítulo quando se trocava de capítulo depressa na Home. Causa e correção em [CHAPTER_TRACK_V3_1](CHAPTER_TRACK_V3_1.md); a correção entrou na `v3.1.0-lab-hero2`.
