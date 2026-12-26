@@ -7,9 +7,12 @@
 <style>
   @font-face { font-family: 'KinjaUI'; src: url('kinja_ui.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
   :root {
-    --ink: #1a1626; --pearl: #b8f1ff; --lime: #7ef714;
+    --ink: #1a1626; --lime: #7ef714;
     --crystal: linear-gradient(100deg, #8ff0f4, #b4bcff 48%, #f7b0e0);  /* colours of prim_frame.png */
-    --tray: #241d3d; --card: #33294f;
+    --pearl: linear-gradient(115deg, #e2fbff, #eceaff 50%, #ffe8f7);  /* its light version, behind text */
+    --pearl-ink: #2f2a63; --pearl-label: #6a45b8;
+    /* blue and slate of the game's equipment screen */
+    --sky: linear-gradient(180deg, #3f6ce0, #64a2f7); --bar: linear-gradient(180deg, #4a5d72, #35424f); --tray: #2a51b8;
     --font: 'KinjaUI', -apple-system, "Segoe UI", Roboto, sans-serif;
     --ease-pop: cubic-bezier(0.22, 1.2, 0.36, 1);
   }
@@ -23,13 +26,13 @@
   .backdrop.in { opacity: 1; }
   .shell {
     width: 100%; max-width: 396px; max-height: 90vh; border-radius: 20px; overflow: hidden;
-    background: linear-gradient(180deg, #3d3160, #2c2347); box-shadow: 0 24px 64px rgba(0,0,0,.65);
+    background: var(--sky); box-shadow: 0 24px 64px rgba(0,0,0,.65);
     display: flex; flex-direction: column; transform: scale(.92) translateY(12px); transition: transform 200ms var(--ease-pop);
   }
   .backdrop.in .shell { transform: none; }
   .txt { font-weight: 900; -webkit-text-stroke: 1.2px var(--ink); paint-order: stroke fill; text-shadow: 0 2px 0 rgba(20,14,38,.92); }
-  .header { position: relative; padding: 12px 56px 13px; text-align: center; background: linear-gradient(180deg, #17121f, #2b2138); border-bottom: 2px solid; border-image: var(--crystal) 1; }
-  .title { font-size: 22px; line-height: 1.1; color: var(--pearl); }
+  .header { position: relative; padding: 12px 56px 13px; text-align: center; background: var(--bar); border-bottom: 3px solid; border-image: var(--crystal) 1; }
+  .title { font-size: 22px; line-height: 1.1; color: #fff; }
   .close { position: absolute; right: 8px; top: 50%; margin-top: -22px; width: 44px; height: 44px; padding: 2px; border: 0; background: none; }
   .close img { width: 40px; height: 40px; display: block; }
   .body { padding: 14px 15px 16px; display: flex; flex-direction: column; gap: 11px; overflow-y: auto; }
@@ -40,8 +43,7 @@
   .piece.red { background: url('prim_mythic.png') center / 128px 128px no-repeat; }
   .piece.red b { position: absolute; top: 82px; left: 32px; width: 40px; height: 34px; line-height: 34px; background: url('prim_mythic_badge.png') center / 100% 100% no-repeat; font-size: 18px; }
   .piece.prim { background: url('prim_frame.png') center / 128px 128px no-repeat; }
-  .step span { display: block; margin-top: 9px; font-size: 13px; font-weight: 900; color: #d9cff5; }
-  .step.to span { color: var(--pearl); }
+  .step span { display: block; margin-top: 9px; font-size: 14px; color: #fff; }
   .arrow { width: 30px; height: 30px; flex-shrink: 0; margin-bottom: 24px; background: var(--crystal); clip-path: polygon(0 32%, 48% 32%, 48% 4%, 100% 50%, 48% 96%, 48% 68%, 0 68%); }
   .owned .from, .owned .arrow { display: none; }
   .copies { display: flex; justify-content: center; gap: 7px; }
@@ -50,48 +52,51 @@
   .copy.off { filter: grayscale(1) brightness(.42); }
   .special { font-size: 21px; line-height: 1.1; color: #fff; text-align: center; }
   .tray { background: var(--tray); border-radius: 13px; padding: 11px 13px; display: flex; flex-direction: column; gap: 9px; }
-  .label { font-size: 12px; font-weight: 900; color: var(--pearl); }
-  .value { font-size: 14px; font-weight: 800; line-height: 1.35; color: #f1ecff; margin-top: 1px; }
+  .tray.pearl { background: var(--pearl) padding-box, var(--crystal) border-box; border: 2px solid transparent; }
+  .label { font-size: 12px; font-weight: 900; color: var(--pearl-label); }
+  .value { font-size: 14px; font-weight: 800; line-height: 1.35; color: #fff; margin-top: 1px; }
+  .pearl .value { color: var(--pearl-ink); }
   .cost .line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .count { font-size: 21px; color: #ff7a7a; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .count { font-size: 21px; color: #ff8d8d; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .count.ok { color: var(--lime); }
   /* Fusion levels */
   .shell.guide { height: 90vh; }
   .guide .body { padding: 12px 10px 16px; gap: 0; }
   .guide .body { scrollbar-width: none; }
   .guide .body::-webkit-scrollbar { display: none; }
-  .hint { font-size: 13px; font-weight: 800; line-height: 1.35; color: #d9cff5; padding: 0 6px 10px; }
+  .hint { font-size: 13px; font-weight: 800; line-height: 1.35; color: #fff; padding: 0 6px 10px; }
   .q { position: relative; flex: none; width: 46px; height: 48px; display: grid; place-items: center; }
   .q::before { content: ""; position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px; background: url('prim_tiles.png') calc(var(--q) * -60px) 0 / 420px 60px; }
   .q img { position: relative; width: 31px; height: 31px; object-fit: contain; }
   .q img.part { height: 21px; }
   .q i { position: absolute; left: 50%; bottom: -5px; width: 20px; height: 17px; margin-left: -10px; line-height: 17px; text-align: center; font-style: normal; font-size: 11px; font-weight: 900; background: url('prim_badges.png') calc((var(--q) - 3) * -20px) 0 / 60px 17px; }
   .q em { position: absolute; right: -5px; top: -5px; min-width: 21px; padding: 0 4px; border-radius: 9px; background: var(--ink); color: #fff; font-style: normal; font-size: 12px; font-weight: 900; line-height: 18px; text-align: center; }
-  .row { display: flex; align-items: center; gap: 9px; padding: 10px 6px; border-top: 1px solid rgba(255,255,255,.09); }
+  .row { display: flex; align-items: center; gap: 9px; padding: 10px 8px; border-radius: 12px; background: var(--tray); margin-bottom: 6px; }
   .row .what { flex: 1; min-width: 0; }
-  .row .name { font-size: 16px; font-weight: 900; line-height: 1.15; }
-  .row .how { font-size: 12.5px; font-weight: 800; line-height: 1.3; color: #d9cff5; margin-top: 2px; }
+  .row .name { font-size: 16px; line-height: 1.15; }
+  .row .how { font-size: 12.5px; font-weight: 800; line-height: 1.3; color: #e6eeff; margin-top: 2px; }
   .mix { display: flex; align-items: center; gap: 7px; }
   .mix span { font-size: 17px; font-weight: 900; color: #fff; }
-  .top { background: linear-gradient(180deg, #1a1530, #2a2148) padding-box, var(--crystal) border-box; border: 1.6px solid transparent; border-radius: 14px; padding: 2px 6px 12px; margin-bottom: 8px; }
-  .top .row { border: 0; }
-  .top .name { font-size: 17px; color: var(--pearl); }
-  .top .ask { font-size: 13px; font-weight: 800; line-height: 1.35; color: #f1ecff; padding: 2px 6px 8px; }
+  .top { background: var(--pearl) padding-box, var(--crystal) border-box; border: 3px solid transparent; border-radius: 14px; padding: 2px 6px 12px; margin-bottom: 8px; }
+  .top .row { background: none; margin: 0; padding-left: 6px; padding-right: 6px; }
+  .top .how, .top .mix span { color: var(--pearl-ink); }
+  .top .name { font-size: 19px; color: var(--pearl-label); -webkit-text-stroke: 0; text-shadow: none; }
+  .top .ask { font-size: 13px; font-weight: 800; line-height: 1.35; color: var(--pearl-ink); padding: 2px 6px 8px; }
   .weapons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .weapon { border: 0; border-radius: 11px; padding: 7px 2px 8px; min-height: 92px; background: rgba(255,255,255,.07); font-family: var(--font); color: #f1ecff; font-size: 11.5px; font-weight: 900; line-height: 1.15; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .weapon { border: 0; border-radius: 11px; padding: 7px 2px 8px; min-height: 92px; background: rgba(255,255,255,.72); box-shadow: 0 2px 0 rgba(106,69,184,.28); font-family: var(--font); color: var(--pearl-ink); font-size: 11.5px; font-weight: 900; line-height: 1.15; display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .weapon span { display: block; width: 100%; }
-  .weapon:active { background: rgba(255,255,255,.16); }
+  .weapon:active { background: #fff; transform: translateY(1px); }
   .weapon .q { position: relative; }
   .weapon .info { position: absolute; right: -9px; bottom: -4px; width: 20px; height: 21px; }
-  .weapon:focus-visible { outline: 2px solid #fff; }
-  .msg { font-size: 13px; font-weight: 800; color: #ff9c9c; text-align: center; }
+  .weapon:focus-visible { outline: 2px solid var(--pearl-label); }
+  .msg { font-size: 13px; font-weight: 900; color: #fff; background: #b3263f; border-radius: 10px; padding: 7px 10px; text-align: center; }
   .msg:empty { display: none; }
   .btn {
     min-height: 52px; border-radius: 13px; padding: 8px 14px; font-family: var(--font); font-size: 19px; color: #fff;
     background: linear-gradient(100deg, #45c9dc, #7f86f0 48%, #de6fbd); border: 1.6px solid #2f2466; box-shadow: inset 0 -4px 0 rgba(47,36,102,.45);
   }
   .btn:active { transform: translateY(2px); }
-  .btn:disabled { background: #4b4167; border-color: #2a2340; box-shadow: none; color: #b9aedb; -webkit-text-stroke: 0; text-shadow: none; }
+  .btn:disabled { background: #8695ad; border-color: #4b586e; box-shadow: none; color: #1f2a3d; -webkit-text-stroke: 0; text-shadow: none; }
   .btn:focus-visible, .close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   [dir="rtl"] .arrow { transform: scaleX(-1); }
   [dir="rtl"] .count, [dir="rtl"] .q i, [dir="rtl"] .q em { direction: ltr; }
@@ -108,12 +113,12 @@
     <div class="body" id="guide" hidden></div>
     <div class="body" id="body">
       <div class="steps">
-        <div class="step from"><div class="piece red"><img class="icon" src="prim_weapon_1001.png" alt=""><b>4</b></div><span id="lFrom"></span></div>
+        <div class="step from"><div class="piece red"><img class="icon" src="prim_weapon_1001.png" alt=""><b>4</b></div><span class="txt" id="lFrom"></span></div>
         <div class="arrow" aria-hidden="true"></div>
-        <div class="step to"><div class="piece prim"><img class="icon" src="prim_weapon_1001.png" alt=""></div><span id="lTo"></span></div>
+        <div class="step to"><div class="piece prim"><img class="icon" src="prim_weapon_1001.png" alt=""></div><span class="txt" id="lTo"></span></div>
       </div>
       <div class="special txt" id="special"></div>
-      <div class="tray">
+      <div class="tray pearl">
         <div><div class="label" id="lEffect"></div><div class="value" id="effect"></div></div>
         <div><div class="label" id="lCharge"></div><div class="value" id="charge"></div></div>
       </div>
@@ -136,7 +141,7 @@ const LEVELS = [
   [3, 0, 40, 0, 3, 1], [3, 1, 50, 0, 3, 1], [3, 2, 60, 1, 3, 1],
   [4, 0, 70, 0, 4, 1], [4, 1, 80, 0, 4, 1], [4, 2, 90, 0, 4, 1], [4, 3, 100, 1, 4, 1],
   [5, 0, 140, 1, 5, 1], [5, 1, 180, 1, 5, 1], [5, 2, 220, 1, 5, 1], [5, 3, 260, 1, 5, 1], [5, 4, 300]];
-const COLORS = ["#e6e6ec", "#7df07f", "#6fb6ff", "#ec8dff", "#ffb94a", "#ff8070"];
+const COLORS = ["#ffffff", "#8bff7a", "#8fd0ff", "#f3a6ff", "#ffcf4a", "#ff8f80"];
 const $ = id => document.getElementById(id);
 const Forge = {
   busy: false,
@@ -153,7 +158,7 @@ const Forge = {
       `</div></div><div class="hint">${t.hint}</div>`;
     for (let k = LEVELS.length - 1; k > 0; k--) {
       const to = LEVELS[k], from = LEVELS[k - 1], n = from[5];
-      html += `<div class="row">${this.tile(to[0], to[1], icon)}<div class="what"><div class="name" style="color:${COLORS[to[0]]}">${name(to)}</div>` +
+      html += `<div class="row">${this.tile(to[0], to[1], icon)}<div class="what"><div class="name txt" style="color:${COLORS[to[0]]}">${name(to)}</div>` +
         `<div class="how">${from[3] ? t.same[n > 1 ? 1 : 0].replace("{0}", n) : t.any}<br>${t.max.replace("{0}", to[2])}</div></div>` +
         `<div class="mix">${this.tile(from[0], from[1], icon)}<span>+</span>${this.tile(from[4], 0, from[3] ? icon : "", n)}</div></div>`;
     }
