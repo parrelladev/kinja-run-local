@@ -145,16 +145,16 @@ const COLORS = ["#ffffff", "#8bff7a", "#8fd0ff", "#f3a6ff", "#ffcf4a", "#ff8f80"
 const $ = id => document.getElementById(id);
 const Forge = {
   busy: false,
-  state: { view: "fuse", needs: [], mask: 0, lang: 2, weapon: 1001, need: 25, combo: false, copies: 0, cost: 3, owned: false, forged: false, failed: false },
+  state: { view: "fuse", needs: [], lang: 2, weapon: 1001, need: 25, combo: false, copies: 0, cost: 3, owned: false, forged: false, failed: false },
   tile(q, plus, icon, count) {
     return `<div class="q" style="--q:${q}"><img${icon ? ` src="${icon}"` : ` class="part" src="prim_part.png"`} alt="">` +
       (plus ? `<i>${plus}</i>` : "") + (count > 1 ? `<em>×${count}</em>` : "") + "</div>";
   },
   renderGuide(t) {
-    const s = this.state, icon = "prim_weapon_1002.png", name = l => t.q[l[0]] + (l[1] ? " \u200e+" + l[1] : "");
+    const icon = "prim_weapon_1002.png", name = l => t.q[l[0]] + (l[1] ? " \u200e+" + l[1] : "");
     let html = `<div class="top"><div class="row">${this.tile(6, 0, icon)}<div class="what"><div class="name txt">${t.tier}</div><div class="how">${t.prim}</div></div>` +
       `<div class="mix">${this.tile(5, 4, icon)}<span>+</span>${this.tile(5, 0, icon, 3)}</div></div><div class="ask">${t.ask}</div><div class="weapons">` +
-      t.names.map((n, k) => `<button class="weapon" type="button" onclick="Forge.special(${k})"><div class="q" style="--q:${s.mask & (1 << k) ? 6 : 5}"><img src="prim_weapon_${1001 + k}.png" alt=""><img class="info" src="prim_info.png" alt=""></div><span>${n}</span></button>`).join("") +
+      t.names.map((n, k) => `<button class="weapon" type="button" onclick="Forge.special(${k})"><div class="q" style="--q:6"><img src="prim_weapon_${1001 + k}.png" alt=""><img class="info" src="prim_info.png" alt=""></div><span>${n}</span></button>`).join("") +
       `</div></div><div class="hint">${t.hint}</div>`;
     for (let k = LEVELS.length - 1; k > 0; k--) {
       const to = LEVELS[k], from = LEVELS[k - 1], n = from[5];

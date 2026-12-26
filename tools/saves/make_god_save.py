@@ -21,6 +21,10 @@ Save Primordial (--weapon-copies 6 --chapter 80 --max-chapter 150 --name "Save P
 account plus unequipped red (quality 11) copies of the eight weapons, to test the Primordial fusion,
 and later chapters, where bosses survive more than one hit.
 
+Save Robin (--robin-shards 1800 --max-chapter 150 --weapon 1003 --name "Save Robin"): the same account with
+hero 4004 still locked and the shards to unlock him and reach 8 stars. Needs v3.1.0-lab-hero1 or later;
+without --robin-shards nothing of his goes in, so older versions accept the file.
+
 Limits come from offline/java/local/kinja/BackupCatalog.java (generated from the APK tables).
 The file layout mirrors BackupStore.encode: magic KINJABKP, version 2, CLIENT, files in
 BackupStore.FILES order, SHA-256 of the body appended. Validate with BackupStore.decode
@@ -53,6 +57,8 @@ GUIDES = int_list('GUIDES')
 REGION_IDS = int_list('REGIONS')
 WORN = {1004, 2005, 3004, 4004, 5005, 6005}
 ACCOUNT_LEVEL_MAX = 200
+ROBIN, ROBIN_SHARD = 4004, 704004
+HERO_EXP_ITEM = 6001  # spent with coins on hero levels
 COPY_QUALITY = 11  # red: material of the Primordial fusion
 
 
@@ -65,7 +71,7 @@ def float_bits(value):
 
 
 def files(language, account_level, guides, copies=0, chapter=1, max_chapter=1, name='Save God Mod',
-          weapon=1004, awaken=False):
+          weapon=1004, awaken=False, robin_shards=0):
     worn = {e for e in WORN if e // 1000 != 1} | {weapon}
     assert sorted(e for e, _ in EQUIPS) and {p for _, p in EQUIPS} == {1, 2, 3, 4, 5, 6}
     worn_parts = [p for e, p in EQUIPS if e in worn]
@@ -76,7 +82,7 @@ def files(language, account_level, guides, copies=0, chapter=1, max_chapter=1, n
         for k in range(copies if p == 1 else 0):
             equips.append({'EquipId': e, 'Uid': len(equips) + 1, 'Level': 1 + 10 * k, 'Quality': COPY_QUALITY, 'Part': p, 'IsWear': False})
     heroes = []
-    for hero in sorted({h for h, _, _ in HERO_STARS}):
+    for hero in sorted({h for h, _, _ in HERO_STARS} - {ROBIN}):
         star, level = max((s, lv) for h, s, lv in HERO_STARS if h == hero)
         talents = [hero * 10000 + 100 + s for s in range(1, star + 1)]
         heroes.append({'HeroId': hero, 'Level': level, 'Star': star, 'HeroTalent': talents})
@@ -95,7 +101,8 @@ def files(language, account_level, guides, copies=0, chapter=1, max_chapter=1, n
                               'RegionsInfo': [{'RegionId': r, 'IsPass': 1 < r <= max_chapter, 'MaxScore': 0, 'ConsecutiveLostCount': 0,
                                                'DifficultPass': [False, False]} for r in range(1, max_chapter + 2)],
                               'SupportGifts': []},
-        'seed_items.json': {'ItemsInfo': []},
+        'seed_items.json': {'ItemsInfo': [{'ItemId': HERO_EXP_ITEM, 'Count': 999999},
+                                          {'ItemId': ROBIN_SHARD, 'Count': robin_shards}] if robin_shards else []},
         'seed_equipment.json': {'EquipsInfo': equips},
         'seed_talents.json': {'TalentLevel': TALENT_MAX, 'ExtraTalentLevel': EXTRA_MAX},
         'seed_heroes.json': {'EquipHeroId': 1001, 'HerosInfo': heroes},
@@ -132,12 +139,13 @@ if __name__ == '__main__':
     ap.add_argument('--max-chapter', type=int, default=1, help='last open chapter, 1..150')
     ap.add_argument('--weapon', type=int, default=1004, help='worn weapon, 1001..1008')
     ap.add_argument('--awaken', action='store_true', help='all eight weapons already Primordial')
+    ap.add_argument('--robin-shards', type=int, default=0, help='shards of hero 4004, left locked')
     ap.add_argument('--name', default='Save God Mod')
     a = ap.parse_args()
-    assert 1 <= a.chapter <= a.max_chapter <= 150 and a.weapon_copies >= 0
+    assert 1 <= a.chapter <= a.max_chapter <= 150 and a.weapon_copies >= 0 and a.robin_shards >= 0
     assert 1001 <= a.weapon <= 1008
     assert 1 <= a.account_level <= ACCOUNT_LEVEL_MAX
-    blob = encode(files(a.language, a.account_level, a.guides, a.weapon_copies, a.chapter, a.max_chapter, a.name, a.weapon, a.awaken))
+    blob = encode(files(a.language, a.account_level, a.guides, a.weapon_copies, a.chapter, a.max_chapter, a.name, a.weapon, a.awaken, a.robin_shards))
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_bytes(blob)
     print('%s %d bytes sha256 %s' % (a.output, len(blob), hashlib.sha256(blob).hexdigest().upper()))

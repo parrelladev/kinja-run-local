@@ -471,7 +471,7 @@ inline void guide_click_hook(Obj self, Obj go, Method method) {
     for (const auto& def : kinja::kPrimordial)
         needs += (needs.empty() ? "[" : ",[") + std::to_string(def.need) + (def.kind == kinja::ChargeKind::Combo ? ",1]" : ",0]");
     const std::string json = "{\"view\":\"guide\",\"lang\":" + std::to_string(current_game_language()) +
-                             ",\"mask\":" + std::to_string(shown_mask()) + ",\"needs\":[" + needs + "]}";
+                             ",\"needs\":[" + needs + "]}";
     challenges_rt::open_overlay_jni("primordial", json, 0, 0, 0, 0, 0, 0, 0);
     (void)self; (void)go; (void)method;
 }

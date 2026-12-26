@@ -1012,5 +1012,11 @@
     "package": "com.habby.kinjarun.offline.audit1",
     "apkSha256": "3355F9C63CA93136591E4E83511094514A732E787FD9CF2CFB7ECD4F15BCA4FF",
     "nativeSha256": "135bef197fbea9bea2499d4a66a47d54139cd5115556291ecc5522a52569ec92"
+  },
+  {
+    "buildId": "v3.1.0-lab-hero3",
+    "package": "com.habby.kinjarun.offline.audit1",
+    "apkSha256": "495EFD2562C0A25D7DBE77DA0DB3DDC6E9C788F89410161828547F3E2D95FB4C",
+    "nativeSha256": "042a0cc37b74cad76391faff718bc5016cb08eb7f36774f614296ac247317ec4"
   }
 ]
