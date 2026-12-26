@@ -648,6 +648,38 @@ inline std::string format_secret_condition(int32_t cond_type, int32_t param, boo
 
 static std::string last_launched_tab = "events";
 
+// Cards of the reward windows of activities.html: [{icon,name,count},...] without the brackets.
+inline void write_reward_entries(std::ostream& o, bool pt, int32_t gold, int32_t gems, int32_t exp,
+                                 const std::vector<std::pair<int32_t, int32_t>>& items, Roots& roots) {
+    bool first = true;
+    auto push_entry = [&](const char* icon, const std::string& name, int32_t cnt) {
+        if (!first) o << ",";
+        first = false;
+        o << "{\"icon\":\"" << icon << "\",\"name\":\"" << json_esc(name) << "\",\"count\":" << cnt << "}";
+    };
+    if (gems > 0) push_entry("icon_diamond.png", pt ? "Gemas" : "Gems", gems);
+    if (gold > 0) push_entry("icon_coin.png", pt ? "Ouro" : "Gold", gold);
+    if (exp > 0) push_entry("it_hero_exp.webp", "EXP", exp);
+    for (const auto& kv : items) {
+        const int32_t iid = kv.first;
+        const char* icon = "icon_crystal.png";
+        if (iid == 1004) icon = "it_1004.webp";
+        else if (iid == 1002) icon = "it_1002.webp";
+        else if (iid == 1001) icon = "it_1001.webp";
+        else if (iid >= 20001 && iid <= 20006) icon = "icon_book.png";
+        else if (iid >= 700000 && iid < 800000) icon = "icon_crown.png";
+        const std::string gkey = "goods_" + std::to_string(iid);
+        std::string nm = challenges_rt::translate_key(gkey, roots);
+        if (nm.empty() || nm == gkey || nm == "#ERROR!") {
+            if (iid == 1004) nm = pt ? "Chave de Armamentos" : "Armaments Key";
+            else if (iid >= 700000 && iid < 800000) nm = pt ? "Fragmento de Herói" : "Hero Shard";
+            else if (iid >= 20001 && iid <= 20006) nm = pt ? "Pergaminho" : "Scroll";
+            else nm = "Item #" + std::to_string(iid);
+        }
+        push_entry(icon, nm, kv.second);
+    }
+}
+
 inline std::string build_activities_hub_json(const char* initial_tab = nullptr) {
     const std::string saved_error = last_error;
     Roots roots;
@@ -745,33 +777,7 @@ inline std::string build_activities_hub_json(const char* initial_tab = nullptr) 
     if (last_claimed_reward.valid) {
         const auto& cr = last_claimed_reward;
         o << ",\"claimedReward\":{\"chestImg\":\"" << json_esc(cr.chest_img) << "\",\"entries\":[";
-        bool first = true;
-        auto push_entry = [&](const char* icon, const std::string& name, int32_t cnt) {
-            if (!first) o << ",";
-            first = false;
-            o << "{\"icon\":\"" << icon << "\",\"name\":\"" << json_esc(name) << "\",\"count\":" << cnt << "}";
-        };
-        if (cr.gems > 0) push_entry("icon_diamond.png", pt ? "Gemas" : "Gems", cr.gems);
-        if (cr.gold > 0) push_entry("icon_coin.png", pt ? "Ouro" : "Gold", cr.gold);
-        if (cr.exp > 0) push_entry("it_hero_exp.webp", "EXP", cr.exp);
-        for (const auto& kv : cr.items) {
-            const int32_t iid = kv.first;
-            const char* icon = "icon_crystal.png";
-            if (iid == 1004) icon = "it_1004.webp";
-            else if (iid == 1002) icon = "it_1002.webp";
-            else if (iid == 1001) icon = "it_1001.webp";
-            else if (iid >= 20001 && iid <= 20006) icon = "icon_book.png";
-            else if (iid >= 700000 && iid < 800000) icon = "icon_crown.png";
-            const std::string gkey = "goods_" + std::to_string(iid);
-            std::string nm = challenges_rt::translate_key(gkey, roots);
-            if (nm.empty() || nm == gkey || nm == "#ERROR!") {
-                if (iid == 1004) nm = pt ? "Chave de Armamentos" : "Armaments Key";
-                else if (iid >= 700000 && iid < 800000) nm = pt ? "Fragmento de Herói" : "Hero Shard";
-                else if (iid >= 20001 && iid <= 20006) nm = pt ? "Pergaminho" : "Scroll";
-                else nm = "Item #" + std::to_string(iid);
-            }
-            push_entry(icon, nm, kv.second);
-        }
+        write_reward_entries(o, pt, cr.gold, cr.gems, cr.exp, cr.items, roots);
         o << "]}";
         last_claimed_reward = ClaimedChestReward{};
     }
@@ -806,9 +812,52 @@ inline Obj get_activity_cfg(int32_t activity_id, Roots& roots) {
     return roots.retain(cfg);
 }
 
+// UIBigSecretFightResult of 1.9.1 has no field nor method for the gains: it only opens and closes.
+// Our result window covers it as soon as it opens; its button closes the original one, which leaves
+// the fight by the original route. Without this hook, the hub still shows the gains on Home.
+void (*original_big_result_open)(Obj, Method) = nullptr;
+uint32_t big_result_handle = 0;
+
+inline void big_result_open_hook(Obj self, Method method) {
+    if (original_big_result_open) original_big_result_open(self, method);
+    if (!self || !last_run_summary.valid || !last_run_summary.is_big) return;
+    const std::string saved_error = last_error;
+    Roots roots;
+    const int32_t lang = current_game_language();
+    std::ostringstream o;
+    o << "{\"lang\":" << lang << ",\"runResult\":{\"passed\":" << (last_run_summary.passed ? "true" : "false")
+      << ",\"stage\":" << last_run_summary.stage << ",\"entries\":[";
+    write_reward_entries(o, lang == 8, current_run.gold, current_run.gems, current_run.exp, current_run.items, roots);
+    o << "]}}";
+    if (big_result_handle) api.gchandle_free(big_result_handle);
+    big_result_handle = api.gchandle_new(self, false);
+    last_run_summary.valid = false;
+    challenges_rt::open_overlay_jni("activities", o.str(), 0, 0, 0, 0, 0, 0, 0);
+    LOGI("Grand Realm result window opened over UIBigSecretFightResult (%zu bytes)", o.str().size());
+    last_error = saved_error;
+}
+
+inline void close_big_result(Roots& roots) {
+    if (!big_result_handle) return;
+    Obj ui = roots.retain(api.gchandle_get_target(big_result_handle));
+    api.gchandle_free(big_result_handle);
+    big_result_handle = 0;
+    Method close = ui ? find_method(api.object_get_class(ui), "OnClickClose", {"UnityEngine.GameObject"}) : nullptr;
+    void* args[] = {nullptr};
+    if (!close || !invoke(close, ui, args, "UIBigSecretFightResult.OnClickClose"))
+        LOGE("Grand Realm result: original window did not close: %s", last_error.c_str());
+}
+
 inline std::string handle_activities_action(int32_t action, int32_t arg) {
     const std::string saved_error = last_error;
     Roots roots;
+
+    if (action == 710) {  // button of the Grand Realm result window
+        challenges_rt::close_overlay_jni(false);
+        close_big_result(roots);
+        last_error = saved_error;
+        return "";
+    }
 
     if (action == 701) {
         // Enter Daily Event: 1002 (Fugu), 2001 (Endless Boss), 3001 (Daily Challenge)
@@ -984,8 +1033,8 @@ inline void close_stale_fight_uis(Roots& roots) {
 void game_scene_exit_hook(Obj self, Method method) {
     if (challenges_rt::in_activity_or_secret_run) {
         challenges_rt::in_activity_or_secret_run = false;
-        // UIBigSecretFightResult never receives G2C_EndBigSecret, so the hub banner is the only
-        // place that shows the Grand Realm gains. Every other mode stays on Home.
+        // Only if the Grand Realm result window did not show the gains (big_result_open_hook):
+        // the hub banner shows them on Home. Every other mode stays on Home.
         challenges_rt::returning_from_activity_run =
             last_launched_tab == "big" && last_run_summary.valid && last_run_summary.is_big;
         LOGI("GameSceneManager.Exit from Activity/Secret run -> Home (Grand Realm summary=%d)",
@@ -1131,6 +1180,16 @@ inline void install_hooks(uintptr_t base) {
     hook_et(rh, rank_info_task, "UnchartedRankInfo", {"System.Int32"}, "G2C_CommonRankingData", 0x28eb61c,
             {0xff,0x43,0x01,0xd1, 0xf4,0x4f,0x03,0xa9, 0xfd,0x7b,0x04,0xa9, 0xfd,0x03,0x01,0x91},
             reinterpret_cast<uintptr_t>(&rank_info_hook));
+
+    const std::array<uint8_t, 16> big_result_open = {
+        0xf3,0x0f,0x1e,0xf8, 0xfd,0x7b,0x01,0xa9, 0xfd,0x43,0x00,0x91, 0xf3,0x03,0x00,0xaa
+    };
+    if (void* t = make_entry_trampoline(base, 0x12a1ad0, big_result_open)) {
+        original_big_result_open = reinterpret_cast<void (*)(Obj, Method)>(t);
+        if (!patch_entry(base, 0x12a1ad0, big_result_open, "UIBigSecretFightResult.DoOpen",
+                         reinterpret_cast<uintptr_t>(&big_result_open_hook)))
+            LOGE("Grand Realm result hook: %s", last_error.c_str());
+    } else LOGE("Could not allocate UIBigSecretFightResult.DoOpen trampoline");
 
     const std::array<uint8_t, 16> open_act_page = {
         0xf6,0x57,0xbd,0xa9, 0xf4,0x4f,0x01,0xa9, 0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91

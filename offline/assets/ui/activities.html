@@ -717,6 +717,23 @@
   }
   .rew-item-cnt { font-size: 15px; color: #7ef714; }
   .rew-item-name { font-size: 11px; font-weight: 800; color: #eef3ff; line-height: 1.15; }
+  /* Grand Realm result: covers the original screen, which has no place for the gains */
+  .run-result {
+    display: none; width: 100%; max-width: 372px; max-height: 92vh; flex-direction: column; align-items: center; gap: 14px;
+    padding: 18px 14px 16px; border-radius: 20px; border: 2.5px solid #ffd94a; text-align: center;
+    background: linear-gradient(180deg, #5b8df0 0%, #3560cf 100%); box-shadow: 0 20px 56px rgba(0, 0, 0, 0.6);
+    animation: chestPop 280ms var(--ease-pop);
+  }
+  .run-result img.hero { width: 84px; height: 84px; object-fit: contain; }
+  .run-result .stage { font-size: 15px; font-weight: 900; color: #eaf1ff; }
+  .run-result .rew-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  .run-result > :not(.rew-grid) { flex: none; }
+  .run-result .rew-item { min-width: 0; padding: 8px 4px; }
+  .run-result .rew-item:only-child { grid-column: 2; }
+  .run-result .act-btn { width: 100%; min-height: 50px; font-size: 18px; }
+  .backdrop.result { background: linear-gradient(180deg, #1c3f9e, #10235f); }
+  .backdrop.result .modal-shell { display: none; }
+  .backdrop.result .run-result { display: flex; }
   @keyframes chestPop { from { transform: scale(0.76); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   @keyframes chestBounce { 0% { transform: scale(0.4) rotate(-8deg); } 55% { transform: scale(1.16) rotate(4deg); } 100% { transform: scale(1) rotate(0); } }
   @keyframes glowPulse { 0%,100% { transform: scale(0.95); opacity: 0.75; } 50% { transform: scale(1.12); opacity: 1; } }
@@ -778,6 +795,13 @@
     </div>
 
     <div class="toast" id="toast"></div>
+  </div>
+  <div class="run-result" id="runResult" role="dialog" aria-labelledby="runTitle">
+    <img class="hero" src="act_fuben.png" alt="">
+    <div class="rew-title display-txt" id="runTitle"></div>
+    <div class="stage" id="runStage"></div>
+    <div class="rew-grid" id="runGrid"></div>
+    <button class="act-btn" id="runOk"></button>
   </div>
 </div>
 
@@ -856,6 +880,10 @@ const I18N = {
     runWinBig: (s) => `Grande Reino concluído! Estágio ${s}`,
     runEndBig: (s) => `Grande Reino — Estágio alcançado: ${s}`,
     lblScrolls: 'pergaminhos',
+    resWin: 'Grande Reino concluído!',
+    resEnd: 'Fim do Grande Reino',
+    resStage: (s) => `Estágio ${s} · Recompensas recebidas`,
+    resNone: (s) => `Estágio ${s} · Nenhuma recompensa desta vez`,
     rewClaimedTitle: 'Recompensa Recebida!',
     confirm: 'Confirmar'
   },
@@ -925,6 +953,10 @@ const I18N = {
     runWinBig: (s) => `Grand Realm cleared! Stage ${s}`,
     runEndBig: (s) => `Grand Realm — Reached stage ${s}`,
     lblScrolls: 'scrolls',
+    resWin: 'Grand Realm cleared!',
+    resEnd: 'Grand Realm over',
+    resStage: (s) => `Stage ${s} · Rewards received`,
+    resNone: (s) => `Stage ${s} · No rewards this time`,
     rewClaimedTitle: 'Reward Claimed!',
     confirm: 'Confirm'
   }
@@ -1395,19 +1427,40 @@ function render() {
   updateDots();
 }
 
+function rewardCards(entries) {
+  return entries.map(e => `
+    <div class="rew-item">
+      <img src="${esc(e.icon)}" alt="">
+      <div class="rew-item-cnt display-txt">+${e.count}</div>
+      <div class="rew-item-name">${esc(e.name)}</div>
+    </div>`).join('');
+}
+
 function showRewardPopup(cr) {
   if (!cr || !cr.entries || !cr.entries.length) return;
   const t = T();
   document.getElementById('rewChestImg').src = cr.chestImg || 'act_starbox_1.png';
   document.getElementById('rewTitle').textContent = t.rewClaimedTitle;
   document.getElementById('rewOk').textContent = t.confirm;
-  document.getElementById('rewGrid').innerHTML = cr.entries.map(e => `
-    <div class="rew-item">
-      <img src="${esc(e.icon)}" alt="">
-      <div class="rew-item-cnt display-txt">+${e.count}</div>
-      <div class="rew-item-name">${esc(e.name)}</div>
-    </div>`).join('');
+  document.getElementById('rewGrid').innerHTML = rewardCards(cr.entries);
   document.getElementById('rewardModal').classList.add('open');
+}
+
+function showRunResult(r) {
+  const t = T();
+  document.getElementById('runTitle').textContent = r.passed ? t.resWin : t.resEnd;
+  document.getElementById('runStage').textContent = r.entries.length ? t.resStage(r.stage) : t.resNone(r.stage);
+  document.getElementById('runGrid').innerHTML = rewardCards(r.entries);
+  const ok = document.getElementById('runOk');
+  ok.textContent = t.confirm;
+  ok.disabled = false;
+}
+
+function leaveRunResult() {
+  const ok = document.getElementById('runOk');
+  if (ok.disabled) return;  // one exit per run, even with a double tap
+  ok.disabled = true;
+  callNative(710);
 }
 
 function closeRewardPopup() {
@@ -1431,6 +1484,9 @@ window.KinjaUI = {
       const lasting = o => JSON.stringify(o, (k, v) => ONE_SHOT_KEYS.includes(k) ? undefined : v);
       if (pending && STATE && lasting(STATE) === lasting(next)) return;
       STATE = next;
+      const result = STATE && STATE.runResult;
+      document.getElementById('backdrop').classList.toggle('result', !!result);
+      if (result) { showRunResult(result); return; }
       if (STATE && (STATE.initialTab === 'events' || STATE.initialTab === 'secret' || STATE.initialTab === 'big')) {
         ACTIVE_TAB = STATE.initialTab;
       }
@@ -1441,6 +1497,10 @@ window.KinjaUI = {
     } catch (e) {}
   },
   handleBack: function() {
+    if (STATE && STATE.runResult) {
+      leaveRunResult();
+      return true;
+    }
     if (document.getElementById('rewardModal').classList.contains('open')) {
       closeRewardPopup();
       return true;
@@ -1464,9 +1524,10 @@ document.getElementById('btnClose').onclick = closeModal;
 document.getElementById('infoClose').onclick = closeInfo;
 document.getElementById('infoOk').onclick = closeInfo;
 document.getElementById('infoModal').onclick = (e) => { if (e.target.id === 'infoModal') closeInfo(); };
+document.getElementById('runOk').onclick = leaveRunResult;
 document.getElementById('rewOk').onclick = closeRewardPopup;
 document.getElementById('rewardModal').onclick = (e) => { if (e.target.id === 'rewardModal') closeRewardPopup(); };
-document.getElementById('backdrop').onclick = (e) => { if (e.target.id === 'backdrop') closeModal(); };
+document.getElementById('backdrop').onclick = (e) => { if (e.target.id === 'backdrop' && !(STATE && STATE.runResult)) closeModal(); };
 
 requestAnimationFrame(() => document.getElementById('backdrop').classList.add('in'));
 </script>

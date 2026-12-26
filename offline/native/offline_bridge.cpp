@@ -7251,8 +7251,8 @@ void main_panel_do_open_hook(Obj self, Method method) {
         last_error = saved_error;
     }
     // Stay on Home (Battle) after an Activity/Secret match so the HTML hub never covers a native
-    // reward screen. Exception: the Grand Realm, whose native result screen shows no rewards;
-    // GameSceneManager.Exit arms this flag only after that screen was dismissed.
+    // reward screen. Exception: a Grand Realm run whose result window did not open
+    // (secret_rt::big_result_open_hook); GameSceneManager.Exit arms this flag after the fight.
     const bool show_big_summary = !in_activity_fight && challenges_rt::returning_from_activity_run;
     if (!in_activity_fight) challenges_rt::returning_from_activity_run = false;
     challenges_rt::reopen_activities_after_do_open = false;

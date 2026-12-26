@@ -32,10 +32,17 @@ Nenhum crédito ou save mudou.
 - **Validação:** página real no navegador (375x560) com bridge simulado: 2/3/4 modificadores na hora, botões na mesma posição, outros cartões e banner mantidos, recusa, resgate de baú, troca de aba e abertura. APK de teste `build/kinja-run-offline-v3.0.0-lab-summary2.apk` (commit `d7486fe`, mesma `.so` da `summary1`), SHA-256 `C3A044FD3367441C75F6E80770DEEDDAD2E121C2F50A79E6006D68001217CEFE`; certificado, `.so`, seeds e `assets/ui` conferidos. **Não instalado pelo agente e sem jogo.**
 - APK `v3.0.0-lab-summary3` (commit `ae8f38e`, mesma `.so`): igual ao `summary2`, mais a arte cristal do Primordial e do Mítico no tamanho certo ([PRIMORDIAL](PRIMORDIAL.md)). SHA-256 `954D7F05C6F1BA25938C1E946AD030582F237D170F9124D839540B968098B75D`. Conteúdo conferido; sem jogo.
 
+## Tela final vazia do Grande Reino (após `v3.0.0-lab-summary1`)
+
+- **Relato (26/12/2026, `summary1` no BlueStacks):** o Grande Reino não entrega recompensa no fim, e a tela de recompensas aparece fora de ordem e vazia.
+- **Evidência (logcat dessa partida):** `EndBigSecret(220) ... gold=70380 gems=10 items=5` às 11:27:12, com o saldo relido e gravado (`Coin=100181779 Diamond=996069`). A tela original ficou aberta até 11:27:20 e só então a Home abriu o hub com os valores. O crédito funcionava; faltava mostrá-lo na tela final. `UIBigSecretFightResult` só tem `DoAwake`, `DoOpen`, `DoClose` e `OnClickClose`.
+- **Correção:** hook em `UIBigSecretFightResult.DoOpen` (`0x12a1ad0`) abre `activities.html` com `runResult` (estágio, ouro, gemas, EXP e pergaminhos) por cima da tela original. "Confirmar" ou voltar envia a ação 710, que fecha a janela e chama o `OnClickClose` original. O hub não abre mais sozinho depois; o caminho antigo só vale se o hook não rodar. Crédito e save não mudaram.
+- **Validação:** bridge ARM64 compilado; janela vista no navegador com estado simulado (com e sem ganhos, toque fora, toque duplo, volta ao hub). **Sem jogo.**
+
 ## Como testar
 
-1. Anotar ouro e gemas, jogar o Grande Reino e fechar a tela final. Esperado: o hub abre na aba Grande Reino com os ganhos, e os saldos subiram. Repetir encerrando pela pausa.
+1. Anotar ouro e gemas, jogar o Grande Reino e fechar a tela final. Esperado: a tela final já mostra os ganhos; "Confirmar" volta à Home, sem abrir o hub, e os saldos subiram. Repetir encerrando pela pausa.
 2. Terminar o Reino Secreto e um Evento Diário: devem voltar para a Home, sem abrir o hub.
 3. Antes da primeira entrada do dia no Desafio Diário, trocar o nível: 2, 3 e 4 modificadores.
 
-Log: `Grand Realm summary=1` e `opening hub with the gains summary`.
+Log: `Grand Realm result window opened` e depois `Grand Realm summary=0`.
