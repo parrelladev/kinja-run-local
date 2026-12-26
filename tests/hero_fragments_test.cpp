@@ -1,6 +1,8 @@
 #include "../offline/native/hero_fragments.h"
 #include "../offline/native/robin_data.h"
 #include "../offline/native/robin_icons.h"
+#include "../offline/native/mage_data.h"
+#include "../offline/native/mage_icons.h"
 #include <cassert>
 #include <cstdio>
 #include <cstring>
@@ -8,6 +10,28 @@
 #include <string>
 
 using namespace kinja;
+
+// Generated rows of a new hero: complete, and with every picture they ask for.
+template <size_t R, size_t I>
+void check_rows(const kinja::HeroRow (&all)[R], const kinja::HeroIcon (&icons)[I], int volleys, int sheet) {
+    std::map<std::string, int> rows;
+    for (const auto& row : all) {
+        ++rows[row.cls];
+        assert(row.json[0] == '{' && row.json[std::strlen(row.json) - 1] == '}');
+        assert((row.key == 0) == (std::string(row.cls) == "Language"));
+    }
+    assert(rows["Item"] == 1 && rows["HeroCfg"] == 1 && rows["HeroStarCfg"] == 8 && rows["HeroTalentCfg"] == 8);
+    assert(rows["SkillEditorCfg"] == volleys);
+    std::string everything;
+    for (const auto& row : all) everything += row.json;
+    int pictures = 0;
+    for (const auto& icon : icons) {
+        assert(std::strlen(icon.name) < 63);  // extra_heroes_runtime.h filters names by length in 64 bits
+        assert(icon.x >= 0 && icon.y >= 0 && icon.x + icon.width <= sheet && icon.y + icon.height <= sheet);
+        if (everything.find("\"icon\":\"" + std::string(icon.name) + "\"") != std::string::npos) ++pictures;
+    }
+    assert(pictures == 9);  // shard and eight stars
+}
 
 int main() {
     assert(kVictoryHeroFragments == 5);
@@ -43,27 +67,11 @@ int main() {
     four[3].owned = true;
     assert(choose_fragment_hero(four, kRobinHeroId, true) == 3);
 
-    // Generated rows: complete, grouped by class (robin_runtime.h builds one table per run of rows) and with
-    // every picture his texts ask for.
-    std::map<std::string, int> rows;
-    std::string previous;
-    for (const auto& row : kRobinRows) {
-        if (previous != row.cls) assert(rows.count(row.cls) == 0);
-        previous = row.cls;
-        ++rows[row.cls];
-        assert(row.json[0] == '{' && row.json[std::strlen(row.json) - 1] == '}');
-        assert((row.key == 0) == (previous == "Language"));
-    }
-    assert(rows["Item"] == 1 && rows["HeroCfg"] == 1 && rows["HeroStarCfg"] == 8 && rows["HeroTalentCfg"] == 8);
-    assert(rows["SkillEditorCfg"] == kRobinVolleys);
-    for (const auto& icon : kRobinIcons) {
-        const std::string wanted = "\"icon\":\"" + std::string(icon.name) + "\"";
-        bool used = false;
-        for (const auto& row : kRobinRows) used = used || std::strstr(row.json, wanted.c_str());
-        assert(used);
-        // robin_runtime.h only compares names of these two lengths.
-        assert(std::strlen(icon.name) == 6 || std::strlen(icon.name) == 20);
-        assert(icon.x >= 0 && icon.y >= 0 && icon.x + icon.width <= kRobinSheetSize && icon.y + icon.height <= kRobinSheetSize);
-    }
+    // The Shadow Mage (4005) comes after Robin.
+    four.push_back({kMageHeroId, false, true, false, kMageFragmentId});
+    assert(choose_fragment_hero(four, 1001, true) == 4);
+
+    check_rows(kRobinRows, kRobinIcons, kRobinVolleys, kRobinSheetSize);
+    check_rows(kMageRows, kMageIcons, kMageVolleys, kMageSheetSize);
     std::puts("PASS: victory hero fragment target selection");
 }

@@ -148,8 +148,8 @@ if ($HeroFixture) {
     $kinjaFixturePlayer.PlayerName = 'QA Herois'
     Write-KinjaSeed $kinjaFixturePlayer 'seed_player.json'
     Write-KinjaSeed @{EquipHeroId=1001;HerosInfo=@(@{HeroId=1001;Level=1;Star=0;HeroTalent=@()},@{HeroId=4002;Level=1;Star=1;HeroTalent=@()})} 'seed_heroes.json'
-    # Enough to take hero 4004 (Robin) from locked to 8 stars / level 100.
-    Write-KinjaSeed @{ItemsInfo=@(@{ItemId=6001;Count=200000},@{ItemId=701001;Count=120},@{ItemId=704003;Count=80},@{ItemId=704004;Count=1800})} 'seed_items.json'
+    # Enough to take heroes 4004 and 4005 from locked to 8 stars / level 100.
+    Write-KinjaSeed @{ItemsInfo=@(@{ItemId=6001;Count=200000},@{ItemId=701001;Count=120},@{ItemId=704003;Count=80},@{ItemId=704004;Count=1800},@{ItemId=704005;Count=1800})} 'seed_items.json'
     $kinjaHeroRegions = @(1..14 | ForEach-Object { @{RegionId=$_;IsPass=($_ -lt 14);MaxScore=0;ConsecutiveLostCount=0;DifficultPass=@($false,$false)} })
     Write-KinjaSeed @{SelectRegion=14;MaxRegion=14;MaxRegionProgress=100;RegionsInfo=$kinjaHeroRegions;SupportGifts=@()} 'seed_regions.json'
     $kinjaLabel = 'Kinja QA Herois'

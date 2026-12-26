@@ -53,6 +53,8 @@
 #include "hero_fragments.h"
 #include "robin_data.h"
 #include "robin_icons.h"
+#include "mage_data.h"
+#include "mage_icons.h"
 #include "weapon_chest.h"
 #include "chest_rules.h"
 #include "ui_payloads.h"
@@ -5850,8 +5852,8 @@ void plan_victory_hero_fragments(std::vector<std::pair<int, int>>& rewards) {
     Method cfg_get = hc ? find_method(hc, "GetHeroCfg", {"System.Int32"}) : nullptr;
     Method star_get = hc ? find_method(hc, "GetHeroStarCfgOne", {"System.Int32", "System.Int32"}) : nullptr;
     if (!hm || !cfg_get || !star_get) return skip("original HeroManager APIs unavailable");
-    // Starter 1001, the two receivable heroes of 1.9.1 and Robin (skipped if his row is not loaded).
-    std::vector<int> ids{1001, 4002, 4003, 4004};
+    // Starter 1001, the two receivable heroes of 1.9.1 and the new ones (skipped if their rows are not loaded).
+    std::vector<int> ids{1001, 4002, 4003, kinja::kRobinHeroId, kinja::kMageHeroId};
     for (const auto& hero : owned)
         if (std::find(ids.begin(), ids.end(), hero.id) == ids.end()) ids.push_back(hero.id);
     std::vector<kinja::FragmentHeroCandidate> candidates;
@@ -6089,7 +6091,7 @@ namespace activity_rt { inline bool is_in_activity_fight(Roots& roots); }
 #include "qa_channel.h"
 #endif
 #include "primordial_runtime.h"
-#include "robin_runtime.h"
+#include "extra_heroes_runtime.h"
 
 bool initialize_original_player(Obj pdm) {
     last_error.clear();
@@ -6120,7 +6122,7 @@ bool initialize_original_player(Obj pdm) {
     if (!repair_saved_account_progress(roots)) return false;
     // P1 (Build 4): one-time backfill of level rewards for levels already completed.
     settle_saved_level_rewards(roots);
-    robin::prepare(roots);  // before anything looks up a hero, a shard or his texts
+    extra_heroes::prepare(roots);  // before anything looks up a hero, a shard or their texts
     if (!recover_hero_transaction() || !repair_legacy_hero_stars(roots)) return false;
     if (!enable_offline_perks()) return false;
 #ifdef KINJA_OFFLINE_QA_MAX_PROFILE
@@ -6162,7 +6164,7 @@ bool initialize_original_player(Obj pdm) {
             }
         } else if (std::strcmp(delivery.filename, "seed_heroes.json") == 0 || std::strcmp(delivery.filename, "seed_items.json") == 0) {
             delivery.message = deserialize_local_payload(json_method, delivery.model_class,
-                robin::session_payload(delivery.filename, load_seed(delivery.filename)), roots);
+                extra_heroes::session_payload(delivery.filename, load_seed(delivery.filename)), roots);
         } else {
             delivery.message = deserialize(json_method, delivery.model_class, delivery.filename, roots);
         }
@@ -7994,32 +7996,32 @@ bool install_hook(void* library) {
                      reinterpret_cast<uintptr_t>(&pause_rt::network_state_change_hook))) {
         LOGE("Could not install GameSceneManager.OnNetworkStateChange hook: %s", last_error.c_str());
     }
-#ifndef KINJA_OFFLINE_ROBIN_OFF
-    // Fourth hero (robin_runtime.h): his two prefabs do not exist, so the request is served with the
-    // ones of hero 1001 wearing his mesh. First 16 bytes are str/stp/stp/add, no PC-relative code.
+#ifndef KINJA_OFFLINE_EXTRA_HEROES_OFF
+    // New heroes (extra_heroes_runtime.h): their prefabs do not exist, so the request is served with the
+    // ones of hero 1001 wearing their mesh. First 16 bytes are str/stp/stp/add, no PC-relative code.
     const std::array<uint8_t,16> fetch_prefab = {
         0xf5,0x0f,0x1d,0xf8, 0xf4,0x4f,0x01,0xa9,
         0xfd,0x7b,0x02,0xa9, 0xfd,0x83,0x00,0x91
     };
     void* fetch_prefab_trampoline = make_entry_trampoline(base, 0x2899be4, fetch_prefab);
     if (fetch_prefab_trampoline) {
-        robin::original_fetch_prefab = reinterpret_cast<robin::FetchPrefabOriginal>(fetch_prefab_trampoline);
+        extra_heroes::original_fetch_prefab = reinterpret_cast<extra_heroes::FetchPrefabOriginal>(fetch_prefab_trampoline);
         if (!patch_entry(base, 0x2899be4, fetch_prefab, "ResourceManager.FetchPrefabSync",
-                         reinterpret_cast<uintptr_t>(&robin::fetch_prefab_hook))) {
-            robin::original_fetch_prefab = nullptr;
+                         reinterpret_cast<uintptr_t>(&extra_heroes::fetch_prefab_hook))) {
+            extra_heroes::original_fetch_prefab = nullptr;
             LOGE("Could not install ResourceManager.FetchPrefabSync hook: %s", last_error.c_str());
         }
-    } else LOGE("Could not allocate ResourceManager.FetchPrefabSync trampoline; Robin unavailable");
-    // Robin's icons and his card in the hero bar. Both entries have no PC-relative code.
+    } else LOGE("Could not allocate ResourceManager.FetchPrefabSync trampoline; new heroes unavailable");
+    // Icons and cards of the new heroes. Both entries have no PC-relative code.
     const std::array<uint8_t,16> hero_screen_awake = {
         0xf7,0x0f,0x1c,0xf8, 0xf6,0x57,0x01,0xa9,
         0xf4,0x4f,0x02,0xa9, 0xfd,0x7b,0x03,0xa9
     };
     void* hero_screen_trampoline = make_entry_trampoline(base, 0x13bcccc, hero_screen_awake);
     if (hero_screen_trampoline) {
-        robin::original_hero_screen_awake = reinterpret_cast<robin::HeroScreenOriginal>(hero_screen_trampoline);
+        extra_heroes::original_hero_screen_awake = reinterpret_cast<extra_heroes::HeroScreenOriginal>(hero_screen_trampoline);
         if (!patch_entry(base, 0x13bcccc, hero_screen_awake, "UIHeroInfomation.DoAwake",
-                         reinterpret_cast<uintptr_t>(&robin::hero_screen_awake_hook)))
+                         reinterpret_cast<uintptr_t>(&extra_heroes::hero_screen_awake_hook)))
             LOGE("Could not install UIHeroInfomation.DoAwake hook: %s", last_error.c_str());
     } else LOGE("Could not allocate UIHeroInfomation.DoAwake trampoline");
     const std::array<uint8_t,16> set_sprite_name = {
@@ -8028,9 +8030,9 @@ bool install_hook(void* library) {
     };
     void* set_sprite_name_trampoline = make_entry_trampoline(base, 0x16e9a18, set_sprite_name);
     if (set_sprite_name_trampoline) {
-        robin::original_set_sprite_name = reinterpret_cast<robin::SetSpriteNameOriginal>(set_sprite_name_trampoline);
+        extra_heroes::original_set_sprite_name = reinterpret_cast<extra_heroes::SetSpriteNameOriginal>(set_sprite_name_trampoline);
         if (!patch_entry(base, 0x16e9a18, set_sprite_name, "UISprite.set_spriteName",
-                         reinterpret_cast<uintptr_t>(&robin::set_sprite_name_hook)))
+                         reinterpret_cast<uintptr_t>(&extra_heroes::set_sprite_name_hook)))
             LOGE("Could not install UISprite.set_spriteName hook: %s", last_error.c_str());
     } else LOGE("Could not allocate UISprite.set_spriteName trampoline");
 #endif

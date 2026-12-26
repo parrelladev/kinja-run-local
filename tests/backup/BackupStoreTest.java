@@ -157,6 +157,10 @@ public final class BackupStoreTest {
         check(Arrays.equals(BackupStore.decode(BackupStore.encode(withRobin)).get("seed_heroes.json"),withRobin.get("seed_heroes.json")),"hero 4004 round trip");
         Map<String,byte[]> robinTooHigh=copy(withRobin);robinTooHigh.put("seed_heroes.json",robin.replace("LV","31").getBytes(StandardCharsets.UTF_8));
         rejects(()->BackupStore.encode(robinTooHigh),"hero 4004 level above his star cap");
+        // Fifth hero (4005): same rules, with both new heroes in the save.
+        Map<String,byte[]> withMage=copy(incoming);withMage.put("seed_heroes.json",robin.replace("LV","30").replace("\"HeroId\":1001","\"HeroId\":4005").replace("10010101","40050101").getBytes(StandardCharsets.UTF_8));
+        withMage.put("seed_items.json","{\"ItemsInfo\":[{\"ItemId\":704005,\"Count\":35}]}".getBytes(StandardCharsets.UTF_8));
+        check(Arrays.equals(BackupStore.decode(BackupStore.encode(withMage)).get("seed_heroes.json"),withMage.get("seed_heroes.json")),"hero 4005 round trip");
         Map<String,byte[]> noLedger=copy(incoming);noLedger.remove("chapter_rewards.json");BackupStore.validate(noLedger);
         check(BackupStore.decode(BackupStore.encode(noLedger)).keySet().equals(noLedger.keySet()),"chapter ledger stays optional");
         Map<String,byte[]> missing=copy(incoming);missing.remove("seed_heroes.json");rejects(()->BackupStore.encode(missing),"missing required model");

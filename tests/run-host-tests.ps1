@@ -72,9 +72,11 @@ if (Get-Command python -ErrorAction SilentlyContinue) {
     $texts = Invoke-Native 'python' @((Join-Path $project 'tools/assets/make_primordial_text.py'),'--check')
     Add-Result 'primordial_text' $(if ($texts.ExitCode -eq 0) { 'PASSOU' } else { 'FALHOU' }) ($texts.Output -split "`r?`n" | Select-Object -Last 1)
     if (Test-Path -LiteralPath (Join-Path $project 'analysis/bundles/tables/clientdata.ht')) {
-        $robin = Invoke-Native 'python' @((Join-Path $project 'tools/assets/make_robin_data.py'),'--check')
-        Add-Result 'robin_data' $(if ($robin.ExitCode -eq 0) { 'PASSOU' } else { 'FALHOU' }) ($robin.Output -split "`r?`n" | Select-Object -Last 1)
-    } else { Add-Result 'robin_data' 'IGNORADO' 'tabelas de analysis/ ausentes' }
+        foreach ($hero in 'robin','mage') {
+            $data = Invoke-Native 'python' @((Join-Path $project "tools/assets/make_${hero}_data.py"),'--check')
+            Add-Result "${hero}_data" $(if ($data.ExitCode -eq 0) { 'PASSOU' } else { 'FALHOU' }) ($data.Output -split "`r?`n" | Select-Object -Last 1)
+        }
+    } else { Add-Result 'robin_data, mage_data' 'IGNORADO' 'tabelas de analysis/ ausentes' }
 } else { Add-Result 'primordial_text' 'IGNORADO' 'python ausente' }
 
 # --- C++ ---------------------------------------------------------------------------------

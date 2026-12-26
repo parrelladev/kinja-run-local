@@ -6,7 +6,7 @@ param(
     [switch]$QaHeroCombat,
     [switch]$PrimordialFast,
     [switch]$PrimordialArena,
-    [switch]$RobinOff,
+    [switch]$ExtraHeroesOff,
     [switch]$QaChannel
 )
 $ErrorActionPreference = 'Stop'
@@ -33,9 +33,9 @@ if ($PrimordialArena) {  # local QA only: enemies that do not die, special alway
     $offlineOutput = Join-Path $offlineBuildRoot 'libkinjaoffline-primordial-arena.so'
     $offlineExtraFlags += '-DKINJA_OFFLINE_PRIMORDIAL_ARENA=1'
 }
-if ($RobinOff) {  # local QA only: the session a player would get if Robin's data failed to load
-    $offlineOutput = Join-Path $offlineBuildRoot 'libkinjaoffline-robin-off.so'
-    $offlineExtraFlags += '-DKINJA_OFFLINE_ROBIN_OFF=1'
+if ($ExtraHeroesOff) {  # local QA only: the session a player would get if the data of the new heroes failed to load
+    $offlineOutput = Join-Path $offlineBuildRoot 'libkinjaoffline-extra-heroes-off.so'
+    $offlineExtraFlags += '-DKINJA_OFFLINE_EXTRA_HEROES_OFF=1'
 }
 if ($QaChannel) {  # test copies only: commands from tools/qa/kinja_qa.py. The name is what build.ps1 checks, so it comes last.
     $offlineOutput = $offlineOutput -replace '\.so$', '-qa-channel.so'

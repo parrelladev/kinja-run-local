@@ -19,7 +19,7 @@ SCREEN = 'UIHeroInfomation'
 ORIGINAL_HOLES = {'quality_lv_4'}
 # Pages of the screen that stay behind the one in front, still showing the previous hero.
 BEHIND = {'cartao': '/unitPanel/', 'treino': '/StarInfo/', 'estrelas': '/Levellnfo/'}
-CARDS = [1001, 4002, 4003, 4004]  # heroes in the order of the cards; a copy may have fewer
+CARDS = [1001, 4002, 4003, 4004, 4005]  # heroes in the order of the cards; a copy may have fewer
 STAR_COST_ITEM = 1800  # shards that take a hero from locked to 8 stars
 
 
