@@ -243,15 +243,15 @@ inline Obj frame_of(backup_ui::Ui& ui, Obj item) {
 
 // The frame takes the layer of the original background. The background only loses its image:
 // it is the touch area of the piece, so it must stay enabled. The corner badge becomes the
-// game's gold one. Every UpdateItem sets both again.
+// game's purple one, which matches the crystal frame. Every UpdateItem sets both again.
 inline void swap_background(backup_ui::Ui& ui, Obj item) {
     void* args[] = {ui.string("offline_none")};
     ui.run(find_method(api.object_get_class(item), "SetItemBg", {"System.String"}), item, args, "Primordial original background");
     Klass sprite_cls = find_class("", "UISprite");
     Obj badge = named_go(ui, item, "imgQualityPart");
     Obj sprite = badge && sprite_cls ? ui.comp(badge, sprite_cls) : nullptr;
-    void* badge_args[] = {ui.string("quality_part5")};
-    if (sprite) ui.run(find_method(sprite_cls, "set_spriteName", {"System.String"}), sprite, badge_args, "Primordial gold badge");
+    void* badge_args[] = {ui.string("quality_part4")};
+    if (sprite) ui.run(find_method(sprite_cls, "set_spriteName", {"System.String"}), sprite, badge_args, "Primordial purple badge");
 }
 
 // PrepareEffect ends every UpdateItem of EquipItem (worn pieces, fusion) and of
@@ -543,14 +543,14 @@ inline void draw_skill(backup_ui::Ui& ui, Obj tips, int32_t index, bool awake) {
         LOGE("Primordial skill row: %s", last_error.c_str());
         return;
     }
-    // The tier square is a tinted white sprite: gold behind, black in front.
+    // The tier square is a tinted white sprite: pearl behind, crystal blue in front.
     const auto square = [&](const char* name, int width, int height, int order, backup_ui::Color tint) {
         Obj t = ui.find(ui.trans(row), name);
         Obj go = t ? ui.go(t) : nullptr;
         Obj w = go && ui.active(go, true) ? ui.comp(go, ui.widget) : nullptr;
         return w && ui.dimensions(w, width, height) && ui.depth(w, order) && ui.color(w, tint);
     };
-    if (!square("imgIcon6", 32, 33, 5, {0.96f, 0.74f, 0.2f, 1}) || !square("imgIcon5", 25, 26, 6, {0.07f, 0.06f, 0.09f, 1}))
+    if (!square("imgIcon6", 32, 33, 5, {0.94f, 0.88f, 1, 1}) || !square("imgIcon5", 25, 26, 6, {0.5f, 0.6f, 0.98f, 1}))
         LOGE("Primordial skill icon: %s", last_error.c_str());
     Obj list = parent_of(ui, ui.go(parent_of(ui, ui.go(grid))));
     Klass scroll = find_class("", "UIScrollView");

@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Kinja Run Offline — Fusão Primordial</title>
+<title>Kinja Run Offline — Fusão Celestial</title>
 <style>
   @font-face { font-family: 'KinjaUI'; src: url('kinja_ui.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
   :root {
-    --ink: #1a1626; --gold: #ffd92e; --lime: #7ef714;
+    --ink: #1a1626; --pearl: #b8f1ff; --lime: #7ef714;
+    --crystal: linear-gradient(100deg, #8ff0f4, #b4bcff 48%, #f7b0e0);  /* colours of prim_frame.png */
     --tray: #241d3d; --card: #33294f;
     --font: 'KinjaUI', -apple-system, "Segoe UI", Roboto, sans-serif;
     --ease-pop: cubic-bezier(0.22, 1.2, 0.36, 1);
@@ -27,8 +28,8 @@
   }
   .backdrop.in .shell { transform: none; }
   .txt { font-weight: 900; -webkit-text-stroke: 1.2px var(--ink); paint-order: stroke fill; text-shadow: 0 2px 0 rgba(20,14,38,.92); }
-  .header { position: relative; padding: 12px 56px 13px; text-align: center; background: linear-gradient(180deg, #17121f, #2b2138); border-bottom: 2px solid #c99a2b; }
-  .title { font-size: 22px; line-height: 1.1; color: var(--gold); }
+  .header { position: relative; padding: 12px 56px 13px; text-align: center; background: linear-gradient(180deg, #17121f, #2b2138); border-bottom: 2px solid; border-image: var(--crystal) 1; }
+  .title { font-size: 22px; line-height: 1.1; color: var(--pearl); }
   .close { position: absolute; right: 8px; top: 50%; margin-top: -22px; width: 44px; height: 44px; padding: 2px; border: 0; background: none; }
   .close img { width: 40px; height: 40px; display: block; }
   .body { padding: 14px 15px 16px; display: flex; flex-direction: column; gap: 11px; overflow-y: auto; }
@@ -40,8 +41,8 @@
   .piece.red b { position: absolute; top: 82px; left: 32px; width: 40px; height: 34px; line-height: 34px; background: url('prim_mythic_badge.png') center / 100% 100% no-repeat; font-size: 18px; }
   .piece.prim { background: url('prim_frame.png') center / 128px 128px no-repeat; }
   .step span { display: block; margin-top: 9px; font-size: 13px; font-weight: 900; color: #d9cff5; }
-  .step.to span { color: var(--gold); }
-  .arrow { width: 30px; height: 30px; flex-shrink: 0; margin-bottom: 24px; background: var(--gold); clip-path: polygon(0 32%, 48% 32%, 48% 4%, 100% 50%, 48% 96%, 48% 68%, 0 68%); }
+  .step.to span { color: var(--pearl); }
+  .arrow { width: 30px; height: 30px; flex-shrink: 0; margin-bottom: 24px; background: var(--crystal); clip-path: polygon(0 32%, 48% 32%, 48% 4%, 100% 50%, 48% 96%, 48% 68%, 0 68%); }
   .owned .from, .owned .arrow { display: none; }
   .copies { display: flex; justify-content: center; gap: 7px; }
   .copy { width: 50px; height: 54px; background: url('prim_mythic.png') center / 64px 64px no-repeat; display: grid; place-items: center; }
@@ -49,7 +50,7 @@
   .copy.off { filter: grayscale(1) brightness(.42); }
   .special { font-size: 21px; line-height: 1.1; color: #fff; text-align: center; }
   .tray { background: var(--tray); border-radius: 13px; padding: 11px 13px; display: flex; flex-direction: column; gap: 9px; }
-  .label { font-size: 12px; font-weight: 900; color: var(--gold); }
+  .label { font-size: 12px; font-weight: 900; color: var(--pearl); }
   .value { font-size: 14px; font-weight: 800; line-height: 1.35; color: #f1ecff; margin-top: 1px; }
   .cost .line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .count { font-size: 21px; color: #ff7a7a; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -72,9 +73,9 @@
   .row .how { font-size: 12.5px; font-weight: 800; line-height: 1.3; color: #d9cff5; margin-top: 2px; }
   .mix { display: flex; align-items: center; gap: 7px; }
   .mix span { font-size: 17px; font-weight: 900; color: #fff; }
-  .top { background: linear-gradient(180deg, #17121f, #241c1c); border: 1.6px solid #c99a2b; border-radius: 14px; padding: 2px 6px 12px; margin-bottom: 8px; }
+  .top { background: linear-gradient(180deg, #1a1530, #2a2148) padding-box, var(--crystal) border-box; border: 1.6px solid transparent; border-radius: 14px; padding: 2px 6px 12px; margin-bottom: 8px; }
   .top .row { border: 0; }
-  .top .name { font-size: 17px; color: var(--gold); }
+  .top .name { font-size: 17px; color: var(--pearl); }
   .top .ask { font-size: 13px; font-weight: 800; line-height: 1.35; color: #f1ecff; padding: 2px 6px 8px; }
   .weapons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .weapon { border: 0; border-radius: 11px; padding: 7px 2px 8px; min-height: 92px; background: rgba(255,255,255,.07); font-family: var(--font); color: #f1ecff; font-size: 11.5px; font-weight: 900; line-height: 1.15; display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -87,7 +88,7 @@
   .msg:empty { display: none; }
   .btn {
     min-height: 52px; border-radius: 13px; padding: 8px 14px; font-family: var(--font); font-size: 19px; color: #fff;
-    background: linear-gradient(180deg, #ffc832, #ee9410); border: 1.6px solid #5b3503; box-shadow: inset 0 -4px 0 #b56507;
+    background: linear-gradient(100deg, #45c9dc, #7f86f0 48%, #de6fbd); border: 1.6px solid #2f2466; box-shadow: inset 0 -4px 0 rgba(47,36,102,.45);
   }
   .btn:active { transform: translateY(2px); }
   .btn:disabled { background: #4b4167; border-color: #2a2340; box-shadow: none; color: #b9aedb; -webkit-text-stroke: 0; text-shadow: none; }

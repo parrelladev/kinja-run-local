@@ -7,7 +7,7 @@ struct PrimordialText {
     const char* fx[8];
 };
 constexpr PrimordialText kPrimordialText[16] = {  // by ConfigTool.CurrentLanguageIndex
-    {"太初", "武器技能：", " 充能：", "击败{0}个敌人。", "{0}连击。",
+    {"天界", "武器技能：", " 充能：", "击败{0}个敌人。", "{0}连击。",
      {"钢铁旋风", "冰河时代", "火焰之雨", "托尔的审判", "灵魂收割", "永恒之夜", "无尽暴雪", "灰烬"},
      {"8秒内，利刃击败最近的5个敌人并消除子弹。",
       "冻结全体，5秒内伤害翻倍（BOSS +50%）；冰块爆裂，造成80%生命的伤害。",
@@ -17,7 +17,7 @@ constexpr PrimordialText kPrimordialText[16] = {  // by ConfigTool.CurrentLangua
       "8秒内，蝙蝠每次撕咬造成12%生命的伤害，且你受到的伤害减半。",
       "6秒内，伤害变为三倍，每支箭造成8%生命的伤害。",
       "击败全体，并对BOSS造成35%生命的伤害。"}},  // zh-CN
-    {"太初", "武器技能：", " 充能：", "擊敗{0}個敵人。", "{0}連擊。",
+    {"天界", "武器技能：", " 充能：", "擊敗{0}個敵人。", "{0}連擊。",
      {"鋼鐵旋風", "冰河時代", "火焰之雨", "托爾的審判", "靈魂收割", "永恆之夜", "無盡暴雪", "灰燼"},
      {"8秒內，利刃擊敗最近的5個敵人並消除子彈。",
       "凍結全體，5秒內傷害翻倍（BOSS +50%）；冰塊爆裂，造成80%生命的傷害。",
@@ -27,7 +27,7 @@ constexpr PrimordialText kPrimordialText[16] = {  // by ConfigTool.CurrentLangua
       "8秒內，蝙蝠每次撕咬造成12%生命的傷害，且你受到的傷害減半。",
       "6秒內，傷害變為三倍，每支箭造成8%生命的傷害。",
       "擊敗全體，並對BOSS造成35%生命的傷害。"}},  // zh-TW
-    {"Primordial", "Weapon skill: ", " Charge: ", "{0} kills.", "{0}-hit combo.",
+    {"Celestial", "Weapon skill: ", " Charge: ", "{0} kills.", "{0}-hit combo.",
      {"IRON CYCLONE", "ICE AGE", "RAIN OF FIRE", "THOR'S JUDGMENT", "SOUL HARVEST", "ETERNAL NIGHT", "ENDLESS BLIZZARD", "ASHES"},
      {"For 8s, blades defeat the 5 closest enemies and erase shots.",
       "Freezes all and doubles damage for 5s (boss +50%); the ice bursts for 80% of their life.",
@@ -37,7 +37,7 @@ constexpr PrimordialText kPrimordialText[16] = {  // by ConfigTool.CurrentLangua
       "For 8s, each bat bite takes 12% of life and you take half damage.",
       "For 6s, triple damage and arrows that take 8% of life each.",
       "Defeats all and takes 35% of the boss's life."}},  // en
-    {"태초", "무기 스킬: ", " 충전: ", "적 {0}마리 처치.", "{0}회 콤보.",
+    {"천상", "무기 스킬: ", " 충전: ", "적 {0}마리 처치.", "{0}회 콤보.",
      {"강철 회오리", "빙하기", "불의 비", "토르의 심판", "영혼 수확", "영원한 밤", "끝없는 눈보라", "잿더미"},
      {"8초간 칼날이 가장 가까운 적 5마리를 처치하고 탄환을 지웁니다.",
       "모두 얼리고 5초간 피해 두 배(보스 +50%). 얼음이 터지며 체력의 80% 피해를 줍니다.",
@@ -47,7 +47,7 @@ constexpr PrimordialText kPrimordialText[16] = {  // by ConfigTool.CurrentLangua
       "8초간 박쥐가 물 때마다 체력의 12% 피해를 주고 받는 피해가 절반이 됩니다.",
       "6초간 피해가 세 배가 되고 화살마다 체력의 8% 피해를 줍니다.",
       "모두 처치하고 보스에게 체력의 35% 피해를 줍니다."}},  // ko
-    {"太初", "武器スキル：", " チャージ：", "敵{0}体撃破。", "{0}コンボ。",
+    {"天界", "武器スキル：", " チャージ：", "敵{0}体撃破。", "{0}コンボ。",
      {"鋼鉄の旋風", "氷河期", "炎の雨", "トールの裁き", "魂の収穫", "永遠の夜", "終わりなき吹雪", "灰燼"},
      {"8秒間、刃が最も近い敵5体を倒し、弾を消す。",
       "全員を凍らせ、5秒間ダメージ倍増（ボス+50%）。氷が砕けてHPの80%を削る。",
@@ -57,7 +57,7 @@ constexpr PrimordialText kPrimordialText[16] = {  // by ConfigTool.CurrentLangua
       "8秒間、コウモリの噛みつきごとにHPの12%を削り、受けるダメージが半減。",
       "6秒間、ダメージが三倍になり、矢ごとにHPの8%を削る。",
       "全員を倒し、ボスのHPを35%削る。"}},  // ja
-    {"Primordial", "Waffenfähigkeit: ", " Aufladung: ", "{0} Kills.", "{0}-Treffer-Kombo.",
+    {"Himmlisch", "Waffenfähigkeit: ", " Aufladung: ", "{0} Kills.", "{0}-Treffer-Kombo.",
      {"EISENZYKLON", "EISZEIT", "FEUERREGEN", "THORS URTEIL", "SEELENERNTE", "EWIGE NACHT", "ENDLOSER SCHNEESTURM", "ASCHE"},
      {"8s lang besiegen Klingen die 5 nächsten Gegner und löschen Geschosse.",
       "Friert alle ein und verdoppelt 5s lang den Schaden (Boss +50%); das Eis zerspringt und nimmt 80% ihres Lebens.",
@@ -67,7 +67,7 @@ constexpr PrimordialText kPrimordialText[16] = {  // by ConfigTool.CurrentLangua
       "8s lang nimmt jeder Fledermausbiss 12% Leben und du erleidest nur halben Schaden.",
       "6s lang dreifacher Schaden und Pfeile, die je 8% Leben nehmen.",
       "Besiegt alle und nimmt dem Boss 35% seines Lebens."}},  // de
-    {"Primordial", "Compétence de l'arme : ", " Charge : ", "{0} éliminations.", "combo de {0} coups.",
+    {"Céleste", "Compétence de l'arme : ", " Charge : ", "{0} éliminations.", "combo de {0} coups.",
      {"CYCLONE DE FER", "ÈRE GLACIAIRE", "PLUIE DE FEU", "JUGEMENT DE THOR", "MOISSON D'ÂMES", "NUIT ÉTERNELLE", "BLIZZARD SANS FIN", "CENDRES"},
      {"Pendant 8s, des lames battent les 5 ennemis les plus proches et effacent les tirs.",
       "Gèle tout le monde et double les dégâts pendant 5s (boss +50%) ; la glace éclate et retire 80% de leur vie.",
@@ -77,7 +77,7 @@ constexpr PrimordialText kPrimordialText[16] = {  // by ConfigTool.CurrentLangua
       "Pendant 8s, chaque morsure de chauve-souris retire 12% de vie et vous subissez moitié moins de dégâts.",
       "Pendant 6s, dégâts triplés et flèches qui retirent chacune 8% de vie.",
       "Bat tout le monde et retire 35% de la vie du boss."}},  // fr
-    {"Primordial", "Habilidad del arma: ", " Carga: ", "{0} bajas.", "combo de {0}.",
+    {"Celestial", "Habilidad del arma: ", " Carga: ", "{0} bajas.", "combo de {0}.",
      {"CICLÓN DE HIERRO", "ERA DE HIELO", "LLUVIA DE FUEGO", "JUICIO DE THOR", "COSECHA DE ALMAS", "NOCHE ETERNA", "VENTISCA SIN FIN", "CENIZAS"},
      {"Durante 8s, cuchillas derrotan a los 5 enemigos más cercanos y borran disparos.",
       "Congela a todos y dobla el daño 5s (jefe +50%); el hielo estalla y quita 80% de vida.",
@@ -87,7 +87,7 @@ constexpr PrimordialText kPrimordialText[16] = {  // by ConfigTool.CurrentLangua
       "Durante 8s, cada mordida de los murciélagos quita 12% de vida y sufres la mitad del daño.",
       "Durante 6s, daño triple y flechas que quitan 8% de vida cada una.",
       "Derrota a todos y quita 35% de vida al jefe."}},  // es
-    {"Primordial", "Habilidade da arma: ", " Carga: ", "{0} abates.", "combo de {0}.",
+    {"Celestial", "Habilidade da arma: ", " Carga: ", "{0} abates.", "combo de {0}.",
      {"CICLONE DE FERRO", "ERA DO GELO", "CHUVA DE FOGO", "JULGAMENTO DE THOR", "COLHEITA DE ALMAS", "NOITE ETERNA", "NEVASCA SEM FIM", "CINZAS"},
      {"Por 8s, lâminas derrotam os 5 inimigos mais próximos e apagam tiros.",
       "Congela todos e dobra o dano por 5s (chefe +50%); o gelo estoura e tira 80% da vida.",
@@ -97,7 +97,7 @@ constexpr PrimordialText kPrimordialText[16] = {  // by ConfigTool.CurrentLangua
       "Por 8s, cada mordida dos morcegos tira 12% da vida e você sofre metade do dano.",
       "Por 6s, dano triplo e flechas que tiram 8% da vida cada.",
       "Derrota todos e tira 35% da vida do chefe."}},  // pt-BR
-    {"Изначальный", "Навык оружия: ", " Заряд: ", "убийства: {0}.", "комбо {0}.",
+    {"Небесный", "Навык оружия: ", " Заряд: ", "убийства: {0}.", "комбо {0}.",
      {"ЖЕЛЕЗНЫЙ ЦИКЛОН", "ЛЕДНИКОВЫЙ ПЕРИОД", "ОГНЕННЫЙ ДОЖДЬ", "СУД ТОРА", "ЖАТВА ДУШ", "ВЕЧНАЯ НОЧЬ", "БЕСКОНЕЧНАЯ МЕТЕЛЬ", "ПЕПЕЛ"},
      {"8 с клинки побеждают 5 ближайших врагов и стирают снаряды.",
       "Замораживает всех и удваивает урон на 5 с (босс +50%); лёд взрывается и отнимает 80% здоровья.",
@@ -107,7 +107,7 @@ constexpr PrimordialText kPrimordialText[16] = {  // by ConfigTool.CurrentLangua
       "8 с каждый укус летучих мышей отнимает 12% здоровья, а вы получаете вдвое меньше урона.",
       "6 с тройной урон, и каждая стрела отнимает 8% здоровья.",
       "Побеждает всех и отнимает 35% здоровья у босса."}},  // ru
-    {"Primordiale", "Abilità dell'arma: ", " Carica: ", "{0} uccisioni.", "combo da {0} colpi.",
+    {"Celestiale", "Abilità dell'arma: ", " Carica: ", "{0} uccisioni.", "combo da {0} colpi.",
      {"CICLONE DI FERRO", "ERA GLACIALE", "PIOGGIA DI FUOCO", "GIUDIZIO DI THOR", "MIETITURA DI ANIME", "NOTTE ETERNA", "BUFERA INFINITA", "CENERI"},
      {"Per 8s, le lame sconfiggono i 5 nemici più vicini e cancellano i proiettili.",
       "Congela tutti e raddoppia i danni per 5s (boss +50%); il ghiaccio esplode e toglie l'80% della vita.",
@@ -117,7 +117,7 @@ constexpr PrimordialText kPrimordialText[16] = {  // by ConfigTool.CurrentLangua
       "Per 8s, ogni morso dei pipistrelli toglie il 12% della vita e subisci metà dei danni.",
       "Per 6s, danni tripli e frecce che tolgono l'8% della vita ciascuna.",
       "Sconfigge tutti e toglie il 35% della vita al boss."}},  // it
-    {"Primordial", "Skill senjata: ", " Isi: ", "kalahkan {0} musuh.", "{0}-hit combo.",
+    {"Surgawi", "Skill senjata: ", " Isi: ", "kalahkan {0} musuh.", "{0}-hit combo.",
      {"TOPAN BESI", "ZAMAN ES", "HUJAN API", "PENGHAKIMAN THOR", "PANEN JIWA", "MALAM ABADI", "BADAI SALJU ABADI", "ABU"},
      {"Selama 8 dtk, bilah mengalahkan 5 musuh terdekat dan menghapus tembakan.",
       "Membekukan semua dan menggandakan damage 5 dtk (boss +50%); es meledak dan mengambil 80% HP.",
@@ -127,7 +127,7 @@ constexpr PrimordialText kPrimordialText[16] = {  // by ConfigTool.CurrentLangua
       "Selama 8 dtk, tiap gigitan kelelawar mengambil 12% HP dan kamu menerima setengah damage.",
       "Selama 6 dtk, damage tiga kali lipat dan tiap panah mengambil 8% HP.",
       "Mengalahkan semua dan mengambil 35% HP boss."}},  // id
-    {"ปฐมกาล", "สกิลอาวุธ: ", " ชาร์จ: ", "กำจัด {0} ตัว", "คอมโบ {0} ฮิต",
+    {"สวรรค์", "สกิลอาวุธ: ", " ชาร์จ: ", "กำจัด {0} ตัว", "คอมโบ {0} ฮิต",
      {"พายุหมุนเหล็ก", "ยุคน้ำแข็ง", "ฝนเพลิง", "คำพิพากษาของธอร์", "เก็บเกี่ยววิญญาณ", "ราตรีนิรันดร์", "พายุหิมะไร้สิ้นสุด", "เถ้าถ่าน"},
      {"ใบมีดกำจัดศัตรูที่ใกล้ที่สุด 5 ตัว และลบกระสุน นาน 8 วิ.",
       "แช่แข็งทุกตัว และเพิ่มดาเมจเป็นสองเท่า 5 วิ. (บอส +50%) น้ำแข็งระเบิด ลด HP 80%",
@@ -137,7 +137,7 @@ constexpr PrimordialText kPrimordialText[16] = {  // by ConfigTool.CurrentLangua
       "ค้างคาวกัดแต่ละครั้งลด HP 12% และคุณรับดาเมจครึ่งเดียว นาน 8 วิ.",
       "ดาเมจสามเท่า และลูกธนูแต่ละดอกลด HP 8% นาน 6 วิ.",
       "กำจัดทุกตัว และลด HP บอส 35%"}},  // th
-    {"Nguyên Thủy", "Kỹ năng vũ khí: ", " Nạp: ", "hạ {0} kẻ thù.", "combo {0} đòn.",
+    {"Thiên Giới", "Kỹ năng vũ khí: ", " Nạp: ", "hạ {0} kẻ thù.", "combo {0} đòn.",
      {"LỐC XOÁY SẮT", "KỶ BĂNG HÀ", "MƯA LỬA", "PHÁN QUYẾT CỦA THOR", "GẶT HÁI LINH HỒN", "ĐÊM VĨNH HẰNG", "BÃO TUYẾT VÔ TẬN", "TRO TÀN"},
      {"Trong 8s, lưỡi dao đánh bại 5 kẻ thù gần nhất và xóa đạn.",
       "Đóng băng tất cả và nhân đôi sát thương trong 5s (Trùm +50%); băng vỡ tung, trừ 80% HP.",
@@ -147,7 +147,7 @@ constexpr PrimordialText kPrimordialText[16] = {  // by ConfigTool.CurrentLangua
       "Trong 8s, mỗi cú cắn của dơi trừ 12% HP và bạn chỉ chịu nửa sát thương.",
       "Trong 6s, sát thương gấp ba và mỗi mũi tên trừ 8% HP.",
       "Đánh bại tất cả và trừ 35% HP của Trùm."}},  // vi
-    {"أزلي", "مهارة السلاح: ", " الشحن: ", "هزيمة {0} من الأعداء.", "{0} ضربة متتالية.",
+    {"سماوي", "مهارة السلاح: ", " الشحن: ", "هزيمة {0} من الأعداء.", "{0} ضربة متتالية.",
      {"الإعصار الحديدي", "العصر الجليدي", "مطر النار", "حكم ثور", "حصاد الأرواح", "الليل الأبدي", "العاصفة الثلجية الأبدية", "الرماد"},
      {"لمدة 8 ثوانٍ، تهزم الشفرات أقرب 5 أعداء وتمحو الطلقات.",
       "يجمّد الجميع ويضاعف الضرر لمدة 5 ثوانٍ (الزعيم +50%)، ثم ينفجر الجليد ويسلب 80% من الصحة.",
@@ -157,7 +157,7 @@ constexpr PrimordialText kPrimordialText[16] = {  // by ConfigTool.CurrentLangua
       "لمدة 8 ثوانٍ، تسلب كل عضة خفاش 12% من الصحة وتتلقى نصف الضرر.",
       "لمدة 6 ثوانٍ، ضرر ثلاثي وسهام يسلب كل منها 8% من الصحة.",
       "يهزم الجميع ويسلب 35% من صحة الزعيم."}},  // ar
-    {"Kadim", "Silah yeteneği: ", " Dolum: ", "{0} düşman yen.", "{0} isabetli kombo.",
+    {"Göksel", "Silah yeteneği: ", " Dolum: ", "{0} düşman yen.", "{0} isabetli kombo.",
      {"DEMİR KASIRGA", "BUZ ÇAĞI", "ATEŞ YAĞMURU", "THOR'UN YARGISI", "RUH HASADI", "SONSUZ GECE", "BİTMEYEN TİPİ", "KÜLLER"},
      {"8 sn boyunca bıçaklar en yakın 5 düşmanı yener ve mermileri siler.",
       "Herkesi dondurur ve 5 sn hasarı ikiye katlar (Boss +%50); buz patlar ve canlarının %80'ini alır.",
