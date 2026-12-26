@@ -29,7 +29,8 @@ KEEP = {0, 2, 4, 22, 25, 26}  # parts of Robin: arms, body with legs and tail, h
 ATLAS = 1024
 FUR, LEATHER, CLAW = (40, 35, 50), (92, 68, 66), (222, 200, 200)
 PURPLE, PURPLE_DARK, NAVY, PINK, SILVER, TEAL = (88, 52, 128), (52, 30, 82), (44, 36, 88), (132, 44, 98), (176, 172, 196), (32, 92, 100)
-SWATCHES = [FUR, LEATHER, CLAW, PURPLE, PURPLE_DARK, NAVY, PINK, SILVER, TEAL, (70, 200, 90), (120, 60, 200), (150, 210, 235), (180, 90, 50), (110, 60, 235)]
+SWATCHES = [FUR, LEATHER, CLAW, PURPLE, PURPLE_DARK, NAVY, PINK, SILVER, TEAL, (70, 200, 90), (120, 60, 200), (150, 210, 235), (180, 90, 50), (110, 60, 235), (38, 26, 44)]
+NECK = len(SWATCHES) - 1
 
 
 def place(p):
@@ -243,6 +244,7 @@ def robin_body(views, tree, posed, robin_texture):
     body = label[faces[:, 0]] == 2
     height = posed[faces].mean(1)[:, 1]
     swatch[body & (height > 0.17)] = SWATCHES.index(PURPLE_DARK)        # his shirt becomes the tunic
+    swatch[body & (height > 0.27)] = NECK                               # inside of the scarf
     swatch[body & (height <= 0.17) & (swatch != 2)] = 0
     return faces, swatch
 
@@ -403,6 +405,16 @@ def add_swatch(colour):
     return len(SWATCHES) - 1
 
 
+def lift(image):
+    """Lighter darks: with the game's own shading on top, black fur turned into a blot on the track."""
+    c = np.asarray(image).astype(float) / 255
+    light = c.max(2, keepdims=True)
+    raised = 0.13 + 0.87 * light ** 0.8
+    out = c * raised / np.maximum(light, 0.02)
+    out += np.clip(0.25 - light, 0, 1) * np.array([0.10, 0.05, 0.28])  # the darkest parts lean to violet
+    return Image.fromarray((out.clip(0, 1) * 255).astype(np.uint8))
+
+
 BOXES = [(50, 32, 450, 612), (514, 32, 994, 612), (1050, 32, 1450, 612), (1510, 32, 1988, 612)]  # each view in the picture
 FIT = 0.87
 
@@ -421,6 +433,7 @@ def paint(m):
     cell = 28
     for n, colour in enumerate(SWATCHES):
         atlas.paste(colour, (800 + (n % 7) * cell, 10 + (n // 7) * cell, 800 + (n % 7 + 1) * cell, 10 + (n // 7 + 1) * cell))
+    atlas = lift(atlas)
     F, uv = m['F'], np.zeros((len(m['F']), 3, 2))
     for k in range(4):
         pick = m['view'] == k
