@@ -53,7 +53,7 @@ Medida na arena com o conjunto vermelho +4, capítulo 10, sem especial: melhor j
 
 Era do Gelo, Julgamento, Nevasca e Cinzas pediam combos de 60, 90, 90 e 120. A primeira conta, pelos golpes por segundo da arena, deu 200, 200, 150 e 150. Em partida real no capítulo 30 os inimigos morrem e o total de golpes é parecido entre as armas (166 com a Varinha Gelada e 129 com Thor ao entrar na fase 8), então as três primeiras caíram para 100, 100 e 120. Com 100, Thor soltou só um especial na partida inteira, perto do fim, e ficou em 80. A Colheita caiu de 50 para 40 abates.
 
-No Boss Infinito, que tem 20 chefes no máximo e nenhum inimigo comum, a carga é outra: um golpe direto vale um abate, as armas de abate pedem metade, as de combo um oitavo, e o combo não quebra. Medido no BlueStacks com um save forte: a 1008 acertou 1,3 e 2,1 golpes por chefe em duas partidas. Com um quarto do combo (37) ela só ficaria pronta perto do 19º chefe; com um oitavo (18) ficou perto do 14º, um especial por partida, como na campanha. As outras sete não foram medidas com a regra final; pela conta, carregam antes. Um herói mais fraco acerta mais golpes por chefe e carrega em menos chefes.
+A condição de carga é a mesma em todos os modos, por decisão do usuário (26/12/2026). No Boss Infinito, que tem 20 chefes no máximo, um herói forte dificilmente a alcança, e isso é esperado: a 1008 acertou 1,3 e 2,1 golpes por chefe em duas partidas.
 
 ## Conferido no jogo
 

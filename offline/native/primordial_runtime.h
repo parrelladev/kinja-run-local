@@ -785,7 +785,7 @@ inline int64_t on_outgoing(int32_t enemy_id, int64_t damage, bool main_attack) {
 #endif
     if (applying) { special_hits.insert(enemy_id); return damage; }
     special_hits.erase(enemy_id);
-    if (main_attack) kinja::charge_hit(charge);
+    if (main_attack) kinja::charge_add(charge, kinja::ChargeKind::Combo);
     if (main_attack && charge.active_left > 0 && def().weapon == 1007 && blizzard_hits.size() < 8) blizzard_hits.push_back(enemy_id);
 #if KINJA_OFFLINE_PRIMORDIAL_FAST
     int64_t cap = 40;  // QA: enemies survive, bosses longer; not sampled yet = almost no damage
@@ -1220,7 +1220,7 @@ inline void start_special() {
 }
 
 // ---- Hooks ----
-inline void begin_run(const char* kind, int32_t id, bool allowed, bool boss_rush) {
+inline void begin_run(const char* kind, int32_t id, bool allowed) {
     const std::string saved_error = last_error;
     charge = kinja::PrimordialCharge{};
     enemies.clear();
@@ -1239,18 +1239,18 @@ inline void begin_run(const char* kind, int32_t id, bool allowed, bool boss_rush
     if (!load_mask(mask)) LOGE("Primordial at EnterFight: %s", last_error.c_str());
     if (mask && allowed)
         for (const auto& w : saved_weapons(load_seed("seed_equipment.json")))
-            if (w.worn && kinja::primordial_active(mask, w.id, w.quality)) charge.start(kinja::primordial_index(w.id), kNeedDivisor, boss_rush);
+            if (w.worn && kinja::primordial_active(mask, w.id, w.quality)) charge.start(kinja::primordial_index(w.id), kNeedDivisor);
 #if KINJA_OFFLINE_PRIMORDIAL_ARENA
     next_weapon = next_stage = false;
-    if (charge.index < 0) charge.start(0, 1, boss_rush);
+    if (charge.index < 0) charge.start(0);
 #endif
     LOGI("Primordial run %s=%d mask=%u weapon=%d", kind, id, mask, charge.index < 0 ? 0 : def().weapon);
     last_error = saved_error;
 }
 // Every accepted entry goes through one of these two: a run never inherits the charge of another.
-inline void on_enter_fight(int32_t region_id) { begin_run("region", region_id, region_id > 1, false); }  // 1 = tutorial
+inline void on_enter_fight(int32_t region_id) { begin_run("region", region_id, region_id > 1); }  // 1 = tutorial
 // Daily events (1002, 2001, 3001) and realms (101 to 130, 201 to 220).
-inline void on_enter_mode(int32_t mode_id) { begin_run("mode", mode_id, true, mode_id == kinja::kActivityIdEndlessBoss); }
+inline void on_enter_mode(int32_t mode_id) { begin_run("mode", mode_id, true); }
 
 inline bool on_click(Obj go) {
     if (!go || charge.index < 0) return false;
@@ -1275,9 +1275,8 @@ inline void update(Obj panel, const PanelHud& hud, float delta) {
     if (next_weapon) {
         next_weapon = false;
         const int32_t index = (charge.index + 1) % kinja::kPrimordialCount;
-        const bool boss_rush = charge.boss_rush;
         charge = kinja::PrimordialCharge{};
-        charge.start(index, 1, boss_rush);
+        charge.start(index);
         armed = false;
         banner_left = 0;
         release_ui();  // the HUD is built again below, with the art of the new weapon

@@ -39,30 +39,6 @@ constexpr bool rules() {
     charge_tick(c, 30.0f, true);
     assert(c.ready);
 
-    // Hits never charge a kill weapon, except in Endless Boss.
-    PrimordialCharge h;
-    h.start(0);
-    for (int i = 0; i < 500; ++i) charge_hit(h);
-    assert(h.progress == 0 && !h.ready);
-    // There a hit is worth a kill and combos do not break: at two hits for each boss, every weapon is
-    // ready within the first half of the 20 of a run.
-    for (int i = 0; i < kPrimordialCount; ++i) {
-        const bool kills = kPrimordial[i].kind == ChargeKind::Kills;
-        PrimordialCharge r;
-        r.start(i, 1, true);
-        assert(r.need == kPrimordial[i].need / (kills ? 2 : 8));
-        int bosses = 0;
-        for (; !r.ready && bosses < 10; ++bosses) {
-            charge_hit(r);
-            charge_tick(r, 6.0f, true);
-            charge_hit(r);
-            charge_add(r, ChargeKind::Kills);
-        }
-        assert(r.ready && charge_use(r));
-        charge_hit(r);
-        assert(r.progress == 0);  // the special does not charge the next one
-    }
-
     // Equal attack: the totals read in the game end within 0.1% of each other.
     PrimordialCharge d;
     d.index = 0;
