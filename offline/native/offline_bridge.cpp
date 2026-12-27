@@ -6342,6 +6342,16 @@ void skip_union_online_panel_refresh(Obj /*self*/, Method /*original_method*/) {
     LOGI("Skipped online-only UIUnionPanel refresh in offline mode");
 }
 
+// The sign-in to Google Play Games, asked for at the first start. It opened over the game, had nothing to offer here and
+// went to the network by the services of the phone, where NetGuard.java does not reach.
+void skip_play_games_sign_in(Obj /*self*/, int32_t /*interactivity*/, Obj /*callback*/, Method /*original_method*/) {
+    LOGI("Skipped the Google Play Games sign-in");
+}
+
+// AdManager starts AppLovin here, and with it the other advertising tools. Nothing else needs them: the rewarded
+// videos are answered by complete_offline_ad_hook.
+void skip_ads_start(Obj /*self*/, Method /*original_method*/) { LOGI("The advertising tools stay off"); }
+
 // Rewarded videos have no offline equivalent. Resolve their original callback
 // immediately as Complete, so revive and other optional ad rewards work locally.
 void complete_offline_ad_hook(Obj /*self*/, Obj /*ad_position*/, Obj callback,
@@ -7929,6 +7939,15 @@ bool take_over_login(void* library) {
     Dl_info info{};
     void* init_export = dlsym(library, "il2cpp_init");
     if (!init_export || dladdr(init_export, &info) == 0 || !info.dli_fbase) return fail("Cannot resolve libil2cpp base for the login");
+    // The first scene asks for the Google sign-in and the ads before the worker has the other hooks ready.
+    const std::array<uint8_t,16> ads = {0xf5,0x0f,0x1d,0xf8,0xf4,0x4f,0x01,0xa9,0xfd,0x7b,0x02,0xa9,0xfd,0x83,0x00,0x91};
+    if (!patch_entry(reinterpret_cast<uintptr_t>(info.dli_fbase), 0xf066dc, ads, "AdManager.HabbyAds_Init",
+                     reinterpret_cast<uintptr_t>(&skip_ads_start)))
+        LOGE("The advertising tools still start: %s", last_error.c_str());
+    const std::array<uint8_t,16> play_games = {0xff,0xc3,0x01,0xd1,0xf9,0x13,0x00,0xf9,0xf8,0x5f,0x03,0xa9,0xf6,0x57,0x04,0xa9};
+    if (!patch_entry(reinterpret_cast<uintptr_t>(info.dli_fbase), 0x270d76c, play_games, "PlayGamesPlatform.Authenticate",
+                     reinterpret_cast<uintptr_t>(&skip_play_games_sign_in)))
+        LOGE("The Google Play Games sign-in is still asked for: %s", last_error.c_str());
     return patch_entry(reinterpret_cast<uintptr_t>(info.dli_fbase), kAccountInitVa, kExpectedEntry, "AccountInit",
                        reinterpret_cast<uintptr_t>(&account_init_gate));
 }

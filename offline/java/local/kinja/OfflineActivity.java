@@ -23,7 +23,6 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import java.io.*;
 import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -33,7 +32,6 @@ import com.unity3d.player.UnityPlayerActivity;
 public final class OfflineActivity extends UnityPlayerActivity {
     private static final int CURRENT_VERSION_CODE = 30200; // 3.2.0
     private static final String CURRENT_DISPLAY_VERSION = "3.2.0";
-    private static final String GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/parrelladev/kinja-run-local/releases/latest";
     private static final String GITHUB_RELEASE_PREFIX = "https://github.com/parrelladev/kinja-run-local/";
     /** Minimum gap between two "new version" popups for the same tag after "Later"/back. */
     private static final long UPDATE_PROMPT_SNOOZE_MS = 24L * 60L * 60L * 1000L;
@@ -620,6 +618,21 @@ public final class OfflineActivity extends UnityPlayerActivity {
         });
     }
 
+    // The sign-in of Google Play Games, asked for at the first start: it opened over the game, stopped the engine and had
+    // nothing to offer. The bridge skips the request too, but the first scene may be faster than its hooks.
+    private static boolean isGoogleSignIn(Intent intent) {
+        final android.content.ComponentName to = intent == null ? null : intent.getComponent();
+        if (to == null || !to.getClassName().startsWith("com.google.android.gms.auth.")) return false;
+        android.util.Log.i("KinjaOffline", "Google sign-in screen not opened");
+        return true;
+    }
+    @Override public void startActivityForResult(Intent intent, int code, Bundle options) {
+        if (!isGoogleSignIn(intent)) super.startActivityForResult(intent, code, options);
+    }
+    @SuppressWarnings("deprecation") @Override public void startActivityFromFragment(android.app.Fragment from, Intent intent, int code, Bundle options) {
+        if (!isGoogleSignIn(intent)) super.startActivityFromFragment(from, intent, code, options);
+    }
+
     @Override public boolean onKeyDown(int key,android.view.KeyEvent event){
         if(key==android.view.KeyEvent.KEYCODE_BACK && (overlayVisible || nativeBackupVisible))return true;
         return super.onKeyDown(key,event);
@@ -801,7 +814,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
         Thread worker = new Thread(() -> {
             HttpURLConnection conn = null;
             try {
-                conn = (HttpURLConnection) new URL(GITHUB_LATEST_RELEASE_API).openConnection();
+                conn = NetGuard.latestRelease();
                 conn.setRequestMethod("GET");
                 conn.setConnectTimeout(4000);
                 conn.setReadTimeout(4000);

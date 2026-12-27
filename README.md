@@ -89,7 +89,13 @@ A tier above Mythic +4. Fuse a Mythic +4 weapon with three Mythic copies of it o
 <details>
 <summary><b>Does it need internet?</b></summary>
 
-No. Without internet, everything works the same. What this project added only uses it to check GitHub for new versions when the game opens, and to download one if you ask. The original game also carries advertising and statistics tools (Facebook, AppLovin, Unity Ads and others) that still connect when it opens; they show no ads. To play with no connections at all, turn off the internet.
+No. The game only uses it to ask GitHub about new versions when it opens, and to download one if you ask. Without internet, everything works the same.
+</details>
+
+<details>
+<summary><b>Is it safe? Does it collect my data?</b></summary>
+
+The advertising and statistics tools of the original game are kept off the network, and your progress stays on your device. All our code is here for anyone to read. [Security and privacy](SECURITY.md) shows what we change, what goes over the network and how to check the file you downloaded.
 </details>
 
 <details>
@@ -131,6 +137,7 @@ Most of the technical documentation is in Portuguese.
 
 | I want to… | Start with |
 |---|---|
+| Check what the APK does | [Security and privacy](SECURITY.md) |
 | Understand how everything works | [Maintenance guide](MAINTENANCE_GUIDE.md) |
 | Set up my computer | [Setup](docs/development/SETUP.md) |
 | Build a version | [Builds](docs/development/RELEASE.md) |

@@ -55,7 +55,7 @@ Uma abertura da cópia **antiga**, logo após instalar, não terminou o login em
 
 A Unity pergunta por permissões em toda abertura. No Android 13+ o sistema recusa sozinho, mas a tela do pedido pausa o jogo e o motor fica parado até desistir ("Timeout while trying to pause the Unity Engine"). O manifest usa a chave da própria Unity, `unityplayer.SkipPermissionsDialog`, no lugar de `unityplayer.UnityActivity`, que só o editor lê (`patch_manifest`). O lugar de `READ_EXTERNAL_STORAGE`, que o jogo não usa, foi para `REQUEST_INSTALL_PACKAGES`.
 
-**Medido no BlueStacks (27/12/2026):** do início do processo até a arte sair, 9,3 a 9,4 s antes (5 vezes) e 5,1 a 5,2 s depois (5 vezes). Trocar só a permissão, sem a chave, não mudou nada.
+**Medido no BlueStacks (27/12/2026):** do início do processo até a arte sair, 9,3 a 9,4 s antes (5 vezes) e 5,1 a 5,2 s depois (5 vezes). Trocar só a permissão, sem a chave, não mudou nada. Desligar depois os anúncios e a estatística ([SECURITY](../../SECURITY.md)) também não encurtou: 5,2 s (6 vezes).
 
 - **O login espera os hooks.** Sem a pausa, o motor chega ao login cerca de 1 s depois de os hooks ficarem prontos. `take_over_login` assume o `AccountInit` 1 s depois de a biblioteca carregar, e `account_init_gate` espera o resto (até 30 s). Testado atrasando os hooks 5 s: o login esperou 3,8 s e o jogo abriu.
 - **O aviso de versão nova só aparece depois do login.** Por cima da abertura, ele tira o foco da janela e o motor não liga até alguém responder.

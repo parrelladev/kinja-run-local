@@ -78,6 +78,17 @@ def patch_manifest(original, package, label, launcher_activity=None, version_nam
                 # The game does not read files outside its own folders. The place goes to the permission that lets the
                 # downloaded new version be installed.
                 new = 'android.permission.REQUEST_INSTALL_PACKAGES'
+            elif tag == 'provider' and name == 'name' and value == 'com.applovin.sdk.AppLovinInitProvider':
+                # Of all the tools that start by themselves this one is the first (initOrder 101): ours takes its place,
+                # closes the network and then does the same as before (NetGuard.java).
+                new = 'local.kinja.NetGuard'
+            elif tag == 'uses-permission' and name == 'name' and value == 'com.google.android.gms.permission.AD_ID':
+                # No more advertising id. The place repeats a permission already asked for.
+                new = 'android.permission.VIBRATE'
+            elif tag == 'meta-data' and name == 'name' and value == 'com.facebook.sdk.AdvertiserIDCollectionEnabled':
+                # Firebase Analytics sends through the Google services of the phone, out of reach of NetGuard: this is
+                # its own switch to turn it off for good. Both values are true.
+                new = 'firebase_analytics_collection_deactivated'
             elif tag == 'meta-data' and name == 'name' and value == 'unityplayer.UnityActivity':
                 # Unity asks for permissions at every start, and the engine stands still while the request is open. Its
                 # own switch turns the question off; the mark it replaces is read only by the Unity editor. Both are true.

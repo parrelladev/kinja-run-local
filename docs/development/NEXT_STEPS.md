@@ -10,8 +10,6 @@ O que foi combinado ou proposto e ainda não está pronto. Ao concluir um item, 
 
 ## Em aberto
 
-**O jogo ainda fala com serviços de anúncio e estatística.** Visto em 27/12/2026 no BlueStacks, com a cópia de teste: em cerca de 12 s de abertura houve conexões com o Facebook e endereços do Google, da Amazon e da Akamai; o registro mostra AppLovin e Unity Ads ligando. São SDKs do jogo original, não código nosso, e não foi examinado o que enviam. O README diz isso. **Decidido pelo usuário (27/12/2026): fica para a v3.2.1.** Caminho: desligá-los no manifest e medir se a abertura melhora; o risco é o jogo chamar algum deles e fechar.
-
 **Equilíbrio (medido em 27/12/2026).** O cálculo anterior, que punha a Lâmina cerca de 40% abaixo do Robin e do Mago, **estava errado**: não contava que as shurikens acertam os inimigos várias vezes. Na [arena](QA_CHANNEL.md#arena-de-teste-medir-a-força-de-um-herói), ela empata no começo, fica no mesmo nível no meio e, no máximo, bate cerca de 50% mais forte que o Arqueiro. Não precisa de mais ataque para virar SR; a proposta de atributos [11, 99] e habilidade a cada 4 s está descartada. Contra um inimigo só, ela fica cerca de 25% abaixo da Espadalma e do Arqueiro: as shurikens precisam saltar entre inimigos. O saldo é um herói de grupos, equilibrado com os outros. Falta medir em chefe de verdade.
 
 **Mago e aranhas penduradas.** As estrelas dele não acertaram aranhas penduradas no teto (pistas 1, 5, 7 e 9 da arena). Descobrir por quê e corrigir.

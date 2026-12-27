@@ -22,14 +22,14 @@ $kinjaDexDir = Join-Path $kinjaOut 'dex'
 foreach ($kinjaDir in @($kinjaStubClasses,$kinjaProgramClasses,$kinjaDexDir)) {
     [IO.Directory]::CreateDirectory($kinjaDir) | Out-Null
 }
-& $kinjaJavac --release 8 -classpath $kinjaAndroidJar -d $kinjaStubClasses (Join-Path $PSScriptRoot 'compile-only\com\unity3d\player\UnityPlayerActivity.java')
+& $kinjaJavac --release 8 -classpath $kinjaAndroidJar -d $kinjaStubClasses (Join-Path $PSScriptRoot 'compile-only\com\unity3d\player\UnityPlayerActivity.java') (Join-Path $PSScriptRoot 'compile-only\com\applovin\sdk\AppLovinInitProvider.java')
 if ($LASTEXITCODE -ne 0) { throw 'Compile-only Unity signature compilation failed' }
 $kinjaClasspath = $kinjaAndroidJar + [IO.Path]::PathSeparator + $kinjaStubClasses
 $kinjaSources = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'java\local\kinja') -Filter '*.java' -File | ForEach-Object { $_.FullName })
 & $kinjaJavac --release 8 -encoding UTF-8 -g -classpath $kinjaClasspath -d $kinjaProgramClasses @kinjaSources
 if ($LASTEXITCODE -ne 0) { throw 'Launcher compilation failed' }
 $kinjaStubJar = Join-Path $kinjaOut 'compile-only-stubs.jar'
-& $kinjaJar --create --file $kinjaStubJar -C $kinjaStubClasses 'com/unity3d/player/UnityPlayerActivity.class'
+& $kinjaJar --create --file $kinjaStubJar -C $kinjaStubClasses 'com'
 if ($LASTEXITCODE -ne 0) { throw 'Compile-only classpath packaging failed' }
 # Only real wrapper classes are D8 inputs. Unity stubs remain classpath-only.
 $kinjaClasses = @(Get-ChildItem -LiteralPath $kinjaProgramClasses -Recurse -Filter '*.class' -File | ForEach-Object { $_.FullName })
