@@ -34,6 +34,20 @@ Cuidados técnicos levantados na leitura do código, ainda não testados:
 
 **Imagem de carregamento.** Montada com a logo inteira em todas as telas ([LOADING_SCREEN](LOADING_SCREEN.md)); vista no BlueStacks e na build `v3.2.0-lab-first8`; falta o celular. **Começo da abertura:** arte no lugar da tela preta e marcas removidas, na build `v3.2.0-lab-first9`; falta ver no celular ([LOADING_SCREEN](LOADING_SCREEN.md)).
 
+**Abrir mais rápido (investigado em 27/12/2026, nada mudado).** Registro de uma abertura da `v3.2.0-lab-first5` no BlueStacks, segundos desde o início do processo:
+
+| Trecho | O que é | Dá para cortar? |
+|---|---|---|
+| 0 a 1,2 | Android carrega o app, mais Facebook, AppLovin, Firebase e outros serviços que se ligam sozinhos (`provider` no manifest) | Talvez, com cuidado: o jogo chama alguns |
+| 1,9 a 4,0 | Motor e metadados; entre 3,2 e 4,0, a instalação dos nossos hooks | Pouco |
+| 4,0 a 6,0 | **Motor parado.** Volta no mesmo instante de "Timeout while trying to pause the Unity Engine" | Provável. A Unity pede `READ_EXTERNAL_STORAGE` em toda abertura; no Android 13+ o sistema recusa sozinho, mas a tela do pedido pausa o jogo. Teste: `unityplayer.SkipPermissionsDialog` no manifest |
+| 7,2 a 9,4 | Cena de carregamento, com uma espera fixa em `Init.StartLoading` (`WaitForSeconds`, `0x2811e6c`) | Provável, em parte |
+| 9,4 a 9,6 | Nosso login | Não |
+
+É leitura do registro, não prova: o ganho só se sabe medindo com e sem cada mudança.
+
+**Baixar a atualização pelo jogo (pedido do usuário, 27/12/2026, não feito).** Botão "Baixar" no aviso, ao lado do que abre o GitHub. Proposta: `DownloadManager` do Android com o `browser_download_url` do APK da release, progresso na barra de notificações e instalação pelo toque do usuário; sem permissão nova. O navegador fica de reserva.
+
 **Tutorial.** Nada o desliga de propósito: `seed_regions` começa na região 2, e o tutorial fica na 1. Leitura do código, sem teste.
 
 ## Adiado
