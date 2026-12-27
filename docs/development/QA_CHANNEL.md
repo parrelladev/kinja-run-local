@@ -7,6 +7,7 @@ Deixa o PC mandar comandos para uma **cópia de teste** do jogo e ler o estado e
 | Dentro do jogo | `offline/native/qa_channel.h` |
 | Programa do PC | `tools/qa/kinja_qa.py` |
 | Roteiro dos heróis | `tools/qa/test_heroes.py` |
+| Arena de teste | `offline/native/test_arena.h` e `tools/qa/measure_heroes.py` |
 
 ## Nunca na versão do jogador
 
@@ -33,6 +34,7 @@ A cópia de teste abre por cima do jogo do usuário. **Perguntar antes** se ele 
 | `sprites <tela>` | Cada ícone à vista e se o atlas tem mesmo o desenho |
 | `labels <tela>` | Textos à vista |
 | `save <arquivo>`, `put` | Lê um save; troca saves e reinicia, para começar de um estado escolhido |
+| `arena on <velocidade>`, `off`, `seed`, `measure`, `read` | Arena de teste, abaixo |
 | `boot`, `install`, `play`, `shot` | Reiniciar até a Home, instalar, começar a partida, tirar foto |
 
 Em Python: `game = kinja_qa.Game(); game.boot(); game.click('UIMainPanel', 'tabHero/togHero')`.
@@ -48,10 +50,41 @@ Parte de um save fixo e confere: ícones de cada herói sozinho; ícones de cada
 | Código da `main` (v3.1.0, três heróis) | tudo certo | 206 s, dos quais 129 s de instalação e primeira abertura |
 | Com o defeito antigo dos ícones do Robin (`a6d481f`) | 12 falhas, com o nome dos ícones que somem | 131 s, com a instalação |
 
+## Arena de teste: medir a força de um herói
+
+`python tools/qa/measure_heroes.py` mede os cinco heróis em três estágios (nível 1 e 1 estrela, 45 e 4, 100 e 8). `--heroes 4005 --stages 60:5 --repeat 3 --weapon 1002 --json saida.json` escolhe o que medir; `--shots pasta` guarda uma foto de cada medida.
+
+- **O lugar é sempre o mesmo:** o primeiro grupo do Capítulo 1, dois inimigos. O jogo sorteia a pista; `arena seed` repete os mesmos números até a medição, e outro `--seed` dá outra pista.
+- **Ninguém morre.** Os inimigos têm vida enorme que se repõe, e o herói não sofre dano. Por isso não caem cartas nem ouro, e cada medida compara só o herói.
+- **Rápido:** 60 segundos de luta levam 8 (velocidade 8). Com o reinício, cada medida leva uns 35 s.
+- **O dano é a vida que o inimigo perdeu de verdade,** com críticos e bônus, separado em arma e habilidade do herói.
+
+**Confiança.** Na pista 7, cinco medidas da Lâmina no máximo ficaram entre 38.208 e 39.125 (2,4%). Em velocidade 1 ou 8, a força por ponto de ataque foi parecida (habilidade 7,1 e 7,2; arma 5,3 e 4,9). Na pista 6, duas medidas da Lâmina diferiram 0,5%, mas as do Cavaleiro, 20%: a arma erra quando o inimigo se mexe. Diferenças de até 20% entre heróis não querem dizer nada sem `--repeat`.
+
+**Armadilhas já caídas.** A pista 7 tem aranhas penduradas, que a habilidade do Mago não acerta. E o herói caía num buraco: ferida, a Lâmina ganha ataque (nível 60). Por isso a pista padrão é a 6, a arena ignora quedas, e o comando avisa `FERIDO`.
+
+O que a arena **não** mede: talentos que dependem de abater (Mago, estrela 4), de pouca vida (Mago, estrela 6) ou de apanhar (Lâmina, nível 60 e estrela 7); grupos grandes; chefe; e a defesa, que é a função do Cavaleiro.
+
+**Pare se o emulador cair.** Em 27/12/2026, durante uma bateria longa, o driver NVIDIA reiniciou (evento 153, `LiveKernelEvent 141`) e o BlueStacks fechou. O mesmo evento já tinha ocorrido em 25/12, sem estes testes; a causa não foi achada. Medir em blocos curtos.
+
+### Força dos heróis (27/12/2026, pista 6, dois inimigos, sem arma equipada)
+
+Dano por segundo, somando os dois inimigos. Uma medida por célula, exceto Lâmina e Cavaleiro no máximo, com duas.
+
+| Herói | Nível 1, 1 estrela | Nível 45, 4 estrelas | Nível 100, 8 estrelas | Quanto vem da habilidade, no máximo |
+|---|---:|---:|---:|---:|
+| Lâmina da Vingança | 21 | 2.661 | **21.700** | 71% |
+| Cavaleiro Estelar | 15 | 1.251 | 3.600 a 4.500 | 0: campo de defesa |
+| Espadalma Luafria | 17 | 2.673 | 12.800 | 44% |
+| Arqueiro do Bosque | 22 | 2.983 | 14.400 | 40% |
+| Mago das Sombras | 21 | 2.444 | 11.400 | 50% |
+
+Só existe nas cópias de teste, como o resto do canal. A biblioteca normal continua a mesma, byte a byte.
+
 ## Limites
 
 - Não controla as janelas HTML (Loja, Backup, Pactos, pausa): só diz qual está aberta. Nelas, ainda é toque por posição.
-- Não joga: começa a partida, mas não desvia nem mede dano.
+- Não joga: começa a partida, mas não desvia. Dano, só na arena.
 - Confere se o ícone existe no atlas, não se está bonito. Modelo 3D, cor e posição ainda pedem uma olhada na foto que o roteiro salva.
 - O jogo precisa estar na frente. Em segundo plano o Unity para, e o canal avisa em vez de travar.
 - Na primeira abertura depois de instalar do zero, o login do Play Jogos abre por cima e o Unity para. `boot` o cancela com um Voltar; a abertura leva uns 20 s, e as seguintes, 10 s.

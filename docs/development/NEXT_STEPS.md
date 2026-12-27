@@ -16,7 +16,7 @@ Pedido do usuário: um jogador novo escolhe com qual herói começar, e o herói
 | Escolha | Um herói grátis, com desenho, nome e uma frase de como luta; confirmação antes de seguir | proposta |
 | Os outros heróis | Liberados com 80 fragmentos, como hoje | proposta |
 | Lâmina da Vingança (1001) não escolhida | Bloqueada, liberada com 80 fragmentos | **decidido** pelo usuário (27/12/2026) |
-| Raridade da Lâmina | Passa de R para SR, com rebalanceamento | ideia do usuário; números a medir |
+| Raridade da Lâmina | Passa de R para SR | ideia do usuário; dano medido, não precisa subir |
 | Tela | Página HTML, a primeira coisa que um perfil novo vê: o personagem correndo e um resumo curto | ideia do usuário; formato a aprovar |
 | Pular a escolha | Não: obrigatória | proposta |
 
@@ -26,7 +26,11 @@ Cuidados técnicos levantados na leitura do código, ainda não testados:
 - `EquipHeroId` precisa estar na lista de heróis; `session_payload` volta para o 1001 sem conferir se ele existe;
 - conferir `can_receive` do 1001: se for 0, ele não poderia ser obtido depois.
 
-**Equilíbrio (calculado, não medido).** Os atributos base dos cinco heróis são iguais. O 1001 começa equivalente aos outros e, no máximo, fica cerca de 40% abaixo do Robin e do Mago em dano por segundo. Proposta: `HeroCfg` 1001 com `attribute_value` [11, 99] e a habilidade (`SkillEditorCfg` 100101 a 100104) a cada 4 s em vez de 5 s. Não alterar o buff 20300101, que é compartilhado. Medir em partidas antes de fechar os números.
+**Equilíbrio (medido em 27/12/2026).** O cálculo anterior, que punha a Lâmina cerca de 40% abaixo do Robin e do Mago, **estava errado**: não contava que as shurikens acertam os inimigos várias vezes. Na [arena](QA_CHANNEL.md#arena-de-teste-medir-a-força-de-um-herói), ela empata no começo, fica no mesmo nível no meio e, no máximo, bate cerca de 50% mais forte que o Arqueiro. Não precisa de mais ataque para virar SR; a proposta de atributos [11, 99] e habilidade a cada 4 s está descartada. Falta medir contra um inimigo só (chefe), onde as shurikens podem render menos.
+
+Os bônus de nível dela são menores que os dos SR: 15% contra 20% na velocidade e no ataque, e o do nível 100 é só dela. Igualar isso é a mudança natural ao virar SR.
+
+**Mago e aranhas penduradas.** As estrelas dele não acertaram aranhas penduradas no teto (pistas 1, 5, 7 e 9 da arena). Descobrir por quê e corrigir.
 
 **R e SR nas tabelas.** `HeroCfg.quality` (1 = R, 2 = SR) não muda atributos: os três heróis originais têm os mesmos valores base e o mesmo preço de 80 fragmentos. A diferença de força vem dos talentos. O bônus do nível 100 dos SR vale para todos os heróis (`buff_target` 1); o da Lâmina, só para ela.
 

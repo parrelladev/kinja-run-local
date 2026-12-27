@@ -40,6 +40,7 @@ Scripts próprios do projeto. Binários de terceiros (JDK, build-tools, NDK, ADB
 |---|---|
 | `qa/kinja_qa.py` | Comandos para uma cópia de teste com o canal de testes: estado, botões, toques, esperas, saves e fotos ([QA_CHANNEL](../docs/development/QA_CHANNEL.md)). |
 | `qa/test_heroes.py` | Testa todos os heróis de ponta a ponta em cerca de três minutos. |
+| `qa/measure_heroes.py` | Mede o dano por segundo de cada herói na arena de teste. |
 
 ## Saves de teste
 

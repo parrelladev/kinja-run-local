@@ -58,6 +58,7 @@ Níveis 20/40/60/80/100: velocidade de ataque +20%, ATQ +20%, dano crítico +30%
 
 ## Limites conhecidos
 
+- **Aranhas penduradas:** as estrelas não as acertam. Visto na arena de teste em 27/12/2026; causa não investigada.
 - **Backup:** qualquer versão sem ele recusa um backup que o tenha, inclusive a que lançar só o Robin. Instalar uma versão assim por cima de um save com ele não é seguro.
 - Os dois heróis novos entram juntos: se a preparação de um falhar, os dois ficam fora da sessão.
 - Aparece espelhado em relação ao desenho: o bracelete pontudo fica do outro lado.

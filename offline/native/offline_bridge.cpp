@@ -5396,6 +5396,10 @@ bool qa_hero_combat_enabled() {
 #endif
 }
 
+#ifdef KINJA_OFFLINE_QA_CHANNEL
+namespace test_arena { bool on(); int64_t before_hit(int32_t id); void after_hit(int32_t id, int64_t before, int32_t source, bool main_attack); }
+#endif
+
 bool deduct_enemy_hp_hook(Obj self, int32_t enemy_id, int64_t damage, UnityVector3 point,
                           bool is_element_crit, int32_t source_type, SkillTriggerData trigger,
                           Obj hit_resource, int32_t attenuation_type, UnityVector3 euler_angles,
@@ -5421,6 +5425,16 @@ bool deduct_enemy_hp_hook(Obj self, int32_t enemy_id, int64_t damage, UnityVecto
     if (active_region.load() == 3 && log_index < 8)
         LOGI("Chapter 2 hero hit without assist enemy=%d damage=%lld->%lld source=%d",
              enemy_id, static_cast<long long>(original_damage), static_cast<long long>(damage), source_type);
+#ifdef KINJA_OFFLINE_QA_CHANNEL
+    if (test_arena::on()) {
+        const int64_t life = test_arena::before_hit(enemy_id);
+        const bool hit = original_deduct_enemy_hp(self, enemy_id, damage, point, is_element_crit, source_type, trigger, hit_resource,
+                                                  attenuation_type, euler_angles, attack_element, enemy_buff_ids, force_crit,
+                                                  disabled_emit, main_attack, without_anything, method);
+        test_arena::after_hit(enemy_id, life, source_type, main_attack);
+        return hit;
+    }
+#endif
     return original_deduct_enemy_hp(self, enemy_id, damage, point, is_element_crit, source_type,
                                     trigger, hit_resource, attenuation_type, euler_angles,
                                     attack_element, enemy_buff_ids, force_crit, disabled_emit,
@@ -5431,6 +5445,9 @@ void deduct_player_hp_hook(Obj self, int32_t damage, bool force_kill, UnityVecto
                            bool is_trap, bool show_hp_popup, int32_t entity_id, Method method) {
 #if KINJA_OFFLINE_PRIMORDIAL_ARENA
     if (!force_kill) return;  // the original takes at least 1 per hit, even with damage 0
+#endif
+#ifdef KINJA_OFFLINE_QA_CHANNEL
+    if (test_arena::on()) return;  // falls too: being hurt changes the attack of some heroes
 #endif
     const int32_t original_damage = damage;
     if (kinja::kEnableCombatTelemetry) {
@@ -6091,6 +6108,9 @@ namespace activity_rt { inline bool is_in_activity_fight(Roots& roots); }
 #include "qa_channel.h"
 #endif
 #include "primordial_runtime.h"
+#ifdef KINJA_OFFLINE_QA_CHANNEL
+#include "test_arena.h"
+#endif
 #include "extra_heroes_runtime.h"
 
 bool initialize_original_player(Obj pdm) {
