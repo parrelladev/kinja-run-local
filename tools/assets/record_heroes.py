@@ -1,6 +1,6 @@
 """Record every hero running, without the background, in a test copy of the game (offline/native/test_camera.h).
 
-Writes hero_<id>/hero_000.png ... under --out. The next step is make_hero_runs.py.
+Writes hero_<id>/hero_000.png ... under --out. No page uses them today.
 Usage: python tools/assets/record_heroes.py --out <folder> [--apk build/x.apk] [--heroes 1001,4005]
 """
 import argparse, pathlib, sys, time

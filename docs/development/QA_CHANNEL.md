@@ -34,6 +34,7 @@ A cópia de teste abre por cima do jogo do usuário. **Perguntar antes** se ele 
 | `sprites <tela>` | Cada ícone à vista e se o atlas tem mesmo o desenho |
 | `labels <tela>` | Textos à vista |
 | `save <arquivo>`, `put` | Lê um save; troca saves e reinicia, para começar de um estado escolhido |
+| `exp <n>` | Dá EXP de conta com a Home aberta, para testar a subida de nível |
 | `arena on <velocidade>`, `off`, `seed`, `measure`, `read` | Arena de teste, abaixo |
 | `record <quadros> <por segundo> <pasta>`, `recorded` | Grava o herói 3D da tela de heróis, sem o fundo (`tools/assets/record_heroes.py`) |
 | `boot`, `install`, `play`, `shot` | Reiniciar até a Home, instalar, começar a partida, tirar foto |

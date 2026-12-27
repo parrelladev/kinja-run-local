@@ -429,19 +429,28 @@ public final class OfflineActivity extends UnityPlayerActivity {
             pendingHideRunnable = null;
         }
         if (!animated || !overlayPageLoaded) {
-            wv.setVisibility(View.GONE);
-            wv.onPause();
+            retireOverlayUi(wv);
             return;
         }
         wv.evaluateJavascript("if(window.KinjaUI&&window.KinjaUI.leave){window.KinjaUI.leave();}", null);
         pendingHideRunnable = () -> {
             pendingHideRunnable = null;
-            if (!overlayVisible && wv == overlayWebView) {
-                wv.setVisibility(View.GONE);
-                wv.onPause();
-            }
+            if (!overlayVisible && wv == overlayWebView) retireOverlayUi(wv);
         };
         wv.postDelayed(pendingHideRunnable, 230);
+    }
+
+    // Closed pages wait hidden for the next one. The choice of the first hero never comes back and holds a 3D scene:
+    // its WebView ends here, so that the scene is not taken down while the next page is being drawn.
+    private void retireOverlayUi(WebView wv) {
+        wv.setVisibility(View.GONE);
+        wv.onPause();
+        if (loadedOverlayUrl == null || !loadedOverlayUrl.contains("first_hero.html")) return;
+        overlayWebView = null;
+        loadedOverlayUrl = null;
+        overlayPageLoaded = false;
+        if (wv.getParent() instanceof ViewGroup) ((ViewGroup) wv.getParent()).removeView(wv);
+        wv.destroy();
     }
 
     private void closeOverlayBack() {

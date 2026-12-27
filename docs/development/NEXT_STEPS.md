@@ -8,7 +8,7 @@ O que foi combinado ou proposto e ainda não está pronto. Ao concluir um item, 
 
 ## Em teste pelo usuário: escolha do herói inicial
 
-Feita na branch `feature/primeiro-heroi` ([FIRST_HERO](../testing/FIRST_HERO.md)). Falta o teste no celular e juntar na `main`.
+Feita na branch `feature/primeiro-heroi` ([FIRST_HERO](../testing/FIRST_HERO.md)). Falta o usuário validar no celular as [decisões da noite de 27/12](../decisions/0002-first-hero-night.md) (heróis em 3D, habilidade desde o início, ícones do menu) e juntar na `main`.
 
 Pedido do usuário: um jogador novo escolhe com qual herói começar, e o herói 1001 fica um pouco mais forte.
 
@@ -19,7 +19,7 @@ Pedido do usuário: um jogador novo escolhe com qual herói começar, e o herói
 | Os outros heróis | Liberados com 80 fragmentos, como hoje | proposta |
 | Lâmina da Vingança (1001) não escolhida | Bloqueada, liberada com 80 fragmentos | **decidido** pelo usuário (27/12/2026) |
 | Raridade da Lâmina | Passa de R para SR | **feito** ([HERO_BLADE_SR](../testing/HERO_BLADE_SR.md)) |
-| Tela | Página HTML, a primeira coisa que um perfil novo vê: o personagem correndo e um resumo curto | página pronta para aprovar ([FIRST_HERO](../testing/FIRST_HERO.md)) |
+| Tela | Página HTML, a primeira coisa que um perfil novo vê: o personagem em 3D, parado numa pose, e um resumo curto | página pronta para aprovar ([FIRST_HERO](../testing/FIRST_HERO.md)) |
 | Pular a escolha | Não: obrigatória | proposta |
 
 Cuidados técnicos levantados na leitura do código, ainda não testados:
