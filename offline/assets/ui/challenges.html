@@ -345,7 +345,7 @@
 
   .tabs {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: auto auto auto;
     background: var(--surface-tray);
     border-radius: 10px;
     padding: 4px;
@@ -356,7 +356,8 @@
     position: relative;
     border: none;
     border-radius: 8px;
-    padding: 9px 8px;
+    padding: 9px 4px;
+    white-space: nowrap;
     background: transparent;
     color: #c5d4ff;
     font-family: var(--font-display);
@@ -383,6 +384,9 @@
   }
 
   .tab-badge {
+    position: absolute;
+    top: -7px;
+    inset-inline-end: -4px;
     min-width: 20px;
     height: 20px;
     padding: 0 5px;
@@ -925,7 +929,7 @@
         <span class="title-text" id="uiTitle">Desafios</span>
         <div class="subtitle-text">
           <span class="reset-dot"></span>
-          <span id="uiResetText">Diárias resetam em 05h 42m</span>
+          <span id="uiResetText">Diários resetam em 05h 42m</span>
         </div>
       </div>
     </header>
@@ -933,8 +937,12 @@
     <div class="tabs-wrap">
       <div class="tabs">
         <button class="tab-btn active" id="tabDaily" onclick="App.setTab('daily')">
-          <span id="tabDailyLabel">Diárias</span>
+          <span id="tabDailyLabel">Diários</span>
           <span class="tab-badge hidden" id="badgeDaily">0</span>
+        </button>
+        <button class="tab-btn" id="tabWeekly" onclick="App.setTab('weekly')">
+          <span id="tabWeeklyLabel">Semanais</span>
+          <span class="tab-badge hidden" id="badgeWeekly">0</span>
         </button>
         <button class="tab-btn" id="tabAch" onclick="App.setTab('achievements')">
           <span id="tabAchLabel">Conquistas</span>
@@ -952,8 +960,9 @@
 const I18N = {
   pt: {
     title: "Desafios",
-    resetPrefix: "Diárias resetam em",
-    tabDaily: "Diárias",
+    resetPrefix: "Diários resetam em",
+    tabDaily: "Diários",
+    tabWeekly: "Semanais",
     tabAch: "Conquistas",
     bonusKicker: "Bônus do Dia",
     bonusTitle: "Complete 4 dos 5 desafios diários",
@@ -975,6 +984,7 @@ const I18N = {
     title: "Challenges",
     resetPrefix: "Dailies reset in",
     tabDaily: "Daily",
+    tabWeekly: "Weekly",
     tabAch: "Achievements",
     bonusKicker: "Daily Bonus",
     bonusTitle: "Complete 4 of the 5 daily challenges",
@@ -1281,6 +1291,13 @@ const App = {
         this.state.dailyBonus.claimed = true;
         this.applyRewardsLocal(this.state.dailyBonus.rewards);
       }
+    } else if (scope === "weekly") {
+      this.state.weeklies.forEach(d => {
+        if (!d.claimed && d.progress >= d.target) {
+          d.claimed = true;
+          this.applyRewardsLocal(d.rewards);
+        }
+      });
     } else {
       this.state.achievements.forEach(a => {
         while (a.claimedTier < a.tiers.length && a.value >= a.tiers[a.claimedTier].target) {
@@ -1317,6 +1334,7 @@ const App = {
     document.getElementById("uiTitle").textContent = t.title;
     document.getElementById("uiResetText").textContent = `${t.resetPrefix} ${this.state.resetIn}`;
     document.getElementById("tabDailyLabel").textContent = t.tabDaily;
+    document.getElementById("tabWeeklyLabel").textContent = t.tabWeekly;
     document.getElementById("tabAchLabel").textContent = t.tabAch;
     document.getElementById("resGold").textContent = fmtNum(this.state.wallet.gold);
     document.getElementById("resGem").textContent = fmtNum(this.state.wallet.gem);
@@ -1326,8 +1344,8 @@ const App = {
     const completedDailies = this.state.dailies.filter(d => d.progress >= d.target).length;
     const dailyReadyCount =
       this.state.dailies.filter(d => !d.claimed && d.progress >= d.target).length +
-      (!this.state.dailyBonus.claimed && completedDailies >= this.bonusNeed() ? 1 : 0) +
-      (this.state.weeklies || []).filter(d => !d.claimed && d.progress >= d.target).length;
+      (!this.state.dailyBonus.claimed && completedDailies >= this.bonusNeed() ? 1 : 0);
+    const weeklyReadyCount = (this.state.weeklies || []).filter(d => !d.claimed && d.progress >= d.target).length;
 
     const achReadyCount = this.state.achievements.filter(a =>
       a.claimedTier < a.tiers.length && a.value >= a.tiers[a.claimedTier].target
@@ -1337,16 +1355,23 @@ const App = {
     bDaily.textContent = dailyReadyCount;
     bDaily.classList.toggle("hidden", dailyReadyCount === 0);
 
+    const bWeekly = document.getElementById("badgeWeekly");
+    bWeekly.textContent = weeklyReadyCount;
+    bWeekly.classList.toggle("hidden", weeklyReadyCount === 0);
+
     const bAch = document.getElementById("badgeAch");
     bAch.textContent = achReadyCount;
     bAch.classList.toggle("hidden", achReadyCount === 0);
 
     document.getElementById("tabDaily").classList.toggle("active", this.tab === "daily");
+    document.getElementById("tabWeekly").classList.toggle("active", this.tab === "weekly");
     document.getElementById("tabAch").classList.toggle("active", this.tab === "achievements");
 
     const content = document.getElementById("content");
     if (this.tab === "daily") {
       this.renderDailyTab(content, completedDailies, dailyReadyCount);
+    } else if (this.tab === "weekly") {
+      this.renderWeeklyTab(content, weeklyReadyCount);
     } else {
       this.renderAchievementsTab(content, achReadyCount);
     }
@@ -1378,20 +1403,27 @@ const App = {
         <div>${bonusAction}</div>
       </section>
 
-      ${readyCount >= 2 ? `
-        <div class="claim-all-row">
-          <span class="claim-all-text">${t.readyCount(readyCount)}</span>
-          <button class="btn btn-claim" onclick="App.claimAll('daily')">${t.claimAll}</button>
-        </div>
-      ` : ""}
+      ${this.renderClaimAll(readyCount, "daily")}
 
       ${this.renderChallenges(this.state.dailies, "claimDaily")}
-
-      ${(this.state.weeklies || []).length ? `
-        <div class="week-head"><span>${t.weekly}</span><small>↻ ${this.daysLeft(this.state.weekDays)}</small></div>
-        ${this.renderChallenges(this.state.weeklies, "claimWeekly")}
-      ` : ""}
     `;
+  },
+
+  renderWeeklyTab(container, readyCount) {
+    container.innerHTML = `
+      <div class="week-head"><span>${this.t().weekly}</span><small>↻ ${this.daysLeft(this.state.weekDays)}</small></div>
+      ${this.renderClaimAll(readyCount, "weekly")}
+      ${this.renderChallenges(this.state.weeklies || [], "claimWeekly")}
+    `;
+  },
+
+  renderClaimAll(readyCount, scope) {
+    const t = this.t();
+    return readyCount < 2 ? "" : `
+      <div class="claim-all-row">
+        <span class="claim-all-text">${t.readyCount(readyCount)}</span>
+        <button class="btn btn-claim" onclick="App.claimAll('${scope}')">${t.claimAll}</button>
+      </div>`;
   },
 
   bonusNeed() { return this.state.dailyBonus.need || 4; },
@@ -1468,12 +1500,7 @@ const App = {
         <span class="tier-tag" style="flex-shrink:0">${sumDone} / ${sumTotal}</span>
       </div>
 
-      ${readyCount >= 2 ? `
-        <div class="claim-all-row">
-          <span class="claim-all-text">${t.readyCount(readyCount)}</span>
-          <button class="btn btn-claim" onclick="App.claimAll('achievements')">${t.claimAll}</button>
-        </div>
-      ` : ""}
+      ${this.renderClaimAll(readyCount, "achievements")}
 
       ${list.map((a, idx) => {
         const achIndex = typeof a.index === "number" ? a.index : idx;

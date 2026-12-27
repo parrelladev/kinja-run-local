@@ -1048,7 +1048,12 @@ inline bool claim_all_daily(ChallengesState& state, ChallengeRewardBundle& out) 
     bool any = false;
     for (int i = 0; i < kDailySlotCount; ++i) any |= claim_daily(state, i, out);
     any |= claim_daily_bonus(state, out);
-    for (int i = 0; i < kWeeklySlotCount; ++i) any |= claim_weekly(state, i, out);  // after the dailies: they count for one
+    return any;
+}
+
+inline bool claim_all_weekly(ChallengesState& state, ChallengeRewardBundle& out) {
+    bool any = false;
+    for (int i = 0; i < kWeeklySlotCount; ++i) any |= claim_weekly(state, i, out);
     return any;
 }
 
@@ -1069,6 +1074,12 @@ inline int32_t claimable_daily_count(const ChallengesState& state) {
         if (!state.daily_claimed[i] && state.daily_progress[i] >= pool[static_cast<size_t>(active[i])].target) ++n;
     }
     if (!state.daily_bonus_claimed && completed_daily_count(state) >= kDailyBonusNeed) ++n;
+    return n;
+}
+
+inline int32_t claimable_weekly_count(const ChallengesState& state) {
+    if (!valid_daily_day(state.week_day)) return 0;
+    int32_t n = 0;
     for (size_t i = 0; i < state.weekly_ids.size(); ++i)
         if (!state.weekly_claimed[i] && state.weekly_progress[i] >= weekly_pool()[static_cast<size_t>(state.weekly_ids[i])].target) ++n;
     return n;

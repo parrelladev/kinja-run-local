@@ -18,6 +18,15 @@ Pedido do usuário (27/12/2026): *"Mais desafios. Ajustar e pensar em novos. Foc
 - **Saíram do rodízio** (`kRetired`), por não pedirem nada: 100 inimigos, 1 vitória, 1 melhoria, moedas do chão; e "vencer depois de renascer", que premiava morrer.
 - O sorteio acontece na virada do dia, entre o que o perfil **pode** fazer, sem dois do mesmo tipo e sem repetir a véspera (do capítulo 2 em diante). Fica gravado: abrir um capítulo no meio do dia não troca os desafios.
 
+## Três abas: Diários, Semanais e Conquistas
+
+Pedido do usuário (27/12/2026): os desafios da semana ficavam no fim da aba diária e agora têm a deles, com o contador próprio.
+
+- "Resgatar Tudo" paga só o que a aba mostra: a ação 4 deixou de incluir os semanais, e a 7 (`claim_all_weekly`) é a da semana.
+- O contador vermelho foi para o canto da aba, para as três caberem em 360 px sem diminuir a letra. "Semanais" foi traduzido nas 16 línguas; em português, "Diárias" virou "Diários".
+
+![As abas Diários e Semanais, no jogo](images/challenges-tabs.jpg)
+
 ## Defeitos corrigidos
 
 - **"Evolução de Herói" era impossível:** nada avisava os desafios quando um herói subia (`record_hero_growth` não tinha chamador). No dia em que ele caía, o bônus também ficava impossível.
@@ -63,4 +72,5 @@ Um desafio só entra se o botão dele existe (`set_local_opening_functions`): Lo
 - O equilíbrio da `first11` só foi visto no teste automático e na simulação, não no jogo.
 - Página nos 16 idiomas no navegador, sem texto cortado. Só português e inglês foram revisados por quem lê a língua.
 - Vitória de verdade no Capítulo 1: contou 104 abates, 1 vitória e 1 sem renascer, no dia e na semana.
+- **Três abas, no jogo (BlueStacks, cópia de teste):** o resgate da aba diária pagou os 5 e o bônus e não tocou nos semanais; o da semanal pagou os 2 prontos. As 16 línguas medidas no navegador a 360 px, sem sobra.
 - **Não visto no jogo:** Boss Infinito, Desafio Diário e Reino Secreto contando; virada de dia e de semana; celular de verdade.

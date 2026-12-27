@@ -529,7 +529,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
             dispatchOverlayAction(3, index);
         }
         @JavascriptInterface public void claimAll(String scope) {
-            dispatchOverlayAction("achievements".equals(scope) ? 5 : 4, 0);
+            dispatchOverlayAction("achievements".equals(scope) ? 5 : "weekly".equals(scope) ? 7 : 4, 0);
         }
         @JavascriptInterface public void shopBuyChest(int chestId) {
             dispatchOverlayAction(101, chestId);

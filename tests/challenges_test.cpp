@@ -264,7 +264,13 @@ static void test_forge_shop_and_claims() {
     kinja::ChallengeRewardBundle week;
     assert(!kinja::claim_weekly(s, 0, week) && !kinja::claim_weekly(s, 3, week) && !kinja::claim_weekly(s, -1, week));
     s.weekly_progress[1] = kinja::weekly_pool()[static_cast<size_t>(s.weekly_ids[1])].target;
-    assert(kinja::claimable_daily_count(s) == 1 && kinja::claim_weekly(s, 1, week) && !kinja::claim_weekly(s, 1, week));
+    assert(kinja::claimable_daily_count(s) == 0 && kinja::claimable_weekly_count(s) == 1);
+    // Each tab pays only what it shows: claiming every daily leaves the weekly there.
+    kinja::ChallengesState by_tab = s;
+    kinja::ChallengeRewardBundle nothing, by_tab_week;
+    assert(!kinja::claim_all_daily(by_tab, nothing) && nothing.empty() && kinja::claim_all_weekly(by_tab, by_tab_week));
+    assert(!kinja::claim_all_weekly(by_tab, nothing) && kinja::claimable_weekly_count(by_tab) == 0);
+    assert(kinja::claim_weekly(s, 1, week) && !kinja::claim_weekly(s, 1, week) && by_tab_week.gold == week.gold);
     assert(week.gold > 0 && find_item(week, 1002) == 1 && s.stat(kinja::ChallengeStat::WeekliesCompleted) == 1);
 }
 

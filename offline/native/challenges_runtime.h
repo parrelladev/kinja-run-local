@@ -641,7 +641,7 @@ inline Obj load_challenges_icon_texture(Roots& roots) {
 }
 
 inline bool has_claimable_rewards(const kinja::ChallengesState& state) {
-    return kinja::claimable_daily_count(state) + kinja::claimable_achievement_count(state) > 0;
+    return kinja::claimable_daily_count(state) + kinja::claimable_weekly_count(state) + kinja::claimable_achievement_count(state) > 0;
 }
 
 inline void update_challenges_red_dot(Obj main_panel, const kinja::ChallengesState* opt_state = nullptr) {
@@ -1208,6 +1208,7 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
         case 4: claimed = kinja::claim_all_daily(state, bundle); break;
         case 5: claimed = kinja::claim_all_achievements(state, bundle); break;
         case 6: claimed = kinja::claim_weekly(state, arg, bundle); break;
+        case 7: claimed = kinja::claim_all_weekly(state, bundle); break;
         default: break;
     }
     if (!claimed || bundle.empty()) {
