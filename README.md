@@ -6,9 +6,9 @@
 
 **Kinja Run is back: no server, no ads, and new content.**
 
-[**⬇️ Download the latest version**](https://github.com/parrelladev/kinja-run-local/releases/latest) · [What's new](docs/releases/v3.1.0.md) · [Telegram group](https://t.me/+qQOFTsU3Vyw0YWFh) · [Report a problem](https://github.com/parrelladev/kinja-run-local/issues)
+[**⬇️ Download the latest version**](https://github.com/parrelladev/kinja-run-local/releases/latest) · [What's new](docs/releases/v3.2.0.md) · [Telegram group](https://t.me/+qQOFTsU3Vyw0YWFh) · [Report a problem](https://github.com/parrelladev/kinja-run-local/issues)
 
-Version **v3.1.0** · Android · 16 languages · tested on a phone and on BlueStacks
+Version **v3.2.0** · Android · 16 languages · tested on a phone and on BlueStacks
 
 <img src="docs/images/readme/especiais.webp" alt="Four Celestial specials in action: Rain of Fire, Ice Age, Eternal Night and Iron Cyclone" width="820">
 
@@ -16,9 +16,18 @@ Version **v3.1.0** · Android · 16 languages · tested on a phone and on BlueSt
 
 When the Kinja Run servers went down, the game was about to be forgotten. This fan project brought version 1.9.1 back to run entirely on your device, and then started adding modes, challenges and weapons.
 
-The combat, the heroes and the art are still the ones from the original game.
+The combat, the first three heroes and most of the art are still the ones from the original game.
 
 ## What's new
+
+### 🏹 Two new heroes
+
+- **Greenwood Archer:** a character the original developers finished but never released. Fires volleys of up to seven arrows.
+- **Shadow Mage:** made for this project. Casts stars that chase the enemies.
+
+Win runs to collect their shards: each hero unlocks with 80.
+
+<p align="center"><img src="docs/releases/images/v3.2.0/new-heroes.jpg" alt="The Greenwood Archer and the arrow volley; the Shadow Mage and the homing stars" width="620"></p>
 
 ### ⚔️ Celestial weapons
 
