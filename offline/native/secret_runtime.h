@@ -357,6 +357,7 @@ Obj end_secret_hook(int32_t stage, int32_t damage_count, int64_t kill_boss_time,
     if (!current_run.ended) {
         current_run.ended = true;
         activity_rt::credit_run_rewards(current_run.gold, current_run.exp, current_run.gems, current_run.items, roots);
+        if (passed) challenges_rt::record_secret();
         kinja::SecretState st;
         load_and_rollover(st);
         const int32_t idx = kinja::small_secret_index(sid);
@@ -529,6 +530,7 @@ Obj end_big_secret_hook(int32_t stage, Method) {
     if (!current_run.ended) {
         current_run.ended = true;
         activity_rt::credit_run_rewards(current_run.gold, current_run.exp, current_run.gems, current_run.items, roots);
+        if (passed) challenges_rt::record_secret();
         if (effective_stage > st.big_max_stage) {
             st.big_max_stage = effective_stage;
             save_state(st);
@@ -642,7 +644,7 @@ inline void write_reward_entries(std::ostream& o, int32_t gold, int32_t gems, in
     };
     if (gems > 0) push_entry("icon_diamond.png", "@gems", gems);
     if (gold > 0) push_entry("icon_coin.png", "@gold", gold);
-    if (exp > 0) push_entry("it_hero_exp.webp", "EXP", exp);
+    if (exp > 0) push_entry("it_104.webp", "EXP", exp);
     for (const auto& kv : items) {
         const int32_t iid = kv.first;
         const char* icon = "icon_crystal.png";

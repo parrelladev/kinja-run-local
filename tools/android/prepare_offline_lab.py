@@ -74,6 +74,14 @@ def patch_manifest(original, package, label, launcher_activity=None, version_nam
                                else item + '.offline.' + package_suffix for item in value.split(';'))
             elif name in ('name', 'permission', 'readPermission', 'writePermission') and value in declared:
                 new = declared[value]
+            elif tag == 'uses-permission' and name == 'name' and value == 'android.permission.READ_EXTERNAL_STORAGE':
+                # The game does not read files outside its own folders. The place goes to the permission that lets the
+                # downloaded new version be installed.
+                new = 'android.permission.REQUEST_INSTALL_PACKAGES'
+            elif tag == 'meta-data' and name == 'name' and value == 'unityplayer.UnityActivity':
+                # Unity asks for permissions at every start, and the engine stands still while the request is open. Its
+                # own switch turns the question off; the mark it replaces is read only by the Unity editor. Both are true.
+                new = 'unityplayer.SkipPermissionsDialog'
             elif tag == 'data' and name == 'host' and value == 'cct.' + old_package:
                 new = 'cct.' + package
             if new is None or new == value: continue

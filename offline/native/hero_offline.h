@@ -366,6 +366,7 @@ Obj hero_action_hook(int operation,int32_t id) {
     if (hero_busy.exchange(true)) return complete_local_task(hero_tasks[operation],nullptr,false,roots);
     const bool ok=local_hero_action(operation,id,roots);
     hero_busy.store(false);
+    if (ok && operation>=2) challenges_rt::record_hero();
     return complete_local_task(hero_tasks[operation],nullptr,ok,roots);
 }
 Obj hero_equip_hook(int32_t id,Method) { return hero_action_hook(0,id); }

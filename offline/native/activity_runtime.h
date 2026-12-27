@@ -354,6 +354,7 @@ Obj end_activity_hook(int32_t stage, int64_t /*score*/, int32_t /*bud_count*/, M
         save_state(st);
         notify_activity_update(aid, times, level, roots);
         if (aid == kinja::kActivityIdDailyChallenge) sync_activity_manager(st, roots);
+        if (current_run.kill_count > 0) challenges_rt::record_event();
         LOGI("EndActivity(%d) stage=%d kills=%d gold=%d gems=%d exp=%d items=%zu times=%d",
              aid, stage, current_run.kill_count, current_run.gold, current_run.gems,
              current_run.exp, current_run.items.size(), times);
@@ -384,6 +385,7 @@ Obj end_globefish_hook(int32_t /*stage*/, Method) {
         ++st.fugu_times;
         save_state(st);
         notify_activity_update(kinja::kActivityIdFugu, st.fugu_times, st.fugu_level, roots);
+        if (current_run.kill_count > 0) challenges_rt::record_event();
         LOGI("EndGlobeFish kills=%d gold=%d items=%zu times=%d",
              current_run.kill_count, current_run.gold, current_run.items.size(), st.fugu_times);
     }

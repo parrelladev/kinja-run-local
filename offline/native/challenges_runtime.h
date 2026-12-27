@@ -138,6 +138,7 @@ inline std::string build_ui_json(const kinja::ChallengesState& state) {
     ctx.lang = (lang_idx == 8) ? "pt" : "en";
     ctx.lang_idx = lang_idx;
     ctx.reset_in = local_reset_countdown();
+    ctx.week_days_left = kinja::week_days_left(local_calendar_day());
     const std::string player = load_seed("seed_player.json");
     const std::string items = load_seed("seed_items.json");
     int64_t coin = 0, diamond = 0;
@@ -1194,8 +1195,8 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
         last_error = saved_error;
         return "";
     }
-    kinja::ensure_daily_day(state, local_calendar_day());
     sync_from_saves(state);
+    kinja::ensure_daily_day(state, local_calendar_day());
     previous = state;
 
     kinja::ChallengeRewardBundle bundle;
@@ -1206,6 +1207,7 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
         case 3: claimed = kinja::claim_achievement(state, arg, bundle); break;
         case 4: claimed = kinja::claim_all_daily(state, bundle); break;
         case 5: claimed = kinja::claim_all_achievements(state, bundle); break;
+        case 6: claimed = kinja::claim_weekly(state, arg, bundle); break;
         default: break;
     }
     if (!claimed || bundle.empty()) {
@@ -1252,10 +1254,11 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
             ok = apply_local_reward_items(item_list, roots);
         }
     }
-    if (ok && (bundle.gold > 0 || bundle.gems > 0)) {
+    if (ok && (bundle.gold > 0 || bundle.gems > 0 || bundle.exp > 0)) {
         const int g = static_cast<int>(std::min<int64_t>(bundle.gold, INT32_MAX));
         const int d = static_cast<int>(std::min<int64_t>(bundle.gems, INT32_MAX));
-        ok = grant_local_currency_reward(g, 0, roots, d);
+        const int e = static_cast<int>(std::min<int64_t>(bundle.exp, INT32_MAX));
+        ok = grant_local_currency_reward(g, e, roots, d);
     }
     if (!ok) {
         LOGE("Challenges reward grant failed (action=%d arg=%d); rolling back: %s",
@@ -1265,9 +1268,9 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
         last_error = saved_error;
         return build_ui_json(previous);
     }
-    LOGI("Challenges claim committed action=%d arg=%d gold=%lld gems=%lld items=%zu",
+    LOGI("Challenges claim committed action=%d arg=%d gold=%lld gems=%lld exp=%lld items=%zu",
          action, arg, static_cast<long long>(bundle.gold),
-         static_cast<long long>(bundle.gems), bundle.items.size());
+         static_cast<long long>(bundle.gems), static_cast<long long>(bundle.exp), bundle.items.size());
     play_ui_sound("audio_qianbi");
     update_challenges_red_dot(nullptr, &state);
     last_error = saved_error;
@@ -1278,9 +1281,9 @@ inline void record_combat(int32_t region, int64_t score, bool passed, bool reach
     const std::string saved_error = last_error;
     kinja::ChallengesState state;
     if (!load_state(state)) { last_error = saved_error; return; }
-    // The challenges of the day depend on the chapter reached (Pacts).
-    kinja::ensure_daily_day(state, local_calendar_day());
+    // The challenges of a new day depend on the chapter reached.
     sync_from_saves(state);
+    kinja::ensure_daily_day(state, local_calendar_day());
     kinja::CombatChallengeEvent ev;
     ev.won = passed;
     ev.reached_boss = passed || reached_boss;
@@ -1310,80 +1313,69 @@ inline void record_combat(int32_t region, int64_t score, bool passed, bool reach
     last_error = saved_error;
 }
 
-inline void record_chest(int32_t chest_id) {
+// Loads the state, lets `change` record what happened, saves and lights the red dot when something became claimable.
+template <typename Change>
+void record(const char* what, Change change) {
     const std::string saved_error = last_error;
     kinja::ChallengesState state;
-    if (!load_state(state)) { last_error = saved_error; return; }
-    const int32_t draws = (chest_id == 108 || chest_id == 116 || chest_id == 1010) ? 10 : 1;
-    kinja::record_chest_opened(state, local_calendar_day(), chest_id, draws, 0);
-    sync_from_saves(state);
-    if (!save_state(state)) LOGE("Challenges chest save failed: %s", last_error.c_str());
-    update_challenges_red_dot(nullptr, &state);
+    if (load_state(state)) {
+        sync_from_saves(state);
+        const int32_t day = local_calendar_day();
+        kinja::ensure_daily_day(state, day);
+        change(state, day);
+        sync_from_saves(state);
+        if (save_state(state)) update_challenges_red_dot(nullptr, &state);
+        else LOGE("Challenges %s save failed: %s", what, last_error.c_str());
+    }
     last_error = saved_error;
 }
 
-inline void record_upgrade() {
-    const std::string saved_error = last_error;
-    kinja::ChallengesState state;
-    if (!load_state(state)) { last_error = saved_error; return; }
-    kinja::record_equip_upgrade(state, local_calendar_day(), 1);
-    sync_from_saves(state);
-    if (!save_state(state)) LOGE("Challenges upgrade save failed: %s", last_error.c_str());
-    last_error = saved_error;
+inline void record_chest(int32_t chest_id) {
+    const int32_t draws = (chest_id == 108 || chest_id == 116 || chest_id == 1010) ? 10 : 1;
+    record("chest", [&](auto& state, int32_t day) { kinja::record_chest_opened(state, day, chest_id, draws, 0); });
+}
+
+inline void record_upgrade(int32_t levels) {
+    record("upgrade", [&](auto& state, int32_t day) { kinja::record_equip_upgrade(state, day, levels); });
 }
 
 inline void record_fusion() {
-    const std::string saved_error = last_error;
-    kinja::ChallengesState state;
-    if (!load_state(state)) { last_error = saved_error; return; }
-    kinja::record_equip_fusion(state, local_calendar_day(), 1, 0);
-    sync_from_saves(state);
-    if (!save_state(state)) LOGE("Challenges fusion save failed: %s", last_error.c_str());
-    last_error = saved_error;
+    record("fusion", [](auto& state, int32_t day) { kinja::record_equip_fusion(state, day, 1, 0); });
 }
 
 inline void record_recycle() {
-    const std::string saved_error = last_error;
-    kinja::ChallengesState state;
-    if (!load_state(state)) { last_error = saved_error; return; }
-    kinja::record_equip_recycle(state, local_calendar_day(), 1);
-    sync_from_saves(state);
-    if (!save_state(state)) LOGE("Challenges recycle save failed: %s", last_error.c_str());
-    last_error = saved_error;
+    record("recycle", [](auto& state, int32_t day) { kinja::record_equip_recycle(state, day, 1); });
 }
 
-inline void record_talent() {
-    const std::string saved_error = last_error;
-    kinja::ChallengesState state;
-    if (!load_state(state)) { last_error = saved_error; return; }
+inline void record_talent(int64_t blue_before) {
     int64_t common_lv = 0, blue_lv = 0;
     const std::string talents = load_seed("seed_talents.json");
     json_read_int(talents, "TalentLevel", common_lv);
     json_read_int(talents, "ExtraTalentLevel", blue_lv);
-    const bool is_blue = blue_lv > state.stat(kinja::ChallengeStat::BlueTalents);
-    kinja::record_talent_upgrade(state, local_calendar_day(), is_blue,
-        static_cast<int32_t>(is_blue ? blue_lv : common_lv));
-    sync_from_saves(state);
-    if (!save_state(state)) LOGE("Challenges talent save failed: %s", last_error.c_str());
-    last_error = saved_error;
+    const bool is_blue = blue_lv > blue_before;
+    record("talent", [&](auto& state, int32_t day) {
+        kinja::record_talent_upgrade(state, day, is_blue, static_cast<int32_t>(is_blue ? blue_lv : common_lv));
+    });
 }
 
 inline void record_hangup() {
-    const std::string saved_error = last_error;
-    kinja::ChallengesState state;
-    if (!load_state(state)) { last_error = saved_error; return; }
-    kinja::record_hangup_claim(state, local_calendar_day());
-    if (!save_state(state)) LOGE("Challenges hangup save failed: %s", last_error.c_str());
-    last_error = saved_error;
+    record("hangup", [](auto& state, int32_t day) { kinja::record_hangup_claim(state, day); });
 }
 
 inline void record_shop_daily() {
-    const std::string saved_error = last_error;
-    kinja::ChallengesState state;
-    if (!load_state(state)) { last_error = saved_error; return; }
-    kinja::record_shop_daily_claim(state, local_calendar_day());
-    if (!save_state(state)) LOGE("Challenges shop daily save failed: %s", last_error.c_str());
-    last_error = saved_error;
+    record("shop daily", [](auto& state, int32_t day) { kinja::record_shop_daily_claim(state, day); });
+}
+
+inline void record_hero() {  // level or star
+    record("hero", [](auto& state, int32_t day) { kinja::record_hero_growth(state, day, 0, 0, 0); });
+}
+
+inline void record_event() {
+    record("event", [](auto& state, int32_t day) { kinja::record_event_run(state, day); });
+}
+
+inline void record_secret() {
+    record("secret realm", [](auto& state, int32_t day) { kinja::record_secret_clear(state, day); });
 }
 
 } // namespace challenges_rt

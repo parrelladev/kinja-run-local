@@ -51,4 +51,19 @@ Uma imagem só por build. Sortear entre várias a cada abertura exige mudar o c�
 
 Uma abertura da cópia **antiga**, logo após instalar, não terminou o login em cerca de 20 s e não se repetiu; causa não investigada. Build `v3.2.0-lab-first9` gerada e conferida, não instalada. Falta celular de verdade, inclusive com recorte de câmera e barra de navegação.
 
+## O pedido de permissão
+
+A Unity pergunta por permissões em toda abertura. No Android 13+ o sistema recusa sozinho, mas a tela do pedido pausa o jogo e o motor fica parado até desistir ("Timeout while trying to pause the Unity Engine"). O manifest usa a chave da própria Unity, `unityplayer.SkipPermissionsDialog`, no lugar de `unityplayer.UnityActivity`, que só o editor lê (`patch_manifest`). O lugar de `READ_EXTERNAL_STORAGE`, que o jogo não usa, foi para `REQUEST_INSTALL_PACKAGES`.
+
+**Medido no BlueStacks (27/12/2026):** do início do processo até a arte sair, 9,3 a 9,4 s antes (5 vezes) e 5,1 a 5,2 s depois (5 vezes). Trocar só a permissão, sem a chave, não mudou nada.
+
+- **O login espera os hooks.** Sem a pausa, o motor chega ao login cerca de 1 s depois de os hooks ficarem prontos. `take_over_login` assume o `AccountInit` 1 s depois de a biblioteca carregar, e `account_init_gate` espera o resto (até 30 s). Testado atrasando os hooks 5 s: o login esperou 3,8 s e o jogo abriu.
+- **O aviso de versão nova só aparece depois do login.** Por cima da abertura, ele tira o foco da janela e o motor não liga até alguém responder.
+
+**Uma queda sem explicação.** Em cerca de 120 aberturas forçadas, o jogo fechou uma vez, 1 s depois de abrir, dentro de `libunity.so` (`0x584020`), na partida do motor. Não se repetiu nas mesmas condições (29 vezes na versão nova, 28 na antiga). Por prudência, nada nosso mexe mais no código nesse primeiro segundo; depois disso, 26 aberturas seguidas sem queda. O BlueStacks também travou uma vez, depois de umas 150 aberturas na mesma sessão dele. A causa não é conhecida, e a relação com esta mudança não está provada nem descartada.
+
+## Baixar a atualização
+
+Aviso, download da `v3.1.0` (380 MB) com progresso nas notificações, jogo aberto durante o download e conferência do arquivo: vistos no BlueStacks. **Não visto:** a instalação pela notificação ou pelo botão "Instalar" (trocaria o jogo do usuário pela v3.1.0), a recusa de um arquivo errado, a release sem APK e o celular de verdade.
+
 **Validação da técnica:** BlueStacks, cópia de teste, nos mesmos três formatos, com imagens de teste. Celular de verdade: não testado. Outras telas que usem a mesma imagem: não procuradas.

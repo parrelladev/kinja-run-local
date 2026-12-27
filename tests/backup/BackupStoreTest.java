@@ -132,6 +132,17 @@ public final class BackupStoreTest {
                 challenges.replace("\"AchClaimed\":[1,","\"AchClaimed\":[9,"),challenges.replace("]}",",\"Extra\":1}")}){
             Map<String,byte[]> malformed=copy(incoming);malformed.put("challenges_state.json",bad.getBytes(StandardCharsets.UTF_8));rejects(()->BackupStore.encode(malformed),"challenges state schema "+bad);
         }
+        // Version 2: five a day, three a week, five heroes.
+        String challenges2=challenges.replace("\"Version\":1","\"Version\":2").replace("\"DailyProgress\":[100,1,0],\"DailyClaimed\":[true,false,false]",
+                "\"DailyIds\":[2,14,31,53,43],\"DailyProgress\":[100,1,0,0,1],\"DailyClaimed\":[true,false,false,false,false],\"WeekDay\":20261214,\"WeeklyIds\":[0,4,11],\"WeeklyProgress\":[900,1,0],\"WeeklyClaimed\":[false,false,true]")
+                .replace(",3,1,4,2],",",3,1,4,2,1,0,0,0,7,3,1],").replace("[4,1,0]","[4,1,0,2,2]").replace("1,1,1,1]}","1,1,1,1, 1,1,1,1, 1,1,2,1,1],\"PlayTimeSec\":60}");
+        Map<String,byte[]> withChallenges2=copy(incoming);withChallenges2.put("challenges_state.json",challenges2.getBytes(StandardCharsets.UTF_8));
+        check(Arrays.equals(BackupStore.decode(BackupStore.encode(withChallenges2)).get("challenges_state.json"),withChallenges2.get("challenges_state.json")),"challenges state 2 round trip");
+        for(String[] bad:new String[][]{{"\"Version\":2","\"Version\":3"},{"[2,14,31,53,43]","[2,14,31,53]"},{"[2,14,31,53,43]","[2,14,31,53,57]"},{"[2,14,31,53,43]","[2,14,31,53,2]"},
+                {"[0,4,11]","[0,4,12]"},{"[900,1,0]","[900,1]"},{"20261214","19991231"},{"[4,1,0,2,2]","[4,1,0]"},{",7,3,1],",",7,3],"},{",2,1,1],\"Play",",2,1,5],\"Play"},{"\"WeekDay\":20261214,",""}}){
+            check(challenges2.contains(bad[0]),"challenges state 2 sample has "+bad[0]);
+            Map<String,byte[]> malformed=copy(incoming);malformed.put("challenges_state.json",challenges2.replace(bad[0],bad[1]).getBytes(StandardCharsets.UTF_8));rejects(()->BackupStore.encode(malformed),"challenges state 2 schema "+bad[1]);
+        }
         check(!incoming.containsKey("challenges_state.json") && BackupStore.decode(encoded).keySet().equals(incoming.keySet()),"backup without challenges state still decodes");
         String pacts="{\"Version\":1,\"ActiveMask\":21}";
         Map<String,byte[]> withPacts=copy(incoming);withPacts.put("pacts_state.json",pacts.getBytes(StandardCharsets.UTF_8));

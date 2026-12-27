@@ -1932,12 +1932,15 @@ void top_up_pact_bonus(const char* source) {
 namespace challenges_rt {
 void record_combat(int32_t region, int64_t score, bool passed, bool reached_boss, int64_t floor_gold);
 void record_chest(int32_t chest_id);
-void record_upgrade();
+void record_upgrade(int32_t levels);
 void record_fusion();
 void record_recycle();
-void record_talent();
+void record_talent(int64_t blue_before);
 void record_hangup();
 void record_shop_daily();
+void record_hero();
+void record_event();
+void record_secret();
 }
 
 // P1 after a live level-up: ledger first, then the original PlayerDataManager
@@ -3123,6 +3126,8 @@ bool mutate_equipment_upgrade_json(std::string& equipment_json, int uid, int new
     return true;
 }
 
+int32_t last_upgrade_levels = 0;  // of the last upgrade that worked, for the challenges
+
 bool apply_local_equip_upgrade(int uid, bool one_key, Roots& roots) {
     if (equip_compound_in_progress.load()) return fail("Equipment upgrade refused during fusion transaction");
     std::string equipment_before, items_before, player_before;
@@ -3193,6 +3198,7 @@ bool apply_local_equip_upgrade(int uid, bool one_key, Roots& roots) {
         return fail("Cannot commit equipment-upgrade journal; save restored");
     }
     for (const auto& entry : snapshots) unlink((root + entry.first).c_str());
+    last_upgrade_levels = plan.level_after - plan.level_before;
     LOGI("Local equipment upgrade complete uid=%d oneKey=%d level=%d->%d gold=%d books item=%d count=%d",
          uid, one_key ? 1 : 0, plan.level_before, plan.level_after, plan.gold_cost, plan.item_id, plan.item_cost);
     return true;
@@ -3904,8 +3910,10 @@ Obj local_talent_upgrade_hook(int32_t talent_id, Method /*original_method*/) {
         LOGE("Concurrent local talent purchase refused");
         return complete_local_task(talent_upgrade_task, nullptr, false, roots);
     }
+    int64_t blue_before = 0;
+    json_read_int(load_seed("seed_talents.json"), "ExtraTalentLevel", blue_before);
     auto finish = [&](bool success) -> Obj {
-        if (success) challenges_rt::record_talent();
+        if (success) challenges_rt::record_talent(blue_before);
         talent_upgrade_in_progress.store(false);
         return complete_local_task(talent_upgrade_task, nullptr, success, roots);
     };
@@ -4084,7 +4092,7 @@ Obj local_equip_upgrade_hook(int32_t uid, Method /*original_method*/) {
         return complete_local_task(local_equip_upgrade_task, nullptr, false, roots);
     }
     const bool success = apply_local_equip_upgrade(uid, false, roots);
-    if (success) challenges_rt::record_upgrade();
+    if (success) challenges_rt::record_upgrade(last_upgrade_levels);
     else LOGE("Local equipment upgrade refused uid=%d: %s", uid, last_error.c_str());
     equip_upgrade_in_progress.store(false);
     return complete_local_task(local_equip_upgrade_task, nullptr, success, roots);
@@ -4098,7 +4106,7 @@ Obj local_equip_onekey_upgrade_hook(int32_t uid, Method /*original_method*/) {
         return complete_local_task(local_equip_onekey_upgrade_task, nullptr, false, roots);
     }
     const bool success = apply_local_equip_upgrade(uid, true, roots);
-    if (success) challenges_rt::record_upgrade();
+    if (success) challenges_rt::record_upgrade(last_upgrade_levels);
     else LOGE("Local one-key equipment upgrade refused uid=%d: %s", uid, last_error.c_str());
     equip_upgrade_in_progress.store(false);
     return complete_local_task(local_equip_onekey_upgrade_task, nullptr, success, roots);
@@ -7876,6 +7884,27 @@ void* make_entry_trampoline(uintptr_t base, uintptr_t method_va,
 #endif
 }
 
+// The login of the game is taken over before the other hooks, and waits here for them: without the permission question the engine may reach the login before the worker has read the metadata.
+std::atomic<int> hooks_state{0};  // 0 = being installed, 1 = ready, -1 = failed
+
+void account_init_gate(Obj pdm, Method method) {
+    int waited = 0;
+    for (; hooks_state.load() == 0 && waited < 30000; waited += 10) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    if (waited) LOGI("The login waited %d ms for the hooks", waited);
+    if (hooks_state.load() == 1) { account_init_hook(pdm, method); return; }
+    LOGE("Login refused: the hooks are not installed (%d)", hooks_state.load());
+    backup_java(backup_failed);
+}
+
+// Only plain code is changed here, no IL2CPP call.
+bool take_over_login(void* library) {
+    Dl_info info{};
+    void* init_export = dlsym(library, "il2cpp_init");
+    if (!init_export || dladdr(init_export, &info) == 0 || !info.dli_fbase) return fail("Cannot resolve libil2cpp base for the login");
+    return patch_entry(reinterpret_cast<uintptr_t>(info.dli_fbase), kAccountInitVa, kExpectedEntry, "AccountInit",
+                       reinterpret_cast<uintptr_t>(&account_init_gate));
+}
+
 bool install_hook(void* library) {
     void* init_export = dlsym(library, "il2cpp_init");
     Dl_info info{};
@@ -7883,7 +7912,6 @@ bool install_hook(void* library) {
         !info.dli_fname || std::string(info.dli_fname).find("libil2cpp.so") == std::string::npos)
         return fail("Cannot resolve original libil2cpp ASLR base from il2cpp_init");
     uintptr_t base = reinterpret_cast<uintptr_t>(info.dli_fbase);
-    if (!patch_entry(base, kAccountInitVa, kExpectedEntry, "AccountInit", reinterpret_cast<uintptr_t>(&account_init_hook))) return false;
     const std::array<uint8_t,16> backup_click = {
         0xf5,0x0f,0x1d,0xf8,0xf4,0x4f,0x01,0xa9,0xfd,0x7b,0x02,0xa9,0xfd,0x83,0x00,0x91};
     if(!patch_entry(base,0xfca444,backup_click,"UIMainPanel.OnClickStorageBg backup actions",
@@ -8568,12 +8596,16 @@ void wait_for_game() {
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
     if (!library) { status("failed", "Original libil2cpp was not loaded within 180 seconds"); return; }
+    struct Verdict { ~Verdict() { int none = 0; hooks_state.compare_exchange_strong(none, -1); } } verdict;  // every early return is a failure
     if (!load_api(library)) { status("failed", "Missing required IL2CPP export; AccountInit remains unchanged"); return; }
     // Unity 2020 begins loading libil2cpp before il2cpp_init has completed. Polling
     // domain_get during that window races Unity's own thread joins on Android 16.
     // Give the original engine startup a quiet window before the first IL2CPP call.
     status("waiting_unity", "Original IL2CPP library loaded; waiting for Unity startup before metadata access");
-    std::this_thread::sleep_for(std::chrono::seconds(2));
+    // The login is taken over halfway: past the start of the engine, and long before the first scene asks for it.
+    std::this_thread::sleep_for(std::chrono::seconds(1));
+    if (!take_over_login(library)) { status("failed", last_error); return; }
+    std::this_thread::sleep_for(std::chrono::seconds(1));
     void* domain = nullptr;
     for (int attempt = 0; attempt < 1800; ++attempt) {
         domain = api.domain_get();
@@ -8587,7 +8619,9 @@ void wait_for_game() {
     if (!thread) { status("failed", "Cannot attach offline worker to IL2CPP domain"); return; }
     // The worker resolves metadata only. Singleton creation and all gameplay callbacks happen in the hook.
     bool ready = find_class("", "PlayerDataManager") && find_class("Newtonsoft.Json", "JsonConvert");
-    if (ready && install_hook(library)) status("hooked", combat_hooks_installed.load() ?
+    const bool installed = ready && install_hook(library);
+    hooks_state.store(installed ? 1 : -1);
+    if (installed) status("hooked", combat_hooks_installed.load() ?
         "Original AccountInit and EnterFight/KillEnemy/EndGame helpers redirected; waiting for Unity initialization" :
         "Original AccountInit redirected; combat transport hooks are unavailable, see KinjaOffline log");
     else status("failed", last_error.empty() ? "Required game metadata unavailable" : last_error);

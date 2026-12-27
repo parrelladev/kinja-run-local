@@ -472,7 +472,8 @@
 
   .step-bar {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     gap: 6px;
     margin-bottom: 9px;
   }
@@ -516,6 +517,7 @@
   .reward-tile.gem { border-color: #5b1d70; }
   .reward-tile.crystal { border-color: #164f78; }
   .reward-tile.key { border-color: #70490f; }
+  .reward-tile.xp { border-color: #164f78; }
   .reward-tile.book { border-color: #4b237a; }
   .reward-tile.frag { border-color: #5d2485; }
 
@@ -765,6 +767,20 @@
   }
 
   /* Card Footer */
+  .week-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 4px 0;
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 1.5px 0 var(--stroke-ink);
+  }
+  .week-head small { font-size: 12.5px; color: #cfe0ff; }
+
   .card-bottom {
     display: flex;
     align-items: center;
@@ -943,7 +959,8 @@ const I18N = {
     tabDaily: "Diárias",
     tabAch: "Conquistas",
     bonusKicker: "Bônus do Dia",
-    bonusTitle: "Complete os 3 desafios diários",
+    bonusTitle: "Complete 4 dos 5 desafios diários",
+    weekly: "Desafios da Semana",
     claim: "Resgatar",
     claimAll: "Resgatar Tudo",
     readyCount: (n) => `${n} recompensa${n > 1 ? 's' : ''} pronta${n > 1 ? 's' : ''}`,
@@ -952,7 +969,7 @@ const I18N = {
     master: "Mestre ✓",
     tier: (n) => `Nível ${["I","II","III","IV","V"][n-1] || n}`,
     filters: { all: "Todas", combat: "Combate", skill: "Habilidade", mastery: "Armas/Heróis", progress: "Capítulos", forge: "Forja/Loja", career: "Carreira" },
-    rewards: { gold: "Ouro", gem: "Gemas", crystal: "Cristal", key: "Chave Divina", book: "Livros", manual: "Manuais", frag: "Frag. Herói" },
+    rewards: { gold: "Ouro", xp: "EXP", gem: "Gemas", crystal: "Cristal", key: "Chave Divina", book: "Livros", manual: "Manuais", frag: "Frag. Herói" },
     toastClaimed: "Recompensa resgatada!",
     toastSimRun: "+1 Vitória simulada (85 abates, 1 chefe)",
     toastClosed: "No jogo, fecha a tela de Desafios."
@@ -963,7 +980,8 @@ const I18N = {
     tabDaily: "Daily",
     tabAch: "Achievements",
     bonusKicker: "Daily Bonus",
-    bonusTitle: "Complete all 3 daily challenges",
+    bonusTitle: "Complete 4 of the 5 daily challenges",
+    weekly: "Weekly Challenges",
     claim: "Claim",
     claimAll: "Claim All",
     readyCount: (n) => `${n} reward${n > 1 ? 's' : ''} ready`,
@@ -972,7 +990,7 @@ const I18N = {
     master: "Master ✓",
     tier: (n) => `Tier ${["I","II","III","IV","V"][n-1] || n}`,
     filters: { all: "All", combat: "Combat", skill: "Skill", mastery: "Mastery", progress: "Chapters", forge: "Forge/Shop", career: "Career" },
-    rewards: { gold: "Gold", gem: "Gems", crystal: "Crystal", key: "Divine Key", book: "Books", manual: "Manuals", frag: "Hero Frag." },
+    rewards: { gold: "Gold", xp: "EXP", gem: "Gems", crystal: "Crystal", key: "Divine Key", book: "Books", manual: "Manuals", frag: "Hero Frag." },
     toastClaimed: "Reward claimed!",
     toastSimRun: "+1 Simulated Victory (85 kills, 1 boss)",
     toastClosed: "In-game, this closes the Challenges screen."
@@ -991,6 +1009,7 @@ const REWARD_ICONS = {
   gold: `<img class="reward-tile-ico" src="icon_coin.png" alt="Gold" style="object-fit:contain">`,
   gem: `<img class="reward-tile-ico" src="icon_diamond.png" alt="Gems" style="object-fit:contain">`,
   crystal: `<img class="reward-tile-ico" src="icon_crystal.png" alt="Crystal" style="object-fit:contain">`,
+  xp: `<img class="reward-tile-ico" src="it_104.webp" alt="EXP" style="object-fit:contain">`,
   key: `<img class="reward-tile-ico" src="icon_key.png" alt="Key" style="object-fit:contain">`,
   book: `<img class="reward-tile-ico" src="icon_book.png" alt="Book" style="object-fit:contain">`,
   manual: `<img class="reward-tile-ico" src="icon_manual.png" alt="Manual" style="object-fit:contain">`,
@@ -1207,13 +1226,26 @@ const App = {
     this.render();
   },
 
+  claimWeekly(id, slot) {
+    if (isAndroid && window.KinjaBridge.claimWeekly) {
+      window.KinjaBridge.claimWeekly(slot);
+      return;
+    }
+    const item = this.state.weeklies.find(d => d.id === id);
+    if (!item || item.claimed || item.progress < item.target) return;
+    item.claimed = true;
+    this.applyRewardsLocal(item.rewards);
+    this.showToast(this.t().toastClaimed);
+    this.render();
+  },
+
   claimDailyBonus() {
     if (isAndroid && window.KinjaBridge.claimDailyBonus) {
       window.KinjaBridge.claimDailyBonus();
       return;
     }
     const completed = this.state.dailies.filter(d => d.progress >= d.target).length;
-    if (this.state.dailyBonus.claimed || completed < 3) return;
+    if (this.state.dailyBonus.claimed || completed < this.bonusNeed()) return;
     this.state.dailyBonus.claimed = true;
     this.applyRewardsLocal(this.state.dailyBonus.rewards);
     this.showToast(this.t().toastClaimed);
@@ -1248,7 +1280,7 @@ const App = {
         }
       });
       const done = this.state.dailies.filter(d => d.progress >= d.target).length;
-      if (!this.state.dailyBonus.claimed && done >= 3) {
+      if (!this.state.dailyBonus.claimed && done >= this.bonusNeed()) {
         this.state.dailyBonus.claimed = true;
         this.applyRewardsLocal(this.state.dailyBonus.rewards);
       }
@@ -1297,7 +1329,8 @@ const App = {
     const completedDailies = this.state.dailies.filter(d => d.progress >= d.target).length;
     const dailyReadyCount =
       this.state.dailies.filter(d => !d.claimed && d.progress >= d.target).length +
-      (!this.state.dailyBonus.claimed && completedDailies >= 3 ? 1 : 0);
+      (!this.state.dailyBonus.claimed && completedDailies >= this.bonusNeed() ? 1 : 0) +
+      (this.state.weeklies || []).filter(d => !d.claimed && d.progress >= d.target).length;
 
     const achReadyCount = this.state.achievements.filter(a =>
       a.claimedTier < a.tiers.length && a.value >= a.tiers[a.claimedTier].target
@@ -1324,30 +1357,24 @@ const App = {
 
   renderDailyTab(container, completedDailies, readyCount) {
     const t = this.t();
-    const bonusReady = !this.state.dailyBonus.claimed && completedDailies >= 3;
+    const need = this.bonusNeed(), counted = Math.min(completedDailies, need);
+    const bonusReady = !this.state.dailyBonus.claimed && completedDailies >= need;
     const bonusClass = this.state.dailyBonus.claimed ? "claimed" : (bonusReady ? "ready" : "");
 
-    let bonusAction = `<button class="btn btn-progress" disabled>${completedDailies} / 3</button>`;
+    let bonusAction = `<button class="btn btn-progress" disabled>${counted} / ${need}</button>`;
     if (this.state.dailyBonus.claimed) {
       bonusAction = `<button class="btn btn-done" disabled>${t.claimed}</button>`;
     } else if (bonusReady) {
       bonusAction = `<button class="btn btn-gold" onclick="App.claimDailyBonus()">${t.claim}</button>`;
     }
 
-    const sorted = [...this.state.dailies].sort((a, b) => {
-      const score = x => x.claimed ? 2 : (x.progress >= x.target ? 0 : 1);
-      return score(a) - score(b);
-    });
-
     container.innerHTML = `
       <section class="bonus-banner ${bonusClass}">
         <div class="bonus-left">
-          <div class="bonus-kicker">${t.bonusKicker} (${completedDailies}/3)</div>
+          <div class="bonus-kicker">${t.bonusKicker} (${counted}/${need})</div>
           <div class="bonus-title">${t.bonusTitle}</div>
           <div class="step-bar">
-            <div class="step-seg ${completedDailies >= 1 ? 'filled' : ''}"></div>
-            <div class="step-seg ${completedDailies >= 2 ? 'filled' : ''}"></div>
-            <div class="step-seg ${completedDailies >= 3 ? 'filled' : ''}"></div>
+            ${Array.from({ length: need }, (_, i) => `<div class="step-seg ${counted > i ? 'filled' : ''}"></div>`).join("")}
           </div>
           ${this.renderChips(this.state.dailyBonus.rewards)}
         </div>
@@ -1361,40 +1388,59 @@ const App = {
         </div>
       ` : ""}
 
-      ${sorted.map((d, idx) => {
-        const slot = typeof d.slot === "number" ? d.slot : idx;
-        const done = d.progress >= d.target;
-        const pct = Math.min(100, Math.round((d.progress / d.target) * 100));
-        const stateCls = d.claimed ? "claimed" : (done ? "ready" : "");
-        const btn = d.claimed
-          ? `<button class="btn btn-done" disabled>${t.claimed}</button>`
-          : (done
-            ? `<button class="btn btn-claim" onclick="App.claimDaily('${d.id}', ${slot})">${t.claim}</button>`
-            : `<button class="btn btn-progress" disabled>${t.inProgress}</button>`);
+      ${this.renderChallenges(this.state.dailies, "claimDaily")}
 
-        return `
-          <article class="card ${stateCls}">
-            <div class="card-top">
-              <div class="card-icon">${ICONS[d.icon] || ICONS.star}</div>
-              <div class="card-info">
-                <div class="card-title-row">
-                  <span class="card-title">${this.loc(d.title, d.id, 0)}</span>
-                </div>
-                <div class="card-desc">${this.loc(d.desc, d.id, 1)}</div>
-              </div>
-            </div>
-            <div class="progress-wrap">
-              <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
-              <span class="progress-label">${fmtNum(Math.min(d.progress, d.target))} / ${fmtNum(d.target)}</span>
-            </div>
-            <div class="card-bottom">
-              ${this.renderChips(d.rewards)}
-              ${btn}
-            </div>
-          </article>
-        `;
-      }).join("")}
+      ${(this.state.weeklies || []).length ? `
+        <div class="week-head"><span>${t.weekly}</span><small>↻ ${this.daysLeft(this.state.weekDays)}</small></div>
+        ${this.renderChallenges(this.state.weeklies, "claimWeekly")}
+      ` : ""}
     `;
+  },
+
+  bonusNeed() { return this.state.dailyBonus.need || 4; },
+
+  // "in 3 days", in the words of the language.
+  daysLeft(n) {
+    const code = ["zh-CN","zh-TW","en","ko","ja","de","fr","es","pt-BR","ru","it","id","th","vi","ar-u-nu-latn","tr"][this.langIdx()];
+    try { return new Intl.RelativeTimeFormat(code, { numeric: "auto" }).format(n || 7, "day"); } catch (e) { return ""; }
+  },
+
+  renderChallenges(list, claim) {
+    const t = this.t();
+    const score = x => x.claimed ? 2 : (x.progress >= x.target ? 0 : 1);
+    return [...list].sort((a, b) => score(a) - score(b)).map((d, idx) => {
+      const slot = typeof d.slot === "number" ? d.slot : idx;
+      const done = d.progress >= d.target;
+      const pct = Math.min(100, Math.round((d.progress / d.target) * 100));
+      const stateCls = d.claimed ? "claimed" : (done ? "ready" : "");
+      const btn = d.claimed
+        ? `<button class="btn btn-done" disabled>${t.claimed}</button>`
+        : (done
+          ? `<button class="btn btn-claim" onclick="App.${claim}('${d.id}', ${slot})">${t.claim}</button>`
+          : `<button class="btn btn-progress" disabled>${t.inProgress}</button>`);
+
+      return `
+        <article class="card ${stateCls}">
+          <div class="card-top">
+            <div class="card-icon">${ICONS[d.icon] || ICONS.star}</div>
+            <div class="card-info">
+              <div class="card-title-row">
+                <span class="card-title">${this.loc(d.title, d.id, 0)}</span>
+              </div>
+              <div class="card-desc">${this.loc(d.desc, d.id, 1)}</div>
+            </div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+            <span class="progress-label">${fmtNum(Math.min(d.progress, d.target))} / ${fmtNum(d.target)}</span>
+          </div>
+          <div class="card-bottom">
+            ${this.renderChips(d.rewards)}
+            ${btn}
+          </div>
+        </article>
+      `;
+    }).join("");
   },
 
   renderAchievementsTab(container, readyCount) {

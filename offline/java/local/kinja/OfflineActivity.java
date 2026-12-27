@@ -40,6 +40,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
     private static boolean updateCheckStarted;
     private static volatile String latestReleaseTag;
     private static volatile String latestReleaseUrl;
+    private static volatile UpdateDownload.Release latestRelease;
     private static AssetManager assetManager;
     private static OfflineActivity current;
     private static boolean processBootChecked;
@@ -118,6 +119,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
         if (notice != null) message(BackupText.t(BackupText.NOTICE_TITLE), BackupText.error(notice));
         if (!updateCheckStarted) {
             updateCheckStarted = true;
+            UpdateDownload.resume(this, CURRENT_VERSION_CODE);
             checkGithubUpdateAsync();
         }
     }
@@ -522,6 +524,9 @@ public final class OfflineActivity extends UnityPlayerActivity {
         @JavascriptInterface public void claimDailyBonus() {
             dispatchOverlayAction(2, 0);
         }
+        @JavascriptInterface public void claimWeekly(int slot) {
+            dispatchOverlayAction(6, slot);
+        }
         @JavascriptInterface public void claimAchievement(int index) {
             dispatchOverlayAction(3, index);
         }
@@ -598,6 +603,8 @@ public final class OfflineActivity extends UnityPlayerActivity {
         @JavascriptInterface public void openUpdateUrl(String url) {
             if (url == null || !url.startsWith(GITHUB_RELEASE_PREFIX)) return;
             runOnUiThread(() -> {
+                final UpdateDownload.Release release = latestRelease;
+                if (release != null && url.equals(release.page)) { UpdateDownload.offer(OfflineActivity.this, release, CURRENT_DISPLAY_VERSION, () -> {}); return; }
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
                 catch (Exception ignored) {}
             });
@@ -634,13 +641,30 @@ public final class OfflineActivity extends UnityPlayerActivity {
         if(current==null)throw new IOException("Activity indisponível.");
         return current.backups.preferences(currentPreferences);
     }
+    // A dialog over the opening takes the focus of the window, and the engine only starts with it.
+    private static boolean loginOver;
+    private static Runnable waitingLogin;
+
+    private static void afterLogin(Runnable r) { if (loginOver) r.run(); else waitingLogin = r; }  // main thread
+
+    private static void loginOver() {
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            loginOver = true;
+            final Runnable r = waitingLogin;
+            waitingLogin = null;
+            if (r != null && current != null && !current.isFinishing() && !current.isDestroyed()) r.run();
+        }, 2500);  // the home is on screen
+    }
+
     public static void bootstrapComplete() throws IOException {
         StartupArt.loginDone();
+        loginOver();
         OfflineActivity a=current;if(a==null)throw new IOException("Activity indisponível.");
         if(a.backups.initialized())a.runOnUiThread(()->a.message(BackupText.t(BackupText.IMPORTED),BackupText.t(BackupText.IMPORTED_TEXT)));
     }
     public static void bootstrapFailed() {
         StartupArt.leave("login failed");
+        loginOver();
         OfflineActivity a=current;if(a==null)return;
         try {
             if(a.backups.applying())a.runOnUiThread(()->new AlertDialog.Builder(a).setTitle(BackupText.t(BackupText.NOT_FINISHED))
@@ -793,24 +817,12 @@ public final class OfflineActivity extends UnityPlayerActivity {
                 if (remoteVersion <= CURRENT_VERSION_CODE) return;
                 latestReleaseTag = tag;
                 latestReleaseUrl = htmlUrl;
+                final UpdateDownload.Release release = latestRelease = UpdateDownload.read(json, tag, htmlUrl, GITHUB_RELEASE_PREFIX);
                 if (tag.equals(prefs.getString("ignored_tag", ""))) return;
                 if (isUpdatePromptSnoozed(prefs, tag, System.currentTimeMillis())) return;
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
-                    String text = String.format(BackupText.t(BackupText.UPDATE_TEXT), tag, CURRENT_DISPLAY_VERSION);
-                    new AlertDialog.Builder(this)
-                        .setTitle(BackupText.t(BackupText.UPDATE_TITLE))
-                        .setMessage(text)
-                        .setPositiveButton(BackupText.t(BackupText.UPDATE_OPEN), (d, w) -> {
-                            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(htmlUrl))); }
-                            catch (Exception ignored) {}
-                        })
-                        .setNeutralButton(BackupText.t(BackupText.UPDATE_IGNORE), (d, w) ->
-                            prefs.edit().putString("ignored_tag", tag).apply())
-                        .setNegativeButton(BackupText.t(BackupText.UPDATE_LATER), (d, w) ->
-                            snoozeUpdatePrompt(prefs, tag))
-                        .setOnCancelListener(d -> snoozeUpdatePrompt(prefs, tag))
-                        .show();
+                    afterLogin(() -> UpdateDownload.offer(this, release, CURRENT_DISPLAY_VERSION, () -> snoozeUpdatePrompt(prefs, tag)));
                 });
             } catch (Exception ignored) {
                 // Offline-first: fail silently if there is no network or GitHub is unreachable.
