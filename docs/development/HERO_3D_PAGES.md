@@ -111,3 +111,7 @@ Ainda não foi feito. O desenho não depende de ser herói, mas o conversor sim:
 2. As 16 línguas, em tela comprida (9:19,5) e curta (16:9).
 3. No emulador: `test_first_hero.py` e `stress_first_hero.py`, ou o equivalente da página nova.
 4. Num celular de verdade: fluidez e calor. O emulador não responde isso.
+
+## A imagem do README
+
+`tools/assets/make_readme_heroes.py` usa os mesmos modelos para gravar os cinco heróis girando (`docs/images/readme/heroes.webp`, 1,3 MB). O GitHub não mostra 3D nem roda script no README, mas toca WebP animado. Rodar de novo ao trocar modelo, pose ou logo.

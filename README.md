@@ -1,39 +1,38 @@
 <div align="center">
 
-<img src="docs/images/kinja-run-icon.png" alt="Kinja Run icon" width="120">
+<img src="docs/images/readme/heroes.webp" alt="Kinja Run Offline: the Greenwood Archer, Forgestar Knight, Blade of Vengeance, Chillmoon Bladesoul and Shadow Mage turning in 3D" width="100%">
 
-# Kinja Run Offline
+# Kinja Run is back
 
-**Kinja Run is back: no server, no ads, and new content.**
+**No server, no ads, and new content.**
 
 [**⬇️ Download the latest version**](https://github.com/parrelladev/kinja-run-local/releases/latest) · [What's new](docs/releases/v3.2.0.md) · [Telegram group](https://t.me/+qQOFTsU3Vyw0YWFh) · [Report a problem](https://github.com/parrelladev/kinja-run-local/issues)
 
 Version **v3.2.0** · Android · 16 languages · tested on a phone and on BlueStacks
 
-<img src="docs/images/readme/especiais.webp" alt="Four Celestial specials in action: Rain of Fire, Ice Age, Eternal Night and Iron Cyclone" width="820">
-
 </div>
 
-When the Kinja Run servers went down, the game was about to be forgotten. This fan project brought version 1.9.1 back to run entirely on your device, and then started adding modes, challenges and weapons.
+When the Kinja Run servers went down, the game was about to be forgotten. This fan project brought version 1.9.1 back to run entirely on your device, and then kept going: new heroes, modes, weapons and challenges.
 
-The combat, the first three heroes and most of the art are still the ones from the original game.
+## Meet the heroes
 
-## What's new
+Pick one of the five to start your adventure, and unlock the others with 80 shards each. From Chapter 5 on, every win gives shards of the next hero you don't have.
 
-### 🏹 Two new heroes
+| | Hero | In battle | From |
+|:---:|---|---|---|
+| <img src="offline/assets/ui/stand_1001.webp" alt="Blade of Vengeance" width="110"> | **Blade of Vengeance** | Throws shurikens that bounce between enemies | Original game |
+| <img src="offline/assets/ui/stand_4002.webp" alt="Forgestar Knight" width="110"> | **Forgestar Knight** | Raises a field that slows down enemy shots | Original game |
+| <img src="offline/assets/ui/stand_4003.webp" alt="Chillmoon Bladesoul" width="110"> | **Chillmoon Bladesoul** | Swings moon slashes that keep cutting the enemy | Original game |
+| <img src="offline/assets/ui/stand_4004.webp" alt="Greenwood Archer" width="110"> | **Greenwood Archer** 🆕 | Fires volleys of arrows that hurt more from afar | Finished by the original developers, never released |
+| <img src="offline/assets/ui/stand_4005.webp" alt="Shadow Mage" width="110"> | **Shadow Mage** 🆕 | Casts stars that chase the enemies by themselves | Made for this project |
 
-- **Greenwood Archer:** a character the original developers finished but never released. Fires volleys of up to seven arrows.
-- **Shadow Mage:** made for this project. Casts stars that chase the enemies.
-
-Win runs to collect their shards: each hero unlocks with 80.
-
-<p align="center"><img src="docs/releases/images/v3.2.0/new-heroes.jpg" alt="The Greenwood Archer and the arrow volley; the Shadow Mage and the homing stars" width="620"></p>
+## What this version adds to the original
 
 ### ⚔️ Celestial weapons
 
 A tier above Mythic +4. Fuse a Mythic +4 weapon with three Mythic copies of it on the **Craft** screen, and it takes on a crystal look and gains its **own special attack**, in every mode. There are eight weapons and eight specials, charged by kills or by an unbroken combo.
 
-<p align="center"><img src="docs/images/readme/primordial.webp" alt="Celestial weapons in the bag and the details of Cinder Slay" width="620"></p>
+<p align="center"><img src="docs/images/readme/especiais.webp" alt="Four Celestial specials in action: Rain of Fire, Ice Age, Eternal Night and Iron Cyclone" width="820"></p>
 
 ### 🎮 Events and Secret Realms
 
@@ -50,8 +49,9 @@ A tier above Mythic +4. Fuse a Mythic +4 weapon with three Mythic copies of it o
 ### 🔥 Pacts, challenges and achievements
 
 - **Pacts:** five optional handicaps, like playing without revives or taking double damage. They open at Chapter 5. Win and earn up to **+145%** gold and EXP.
-- **Challenges:** three a day, with a bonus for completing them all.
-- **Achievements:** 237 permanent ones, all with rewards.
+- **Challenges:** five a day and three a week, picked from what you have already unlocked. Finish four in a day for a bonus.
+- **Achievements:** 259 permanent ones.
+- Challenges and achievements pay **gold, scrolls and EXP**, to level up your weapons, equipment and account.
 
 <p align="center"><img src="docs/images/readme/pactos-conquistas.webp" alt="Pacts and Achievements screens" width="620"></p>
 
@@ -60,6 +60,8 @@ A tier above Mythic +4. Fuse a Mythic +4 weapon with three Mythic copies of it o
 - **New shop**, with animated chest opening, visible drop rates and 60,000 free gold every day.
 - **Pause menu** that shows your skills and active Pacts.
 - **Free revives**, with no ads and no gems spent.
+- **Updates from inside the game:** it tells you when there is a new version and downloads it for you.
+- **Faster start:** the game opens in about half the time it used to.
 - **Backup** of your progress to a file, to keep it safe or move to another device.
 - **Guaranteed scrolls** on every win, and rewards even when you lose to the boss.
 
@@ -76,7 +78,7 @@ A tier above Mythic +4. Fuse a Mythic +4 weapon with three Mythic copies of it o
 2. Open the file on Android and allow the installation if asked.
 3. Play. The app is separate from the original and starts with new progress.
 
-**Already playing an older version?** Export your progress in **Backup → Export Backup**, then install the new version over it, without uninstalling.
+**Already playing an older version?** Export your progress in **Backup → Export Backup**, then install the new version over it, without uninstalling. From v3.2.0 on, the game can download the next version for you.
 
 **Prefer it without the expansions?** [v2.0.5](https://github.com/parrelladev/kinja-run-local/releases/tag/v2.0.5) is the last version before them. The latest one is recommended: it is better balanced. Going back from a newer version to v2.0.5 means uninstalling and starting over.
 
@@ -85,7 +87,7 @@ A tier above Mythic +4. Fuse a Mythic +4 weapon with three Mythic copies of it o
 <details>
 <summary><b>Does it need internet?</b></summary>
 
-No. The game only checks GitHub when it opens, to tell you about new versions. Without internet, everything works the same.
+No. The game only uses it to check GitHub for new versions when it opens, and to download one if you ask. Without internet, everything works the same.
 </details>
 
 <details>
@@ -153,4 +155,4 @@ The original APK, the heavy tools and the signing key are kept out of Git.
 
 Thank you to the team that created Kinja Run. The game, its art and its original content belong to their respective owners.
 
-This is an unofficial fan project, not affiliated with Habby, made with AI-assisted reverse engineering. The function addresses it relies on are only valid for version 1.9.1.
+This is an unofficial fan project, not affiliated with Habby, made with AI-assisted reverse engineering. The logo, the opening picture and the Shadow Mage were made with AI-assisted art. The function addresses it relies on are only valid for version 1.9.1.

@@ -4,7 +4,7 @@ Pedido do usuário (27/12/2026): um jogador novo escolhe com qual herói começa
 
 ![A tela, no navegador](images/first-hero.jpg)
 
-**Estado:** ligada ao jogo, na branch `feature/primeiro-heroi`. O usuário testou a primeira versão no celular, do zero ao nível 3 (27/12/2026), e pediu heróis parados em 3D no lugar dos vídeos e revisão da habilidade no começo. As duas mudanças esperam a aprovação dele: [decisão 0002](../decisions/0002-first-hero-night.md).
+**Estado:** na `main` desde 27/12/2026, sai na v3.2.0. O usuário começou do zero no jogo e considerou a versão estável; não comentou cada [decisão da noite](../decisions/0002-first-hero-night.md) em separado.
 
 | Parte | Arquivo |
 |---|---|
