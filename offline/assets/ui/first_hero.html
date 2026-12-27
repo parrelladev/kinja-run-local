@@ -126,6 +126,7 @@ h1, .who, .pick, .foot { transition: opacity .25s ease-out; }
   var query = new URLSearchParams(location.search);
   var state = { lang: Number(query.get('lang') || 8), hero: Number(query.get('hero') || 1001), sent: false };
   var text = function (row) { return row[state.lang] || row[2]; };
+  var tap = function () { if (window.KinjaBridge && KinjaBridge.playClick) KinjaBridge.playClick(); };
   var find = function (id) { return FirstHero.heroes.filter(function (h) { return h.id === id; })[0]; };
 
   function fit(el) {  // one line, whatever the language
@@ -185,29 +186,34 @@ h1, .who, .pick, .foot { transition: opacity .25s ease-out; }
       button.setAttribute('aria-label', text(h.name));
       image.src = 'hero_card_' + h.id + '.webp';
       image.alt = '';
-      button.onclick = function () { show(h.id); };
+      button.onclick = function () { tap(); show(h.id); };
       button.appendChild(image); li.appendChild(button); $('pick').appendChild(li);
     });
     show(state.hero);
   }
 
-  $('start').onclick = function () { ask(true); };
-  $('back').onclick = function () { ask(false); };
+  $('start').onclick = function () { tap(); ask(true); };
+  $('back').onclick = function () { tap(); ask(false); };
   $('yes').onclick = function () {
     if (state.sent) return;
     state.sent = true;
+    tap();
     $('stage').classList.add('gone');
     setTimeout(function () {
       if (window.KinjaBridge && KinjaBridge.firstHero) KinjaBridge.firstHero(state.hero);
     }, 500);
   };
   // The choice could not be saved: the page comes back and the player can try again.
-  FirstHero.setState = function (json) {
+  window.KinjaUI = { setState: function (json) {
     var d = typeof json === 'string' ? JSON.parse(json) : json;
-    if (d.lang != null) state.lang = Number(d.lang);
+    if (d.langIdx != null) state.lang = Number(d.langIdx);
+    if (d.heroes) FirstHero.heroes = FirstHero.heroes.filter(function (h) { return d.heroes.indexOf(h.id) >= 0; });
     if (d.failed) { state.sent = false; $('stage').classList.remove('gone'); }
     build();
-  };
+  }, handleBack: function () {  // Back only undoes the question: there is nothing behind this page
+    if (!state.sent) ask(false);
+    return true;
+  } };
   build();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit($('name')); });
 })();

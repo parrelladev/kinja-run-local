@@ -55,6 +55,11 @@ int main() {
     std::vector<FragmentHeroCandidate> locked{{1001, true, true, false, 701001}, {4002, false, false, false, 704002}};
     assert(choose_fragment_hero(locked, 1001, true) == 0);
     // Missing fragment id is unusable.
+    // Started with the Shadow Mage: hero 1001 is the first to be unlocked, once the hero menu opens.
+    std::vector<FragmentHeroCandidate> mage_first{{1001, false, true, false, 701001}, {4002, false, true, false, 704002}, {4005, true, true, false, 704005}};
+    assert(choose_fragment_hero(mage_first, 4005, false) == 2);
+    assert(choose_fragment_hero(mage_first, 4005, true) == 0);
+
     std::vector<FragmentHeroCandidate> broken{{1001, true, true, false, 0}};
     assert(choose_fragment_hero(broken, 1001, true) == -1);
     // Robin (4004) comes after the original heroes: they are unlocked first, then him.

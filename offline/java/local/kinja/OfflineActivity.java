@@ -288,6 +288,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
         else if ("primordial".equals(mode)) targetUrl = "file:///android_asset/ui/primordial.html";
         else if ("pause".equals(mode)) targetUrl = "file:///android_asset/ui/pause.html";
         else if ("death".equals(mode)) targetUrl = "file:///android_asset/ui/death.html";
+        else if ("first_hero".equals(mode)) targetUrl = "file:///android_asset/ui/first_hero.html";
         else if ("activities".equals(mode)) targetUrl = "file:///android_asset/ui/activities.html";
         else targetUrl = "file:///android_asset/ui/challenges.html";
 
@@ -298,8 +299,8 @@ public final class OfflineActivity extends UnityPlayerActivity {
         int viewH = (content != null) ? content.getHeight() : 0;
         float scaleX = (unityScreenW > 0 && viewW > 0) ? ((float) viewW / unityScreenW) : 1f;
         float scaleY = (unityScreenH > 0 && viewH > 0) ? ((float) viewH / unityScreenH) : 1f;
-        final boolean isModal = "backup".equals(mode) || "settings".equals(mode) || "pacts".equals(mode) || "primordial".equals(mode) || "pause".equals(mode) || "death".equals(mode) || "activities".equals(mode);
-        final int bgColor = isModal ? 0x00000000 : 0xFF1E337A;
+        final boolean isModal = "backup".equals(mode) || "settings".equals(mode) || "pacts".equals(mode) || "primordial".equals(mode) || "pause".equals(mode) || "death".equals(mode) || "activities".equals(mode) || "first_hero".equals(mode);
+        final int bgColor = "first_hero".equals(mode) ? 0xFF0B0717 : isModal ? 0x00000000 : 0xFF1E337A;
         int safeMargin = isModal ? 0 : Math.max(0, Math.round(bottomMarginPx * scaleY));
         boolean wasVisible = overlayVisible && mode.equals(activeOverlayMode);
         if ("pause".equals(mode)) pauseFinishing = false;
@@ -447,6 +448,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
         if (!overlayVisible) return;  // second tap while a window fades out: not a shop to leave
         if ("pause".equals(activeOverlayMode)) { finishPause(501); return; }
         if ("death".equals(activeOverlayMode)) return;  // requires explicit Revive or Give Up
+        if ("first_hero".equals(activeOverlayMode)) return;  // the login waits for the choice
         boolean isModal = "backup".equals(activeOverlayMode) || "settings".equals(activeOverlayMode) || "pacts".equals(activeOverlayMode) || "primordial".equals(activeOverlayMode) || "activities".equals(activeOverlayMode);
         closeOverlayUi(true);
         if (!isModal) {
@@ -561,6 +563,9 @@ public final class OfflineActivity extends UnityPlayerActivity {
         }
         @JavascriptInterface public void pactsToggle(int index) {
             dispatchOverlayAction(401, index);
+        }
+        @JavascriptInterface public void firstHero(int id) {
+            runOnUiThread(() -> { if ("first_hero".equals(activeOverlayMode)) dispatchOverlayAction(901, id); });
         }
         @JavascriptInterface public void primordialForge() {
             dispatchOverlayAction(801, 0);

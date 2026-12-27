@@ -6,7 +6,9 @@ O que foi combinado ou proposto e ainda não está pronto. Ao concluir um item, 
 
 - **Publicar a v3.2.0 só depois da experiência do jogador iniciante** (decisão do usuário, 27/12/2026). Ele publica o release e o APK; a build normal deve ser refeita antes, porque a arte do cartão do Mago mudou depois dela.
 
-## Em decisão: escolha do herói inicial
+## Em teste pelo usuário: escolha do herói inicial
+
+Feita na branch `feature/primeiro-heroi` ([FIRST_HERO](../testing/FIRST_HERO.md)). Falta o teste no celular e juntar na `main`.
 
 Pedido do usuário: um jogador novo escolhe com qual herói começar, e o herói 1001 fica um pouco mais forte.
 

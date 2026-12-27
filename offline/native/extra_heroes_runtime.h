@@ -368,6 +368,13 @@ inline std::string session_payload(const char* filename, const std::string& text
         if (items) { if (!drop_record(out, "ItemsInfo", "ItemId", hero.fragment)) return text; continue; }
         if (!json_read_int(out, "EquipHeroId", selected) || !drop_record(out, "HerosInfo", "HeroId", hero.id) ||
             (selected == hero.id && !json_set_int(out, "EquipHeroId", 1001))) return text;
+        // Who started with one of them may not own hero 1001: the session still needs someone to run.
+        if (selected == hero.id && out.find("\"HeroId\":1001") == std::string::npos) {
+            const size_t list = json_member_value(out, "HerosInfo");
+            if (list == std::string::npos || out[list] != '[') return text;
+            const size_t next = out.find_first_not_of(" \r\n\t", list + 1);
+            out.insert(list + 1, std::string("{\"HeroId\":1001,\"Level\":1,\"Star\":1,\"HeroTalent\":[10010101]}") + (next != std::string::npos && out[next] == ']' ? "" : ","));
+        }
         LOGE("Session without hero %d; the hero save on disk was not changed", hero.id);
     }
     return out;

@@ -22,6 +22,7 @@
 #include <ctime>
 #include <fstream>
 #include <iterator>
+#include <dirent.h>
 #include <map>
 #include <mutex>
 #include <random>
@@ -6251,8 +6252,16 @@ bool initialize_original_player(Obj pdm) {
     return true;
 }
 
+void finish_login(Obj pdm);
+#include "first_hero.h"
+
 void account_init_hook(Obj pdm, Method /*original_method*/) {
     unity_callback_tid.store(gettid());
+    if (first_hero::hold_login(pdm)) return;
+    finish_login(pdm);
+}
+
+void finish_login(Obj pdm) {
     if (initializing.exchange(true)) { LOGE("Recursive/concurrent AccountInit blocked"); return; }
     status("initializing", "Original AccountInit redirected to local response models on Unity thread");
     bool ok = pdm && initialize_original_player(pdm);
@@ -8616,6 +8625,8 @@ Java_local_kinja_OfflineActivity_handleChallengesAction(JNIEnv* env, jclass, jin
         ? death_rt::handle_action(static_cast<int32_t>(action))
         : (action >= 700 && action < 800)
         ? secret_rt::handle_activities_action(static_cast<int32_t>(action), static_cast<int32_t>(arg))
+        : (action == 901)
+        ? first_hero::choose(static_cast<int32_t>(arg))
         : (action == 801)
         ? primordial::handle_action(static_cast<int32_t>(action))
         : challenges_rt::handle_action_unity(static_cast<int32_t>(action), static_cast<int32_t>(arg));
