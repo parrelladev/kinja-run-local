@@ -191,7 +191,7 @@
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     padding: 7px 8px 6px;
   }
-  .ev-rewards { display: flex; align-items: center; gap: 6px; }
+  .ev-rewards { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .ev-rew-slot {
     width: 34px; height: 34px; border-radius: 8px;
     border: 2px solid #2a1842; display: grid; place-items: center;
@@ -201,7 +201,7 @@
   .ev-rew-slot.gold { background: linear-gradient(180deg, #ffe047 0%, #f09e00 100%); }
   .ev-rew-slot img { width: 25px; height: 25px; object-fit: contain; }
 
-  .ev-play-wrap { position: relative; flex-shrink: 0; }
+  .ev-play-wrap { position: relative; }
   .ev-play-btn {
     min-width: 112px; padding: 8px 16px; border-radius: 11px;
     border: 2px solid #3a2300;
@@ -705,7 +705,7 @@
     padding: 4px 0;
   }
   .rew-item {
-    min-width: 96px; padding: 8px 10px; border-radius: 13px;
+    min-width: 96px; max-width: 118px; padding: 8px 10px; border-radius: 13px;
     background: linear-gradient(180deg, #27439c 0%, #192f78 100%);
     border: 2px solid #7fb2ff;
     box-shadow: 0 3px 0 #0e1d52, inset 0 1px 0 rgba(255,255,255,0.25);
@@ -728,7 +728,7 @@
   .run-result .stage { font-size: 15px; font-weight: 900; color: #eaf1ff; }
   .run-result .rew-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-height: 0; overflow-y: auto; scrollbar-width: none; }
   .run-result > :not(.rew-grid) { flex: none; }
-  .run-result .rew-item { min-width: 0; padding: 8px 4px; }
+  .run-result .rew-item { min-width: 0; max-width: none; padding: 8px 4px; }
   .run-result .rew-item:only-child { grid-column: 2; }
   .run-result .act-btn { width: 100%; min-height: 50px; font-size: 18px; }
   .backdrop.result { background: linear-gradient(180deg, #1c3f9e, #10235f); }
@@ -805,6 +805,7 @@
   </div>
 </div>
 
+<script src="activities_i18n.js"></script>
 <script>
 let STATE = null;
 let ACTIVE_TAB = 'events';
@@ -813,158 +814,17 @@ let RENDERED_TAB = null;
 let HARD_PENDING = false;
 const ONE_SHOT_KEYS = ['lastRun', 'initialTab', 'claimedReward'];
 
-const I18N = {
-  pt: {
-    title: 'Atividades',
-    sub: 'Eventos Diários & Reinos Secretos',
-    tabEvents: 'Eventos',
-    tabSecret: 'Reino Secreto',
-    tabBig: 'Grande Reino',
-    play: 'Jogar',
-    doneToday: 'Esgotado hoje',
-    closedToday: 'Fechado hoje',
-    chances: (left, max) => `Chances hoje: ${left}/${max}`,
-    freeLeft: (left, max) => `Grátis hoje: ${left}/${max}`,
-    extraGem: 'Jogar (100)',
-    unlockCh: (ch) => `Cap. ${ch}`,
-    claim: 'Resgatar',
-    claimed: 'Resgatado',
-    ok: 'Entendi',
-    fuguName: 'Confronto Sushi de Baiacu',
-    fuguShort: 'Minigame de 30s: elimine o máximo de baiacus para farmar ouro e pergaminhos.',
-    fuguInfo: [
-      'Disponível todos os dias (2 tentativas por dia, zera à meia-noite).',
-      'Escolha 3 buffs aleatórios antes de começar (roletar custa 80 gemas).',
-      'Ganha ouro por abate (escala com seu capítulo, sem limite) e +5 pergaminhos a cada 25 abates (ciclando os 6 tipos, sem limite).'
-    ],
-    bossName: 'Boss Infinito',
-    bossShort: 'Boss Rush consecutivo com loja de atributos durante a partida.',
-    bossOpenDays: 'Ter / Qui / Sáb / Dom',
-    bossInfo: [
-      'Aberto às terças, quintas, sábados e domingos (2 tentativas por dia).',
-      'Enfrente uma sequência contínua de chefes, comprando melhorias de HP, ATK e skills entre ondas.',
-      'Cada chefe derrotado concede ouro, EXP e pergaminhos de equipamento.'
-    ],
-    dailyName: 'Desafio Diário',
-    dailyShort: 'Run especial com 2 a 4 modificadores diários, 3 dificuldades e 3 baús de gemas.',
-    diffs: ['Normal', 'Difícil', 'Pesadelo'],
-    dailyStage: (s) => `Melhor estágio hoje: ${s}`,
-    dailyInfo: [
-      'Desbloqueado a partir do Capítulo 15 (2 entradas grátis + 1 extra por 100 gemas por dia).',
-      'Escolha a dificuldade antes de iniciar: Normal ativa 2 modificadores, Difícil 3 e Pesadelo 4.',
-      'Avance até os estágios 2, 5 e 11 para liberar os 3 baús de gemas do dia.'
-    ],
-    secretTitle: (n) => `Santuário da Coragem Nível ${n}`,
-    secretShortLbl: (n) => `Nível ${n}`,
-    secretInfoTitle: 'Reino Secreto (30 Fases)',
-    secretInfo: [
-      '30 fases de desafio desbloqueadas conforme você avança nos capítulos.',
-      'Cada fase possui 3 missões de estrela (concluir, limite de tempo, dano ou quedas).',
-      'Cada estrela conquistada libera 1 baú permanente com gemas, materiais ou chaves.'
-    ],
-    bigName: (tier) => `Grande Reino Secreto — Nível ${tier}`,
-    bigBest: (st) => `Melhor estágio: ${st}`,
-    bigPlayerBuff: 'Buff do Jogador hoje',
-    bigMonsterBuff: 'Buff dos Monstros hoje',
-    bigInfoTitle: 'Grande Reino Secreto (20 Níveis)',
-    bigInfo: [
-      '20 patamares de dificuldade que acompanham seu capítulo máximo.',
-      'Todos os dias à meia-noite são sorteados 1 buff para o jogador e 1 buff para os monstros.',
-      'Derrote ondas e chefes para ganhar ouro, EXP, gemas e pergaminhos enquanto bate seu recorde.'
-    ],
-    boxStage: (s, g) => `Est. ${s} · ${g}`,
-    boxStar: (n) => `Baú ${n}`,
-    noGems: 'Gemas insuficientes!',
-    runWinSecret: (st) => `Fase concluída! (${st}/3 estrelas)`,
-    runFailSecret: 'Tentativa encerrada (sem vitória)',
-    runWinBig: (s) => `Grande Reino concluído! Estágio ${s}`,
-    runEndBig: (s) => `Grande Reino — Estágio alcançado: ${s}`,
-    lblScrolls: 'pergaminhos',
-    resWin: 'Grande Reino concluído!',
-    resEnd: 'Fim do Grande Reino',
-    resStage: (s) => `Estágio ${s} · Recompensas recebidas`,
-    resNone: (s) => `Estágio ${s} · Nenhuma recompensa desta vez`,
-    rewClaimedTitle: 'Recompensa Recebida!',
-    confirm: 'Confirmar'
-  },
-  en: {
-    title: 'Activities',
-    sub: 'Daily Events & Secret Realms',
-    tabEvents: 'Events',
-    tabSecret: 'Secret Realm',
-    tabBig: 'Grand Realm',
-    play: 'Play',
-    doneToday: 'Done today',
-    closedToday: 'Closed today',
-    chances: (left, max) => `Chances today: ${left}/${max}`,
-    freeLeft: (left, max) => `Free today: ${left}/${max}`,
-    extraGem: 'Play (100)',
-    unlockCh: (ch) => `Ch. ${ch}`,
-    claim: 'Claim',
-    claimed: 'Claimed',
-    ok: 'Got it',
-    fuguName: 'Puffer Sushi Clash',
-    fuguShort: '30s arcade rush: defeat pufferfish for gold and equipment scrolls.',
-    fuguInfo: [
-      'Open every day (2 attempts/day, resets at local midnight).',
-      'Pick 3 random buffs before the timer starts (reroll for 80 gems).',
-      'Grants gold per kill (chapter-scaled, uncapped) and +5 scrolls every 25 kills (cycling all 6 types, uncapped).'
-    ],
-    bossName: 'Endless Boss',
-    bossShort: 'Consecutive Boss Rush with an in-run stat shop.',
-    bossOpenDays: 'Tue / Thu / Sat / Sun',
-    bossInfo: [
-      'Open on Tuesday, Thursday, Saturday, and Sunday (2 attempts/day).',
-      'Fight consecutive bosses while upgrading HP, ATK, and skills in-run.',
-      'Each defeated boss drops gold, EXP, and equipment scrolls.'
-    ],
-    dailyName: 'Daily Challenge',
-    dailyShort: 'Daily run with 2 to 4 modifiers, 3 difficulties, and 3 gem chests.',
-    diffs: ['Normal', 'Hard', 'Nightmare'],
-    dailyStage: (s) => `Best stage today: ${s}`,
-    dailyInfo: [
-      'Unlocks at Chapter 15 (2 free entries + 1 extra for 100 gems per day).',
-      'Pick a difficulty before entering: Normal uses 2 modifiers, Hard 3, and Nightmare 4.',
-      'Reach stages 2, 5, and 11 to claim all 3 daily gem chests.'
-    ],
-    secretTitle: (n) => `Sanctuary of Courage Stage ${n}`,
-    secretShortLbl: (n) => `Stage ${n}`,
-    secretInfoTitle: 'Secret Realm (30 Stages)',
-    secretInfo: [
-      '30 challenge stages unlocked progressively as you clear main chapters.',
-      'Each stage has 3 star missions (clear, time limit, hit limit, or fall limit).',
-      'Each earned star unlocks a permanent reward chest with gems, materials, or keys.'
-    ],
-    bigName: (tier) => `Grand Secret Realm — Tier ${tier}`,
-    bigBest: (st) => `Best stage: ${st}`,
-    bigPlayerBuff: 'Today\'s Player Buff',
-    bigMonsterBuff: 'Today\'s Monster Buff',
-    bigInfoTitle: 'Grand Secret Realm (20 Tiers)',
-    bigInfo: [
-      '20 escalating tiers that scale with your highest cleared chapter.',
-      'Every day at midnight, 1 player buff and 1 monster buff are rolled.',
-      'Defeat waves and bosses for gold, EXP, gems, and scrolls while pushing your best stage.'
-    ],
-    boxStage: (s, g) => `Stg ${s} · ${g}`,
-    boxStar: (n) => `Chest ${n}`,
-    noGems: 'Not enough gems!',
-    runWinSecret: (st) => `Stage cleared! (${st}/3 stars)`,
-    runFailSecret: 'Run ended (not cleared)',
-    runWinBig: (s) => `Grand Realm cleared! Stage ${s}`,
-    runEndBig: (s) => `Grand Realm — Reached stage ${s}`,
-    lblScrolls: 'scrolls',
-    resWin: 'Grand Realm cleared!',
-    resEnd: 'Grand Realm over',
-    resStage: (s) => `Stage ${s} · Rewards received`,
-    resNone: (s) => `Stage ${s} · No rewards this time`,
-    rewClaimedTitle: 'Reward Claimed!',
-    confirm: 'Confirm'
+let TEXTS = null, TEXTS_LANG = null;
+function T() {  // texts: activities_i18n.js
+  const lang = STATE && STATE.lang != null ? STATE.lang : 2;
+  if (TEXTS_LANG !== lang) {
+    TEXTS = activitiesText(lang);
+    TEXTS_LANG = lang;
+    document.documentElement.lang = ['zh-Hans','zh-Hant','en','ko','ja','de','fr','es','pt-BR','ru','it','id','th','vi','ar','tr'][lang] || 'en';
+    document.documentElement.dir = lang === 14 ? 'rtl' : 'ltr';
+    document.querySelectorAll('.close-btn').forEach(b => b.setAttribute('aria-label', TEXTS.close));
   }
-};
-
-function T() {
-  // ConfigTool.CurrentLanguageIndex: 8 = Portuguese
-  return (STATE && STATE.lang === 8) ? I18N.pt : I18N.en;
+  return TEXTS;
 }
 
 function playClick() {
@@ -1038,7 +898,7 @@ function renderEvents(body) {
       <div class="ev-top-bar">
         <div class="ev-title display-txt">${esc(t.fuguName)}</div>
       </div>
-      <div class="ev-chances">${esc(t.chances(fuguLeft, f.max).split(':')[0])}: <span class="${fuguLeft > 0 ? 'num-ok' : 'num-off'}">${fuguLeft}/${f.max}</span></div>
+      <div class="ev-chances">${esc(t.chances)} <span class="${fuguLeft > 0 ? 'num-ok' : 'num-off'}">${fuguLeft}/${f.max}</span></div>
     </div>
     <div class="ev-bottom">
       <div class="ev-rewards">
@@ -1068,7 +928,7 @@ function renderEvents(body) {
         <div class="ev-title display-txt">${esc(t.bossName)}</div>
         <span class="ev-sched">${esc(t.bossOpenDays)}</span>
       </div>
-      <div class="ev-chances">${esc(t.chances(bossLeft, b.max).split(':')[0])}: <span class="${bossPlayable ? 'num-ok' : 'num-off'}">${bossLeft}/${b.max}</span></div>
+      <div class="ev-chances">${esc(t.chances)} <span class="${bossPlayable ? 'num-ok' : 'num-off'}">${bossLeft}/${b.max}</span></div>
     </div>
     <div class="ev-bottom">
       <div class="ev-rewards">
@@ -1108,7 +968,7 @@ function renderEvents(body) {
           : `<span class="ev-sched">${esc(t.unlockCh(15))}</span>`}
       </div>
       ${d.unlocked
-        ? `<div class="ev-chances">${esc(t.freeLeft(freeLeft, d.free).split(':')[0])}: <span class="${canPlayDaily ? 'num-ok' : 'num-off'}">${freeLeft}/${d.free}</span></div>`
+        ? `<div class="ev-chances">${esc(t.freeLeft)} <span class="${canPlayDaily ? 'num-ok' : 'num-off'}">${freeLeft}/${d.free}</span></div>`
         : ''}
     </div>
     <div class="ev-bottom">
@@ -1135,7 +995,7 @@ function renderEvents(body) {
     if (d.buffs && d.buffs.length) {
       // Same rule as ActivityManager.GetActivityBuffs (1.9.1): the first SelectHard + 1 buffs apply.
       dailyInner += `<div class="buff-list">` + d.buffs.slice(0, selHard + 1).map(bf =>
-        `<span class="buff-chip">${esc(bf)}</span>`
+        `<span class="buff-chip">${esc(t.say(bf))}</span>`
       ).join('') + `</div>`;
     }
 
@@ -1236,7 +1096,7 @@ function renderSmallSecret(body) {
     const done = (st.stars & (1 << b)) !== 0;
     return `<div class="sec-cond-pill ${done ? 'done' : ''}">
       <img src="icon_star.png" class="${done ? '' : 'off'}" alt="">
-      <span>${esc(c)}</span>
+      <span>${esc(t.say(c))}</span>
     </div>`;
   }).join('');
 
@@ -1263,7 +1123,7 @@ function renderSmallSecret(body) {
   wrap.innerHTML = `
     <div class="sec-banner-bar">
       <div class="sec-banner-title display-txt">${esc(t.secretTitle(n))}</div>
-      <div class="sec-banner-sub"><img src="icon_star.png" alt=""> ${totalStars} / ${list.length * 3}</div>
+      <div class="sec-banner-sub"><img src="icon_star.png" alt=""> <span dir="ltr">${totalStars} / ${list.length * 3}</span></div>
       <button class="info-btn" id="btnSecretInfo">!</button>
     </div>
 
@@ -1333,7 +1193,7 @@ function renderBigSecret(body) {
         <img src="icon_trophy.png" alt="">
         <div>
           <div class="big-tier-txt display-txt">${esc(t.bigBest(bs.maxStage))}</div>
-          <div class="big-tier-sub">${esc(t.secretShortLbl(bs.tier))} / 20</div>
+          <div class="big-tier-sub">${esc(t.secretShortLbl(bs.tier + ' / 20'))}</div>
         </div>
       </div>
     </div>
@@ -1342,7 +1202,7 @@ function renderBigSecret(body) {
       <div class="big-buff-ico"><img src="hal_all.webp" alt=""></div>
       <div class="big-buff-text">
         <div class="big-buff-label">${esc(t.bigPlayerBuff)}</div>
-        <div class="big-buff-val">${esc(bs.playerBuff || '—')}</div>
+        <div class="big-buff-val">${esc(t.say(bs.playerBuff) || '—')}</div>
       </div>
     </div>
 
@@ -1350,7 +1210,7 @@ function renderBigSecret(body) {
       <div class="big-buff-ico"><img src="act_damijing.png" alt=""></div>
       <div class="big-buff-text">
         <div class="big-buff-label">${esc(t.bigMonsterBuff)}</div>
-        <div class="big-buff-val">${esc(bs.monsterBuff || '—')}</div>
+        <div class="big-buff-val">${esc(t.say(bs.monsterBuff) || '—')}</div>
       </div>
     </div>
 
@@ -1383,10 +1243,10 @@ function renderLastRunBanner(body) {
     ? (r.passed ? t.runWinBig(r.stage) : t.runEndBig(r.stage))
     : (r.passed ? t.runWinSecret(r.stars) : t.runFailSecret);
   const pills = [];
-  if (r.gold > 0) pills.push(`<span class="pill warn"><img src="icon_coin.png" alt=""> +${r.gold}</span>`);
-  if (r.gems > 0) pills.push(`<span class="pill ok"><img src="icon_diamond.png" alt=""> +${r.gems}</span>`);
-  if (r.items > 0) pills.push(`<span class="pill warn"><img src="icon_book.png" alt=""> +${r.items} ${esc(t.lblScrolls)}</span>`);
-  if (r.exp > 0) pills.push(`<span class="pill">+${r.exp} EXP</span>`);
+  if (r.gold > 0) pills.push(`<span class="pill warn"><img src="icon_coin.png" alt=""> <span dir="ltr">+${r.gold}</span></span>`);
+  if (r.gems > 0) pills.push(`<span class="pill ok"><img src="icon_diamond.png" alt=""> <span dir="ltr">+${r.gems}</span></span>`);
+  if (r.items > 0) pills.push(`<span class="pill warn"><img src="icon_book.png" alt=""> <span dir="ltr">+${r.items}</span> ${esc(t.lblScrolls)}</span>`);
+  if (r.exp > 0) pills.push(`<span class="pill" dir="ltr">+${r.exp} EXP</span>`);
   const box = document.createElement('div');
   box.className = 'run-summary' + (r.passed || r.isBig ? '' : ' fail');
   box.innerHTML = `
@@ -1431,8 +1291,8 @@ function rewardCards(entries) {
   return entries.map(e => `
     <div class="rew-item">
       <img src="${esc(e.icon)}" alt="">
-      <div class="rew-item-cnt display-txt">+${e.count}</div>
-      <div class="rew-item-name">${esc(e.name)}</div>
+      <div class="rew-item-cnt display-txt" dir="ltr">+${e.count}</div>
+      <div class="rew-item-name">${esc(T().say(e.name))}</div>
     </div>`).join('');
 }
 

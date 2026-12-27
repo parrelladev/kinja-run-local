@@ -47,3 +47,17 @@ Nenhum crédito ou save mudou.
 3. Antes da primeira entrada do dia no Desafio Diário, trocar o nível: 2, 3 e 4 modificadores.
 
 Log: `Grand Realm result window opened` e depois `Grand Realm summary=0`.
+
+## 16 línguas (27/12/2026)
+
+A tela só tinha português e inglês; as outras 14 línguas viam inglês, embora o guia dissesse 16.
+
+- **Textos:** `offline/assets/ui/activities_i18n.js`, uma linha por texto com as 16 línguas. Nomes de atividades, dificuldades, moedas e santuário vêm da tabela `Language` do jogo quando ela os tem. As demais traduções são da IA, **sem revisão de falantes**.
+- **Missões, prêmios e dois efeitos** chegavam prontos do bridge, em português ou inglês. Agora `secret_runtime.h` manda um código (`@cond2:5`, `@gems`, `@buff651001`) e a página escreve na língua do jogador. As missões não usam `ConditionDesc_1` a `_7` do jogo: a primeira está errada fora do chinês ("desembaraço alfandegário") e as outras dizem "menos de N", quando a regra é "até N".
+- **"Bônus do Grande Reino"**, usado quando o efeito não tem nome, também ganhou as 16 línguas, no próprio bridge.
+- **Árabe:** a página vira da direita para a esquerda; os números continuam na ordem normal.
+- **Ajustes de tela:** botão longo quebra em duas linhas; cartões de prêmio têm largura máxima.
+
+![Algumas línguas, no navegador](images/activities-languages.jpg)
+
+**Validação:** no navegador, com dados simulados, 16 línguas, 7 situações, 360×780 e 360×640: 4.576 textos medidos, nenhum cortado nem fora do lugar. Biblioteca ARM64 compilada; dos testes de host, os 5 de textos e backup passaram e os 15 de C++ só compilaram. Build `v3.2.0-lab-first4` gerada e conferida. **Não foi instalada nem vista dentro do jogo**, inclusive a troca dos códigos do bridge.

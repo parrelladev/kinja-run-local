@@ -608,15 +608,8 @@ inline int32_t read_player_gems() {
 
 inline std::string describe_buff(int32_t buff_id, Roots& roots) {
     if (buff_id <= 0) return "";
-    const bool pt = (current_game_language() == 8);
-    // Patch two missing/broken entries in 1.9.1 LanguageCfgData (651001 empty PT, 661006 "#ERROR!").
-    if (buff_id == 651001) {
-        return pt ? "Remova uma resposta errada: Escolhas de habilidade reduzidas para 2"
-                  : "Remove a wrong answer: Skill choices reduced to 2";
-    }
-    if (buff_id == 661006) {
-        return pt ? "Velocidade de ataque do herói aumentada" : "Player ASPD UP";
-    }
+    // 1.9.1 has these two empty or wrong in some languages: activities_i18n.js has them.
+    if (buff_id == 651001 || buff_id == 661006) return "@buff" + std::to_string(buff_id);
     Obj buff = challenges_rt::config_row("BuffCfg", buff_id, roots);
     if (!buff) return "Buff #" + std::to_string(buff_id);
     const std::string name_key = challenges_rt::read_cfg_string(buff, "buff_name_key");
@@ -631,29 +624,15 @@ inline std::string describe_buff(int32_t buff_id, Roots& roots) {
     return "Buff #" + std::to_string(buff_id);
 }
 
-inline std::string format_secret_condition(int32_t cond_type, int32_t param, bool pt) {
-    switch (cond_type) {
-        case 1: return pt ? "Concluir a fase" : "Clear the stage";
-        case 2: return pt ? ("Concluir em até " + std::to_string(param) + " min")
-                          : ("Clear within " + std::to_string(param) + " min");
-        case 3: return pt ? ("Sofrer dano ≤ " + std::to_string(param) + " vezes")
-                          : ("Take ≤ " + std::to_string(param) + " hits total");
-        case 4: return pt ? ("Derrotar o chefe em até " + std::to_string(param) + "s")
-                          : ("Defeat boss within " + std::to_string(param) + "s");
-        case 5: return pt ? ("Dano no chefe ≤ " + std::to_string(param) + " vezes")
-                          : ("Take ≤ " + std::to_string(param) + " hits vs boss");
-        case 6: return pt ? ("Dano na corrida ≤ " + std::to_string(param) + " vezes")
-                          : ("Take ≤ " + std::to_string(param) + " run hits");
-        case 7: return pt ? ("Cair ≤ " + std::to_string(param) + " vez(es)")
-                          : ("Fall off ≤ " + std::to_string(param) + " time(s)");
-        default: return pt ? "Completar objetivo" : "Complete objective";
-    }
+// "@name" and "@name:number" are texts of activities_i18n.js, which has them in the 16 languages.
+inline std::string secret_condition_text(int32_t cond_type, int32_t param) {
+    return "@cond" + std::to_string(cond_type >= 1 && cond_type <= 7 ? cond_type : 0) + ":" + std::to_string(param);
 }
 
 static std::string last_launched_tab = "events";
 
 // Cards of the reward windows of activities.html: [{icon,name,count},...] without the brackets.
-inline void write_reward_entries(std::ostream& o, bool pt, int32_t gold, int32_t gems, int32_t exp,
+inline void write_reward_entries(std::ostream& o, int32_t gold, int32_t gems, int32_t exp,
                                  const std::vector<std::pair<int32_t, int32_t>>& items, Roots& roots) {
     bool first = true;
     auto push_entry = [&](const char* icon, const std::string& name, int32_t cnt) {
@@ -661,8 +640,8 @@ inline void write_reward_entries(std::ostream& o, bool pt, int32_t gold, int32_t
         first = false;
         o << "{\"icon\":\"" << icon << "\",\"name\":\"" << json_esc(name) << "\",\"count\":" << cnt << "}";
     };
-    if (gems > 0) push_entry("icon_diamond.png", pt ? "Gemas" : "Gems", gems);
-    if (gold > 0) push_entry("icon_coin.png", pt ? "Ouro" : "Gold", gold);
+    if (gems > 0) push_entry("icon_diamond.png", "@gems", gems);
+    if (gold > 0) push_entry("icon_coin.png", "@gold", gold);
     if (exp > 0) push_entry("it_hero_exp.webp", "EXP", exp);
     for (const auto& kv : items) {
         const int32_t iid = kv.first;
@@ -675,9 +654,9 @@ inline void write_reward_entries(std::ostream& o, bool pt, int32_t gold, int32_t
         const std::string gkey = "goods_" + std::to_string(iid);
         std::string nm = challenges_rt::translate_key(gkey, roots);
         if (nm.empty() || nm == gkey || nm == "#ERROR!") {
-            if (iid == 1004) nm = pt ? "Chave de Armamentos" : "Armaments Key";
-            else if (iid >= 700000 && iid < 800000) nm = pt ? "Fragmento de Herói" : "Hero Shard";
-            else if (iid >= 20001 && iid <= 20006) nm = pt ? "Pergaminho" : "Scroll";
+            if (iid == 1004) nm = "@weaponKey";
+            else if (iid >= 700000 && iid < 800000) nm = "@shard";
+            else if (iid >= 20001 && iid <= 20006) nm = "@scroll";
             else nm = "Item #" + std::to_string(iid);
         }
         push_entry(icon, nm, kv.second);
@@ -693,7 +672,6 @@ inline std::string build_activities_hub_json(const char* initial_tab = nullptr) 
     load_and_rollover(sec);
 
     const int32_t lang = current_game_language();
-    const bool pt = (lang == 8);  // ConfigTool index 8 = Portuguese
     const int32_t mr = activity_rt::read_saved_max_region();
     const int32_t ch = activity_rt::current_chapter();
     const int32_t gems = read_player_gems();
@@ -741,13 +719,13 @@ inline std::string build_activities_hub_json(const char* initial_tab = nullptr) 
           << ",\"conds\":[";
         for (size_t c = 0; c < 3; ++c) {
             if (c) o << ",";
-            std::string desc = pt ? "Concluir a fase" : "Clear the stage";
+            std::string desc = secret_condition_text(1, 0);
             if (c < cond_ids.size()) {
                 if (Obj cc = get_condition_cfg(cond_ids[c], roots)) {
                     int32_t ctype = 1, cparam = 0;
                     read_cfg_int(cc, "ConditionType", ctype, true);
                     read_cfg_int(cc, "ConditionParam", cparam, true);
-                    desc = format_secret_condition(ctype, cparam, pt);
+                    desc = secret_condition_text(ctype, cparam);
                 }
             }
             o << "\"" << json_esc(desc) << "\"";
@@ -781,7 +759,7 @@ inline std::string build_activities_hub_json(const char* initial_tab = nullptr) 
     if (last_claimed_reward.valid) {
         const auto& cr = last_claimed_reward;
         o << ",\"claimedReward\":{\"chestImg\":\"" << json_esc(cr.chest_img) << "\",\"entries\":[";
-        write_reward_entries(o, pt, cr.gold, cr.gems, cr.exp, cr.items, roots);
+        write_reward_entries(o, cr.gold, cr.gems, cr.exp, cr.items, roots);
         o << "]}";
         last_claimed_reward = ClaimedChestReward{};
     }
@@ -831,7 +809,7 @@ inline void big_result_open_hook(Obj self, Method method) {
     std::ostringstream o;
     o << "{\"lang\":" << lang << ",\"runResult\":{\"passed\":" << (last_run_summary.passed ? "true" : "false")
       << ",\"stage\":" << last_run_summary.stage << ",\"entries\":[";
-    write_reward_entries(o, lang == 8, current_run.gold, current_run.gems, current_run.exp, current_run.items, roots);
+    write_reward_entries(o, current_run.gold, current_run.gems, current_run.exp, current_run.items, roots);
     o << "]}}";
     if (big_result_handle) api.gchandle_free(big_result_handle);
     big_result_handle = api.gchandle_new(self, false);
@@ -1114,9 +1092,15 @@ void uncharted_skill_cb_hook(Obj closure, Obj ui, Method method) {
                 }
             } else if (bcls && ok_d) {
                 // If buff_name_key has no translation (e.g. 5100902), show a clean localized label instead of Chinese.
-                const bool pt = (current_game_language() == 8);
+                // Order of the game: zh-CN, zh-TW, en, ko, ja, de, fr, es, pt, ru, it, id, th, vi, ar, tr.
+                static const char* const kGrandRealmBonus[16] = {
+                    "大秘境奖励", "大祕境獎勵", "Grand Realm Bonus", "대비경 보너스", "大秘境ボーナス", "Bonus: Großes Reich",
+                    "Bonus du grand royaume", "Bono del gran reino", "Bônus do Grande Reino", "Бонус Великого мира",
+                    "Bonus del grande regno", "Bonus Alam Agung", "โบนัสแดนใหญ่", "Thưởng Đại bí cảnh", "مكافأة العالم الكبير",
+                    "Büyük Diyar Bonusu"};
+                const int32_t lang = current_game_language();
                 if (Field fn = api.class_get_field_from_name(bcls, "buff_name")) {
-                    Obj s = roots.retain(api.string_new(pt ? "Bônus do Grande Reino" : "Grand Realm Bonus"));
+                    Obj s = roots.retain(api.string_new(kGrandRealmBonus[lang >= 0 && lang < 16 ? lang : 2]));
                     if (s) api.field_set_value(buff_cfg, fn, s);
                 }
             }
