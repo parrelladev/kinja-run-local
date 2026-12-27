@@ -31,15 +31,17 @@ Níveis 20/40/60/80/100: velocidade de ataque +20%, ATQ +20%, dano crítico +30%
 - **Estrelas.** Cópia do tiro da Varinha Gelada (`Weapon_1002_1`), que faz curva até o inimigo, com o efeito roxo `FX_zidan_fenshen_advance`. O jogo guarda o nome do efeito em campos privados: cada objeto do caminho é copiado antes da troca, e a Varinha não muda.
 - **Aparência própria nas tabelas.** Linha nova em `HeroShow` (1010, com as câmeras do Robin) e duas em `ResourceCfg` (1010 e 2010).
 - **Fila de heróis que arrasta.** Os cartões têm o tamanho original. O jogo já tinha a fila numa lista de rolagem (`UIScrollView` em `HeroItemPanel`, `UIDragScrollView` em cada cartão), mas na vertical e com janela de 986 unidades, maior que a tela: nunca se mexia. `free_row` a põe na horizontal, com a largura da tela, perguntando a escala ao `UIRoot` (durante a criação da tela ela ainda não está embaixo dele, e a resposta seria 1). `show_card` traz inteiro para a vista o herói escolhido. A primeira versão encolhia os cartões (`v3.1.0-lab-mage1` e `mage2`), e a moldura não encaixava: rejeitada pelo usuário.
+- **Fila e treino.** Ao abrir o treino, o jogo empurra a fila uma distância fixa, que só basta para a fila não arrastada: com o Mago sobrava um pedaço do primeiro cartão no canto (visto pelo usuário na `mage3`). `train_hook` a devolve ao início na saída, e `train_back_hook` a traz de volta, sem passar do fim.
 - **Limite de 1 MB** por arquivo em `read_asset`: a pintura vai em 256 cores.
 
 ## Validação (26/12/2026)
 
-**Visto no BlueStacks**, pacote isolado, código da `v3.1.0-lab-mage3`, salvo indicação:
+**Visto no BlueStacks**, pacote isolado, código da `v3.1.0-lab-mage4`, salvo indicação:
 
-- `test_heroes.py` com os cinco heróis: tudo certo em 188 s. Arrastar a fila, ícones, 24 alternâncias entre heróis, obter, nível 5, 8 estrelas, selecionar, reiniciar e começar partida, sem crash;
+- `test_heroes.py` com os cinco heróis: tudo certo em 194 s. Arrastar a fila, treino sem sobra de cartão, ícones, 24 alternâncias entre heróis, obter, nível 5, 8 estrelas, selecionar, reiniciar e começar partida, sem crash;
 - estrelas saindo em leque, fazendo curva e acertando inimigos (369 de dano por acerto, nível 20 e 8 estrelas);
 - fila de heróis: arrastar em cinco velocidades, tocar num cartão cortado, abrir com o Mago escolhido, ir ao treino e voltar. Vai até o último cartão em 720×1280, 1080×2400 e 1200×1600. Não responde no primeiro meio segundo, enquanto os cartões entram;
+- treino aberto e fechado com cada um dos cinco heróis, e com a fila ainda deslizando: nada sobra no canto e a fila volta ao lugar;
 - **Capítulo 1 até a vitória** (código da `mage2`; só a fila mudou depois), com a Varinha Gelada: 106 inimigos, chefe incluído, em 238 s, e 5 fragmentos dele (10 → 15). Foi com a variante de teste que aumenta o dano, então não diz nada sobre equilíbrio;
 - as oito armas nível 100 (1001 a 1008) no menu e no começo de uma partida, sem crash;
 - tela de heróis (troca dos cinco e giro) e depois Desafios, 30 voltas sem queda na `mage2` e 15 com arraste na fila nova. É o caminho que congelou no protótipo em HTML, que não faz parte desta versão;
@@ -48,7 +50,7 @@ Níveis 20/40/60/80/100: velocidade de ataque +20%, ATQ +20%, dano crítico +30%
 
 **Testes de host:** os 19 passaram, com os C++ executados no emulador.
 
-**Não testado:** celular físico; `v3.1.0-lab-mage3` instalada; especial Celestial, Pactos, eventos e Reinos; efeito medido dos talentos 4 e 6; outras línguas na tela (traduções sem revisão de falantes); importar o `save-mago.kinjabak` pela tela.
+**Não testado:** celular físico; `v3.1.0-lab-mage4` instalada; especial Celestial, Pactos, eventos e Reinos; efeito medido dos talentos 4 e 6; outras línguas na tela (traduções sem revisão de falantes); importar o `save-mago.kinjabak` pela tela.
 
 ## Limites conhecidos
 

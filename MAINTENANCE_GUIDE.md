@@ -78,7 +78,7 @@ Erros que já custaram crash ou conclusão errada. Detalhes em [MAINTENANCE_LOG.
 4. Os callbacks originais carregam itens, equipamento, talentos, heróis, regiões, tutorial, jogador e baús. Depois vêm UID/PID locais, relógio e status offline.
 5. `FuncManager.SetOpeningFunc` recebe a lista de menus local. O callback de jogador conclui o login original.
 
-## Hooks instalados (106)
+## Hooks instalados (108)
 
 Fonte: `install_hook()` em `offline_bridge.cpp`. Todos conferem o prólogo de 16 bytes. **Falha:** "aborta" significa que o bridge para (login offline não acontece); "segue" significa só `LOGE` e o jogo continua sem aquela função local. **Original** indica que o hook chama o método original por trampoline.
 
@@ -140,6 +140,8 @@ Fonte: `install_hook()` em `offline_bridge.cpp`. Todos conferem o prólogo de 16
 | `ResourceManager.FetchPrefabSync` | `0x2899be4` | `extra_heroes::fetch_prefab_hook` | segue (sem ele, os heróis novos ficam fora) | sim, por salto (`musttail`) | Os modelos dos heróis novos (`hero_cat_robin`, `hero_cat_mage` e os `display_`) não existem: busca o modelo do herói 1001 e troca malha e texturas naquela instância. Chamado para todo prefab do jogo; o caminho comum só compara o tamanho do nome. Visto no BlueStacks. | [HERO_ROBIN](docs/testing/HERO_ROBIN.md) |
 | `UIHeroInfomation.DoAwake` | `0x13bcccc` | `extra_heroes::hero_screen_awake_hook` | segue | sim, depois do nosso código | Dá ao `heroItem4` e ao `heroItem5` ("???") o componente `UIHeroItem` e os retratos do Robin e do Mago, e faz a fila de cartões arrastar para o lado. Visto no BlueStacks. | [HERO_ROBIN](docs/testing/HERO_ROBIN.md) |
 | `UIHeroInfomation.OnClickItemCallBack` | `0x13bf030` | `extra_heroes::hero_card_hook` | segue | sim, depois do nosso código | Traz o cartão do herói escolhido inteiro para a vista, ao abrir a tela e ao tocar. Sem ele a fila ainda arrasta. Visto no BlueStacks. | [HERO_MAGE](docs/testing/HERO_MAGE.md) |
+| `UIHeroInfomation.OnClickTrainHero` | `0x13c2b48` | `extra_heroes::train_hook` | segue | sim, antes do nosso código | Devolve a fila de cartões ao início ao abrir o treino, para nenhum sobrar no canto. Visto no BlueStacks. | [HERO_MAGE](docs/testing/HERO_MAGE.md) |
+| `UIHeroInfomation.OnClickBack` | `0x13c2c34` | `extra_heroes::train_back_hook` | segue | sim, antes do nosso código | Traz a fila de volta para onde estava. Visto no BlueStacks. | [HERO_MAGE](docs/testing/HERO_MAGE.md) |
 | `UISprite.set_spriteName` | `0x16e9a18` | `extra_heroes::set_sprite_name_hook` | segue | sim, por salto | Serve os ícones de cada herói novo de um atlas próprio e devolve o original quando o sprite é reaproveitado. `UISprite.set_atlas` chama este método por dentro: durante a troca o gancho só repassa (`switching_atlas`). Visto no BlueStacks. | [HERO_ROBIN](docs/testing/HERO_ROBIN.md) |
 | `ET.TalentHelper.UpgradeTalent` | `0x28fd814` | `local_talent_upgrade_hook` | segue | não | Talentos comuns (101) e azuis (40001). | log v56/v75 |
 | `ET.HeroHelper.EquipHero` | `0x296b5b8` | `hero_equip_hook` | segue | não | Seleção de herói. | [HEROES_V126](docs/testing/HEROES_V126.md) |

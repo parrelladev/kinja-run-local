@@ -81,6 +81,15 @@ def tap_card(game, card):
     time.sleep(0.4)  # the game slides a cut card into view
 
 
+def cards_left(game):
+    """Bright pixels where the training page has only its dark blue bar: a card the row left behind."""
+    import io
+    from PIL import Image
+    picture = Image.open(io.BytesIO(game.adb('exec-out', 'screencap', '-p', binary=True))).convert('RGB')
+    bar = picture.crop((180, 1165, 720, 1280))  # on a 720x1280 screen, right of the Back button
+    return sum(count for count, pixel in bar.getcolors(bar.width * bar.height) if max(pixel) > 150) > 20
+
+
 def heroes_on_screen(game):
     """Cards that are not a "???" plate. Restarts first: the game may be on any screen."""
     game.boot()
@@ -225,6 +234,8 @@ def main():
 
         tap_card(game, last)
         game.click(SCREEN, 'btnTrainHero')
+        time.sleep(1.5)
+        r.check(not cards_left(game), 'nenhum cartão sobra no canto do treino')
         mine = lambda s: next(h for h in s['heroes'] if h['id'] == heroes[-1])
         for level in range(2, 6):
             game.click(SCREEN, 'btnUpgrade')

@@ -641,41 +641,61 @@ inline bool free_row(backup_ui::Ui& ui, Obj screen) {
     return ui.run(find_method(panel, "set_baseClipRegion", {"UnityEngine.Vector4"}), row.panel, args, "Hero row window size");
 }
 
+inline bool slide_row(backup_ui::Ui& ui, const CardRow& row, float x) {
+    UnityVector3 to{}, still{};
+    if (!read_vector(ui, row.panel_t, "get_localPosition", to)) return false;
+    to.x = x;
+    float strength = 13.0f;
+    void* stop[] = {&still};
+    void* args[] = {row.panel_go, &to, &strength};
+    return ui.run(find_method(api.object_get_class(row.scroll), "set_currentMomentum", {"UnityEngine.Vector3"}), row.scroll, stop, "Hero row stop") &&
+           ui.run(find_method(find_class("", "SpringPanel"), "Begin", {"UnityEngine.GameObject", "UnityEngine.Vector3", "System.Single"}), nullptr, args, "Hero row slide");
+}
+
+inline bool in_training(Obj screen, bool& value) {
+    Field flag = api.class_get_field_from_name(api.object_get_class(screen), "_inTrain");
+    uint8_t raw = 0;
+    if (!flag) return fail("Hero screen has no training flag");
+    api.field_get_value(screen, flag, &raw);
+    value = raw != 0;
+    return true;
+}
+
+// Where a card is in the row that was not dragged: its middle, and half of its width with a margin.
+inline bool card_place(backup_ui::Ui& ui, const CardRow& row, Obj card, float& middle, float& half) {
+    Obj picture = card ? ui.find(card, "imgIconTex") : nullptr;
+    Obj image = picture ? ui.comp(ui.go(picture), find_class("", "UITexture")) : nullptr;
+    UnityVector3 grid{}, at{}, inside{};
+    int32_t width = 0;
+    if (!image || !read_vector(ui, row.grid, "get_localPosition", grid) || !read_vector(ui, card, "get_localPosition", at) ||
+        !read_vector(ui, picture, "get_localPosition", inside) ||
+        !to_int(ui.call(find_method(ui.widget, "get_width", {}), image, nullptr, "Hero card width"), width)) return fail("Hero card not found in the row");
+    middle = grid.x + at.x + inside.x;
+    half = width * 0.5f + 14.0f;
+    return true;
+}
+
 // Brings the chosen card whole into view: at once when the screen opens, sliding after a tap on a cut card.
 inline bool show_card(backup_ui::Ui& ui, Obj screen, Obj picture, bool slide) {
-    constexpr float kMargin = 14.0f;
-    Field in_training = api.class_get_field_from_name(api.object_get_class(screen), "_inTrain");
-    uint8_t training = 0;
-    if (!in_training) return fail("Hero screen has no training flag");
-    api.field_get_value(screen, in_training, &training);
+    bool training = false;
+    if (!in_training(screen, training)) return false;
     if (training) return true;
     CardRow row;
-    UnityVector3 grid{}, first{}, inside{}, card{};
-    int32_t width = 0;
+    float middle = 0, half = 0;
     Obj picture_t = ui.call(find_method(ui.component, "get_transform", {}, true), picture, nullptr, "Hero card transform");
-    Obj card_t = picture_t ? ui.call(find_method(ui.transform, "get_parent", {}), picture_t, nullptr, "Hero card parent") : nullptr;
-    if (!card_t || !card_row(ui, screen, row) || !read_vector(ui, row.grid, "get_localPosition", grid) ||
-        !read_vector(ui, card_t, "get_localPosition", card) || !read_vector(ui, picture_t, "get_localPosition", inside) ||
-        !read_vector(ui, ui.find(row.grid, "heroItem1"), "get_localPosition", first) ||
-        !to_int(ui.call(find_method(ui.widget, "get_width", {}), picture, nullptr, "Hero card width"), width)) return fail("Hero card not found in the row");
-    const float middle = grid.x + card.x + inside.x, half = width * 0.5f + kMargin;
+    Obj card = picture_t ? ui.call(find_method(ui.transform, "get_parent", {}), picture_t, nullptr, "Hero card parent") : nullptr;
+    if (!card || !card_row(ui, screen, row) || !card_place(ui, row, card, middle, half)) return false;
     float x = row.x;
     if (middle + half + x > row.half) x = row.half - half - middle;
     if (middle - half + x < -row.half) x = -row.half + half - middle;
     if (x > 0) x = 0;
     if (x > row.x - 1 && x < row.x + 1) return true;
-    UnityVector3 to{x, 0, 0}, at{};
-    if (!read_vector(ui, row.panel_t, "get_localPosition", at)) return false;
-    to.y = at.y;
-    to.z = at.z;
-    if (slide) {
-        float strength = 13.0f;
-        void* args[] = {row.panel_go, &to, &strength};
-        return ui.run(find_method(find_class("", "SpringPanel"), "Begin", {"UnityEngine.GameObject", "UnityEngine.Vector3", "System.Single"}), nullptr, args, "Hero row slide");
-    }
+    if (slide) return slide_row(ui, row, x);
+    UnityVector3 to{};
+    if (!read_vector(ui, row.panel_t, "get_localPosition", to)) return false;
     struct { float x, y; } offset{-x, 0};
     void* args[] = {&offset};
-    return ui.position(row.panel_go, to.x, to.y, to.z) &&
+    return ui.position(row.panel_go, x, to.y, to.z) &&
            ui.run(find_method(api.object_get_class(row.panel), "set_clipOffset", {"UnityEngine.Vector2"}), row.panel, args, "Hero row window place");
 }
 
@@ -690,6 +710,47 @@ void hero_card_hook(Obj self, Obj item, Obj picture, Obj config, Obj info, bool 
         last_error = saved;
     }
     __attribute__((musttail)) return original_hero_card(self, item, picture, config, info, clicked, method);
+}
+
+// Opening the training page, the game pushes the row aside by a fixed distance, enough only for a row that was not
+// dragged: the first cards stayed in the corner. The row goes back to its start on the way out, and returns after.
+using HeroButtonOriginal = void (*)(Obj, Obj, Method);
+HeroButtonOriginal original_train = nullptr, original_train_back = nullptr;
+float row_before_training = 0;
+
+inline bool row_for_training(Obj screen, bool entering) {
+    backup_ui::Ui ui;
+    ui.keep(screen);
+    bool training = false;
+    CardRow row;
+    if (!in_training(screen, training)) return false;
+    if (training != entering) return true;  // the game ignored the tap: still moving
+    if (!card_row(ui, screen, row)) return false;
+    if (entering) {
+        // A row still gliding may be past its end.
+        int32_t cards = 0;
+        float middle = 0, half = 0;
+        if (!to_int(ui.call(find_method(ui.transform, "get_childCount", {}), row.grid, nullptr, "Hero row cards"), cards) ||
+            !card_place(ui, row, ui.find(row.grid, ("heroItem" + std::to_string(cards)).c_str()), middle, half)) return false;
+        row_before_training = std::min(0.0f, std::max(row.x, row.half - half - middle));
+    }
+    return slide_row(ui, row, entering ? 0 : row_before_training);
+}
+
+void train_hook(Obj self, Obj button, Method method) {
+    original_train(self, button, method);
+    if (!self || !data_ready) return;
+    const std::string saved = last_error;
+    if (!row_for_training(self, true)) LOGE("Hero row not put away: %s", last_error.c_str());
+    last_error = saved;
+}
+
+void train_back_hook(Obj self, Obj button, Method method) {
+    original_train_back(self, button, method);
+    if (!self || !data_ready) return;
+    const std::string saved = last_error;
+    if (!row_for_training(self, false)) LOGE("Hero row not brought back: %s", last_error.c_str());
+    last_error = saved;
 }
 
 void hero_screen_awake_hook(Obj self, Method method) {
