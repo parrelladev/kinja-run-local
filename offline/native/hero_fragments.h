@@ -18,14 +18,22 @@ struct FragmentHeroCandidate {
     int fragment_id = 0;       // HeroCfg.fragment_id; <= 0 means unusable
 };
 
-// Order of `heroes`: configuration order (1001, 4002, 4003).
+inline bool can_use_fragments(const FragmentHeroCandidate& h) {
+    return h.fragment_id > 0 && (h.owned ? !h.star_capped : h.receivable);
+}
+
+// Order of `heroes`: configuration order (1001, 4002..4005).
+// 0) After the hero menu opens, the hero the player chose on the hero screen (`wanted`), while he can use them.
 // 1) After the hero menu opens (Chapter 5), the first unowned receivable hero
 //    collects fragments until it can be unlocked.
 // 2) Otherwise the selected hero, if its next star exists.
 // 3) Otherwise the first other owned hero that can still gain a star.
 // Returns the index into `heroes`, or -1 when no hero can use fragments.
 inline int choose_fragment_hero(const std::vector<FragmentHeroCandidate>& heroes, int selected_hero,
-                                bool hero_menu_open) {
+                                bool hero_menu_open, int wanted = 0) {
+    if (hero_menu_open && wanted > 0)
+        for (size_t i = 0; i < heroes.size(); ++i)
+            if (heroes[i].hero_id == wanted && can_use_fragments(heroes[i])) return static_cast<int>(i);
     if (hero_menu_open)
         for (size_t i = 0; i < heroes.size(); ++i)
             if (!heroes[i].owned && heroes[i].receivable && heroes[i].fragment_id > 0) return static_cast<int>(i);

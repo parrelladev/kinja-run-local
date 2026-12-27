@@ -161,6 +161,11 @@ public final class BackupStoreTest {
         for(String bad:new String[]{"{\"Version\":1,\"WeaponMask\":256}","{\"Version\":2,\"WeaponMask\":1}","{\"Version\":1}","{\"Version\":1,\"WeaponMask\":1,\"X\":1}"}){
             Map<String,byte[]> malformed=copy(incoming);malformed.put("primordial_state.json",bad.getBytes(StandardCharsets.UTF_8));rejects(()->BackupStore.encode(malformed),"primordial state schema "+bad);
         }
+        Map<String,byte[]> withShards=copy(incoming);withShards.put("hero_shards.json","{\"Version\":1,\"HeroId\":4005}".getBytes(StandardCharsets.UTF_8));
+        check(Arrays.equals(BackupStore.decode(BackupStore.encode(withShards)).get("hero_shards.json"),withShards.get("hero_shards.json")),"hero shards round trip");
+        for(String bad:new String[]{"{\"Version\":1,\"HeroId\":4999}","{\"Version\":2,\"HeroId\":0}","{\"Version\":1}","{\"Version\":1,\"HeroId\":0,\"X\":1}"}){
+            Map<String,byte[]> malformed=copy(incoming);malformed.put("hero_shards.json",bad.getBytes(StandardCharsets.UTF_8));rejects(()->BackupStore.encode(malformed),"hero shards schema "+bad);
+        }
         // Fourth hero (4004) and his shards; stars and levels follow the same table as the others.
         String robin="{\"EquipHeroId\":4004,\"HerosInfo\":[{\"HeroId\":1001,\"Level\":1,\"Star\":1,\"HeroTalent\":[10010101]},{\"HeroId\":4004,\"Level\":LV,\"Star\":2,\"HeroTalent\":[40040101,40040102]}]}";
         Map<String,byte[]> withRobin=copy(incoming);withRobin.put("seed_heroes.json",robin.replace("LV","30").getBytes(StandardCharsets.UTF_8));

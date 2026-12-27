@@ -42,7 +42,7 @@ Níveis 20/40/60/80/100: velocidade de ataque +20%, ATQ +20%, taxa crítica +10%
 
 ## Save de teste
 
-`saves/save-robin.kinjabak` (importar pela tela de Backup; **substitui o progresso atual**): Robin bloqueado com 1800 fragmentos, o bastante para liberar e chegar a 8 estrelas, moedas e item de nível, equipamentos no máximo com o Arco de Chamas equipado, e os 150 capítulos abertos. Só para builds com o Robin. Aceito pelo `BackupStore.decode` de produção; importado pelo usuário na `v3.1.0-lab-hero3` (o perfil "Save Robin" foi visto no jogo dele). Com esse equipamento, não serve para julgar o equilíbrio. O comando está no topo de `tools/saves/make_god_save.py`.
+`.local/saves/save-robin.kinjabak` (importar pela tela de Backup; **substitui o progresso atual**): Robin bloqueado com 1800 fragmentos, o bastante para liberar e chegar a 8 estrelas, moedas e item de nível, equipamentos no máximo com o Arco de Chamas equipado, e os 150 capítulos abertos. Só para builds com o Robin. Aceito pelo `BackupStore.decode` de produção; importado pelo usuário na `v3.1.0-lab-hero3` (o perfil "Save Robin" foi visto no jogo dele). Com esse equipamento, não serve para julgar o equilíbrio. O comando está no topo de `tools/saves/make_god_save.py`.
 
 ## Se algo falhar
 

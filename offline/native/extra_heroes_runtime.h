@@ -760,6 +760,12 @@ inline bool show_card(backup_ui::Ui& ui, Obj screen, Obj picture, bool slide) {
            ui.run(find_method(api.object_get_class(row.panel), "set_clipOffset", {"UnityEngine.Vector2"}), row.panel, args, "Hero row window place");
 }
 
+}  // namespace extra_heroes
+
+#include "hero_shards.h"  // uses the helpers above, and is used by the hooks below
+
+namespace extra_heroes {
+
 using HeroCardOriginal = void (*)(Obj, Obj, Obj, Obj, Obj, bool, Method);
 HeroCardOriginal original_hero_card = nullptr;
 
@@ -768,6 +774,10 @@ void hero_card_hook(Obj self, Obj item, Obj picture, Obj config, Obj info, bool 
     if (self && picture && data_ready) {
         const std::string saved = last_error;
         { backup_ui::Ui ui; ui.keep(self); ui.keep(picture); if (!show_card(ui, self, picture, clicked)) LOGE("Hero card not brought into view: %s", last_error.c_str()); }
+        int32_t id = 0;
+        bool training = false;
+        if (!in_training(self, training) || !hero_cfg_int(config, "id", id) || !hero_shards::refresh(self, training ? 0 : id))
+            LOGE("Shard button: %s", last_error.c_str());
         last_error = saved;
     }
     __attribute__((musttail)) return original_hero_card(self, item, picture, config, info, clicked, method);
@@ -799,9 +809,12 @@ inline bool row_for_training(Obj screen, bool entering) {
 }
 
 void train_hook(Obj self, Obj button, Method method) {
+    if (self && data_ready && hero_shards::is_ours(button)) return hero_shards::click(self);
     original_train(self, button, method);
     if (!self || !data_ready) return;
     const std::string saved = last_error;
+    bool training = false;
+    if (in_training(self, training) && training && !hero_shards::refresh(self, 0)) LOGE("Shard button: %s", last_error.c_str());
     if (!row_for_training(self, true)) LOGE("Hero row not put away: %s", last_error.c_str());
     last_error = saved;
 }
@@ -811,6 +824,8 @@ void train_back_hook(Obj self, Obj button, Method method) {
     if (!self || !data_ready) return;
     const std::string saved = last_error;
     if (!row_for_training(self, false)) LOGE("Hero row not brought back: %s", last_error.c_str());
+    bool training = true;
+    if (in_training(self, training) && !training && !hero_shards::refresh(self, hero_shards::hero_on_screen(self))) LOGE("Shard button: %s", last_error.c_str());
     last_error = saved;
 }
 

@@ -361,10 +361,16 @@ bool local_hero_action(int operation, int32_t id, Roots& roots) {
     LOGI("Hero committed operation=%d id=%d selected=%d gold=%lld->%d item=%d count=%lld->%d",operation,id,next_selected,(long long)gold,live_gold,item,(long long)count,live_count);
     return true;
 }
+int32_t wanted_hero();
+bool save_wanted_hero(int32_t id);
 Obj hero_action_hook(int operation,int32_t id) {
     Roots roots;
     if (hero_busy.exchange(true)) return complete_local_task(hero_tasks[operation],nullptr,false,roots);
+    // Unlocked: back to the order until another choice. Before the action, which draws the hero screen again.
+    const bool wanted=operation==1 && wanted_hero()==id;
+    if (wanted) save_wanted_hero(0);
     const bool ok=local_hero_action(operation,id,roots);
+    if (wanted && !ok) save_wanted_hero(id);
     hero_busy.store(false);
     if (ok && operation>=2) challenges_rt::record_hero();
     return complete_local_task(hero_tasks[operation],nullptr,ok,roots);

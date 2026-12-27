@@ -62,4 +62,5 @@ Um desafio só entra se o botão dele existe (`set_local_opening_functions`): Lo
 - `test_first_hero.py` (Mago) e `test_heroes.py` (os cinco) passaram na cópia final. Uma rodada antes do `test_heroes.py`, só com três heróis e com o aviso de versão nova por cima, falhou ao obter o herói; dispensado o aviso e com os cinco, passou. Qual dos dois causou não foi separado.
 - O equilíbrio da `first11` só foi visto no teste automático e na simulação, não no jogo.
 - Página nos 16 idiomas no navegador, sem texto cortado. Só português e inglês foram revisados por quem lê a língua.
-- **Não visto no jogo:** vitória de capítulo, Boss Infinito, Desafio Diário e Reino Secreto contando; virada de dia e de semana; celular de verdade.
+- Vitória de verdade no Capítulo 1: contou 104 abates, 1 vitória e 1 sem renascer, no dia e na semana.
+- **Não visto no jogo:** Boss Infinito, Desafio Diário e Reino Secreto contando; virada de dia e de semana; celular de verdade.

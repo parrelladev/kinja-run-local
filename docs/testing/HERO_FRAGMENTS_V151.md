@@ -1,5 +1,19 @@
 # Fragmentos de herói — fonte offline (código pronto, sem build)
 
+## O jogador escolhe quem recebe (v3.2.0, 27/12/2026)
+
+Pedido do usuário: com a escolha do primeiro herói, a ordem fixa fazia quem começasse com a Lâmina esperar 64 vitórias pelo Mago.
+
+![O botão num herói liberado, num bloqueado e no Mago escolhido](images/hero-shards.jpg)
+
+- **Tela de heróis:** botão "Juntar fragmentos" abaixo dos botões do jogo, em qualquer herói que ainda use fragmentos (bloqueado, para liberar; liberado, para estrelas). Fica verde, "Juntando fragmentos", em quem recebe.
+- **Selo "+5"** no cartão de quem recebe agora, escolhido ou pela ordem automática. O Hardcore dá mais, mas o selo mostra sempre 5.
+- **Sem escolha, nada muda.** Ao liberar o herói escolhido, ou quando ele chega às oito estrelas, volta a ordem automática. Os fragmentos já ganhos ficam com cada herói.
+- **Antes do fim do Capítulo 5** o menu de heróis está fechado e a escolha não existe: vão para o herói em uso.
+- Código em `offline/native/hero_shards.h`. O botão é uma cópia do "Obter" e usa o clique de "Treinar" (`train_hook`), que o reconhece pelo nome. Save em `hero_shards.json`, também no backup.
+
+**Validação (BlueStacks, cópia de teste):** escolher, trocar, sumir no treino e voltar, continuar depois de reabrir o jogo, liberar o Mago (a escolha volta a 0 e o selo vai para o Cavaleiro). Vitória de verdade no Capítulo 1, com a Lâmina em uso e o Mago escolhido: ele foi de 20 para 25 fragmentos, na tela de resultado e no save. O botão coube em português, alemão, francês (duas linhas) e árabe. `hero_fragments_test` e `BackupStoreTest` cobrem a regra e o arquivo. **Não visto:** celular, telas largas, as outras 12 línguas dentro do jogo (textos sem revisão de falantes).
+
 ## Problema
 
 O save do usuário (26/11/2026) não tem nenhum fragmento de herói (701001, 704002, 704003). Gastar fragmentos já funciona offline: obter 4002/4003 (80) e subir estrela (`HeroStarCfg.item_cost`, ex.: 120, depois 160), validado em QA na v124–v126. Mas nenhuma rota offline **gerava** fragmentos:

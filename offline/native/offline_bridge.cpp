@@ -5859,34 +5859,40 @@ bool log_offline_perk_statuses(Obj player_manager, Roots& roots) {
 // offline-capable portion of that response from the local save.
 #include "hero_offline.h"
 
-// User-approved offline source for hero fragments (no offline source existed:
-// 1.9.1 delivered them through online offers/events). Each won run adds
-// kinja::kVictoryHeroFragments of HeroCfg.fragment_id for the hero chosen by
-// choose_fragment_hero. The fragments join the EndGame reward list, so they
-// are saved, shown on the original result screen and reconciled by
-// OnItemInit with the other victory items. Any read failure grants nothing.
-void plan_victory_hero_fragments(std::vector<std::pair<int, int>>& rewards) {
-    const std::string saved_error = last_error;
-    Roots roots;
-    auto skip = [&](const char* why) {
-        LOGE("Victory hero fragments skipped: %s %s", why, last_error.c_str());
-        last_error = saved_error;
-    };
+// The hero chosen by the player to get the shards of the wins (hero_shards.h); 0 = nobody chosen.
+std::string wanted_hero_path() { return files_dir + "/offline_save/hero_shards.json"; }
+
+int32_t wanted_hero() {
+    std::ifstream saved(wanted_hero_path(), std::ios::binary);
+    const std::string json((std::istreambuf_iterator<char>(saved)), std::istreambuf_iterator<char>());
+    int64_t id = 0;
+    return json_read_int(json, "HeroId", id) && id > 0 && id <= INT32_MAX ? static_cast<int32_t>(id) : 0;
+}
+
+bool save_wanted_hero(int32_t id) {
+    return write_file(wanted_hero_path(), "{\"Version\":1,\"HeroId\":" + std::to_string(id) + "}\n") && wanted_hero() == id;
+}
+
+// Starter 1001, the two receivable heroes of 1.9.1 and the new ones: also the order of the cards on the hero screen.
+const std::vector<int> kFragmentHeroOrder{1001, 4002, 4003, kinja::kRobinHeroId, kinja::kMageHeroId};
+
+// Every hero with shards, and the one that gets those of the next win (-1 = nobody can use them).
+bool fragment_heroes(std::vector<kinja::FragmentHeroCandidate>& candidates, int& index, Roots& roots,
+                     bool* open = nullptr, int* running = nullptr) {
     std::vector<LocalHeroRecord> owned;
     int selected = 0;
-    if (!read_saved_heroes(load_seed("seed_heroes.json"), owned, selected)) return skip("unreadable hero save");
+    if (!read_saved_heroes(load_seed("seed_heroes.json"), owned, selected)) return fail("unreadable hero save");
     bool menu_open = false;
-    if (!local_hero_function_open(menu_open, roots)) return skip("hero menu state unavailable");
+    if (!local_hero_function_open(menu_open, roots)) return fail("hero menu state unavailable");
     Klass hc = find_class("", "HeroManager");
     Obj hm = hc ? singleton(hc, roots) : nullptr;
     Method cfg_get = hc ? find_method(hc, "GetHeroCfg", {"System.Int32"}) : nullptr;
     Method star_get = hc ? find_method(hc, "GetHeroStarCfgOne", {"System.Int32", "System.Int32"}) : nullptr;
-    if (!hm || !cfg_get || !star_get) return skip("original HeroManager APIs unavailable");
-    // Starter 1001, the two receivable heroes of 1.9.1 and the new ones (skipped if their rows are not loaded).
-    std::vector<int> ids{1001, 4002, 4003, kinja::kRobinHeroId, kinja::kMageHeroId};
+    if (!hm || !cfg_get || !star_get) return fail("original HeroManager APIs unavailable");
+    std::vector<int> ids = kFragmentHeroOrder;  // the new ones are skipped if their rows are not loaded
     for (const auto& hero : owned)
         if (std::find(ids.begin(), ids.end(), hero.id) == ids.end()) ids.push_back(hero.id);
-    std::vector<kinja::FragmentHeroCandidate> candidates;
+    candidates.clear();
     for (int id : ids) {
         kinja::FragmentHeroCandidate c;
         c.hero_id = id;
@@ -5910,7 +5916,29 @@ void plan_victory_hero_fragments(std::vector<std::pair<int, int>>& rewards) {
         }
         candidates.push_back(c);
     }
-    const int index = kinja::choose_fragment_hero(candidates, selected, menu_open);
+    index = kinja::choose_fragment_hero(candidates, selected, menu_open, wanted_hero());
+    if (open) *open = menu_open;
+    if (running) *running = selected;
+    return true;
+}
+
+// User-approved offline source for hero fragments (no offline source existed:
+// 1.9.1 delivered them through online offers/events). Each won run adds
+// kinja::kVictoryHeroFragments of HeroCfg.fragment_id for the hero chosen by
+// choose_fragment_hero. The fragments join the EndGame reward list, so they
+// are saved, shown on the original result screen and reconciled by
+// OnItemInit with the other victory items. Any read failure grants nothing.
+void plan_victory_hero_fragments(std::vector<std::pair<int, int>>& rewards) {
+    const std::string saved_error = last_error;
+    Roots roots;
+    auto skip = [&](const char* why) {
+        LOGE("Victory hero fragments skipped: %s %s", why, last_error.c_str());
+        last_error = saved_error;
+    };
+    std::vector<kinja::FragmentHeroCandidate> candidates;
+    int index = -1, selected = 0;
+    bool menu_open = false;
+    if (!fragment_heroes(candidates, index, roots, &menu_open, &selected)) return skip("heroes");
     if (index < 0) return skip("no hero can use fragments");
     const auto& target = candidates[static_cast<size_t>(index)];
     auto existing = std::find_if(rewards.begin(), rewards.end(),

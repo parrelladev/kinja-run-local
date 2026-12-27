@@ -16,7 +16,7 @@ When the Kinja Run servers went down, the game was about to be forgotten. This f
 
 ## Meet the heroes
 
-Pick one of the five to start your adventure, and unlock the others with 80 shards each. From Chapter 5 on, every win gives shards of the next hero you don't have.
+Pick one of the five to start your adventure, and unlock the others with 80 shards each. From the end of Chapter 5 on, you choose who gets the shards of your wins, right on the hero screen.
 
 | | Hero | In battle | From |
 |:---:|---|---|---|
@@ -89,7 +89,7 @@ A tier above Mythic +4. Fuse a Mythic +4 weapon with three Mythic copies of it o
 <details>
 <summary><b>Does it need internet?</b></summary>
 
-No. The game only uses it to check GitHub for new versions when it opens, and to download one if you ask. Without internet, everything works the same.
+No. Without internet, everything works the same. What this project added only uses it to check GitHub for new versions when the game opens, and to download one if you ask. The original game also carries advertising and statistics tools (Facebook, AppLovin, Unity Ads and others) that still connect when it opens; they show no ads. To play with no connections at all, turn off the internet.
 </details>
 
 <details>

@@ -76,6 +76,18 @@ int main() {
     four.push_back({kMageHeroId, false, true, false, kMageFragmentId});
     assert(choose_fragment_hero(four, 1001, true) == 4);
 
+    // The choice of the player: any hero that can use shards, only with the hero menu open.
+    assert(choose_fragment_hero(four, 1001, true, 4002) == 1);   // owned: his stars, before a locked hero
+    four[1].star_capped = true;
+    assert(choose_fragment_hero(four, 1001, true, 4002) == 4);   // nothing left for him: back to the order
+    std::vector<FragmentHeroCandidate> blade{{1001, true, true, false, 701001}, {4002, false, true, false, 704002},
+        {kMageHeroId, false, true, false, kMageFragmentId}};
+    assert(choose_fragment_hero(blade, 1001, true, kMageHeroId) == 2);
+    assert(choose_fragment_hero(blade, 1001, false, kMageHeroId) == 0);
+    assert(choose_fragment_hero(blade, 1001, true, 4999) == 1);
+    blade[2].receivable = false;
+    assert(choose_fragment_hero(blade, 1001, true, kMageHeroId) == 1);
+
     check_rows(kRobinRows, kRobinIcons, kRobinVolleys, kRobinSheetSize);
     check_rows(kMageRows, kMageIcons, kMageVolleys, kMageSheetSize);
     std::puts("PASS: victory hero fragment target selection");

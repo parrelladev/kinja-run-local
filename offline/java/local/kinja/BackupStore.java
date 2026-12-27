@@ -12,7 +12,7 @@ final class BackupStore {
     static final String[] FILES = {"seed_player.json", "seed_regions.json", "seed_items.json",
         "seed_equipment.json", "seed_talents.json", "seed_heroes.json", "seed_guide.json",
         "seed_shop_chests.json", "hangup_local_state.json", "shop_daily_claim.json", "local_preferences.json",
-        "chapter_rewards.json", "reward_ledger.json", "challenges_state.json", "pacts_state.json", "activity_state.json", "secret_state.json", "primordial_state.json"};
+        "chapter_rewards.json", "reward_ledger.json", "challenges_state.json", "pacts_state.json", "activity_state.json", "secret_state.json", "primordial_state.json", "hero_shards.json"};
     static final String[] JOURNALS = {"talent_purchase_pending.json", "equip_upgrade_pending",
         "chest_purchase_pending", "hero_pending", "shop_daily_claim_pending.json"};
     interface Disk {
@@ -343,6 +343,11 @@ final class BackupStore {
             Map<String,Object> v=models.get("primordial_state.json");
             if(v.size()!=2 || num(v,"Version",1,1)!=1)throw invalid();
             num(v,"WeaponMask",0,255);
+        }
+        if (models.containsKey("hero_shards.json")) {
+            // Who gets the hero shards: {"Version":1,"HeroId":0 or a hero}. Optional: older backups lack it.
+            Map<String,Object> v=models.get("hero_shards.json"); long id=num(v,"HeroId",0,Integer.MAX_VALUE);
+            if(v.size()!=2 || num(v,"Version",1,1)!=1 || (id!=0 && !BackupCatalog.has(BackupCatalog.HEROES,id)))throw invalid();
         }
         if (models.containsKey(FILES[14])) {
             // Pactos de Punição: {"Version":1,"ActiveMask":0..31}. Optional: older backups lack it.
