@@ -60,7 +60,7 @@ class Game:
         if 'Success' not in self.adb('install', '-r', str(pathlib.Path(apk).resolve()), timeout=300):
             raise QaError('install failed')
 
-    def boot(self, timeout=90):
+    def boot(self, timeout=60):
         """Restart the game and return, in seconds, how long it took to reach the Home screen."""
         self.close()
         self.adb('shell', 'am', 'force-stop', self.package)
@@ -74,6 +74,10 @@ class Game:
             except (OSError, QaError):
                 self.close()
                 time.sleep(0.5)
+            # On a fresh install the Play Games sign-in opens on top and Unity stops: cancel it.
+            if self.front() == 'com.google.android.gms':
+                self.adb('shell', 'input', 'keyevent', 'BACK')
+                time.sleep(3)  # it closes slowly, and a second Back would close the game
         raise QaError('no Home screen in %d s (in front: %s)' % (timeout, self.front()))
 
     # ---- channel ----------------------------------------------------------------------------------

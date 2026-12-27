@@ -53,5 +53,5 @@ Parte de um save fixo e confere: ícones de cada herói sozinho; ícones de cada
 - Não joga: começa a partida, mas não desvia nem mede dano.
 - Confere se o ícone existe no atlas, não se está bonito. Modelo 3D, cor e posição ainda pedem uma olhada na foto que o roteiro salva.
 - O jogo precisa estar na frente. Em segundo plano o Unity para, e o canal avisa em vez de travar.
-- A primeira abertura depois de instalar do zero leva de um a dois minutos; as seguintes, uns 10 s. Causa não investigada.
+- Na primeira abertura depois de instalar do zero, o login do Play Jogos abre por cima e o Unity para. `boot` o cancela com um Voltar; a abertura leva uns 20 s, e as seguintes, 10 s.
 - `quality_lv_4`, um enfeite do jogo original, não tem desenho para nenhum herói; o roteiro o ignora.

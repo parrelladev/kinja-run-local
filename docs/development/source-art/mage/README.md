@@ -1,8 +1,8 @@
-# Mago (quinto herói, em construção)
+# Mago das Sombras: fontes da arte
 
 `reference_turnaround.jpg`: quatro vistas criadas pelo usuário no Gemini (26/12/2026). Foram desenhadas sobre o corpo do Robin e coincidem com ele em poucos pixels.
 
-`model_preview.jpg`: em cima, a referência; no meio, o modelo nas mesmas vistas; embaixo, em diagonal.
+`model_preview.jpg` (com a primeira pintura): em cima, a referência; no meio, o modelo nas mesmas vistas; embaixo, em diagonal.
 
 ## Como o modelo é feito
 
@@ -14,11 +14,8 @@
 
 Cerca de 6.200 vértices e 5.900 triângulos (o Robin tem 4.900 e 5.800).
 
-## Estado
+## Artes do usuário (`art/`)
 
-- Modelo e pintura: vistos no BlueStacks em 26/12/2026, numa cópia de teste descartável com o mago no lugar do Robin ([in_game.jpg](in_game.jpg)): tela de heróis, treino, Equipamento, corrida, salto, queda e mergulho. A roupa acompanha braços e pernas; nenhum crash.
-- Ajustes dessa sessão: pintura clareada (o pelo preto virava mancha na pista) e cor do pescoço. A cor nova do pescoço foi vista só no computador.
-- Na pista ele ainda é escuro: ao ligar o herói, testar `_Emission` maior que o 1.1 do Robin.
-- Falta: nome, poderes, cartão, ícones, textos, a execução para mais de um herói novo ([NEW_HERO](../../NEW_HERO.md)), arma na mão e uma partida inteira.
-- No jogo, o personagem sai espelhado em relação à referência: o bracelete pontudo e o lado roxo da capa ficam do outro lado. É a orientação do corpo original.
-- Os arquivos gerados ainda não vão para `offline/assets/ui`.
+Geradas por ele no Gemini a partir dos pedidos do projeto: `card.png`, `portrait.png`, `icon_1.png` a `icon_8.png` e as quatro vistas em alta definição. `turnaround_hd.jpg` são essas vistas já alinhadas à primeira referência (coincidência de 97% do contorno); é ela que pinta o modelo. Trocar um arquivo e rodar `make_mage_model.py` e `make_mage_art.py` atualiza o jogo.
+
+O herói e o que foi testado: [HERO_MAGE](../../../testing/HERO_MAGE.md).

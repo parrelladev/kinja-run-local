@@ -30,7 +30,7 @@ Níveis 20/40/60/80/100: velocidade de ataque +20%, ATQ +20%, taxa crítica +10%
 | Linhas de tabela e textos nas 16 línguas | `tools/assets/make_robin_data.py` → `offline/native/robin_data.h` |
 | Malha e texturas | `tools/assets/make_robin_model.py` → `robin_model.bundle`, `robin_color.png`, `robin_light.png` |
 | Cartão, fragmento e ícones | `tools/assets/make_robin_art.py` → `robin_card.png`, `robin_icons.png`, `offline/native/robin_icons.h` |
-| Execução | `offline/native/robin_runtime.h` |
+| Execução | `offline/native/extra_heroes_runtime.h` (até a `lab-hero3`, `robin_runtime.h`) |
 
 1. **Dados.** Antes de o login ler heróis, cada linha vira um objeto original (`JsonConvert`) e entra nas tabelas em memória: o array de `ConfigDataManager._allCfgDic`, o dicionário estático da classe, `BuffCfgDto.Init`, `LanguageManager` e `HeroManager.InitCfgData`. Depois confere: 4 heróis, 8 talentos por grupo, nível máximo 100.
 2. **Rajada.** O grupo de disparo `Weapon_1003_1` (arco) é clonado como `hero_star_skill_4004_1` a `_5`, só com outro ID e outra linha de `SkillEditorCfg`.
@@ -46,7 +46,7 @@ Níveis 20/40/60/80/100: velocidade de ataque +20%, ATQ +20%, taxa crítica +10%
 
 ## Se algo falhar
 
-O login nunca é bloqueado. Se os dados não entrarem, a sessão abre sem o Robin e com o 1001 selecionado; o save no disco não muda, e as ações de herói se recusam a gravar enquanto os dois diferem. Se só o modelo falhar, ele aparece com o visual do 1001. Para testar: `build-native.ps1 -RobinOff`. Esse teste cobre só a recusa antes de qualquer mudança; uma falha no meio da entrada nas tabelas não foi exercitada.
+O login nunca é bloqueado. Se os dados não entrarem, a sessão abre sem o Robin e com o 1001 selecionado; o save no disco não muda, e as ações de herói se recusam a gravar enquanto os dois diferem. Se só o modelo falhar, ele aparece com o visual do 1001. Para testar: `build-native.ps1 -ExtraHeroesOff`. Esse teste cobre só a recusa antes de qualquer mudança; uma falha no meio da entrada nas tabelas foi vista depois, com o Mago ([HERO_MAGE](HERO_MAGE.md)): o login seguiu.
 
 ## Validação (26/12/2026)
 

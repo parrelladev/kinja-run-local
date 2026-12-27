@@ -25,7 +25,7 @@ constexpr ExtraHero kExtraHeroes[] = {
     {kinja::kRobinHeroId, kinja::kRobinFragmentId, kinja::kRobinTalentGroup, kinja::kRobinVolleys, kinja::kRobinFirstVolleySkill,
      "robin", "heroItem4", "Weapon_1003_1", nullptr, 1.1f, kinja::kRobinRows, std::size(kinja::kRobinRows), kinja::kRobinIcons, std::size(kinja::kRobinIcons)},
     {kinja::kMageHeroId, kinja::kMageFragmentId, kinja::kMageTalentGroup, kinja::kMageVolleys, kinja::kMageFirstVolleySkill,
-     "mage", "heroItem5", "Weapon_1002_1", "FX_zidan_fenshen_advance", 1.5f, kinja::kMageRows, std::size(kinja::kMageRows), kinja::kMageIcons, std::size(kinja::kMageIcons)},
+     "mage", "heroItem5", "Weapon_1002_1", "FX_zidan_fenshen_advance", 1.15f, kinja::kMageRows, std::size(kinja::kMageRows), kinja::kMageIcons, std::size(kinja::kMageIcons)},
 };
 constexpr int32_t kOriginalHeroes = 3;
 constexpr size_t kExtraCount = std::size(kExtraHeroes);
@@ -120,33 +120,39 @@ inline bool list_add(Obj list, Obj value) {
     return list && invoke(method_named(list, "Add", 1), list, args, "Hero list add");
 }
 
+inline Obj copy_array(Obj source, Roots& roots) {
+    Klass array = find_class("System", "Array");
+    Obj copy = source && array ? call(roots, find_method(array, "Clone", {}), source, nullptr, "Hero array copy") : nullptr;
+    return copy && copy != source ? copy : nullptr;
+}
+
 // Copy of a shot that fires another effect. The game keeps its data in private arrays, out of reach of
 // JsonConvert, so each object on the way to the name of the effect is copied and the original stays as it was.
 inline bool change_bullet(Obj group, const char* bullet, Roots& roots) {
     Obj infos = field_object(group, "WeaponBehaviorInfos", roots);
-    Klass array = find_class("System", "Array"), text = find_class("System", "String");
-    if (!infos || !array || !text) return false;
-    int32_t zero = 0, count = count_of(infos, roots);
-    void* range[] = {&zero, &count};
-    Obj list = count > 0 ? call(roots, method_named(infos, "GetRange", 2), infos, range, "Hero shot steps") : nullptr;
+    Klass array = find_class("System", "Array");
+    if (!infos || !array) return false;
+    int32_t zero = 0;
+    // The game has no List.GetRange: copy the list and give the copy its own array.
+    Obj list = count_of(infos, roots) > 0 ? call(roots, method_named(infos, "MemberwiseClone", 0), infos, nullptr, "Hero shot steps") : nullptr;
+    Obj steps = list ? copy_array(field_object(list, "_items", roots), roots) : nullptr;
+    Field of_list = list ? api.class_get_field_from_name(api.object_get_class(list), "_items") : nullptr;
+    if (!steps || !of_list) return fail("The original shot has unexpected steps");
+    api.field_set_value(list, of_list, steps);
     void* first[] = {&zero};
     Obj info = list ? call(roots, method_named(list, "get_Item", 1), list, first, "Hero shot step") : nullptr;
     Obj step = info ? call(roots, method_named(info, "MemberwiseClone", 0), info, nullptr, "Hero shot step copy") : nullptr;
     Obj old = step ? field_object(step, "WeaponBehaviorData", roots) : nullptr;
     Obj data = old ? call(roots, method_named(old, "MemberwiseClone", 0), old, nullptr, "Hero shot data copy") : nullptr;
     Obj names = data ? field_object(data, "Strings", roots) : nullptr;
-    int32_t length = 0;
-    if (!names || !to_int(call(roots, find_method(array, "get_Length", {}), names, nullptr, "Hero shot names"), length) || length < 1)
-        return fail("The original shot has an unexpected shape");
-    void* make[] = {type_of(text, roots), &length};
-    Obj mine = call(roots, find_method(array, "CreateInstance", {"System.Type", "System.Int32"}), nullptr, make, "Hero shot new names");
-    void* copy[] = {names, mine, &length};
+    Obj mine = copy_array(names, roots);
+    if (!mine) return fail("The original shot has an unexpected shape");
     Obj effect = roots.retain(api.string_new(bullet));
     void* set[] = {effect, &zero};
     void* put_step[] = {&zero, step};
     Field strings = api.class_get_field_from_name(api.object_get_class(data), "Strings"), of_step = api.class_get_field_from_name(api.object_get_class(step), "WeaponBehaviorData");
     Field of_group = api.class_get_field_from_name(api.object_get_class(group), "WeaponBehaviorInfos");
-    if (!mine || !strings || !of_step || !of_group || !invoke(find_method(array, "Copy", {"System.Array", "System.Array", "System.Int32"}), nullptr, copy, "Hero shot names copy") ||
+    if (!strings || !of_step || !of_group ||
         !invoke(find_method(array, "SetValue", {"System.Object", "System.Int32"}), mine, set, "Hero shot effect")) return false;
     // il2cpp_field_set_value takes the object itself for reference fields.
     api.field_set_value(data, strings, mine);
@@ -576,6 +582,55 @@ inline bool open_card(backup_ui::Ui& ui, Obj screen, const ExtraHero& hero, Look
            ui.color(image, {1, 1, 1, 1}) && ui.add_component(ui.go(plate), item_class) != nullptr;
 }
 
+// The bar was drawn for three heroes and does not scroll: the fifth card would stay off the screen.
+// The game places the cards itself, and slides them 880 units aside when the training page opens. Shrinking
+// the row closes the cards up but shortens that slide too, so the row starts a little further right, and what
+// is inside each card shrinks a little more to leave room for it.
+inline bool fit_cards(backup_ui::Ui& ui, Obj screen) {
+    constexpr float kScale = 0.785f, kInside = 0.88f, kMargin = 17.0f;
+    constexpr int kCards = 5;
+    Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), screen, nullptr, "Hero bar screen");
+    Obj grid = root ? ui.find(root, "obj/Content/Bottom/HeroItemPanel/HeroGrid") : nullptr;
+    Method where = find_method(ui.transform, "get_localPosition", {}), child = find_method(ui.transform, "GetChild", {"System.Int32"});
+    const auto read = [&](Obj t, UnityVector3& out) {
+        Obj boxed = t ? ui.call(where, t, nullptr, "Hero bar position") : nullptr;
+        void* raw = boxed ? api.object_unbox(boxed) : nullptr;
+        if (raw) out = *static_cast<UnityVector3*>(raw);
+        return raw != nullptr;
+    };
+    Obj first = grid ? ui.find(grid, "heroItem1") : nullptr, picture = first ? ui.find(first, "imgIconTex") : nullptr;
+    Obj image = picture ? ui.comp(ui.go(picture), find_class("", "UITexture")) : nullptr;
+    UnityVector3 at{}, place{};
+    int32_t width = 0, height = 0;
+    if (!image || !child || !read(grid, at) || !read(first, place) ||
+        !to_int(ui.call(find_method(ui.widget, "get_width", {}), image, nullptr, "Hero card width"), width) ||
+        !to_int(ui.call(find_method(ui.widget, "get_height", {}), image, nullptr, "Hero card height"), height)) return fail("Hero bar has an unexpected shape");
+    const float inwards = (place.x - width * 0.5f + kMargin) / kScale - place.x + kInside * width * 0.5f;
+    Method get_scale = find_method(ui.transform, "get_localScale", {}), set_scale = find_method(ui.transform, "set_localScale", {"UnityEngine.Vector3"});
+    for (int n = 1; n <= kCards; ++n) {
+        Obj card = ui.find(grid, ("heroItem" + std::to_string(n)).c_str());
+        int32_t count = 0;
+        if (!card || !to_int(ui.call(find_method(ui.transform, "get_childCount", {}), card, nullptr, "Hero card parts"), count)) return fail("Hero bar has no card " + std::to_string(n));
+        for (int32_t k = 0; k < count; ++k) {
+            void* args[] = {&k};
+            Obj part = ui.call(child, card, args, "Hero card part");
+            UnityVector3 p{};
+            Obj boxed = part ? ui.call(get_scale, part, nullptr, "Hero card part scale") : nullptr;
+            void* raw = boxed ? api.object_unbox(boxed) : nullptr;
+            if (!raw || !read(part, p)) return false;
+            UnityVector3 size = *static_cast<UnityVector3*>(raw);
+            size.x *= kInside;
+            size.y *= kInside;
+            void* size_args[] = {&size};
+            if (!ui.run(set_scale, part, size_args, "Hero card part size") || !ui.position(ui.go(part), p.x * kInside + inwards, p.y * kInside, p.z)) return false;
+        }
+    }
+    UnityVector3 scale{kScale, kScale, 1.0f};
+    void* args[] = {&scale};
+    return ui.run(set_scale, grid, args, "Hero bar scale") &&
+           ui.position(ui.go(grid), at.x, at.y + place.y - height * 0.5f - kScale * (place.y - kInside * height * 0.5f), at.z);
+}
+
 void hero_screen_awake_hook(Obj self, Method method) {
     if (self && data_ready) {
         const std::string saved = last_error;
@@ -584,6 +639,7 @@ void hero_screen_awake_hook(Obj self, Method method) {
             ui.keep(self);
             if (!open_card(ui, self, kExtraHeroes[n], looks[n])) LOGE("Hero %s has no card on the hero screen: %s", kExtraHeroes[n].name, last_error.c_str());
         }
+        { backup_ui::Ui ui; ui.keep(self); if (!fit_cards(ui, self)) LOGE("Hero bar not resized: %s", last_error.c_str()); }
         last_error = saved;
     }
     __attribute__((musttail)) return original_hero_screen_awake(self, method);

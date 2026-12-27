@@ -2,7 +2,7 @@
 
 Rows are copies of rows of the 1.9.1 tables (analysis/bundles/tables) with only the listed fields
 changed, so types and unused fields stay as the game expects. The bridge turns each one into the
-original class with JsonConvert and adds it to the game's own tables in memory (robin_runtime.h).
+original class with JsonConvert and adds it to the game's own tables in memory (extra_heroes_runtime.h).
 
 Usage: python tools/assets/make_robin_data.py [--check]
 """

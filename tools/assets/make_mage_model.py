@@ -1,6 +1,6 @@
 """Build the model of the fifth hero (the mage) from the user's turnaround picture.
 
-The picture (docs/development/source-art/mage/reference_turnaround.jpg) was drawn over the four views of
+The first picture (docs/development/source-art/mage/reference_turnaround.jpg) was drawn over the four views of
 Robin's body, so the two match to a few pixels. The body, with its weights, comes from Robin (see
 make_robin_model.py); hat, scarf, capelet, tunic and small pieces are modelled here, in the pixels of the
 picture; and the picture itself, seen from each side, is the texture.
@@ -21,12 +21,13 @@ from scipy import ndimage, sparse
 from scipy.sparse import csgraph
 
 REPO = base.REPO
-PICTURE = REPO / 'docs/development/source-art/mage/reference_turnaround.jpg'
+PICTURE = REPO / 'docs/development/source-art/mage/art/turnaround_hd.jpg'  # the four views redrawn larger, laid over the first picture
+ZOOM = 3  # pixels of that file for each pixel of the first picture, which is what every number here is measured in
 SCALE, MID_Y, MID_YW, MID_ZW = 973.0, 316.0, 0.2935, -0.1075  # pixels per unit; picture middle in the model
 VIEWS = [250, 750, 1250, 1750]                                # middle column of each view
 DIRS = np.array([[0, 0, 1], [-1, 0, 0], [0, 0, -1], [1, 0, 0]], float)  # where the camera of each view stands
 KEEP = {0, 2, 4, 22, 25, 26}  # parts of Robin: arms, body with legs and tail, head, bracers, hands
-ATLAS = 1024
+ATLAS = 1536
 FUR, LEATHER, CLAW = (40, 35, 50), (92, 68, 66), (222, 200, 200)
 PURPLE, PURPLE_DARK, NAVY, PINK, SILVER, TEAL = (88, 52, 128), (52, 30, 82), (44, 36, 88), (132, 44, 98), (176, 172, 196), (32, 92, 100)
 SWATCHES = [FUR, LEATHER, CLAW, PURPLE, PURPLE_DARK, NAVY, PINK, SILVER, TEAL, (70, 200, 90), (120, 60, 200), (150, 210, 235), (180, 90, 50), (110, 60, 235), (38, 26, 44)]
@@ -158,7 +159,7 @@ def parts():
     top = grid(brim)
     add('brim', top, head, PURPLE)
     add('brim under', ([(x, y + 3, z) for x, y, z in top[0]], [f[::-1] for f in top[1]]), head, PURPLE_DARK)
-    add('buckle', box((-6, 146, 163), (20, 20, 6), 0), head, (170, 130, 80), flat=True)
+    add('buckle', ball((-6, 147, 158), 17, 6, 10), head, (90, 60, 130))
     feather = [(64, 59), (52, 70), (43, 88), (31, 100), (38, 116), (46, 134), (53, 116), (60, 98), (65, 80)]
     for z, turn in ((112, 1), (109, -1)):
         f = [(0, i, i + 1)[::turn] for i in range(1, len(feather) - 1)]
@@ -250,17 +251,20 @@ def robin_body(views, tree, posed, robin_texture):
 
 
 def clean_picture():
-    """The picture with the grey background replaced by the nearest colour of the figure."""
+    """The picture with the background of each view replaced by the nearest colour of the figure."""
     im = np.asarray(Image.open(PICTURE).convert('RGB'))
-    back = np.median(im.reshape(-1, 3), 0)
-    figure = np.abs(im.astype(int) - back).max(2) > 9
-    figure = ndimage.binary_opening(ndimage.binary_closing(figure, iterations=2), iterations=1)
-    label, n = ndimage.label(figure)
-    size = ndimage.sum(figure, label, range(1, n + 1))
-    figure = np.isin(label, 1 + np.flatnonzero(size > 60))
-    core = ndimage.binary_erosion(figure, iterations=2)
-    near = ndimage.distance_transform_edt(~core, return_distances=False, return_indices=True)
-    return im[near[0], near[1]], figure
+    out = im.copy()
+    wide = im.shape[1] // 4
+    for k in range(4):
+        view = im[:, k * wide:(k + 1) * wide].astype(int)
+        back = np.median(np.r_[view[30:90, 30:-30].reshape(-1, 3), view[-60:-20, 30:300].reshape(-1, 3)], 0)
+        figure = ndimage.binary_closing(np.abs(view - back).max(2) > 14, iterations=4)
+        figure[:, :12] = figure[:, -36:] = figure[:9] = False      # seams between the views
+        label, n = ndimage.label(ndimage.binary_opening(figure, iterations=2))
+        core = ndimage.binary_erosion(label == 1 + np.argmax(ndimage.sum(figure, label, range(1, n + 1))), iterations=5)
+        near = ndimage.distance_transform_edt(~core, return_distances=False, return_indices=True)
+        out[:, k * wide:(k + 1) * wide] = view[near[0], near[1]]
+    return out
 
 
 def seen(v, faces, view):
@@ -416,23 +420,22 @@ def lift(image):
 
 
 BOXES = [(50, 32, 450, 612), (514, 32, 994, 612), (1050, 32, 1450, 612), (1510, 32, 1988, 612)]  # each view in the picture
-FIT = 0.87
+FIT = 1.305
 
 
 def paint(m):
     """Atlas: the four views in a 2x2 grid and a strip of plain colours. Returns the image and each corner's UV."""
-    picture, _ = clean_picture()
+    picture = clean_picture()
     atlas = Image.new('RGB', (ATLAS, ATLAS), FUR)
     offset = []
     for k, (x0, y0, x1, y1) in enumerate(BOXES):
         w, h = round((x1 - x0) * FIT), round((y1 - y0) * FIT)
-        ox, oy = (k % 2) * 420 + 8, (k // 2) * 510 + 2
-        ox = [2, 356, 2, 356][k]
-        atlas.paste(Image.fromarray(picture[y0:y1, x0:x1]).resize((w, h), Image.LANCZOS), (ox, oy))
+        ox, oy = [3, 534][k % 2], [3, 768][k // 2]
+        atlas.paste(Image.fromarray(picture[y0 * ZOOM:y1 * ZOOM, x0 * ZOOM:x1 * ZOOM]).resize((w, h), Image.LANCZOS), (ox, oy))
         offset.append((ox, oy))
-    cell = 28
+    cell = 42
     for n, colour in enumerate(SWATCHES):
-        atlas.paste(colour, (800 + (n % 7) * cell, 10 + (n // 7) * cell, 800 + (n % 7 + 1) * cell, 10 + (n // 7 + 1) * cell))
+        atlas.paste(colour, (1200 + (n % 7) * cell, 10 + (n // 7) * cell, 1200 + (n % 7 + 1) * cell, 10 + (n // 7 + 1) * cell))
     atlas = lift(atlas)
     F, uv = m['F'], np.zeros((len(m['F']), 3, 2))
     for k in range(4):
@@ -442,7 +445,7 @@ def paint(m):
         uv[pick, :, 0] = ((x.clip(x0, x1 - 1) - x0) * FIT + offset[k][0]).reshape(-1, 3)
         uv[pick, :, 1] = ((y.clip(y0, y1 - 1) - y0) * FIT + offset[k][1]).reshape(-1, 3)
     none = m['view'] < 0
-    uv[none] = np.stack([800 + (m['S'][none] % 7 + 0.5) * cell, 10 + (m['S'][none] // 7 + 0.5) * cell], 1)[:, None, :]
+    uv[none] = np.stack([1200 + (m['S'][none] % 7 + 0.5) * cell, 10 + (m['S'][none] // 7 + 0.5) * cell], 1)[:, None, :]
     uv /= ATLAS
     uv[..., 1] = 1 - uv[..., 1]
     return atlas, uv
@@ -528,7 +531,10 @@ def main():
     arrays = pack(m, uv)
     views = fill(m, *arrays)
     a.out.mkdir(parents=True, exist_ok=True)
-    atlas.save(a.out / 'mage_color.png', optimize=True)
+    # The game's loader takes files up to 1 MB: 256 colours are enough for this painting.
+    atlas.quantize(256, method=Image.Quantize.MEDIANCUT, kmeans=6, dither=Image.Dither.NONE).save(a.out / 'mage_color.png', optimize=True)
+    if (a.out / 'mage_color.png').stat().st_size > 1024 * 1024:
+        raise SystemExit('mage_color.png is over 1 MB')
     light_map(apk).save(a.out / 'mage_light.png')
     base.write_bundle(m['env'], m['obj'], m['tree'], a.out / 'mage_model.bundle', 'mage')
     back = next(iter(UnityPy.load(str(a.out / 'mage_model.bundle')).container.values())).read_typetree()
