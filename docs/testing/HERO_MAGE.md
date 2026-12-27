@@ -35,16 +35,19 @@ Níveis 20/40/60/80/100: velocidade de ataque +20%, ATQ +20%, dano crítico +30%
 
 ## Validação (26/12/2026)
 
-**Visto no BlueStacks**, pacote isolado, com a mesma versão do código da `v3.1.0-lab-mage1`:
+**Visto no BlueStacks**, pacote isolado, com o mesmo código da `v3.1.0-lab-mage2` (a `mage1` com o cartão final):
 
 - `test_heroes.py` com os cinco heróis: tudo certo em 169 s. Ícones, 24 alternâncias entre heróis, obter, nível 5, 8 estrelas, selecionar, reiniciar e começar partida, sem crash;
 - estrelas saindo em leque, fazendo curva e acertando inimigos (369 de dano por acerto, nível 20 e 8 estrelas);
+- **Capítulo 1 até a vitória**, com a Varinha Gelada: 106 inimigos, chefe incluído, em 238 s, e 5 fragmentos dele (10 → 15). Foi com a variante de teste que aumenta o dano, então não diz nada sobre equilíbrio;
+- as oito armas nível 100 (1001 a 1008) no menu e no começo de uma partida, sem crash;
+- tela de heróis (troca dos cinco e giro) e depois Desafios, 30 voltas sem queda. É o caminho que congelou no protótipo em HTML, que não faz parte desta versão;
 - cartão, retrato, fragmento, oito ícones e textos em português; corrida, salto e queda;
 - login com a preparação falhando no meio (um método que o jogo não tem): abriu normalmente, sem os heróis novos. Essa falha não tinha sido exercitada com o Robin.
 
 **Testes de host:** os 19 passaram, com os C++ executados no emulador.
 
-**Não testado:** celular físico; `v3.1.0-lab-mage1` instalada; uma partida até o fim; armas na mão dele, especial Celestial, Pactos, eventos e Reinos; vitória com fragmento dele; efeito medido dos talentos 4 e 6; outras línguas na tela (traduções sem revisão de falantes); importar o `save-mago.kinjabak` pela tela.
+**Não testado:** celular físico; `v3.1.0-lab-mage2` instalada; especial Celestial, Pactos, eventos e Reinos; efeito medido dos talentos 4 e 6; outras línguas na tela (traduções sem revisão de falantes); importar o `save-mago.kinjabak` pela tela.
 
 ## Limites conhecidos
 
