@@ -55,7 +55,7 @@ A tier above Mythic +4. Fuse a Mythic +4 weapon with three Mythic copies of it o
 - **Achievements:** 259 permanent ones.
 - Challenges and achievements pay **gold, scrolls and EXP**, to level up your weapons, equipment and account.
 
-<p align="center"><img src="docs/images/readme/desafios.webp" alt="Daily challenges, achievements and Pacts screens" width="820"></p>
+<p align="center"><img src="docs/images/readme/desafios.webp" alt="Challenges, with the daily, weekly and achievements tabs, and the Pacts screen" width="820"></p>
 
 ### 🎁 Shop, pause and more
 
