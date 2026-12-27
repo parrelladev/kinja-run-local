@@ -632,7 +632,8 @@ inline void pick_weeklies(ChallengesState& s, const std::array<int32_t, kWeeklyS
 
 inline int32_t scaled_daily_gold(int32_t max_chapter) {
     const int32_t ch = std::max<int32_t>(1, std::min<int32_t>(max_chapter, 150));
-    return 15000 + (ch - 1) * 3000;
+    // A sixth of it in Chapter 1, all of it from Chapter 11: the first upgrades cost a few hundred.
+    return (15000 + (ch - 1) * 3000) / 100 * (std::min<int32_t>(ch, 11) + 1) / 12 * 100;
 }
 
 // Gold, scrolls of each kind and account EXP for a challenge. The five of a day pay about one level of each of the six
@@ -644,7 +645,8 @@ inline std::vector<ChallengeRewardEntry> training_pack(int32_t effort, int32_t m
     out.push_back({101, scaled_daily_gold(ch) / 4 * (4 + e) * times});
     const int32_t scrolls = ((2 + ch / 10) * (2 + e) + 1) / 2 * times;
     for (int32_t id = 20001; id <= 20006; ++id) out.push_back({id, scrolls});
-    out.push_back({104, (620 + 124 * (ch - 1)) / 2 * (2 + e) * times});
+    const int32_t exp = (620 + 124 * (ch - 1)) * (std::min<int32_t>(ch, 11) + 9) / 20;  // half in Chapter 1
+    out.push_back({104, exp / 2 * (2 + e) * times});
     return out;
 }
 
@@ -673,7 +675,8 @@ inline std::vector<ChallengeRewardEntry> weekly_rewards_for(int32_t weekly_index
     return out;
 }
 
-// The crystals and keys of the tier tell how hard it is; gold, scrolls and EXP follow them.
+// The crystals and keys of the tier tell how hard it is; gold, scrolls and EXP follow them. One win of Chapter 1 meets
+// some ten easy tiers at once, so the first two ranks pay little.
 inline std::vector<ChallengeRewardEntry> achievement_rewards(const AchievementTier& tier) {
     int32_t crystals = 0, keys = 0;
     for (const auto& r : {tier.r1, tier.r2}) {
@@ -683,8 +686,8 @@ inline std::vector<ChallengeRewardEntry> achievement_rewards(const AchievementTi
     const int32_t by_crystal = crystals >= 10 ? 4 : crystals >= 6 ? 3 : crystals >= 3 ? 2 : crystals >= 1 ? 1 : 0;
     const int32_t by_key = keys >= 4 ? 4 : keys >= 2 ? 3 : keys >= 1 ? 2 : 0;
     const size_t rank = static_cast<size_t>(std::max(by_crystal, by_key));
-    static constexpr std::array<int32_t, 5> kGold = {5000, 20000, 60000, 150000, 400000}, kScrolls = {1, 3, 7, 15, 30},
-                                            kExp = {300, 1000, 4000, 12000, 30000};
+    static constexpr std::array<int32_t, 5> kGold = {1000, 3000, 20000, 150000, 400000}, kScrolls = {1, 1, 4, 15, 30},
+                                            kExp = {50, 150, 1000, 12000, 30000};
     std::vector<ChallengeRewardEntry> out = {{101, kGold[rank]}};
     for (int32_t id = 20001; id <= 20006; ++id) out.push_back({id, kScrolls[rank]});
     out.push_back({104, kExp[rank]});

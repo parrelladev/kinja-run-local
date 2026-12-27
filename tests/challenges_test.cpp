@@ -61,6 +61,9 @@ static void test_rewards() {
     assert(gives_training(kinja::daily_bonus_rewards(9)));
     for (const auto& a : kinja::achievement_catalog())
         for (int k = 0; k < a.tier_count; ++k) assert(gives_training(kinja::achievement_rewards(a.tiers[k])));
+    // The start is slow and the middle of the game keeps its pay.
+    assert(kinja::scaled_daily_gold(1) == 2500 && kinja::scaled_daily_gold(11) == 45000 && kinja::scaled_daily_gold(13) == 51000);
+    assert(kinja::training_pack(0, 1).back().amount == 310 && kinja::training_pack(0, 13).back().amount == 2108);
     for (int e = 0; e < 3; ++e)
         for (int ch = 2; ch <= 150; ++ch) {
             const auto before = kinja::training_pack(e, ch - 1), now = kinja::training_pack(e, ch);
@@ -338,10 +341,10 @@ static void test_pacts_and_legacy_parse() {
     // Claim tier 1 of a_pact_clears (index 50) and a_pact_all (index 53).
     kinja::ChallengeRewardBundle pact_claim;
     assert(kinja::claim_achievement(ps, 50, pact_claim));
-    assert(pact_claim.gold == 5000 && pact_claim.exp == 300 && find_item(pact_claim, 20001) == 1);
+    assert(pact_claim.gold == 1000 && pact_claim.exp == 50 && find_item(pact_claim, 20001) == 1);
     kinja::ChallengeRewardBundle all_claim;
     assert(kinja::claim_achievement(ps, 53, all_claim));
-    assert(all_claim.gold == 60000 && find_item(all_claim, 20006) == 7 && find_item(all_claim, 1002) == 1);
+    assert(all_claim.gold == 20000 && find_item(all_claim, 20006) == 4 && find_item(all_claim, 1002) == 1);
 
     // Legacy 39-stat / 50-achievement JSON remains valid and zero-fills the 4 new Pact fields.
     std::string legacy = "{\"Version\":1,\"DailyDay\":20261219,\"DailyBonusClaimed\":false,"

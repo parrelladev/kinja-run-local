@@ -36,7 +36,7 @@ Cuidados técnicos levantados na leitura do código, ainda não testados:
 
 **Abrir mais rápido.** Feito na `v3.2.0-lab-first10`: de 9,3 para 5,2 s até a tela inicial, no BlueStacks ([LOADING_SCREEN](LOADING_SCREEN.md#o-pedido-de-permissão)). Falta medir no celular, e observar se o jogo fecha sozinho ao abrir (aconteceu uma vez).
 
-**Desafios e aviso de atualização.** Feitos na `v3.2.0-lab-first10`; o que falta ver está em [CHALLENGES_V3_2](../testing/CHALLENGES_V3_2.md#validação) e em [LOADING_SCREEN](LOADING_SCREEN.md#baixar-a-atualização).
+**Desafios e aviso de atualização.** Feitos na `v3.2.0-lab-first10`, com o começo reequilibrado na `v3.2.0-lab-first11` (falta o usuário repetir o teste do zero); o que falta ver está em [CHALLENGES_V3_2](../testing/CHALLENGES_V3_2.md#validação) e em [LOADING_SCREEN](LOADING_SCREEN.md#baixar-a-atualização).
 
 **Tutorial.** Nada o desliga de propósito: `seed_regions` começa na região 2, e o tutorial fica na 1. Leitura do código, sem teste.
 

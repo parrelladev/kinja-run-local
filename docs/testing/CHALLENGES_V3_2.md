@@ -39,7 +39,13 @@ Régua: **os cinco de um dia pagam perto de um nível em cada uma das seis peça
 
 Difícil dá mais 1 cristal; o bônus do dia paga um "médio", 2 cristais e 1 chave divina; cada semanal paga 4 vezes, de 2 a 3 cristais e 1 chave. Ganhos parados, ouro diário e herói mantêm os 300 manuais. Exemplo no capítulo 13: diário rápido 51.000 de ouro, 18 pergaminhos, 2.108 de XP.
 
-Nas conquistas, os cristais e chaves de cada nível dizem a dificuldade (0 a 4): ouro 5 mil a 400 mil, pergaminhos 1 a 30 de cada, XP 300 a 30 mil. Níveis já resgatados não pagam de novo.
+**Antes do capítulo 11 paga menos** (`v3.2.0-lab-first11`): o ouro começa em um sexto e o XP na metade, e sobem até o valor cheio. Capítulo 1: 2.500 de ouro e 310 de XP; 5: 13.500 e 780; 11: 45.000 e 1.860.
+
+Nas conquistas, os cristais e chaves de cada nível dizem a dificuldade (0 a 4): ouro 1, 3, 20, 150 e 400 mil; pergaminhos 1, 1, 4, 15 e 30 de cada; XP 50, 150, 1.000, 12.000 e 30.000. Níveis já resgatados não pagam de novo.
+
+### O começo rápido demais
+
+Na `first10`, o usuário começou do zero, venceu um capítulo, juntou quase 500 mil de ouro e chegou ao nível 8 (27/12/2026). Uma vitória cumpre umas dez conquistas fáceis de uma vez, e elas pagavam 5 a 20 mil cada. Simulação dos desafios e conquistas (uma vitória no capítulo 1; depois 50 baús simples, 12 fusões, 30 melhorias): de 221 mil de ouro e 11,6 mil de XP para **41 mil e 2,4 mil**. O resto dos 500 mil não foi identificado; as conquistas sem levar golpe (60 mil, agora 20 mil) e a troca de gemas por ouro na Loja são suspeitas.
 
 ## A partir de que capítulo
 
@@ -54,5 +60,6 @@ Um desafio só entra se o botão dele existe (`set_local_opening_functions`): Lo
 - `challenges_test` **executado** no emulador: cada desafio diário chega ao fim pelo evento que ele nomeia; um ano de sorteios em 10 pontos do jogo; pagamentos; semana; save 1 e 2. `BackupStoreTest` passou.
 - **No jogo (BlueStacks, cópia de teste, 27/12/2026):** migração de um save da versão 1; melhorar (1 nível) e reforço de um clique (15 níveis) contaram 16; herói subiu e contou; Baiacu contou como Evento; resgate de um diário e de um semanal com ouro, pergaminhos, XP, cristal e chave iguais aos da tela; a conta subiu do nível 20 para o 21 com o XP; bônus com 4 de 5, "Resgatar Tudo" (4 diários, bônus e 2 semanais; os 4 diários contaram no semanal "Resgate 18") e 12 níveis de conquistas de uma vez.
 - `test_first_hero.py` (Mago) e `test_heroes.py` (os cinco) passaram na cópia final. Uma rodada antes do `test_heroes.py`, só com três heróis e com o aviso de versão nova por cima, falhou ao obter o herói; dispensado o aviso e com os cinco, passou. Qual dos dois causou não foi separado.
+- O equilíbrio da `first11` só foi visto no teste automático e na simulação, não no jogo.
 - Página nos 16 idiomas no navegador, sem texto cortado. Só português e inglês foram revisados por quem lê a língua.
 - **Não visto no jogo:** vitória de capítulo, Boss Infinito, Desafio Diário e Reino Secreto contando; virada de dia e de semana; celular de verdade.
