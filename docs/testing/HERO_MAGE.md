@@ -50,6 +50,8 @@ Níveis 20/40/60/80/100: velocidade de ataque +20%, ATQ +20%, dano crítico +30%
 
 **Testes de host:** os 19 passaram, com os C++ executados no emulador.
 
+**Cartão (27/12/2026):** quarta arte do usuário, vista na fila no BlueStacks; build `v3.2.0-lab-card1`, não instalada.
+
 **Usuário:** testou a `v3.1.0-lab-mage4` e relatou que passou, sem detalhes por item.
 
 **Não testado item por item:** especial Celestial, Pactos, eventos e Reinos; efeito medido dos talentos 4 e 6; outras línguas na tela (traduções sem revisão de falantes); importar o `save-mago.kinjabak` pela tela.
