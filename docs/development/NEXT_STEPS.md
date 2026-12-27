@@ -17,7 +17,7 @@ Pedido do usuário: um jogador novo escolhe com qual herói começar, e o herói
 | Os outros heróis | Liberados com 80 fragmentos, como hoje | proposta |
 | Lâmina da Vingança (1001) não escolhida | Bloqueada, liberada com 80 fragmentos | **decidido** pelo usuário (27/12/2026) |
 | Raridade da Lâmina | Passa de R para SR | **feito** ([HERO_BLADE_SR](../testing/HERO_BLADE_SR.md)) |
-| Tela | Página HTML, a primeira coisa que um perfil novo vê: o personagem correndo e um resumo curto | ideia do usuário; formato a aprovar |
+| Tela | Página HTML, a primeira coisa que um perfil novo vê: o personagem correndo e um resumo curto | página pronta para aprovar ([FIRST_HERO](../testing/FIRST_HERO.md)) |
 | Pular a escolha | Não: obrigatória | proposta |
 
 Cuidados técnicos levantados na leitura do código, ainda não testados:

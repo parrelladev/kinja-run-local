@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Kinja Run · Primeiro herói</title>
+<!-- The first thing a new player sees: which hero to start with. Texts and heroes: first_hero_i18n.js.
+     One big running picture at a time, no scrolling list and no transforms on the cards (see the traps in MAINTENANCE_GUIDE.md).
+     Native side: KinjaBridge.firstHero(id) once, after the confirmation. ?lang=N&hero=ID in a browser. -->
+<style>
+@font-face { font-family: 'KinjaUI'; src: url('kinja_ui.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+:root {
+  --ink: #1a1626; --soft: #dce6ff; --lime: #7ef714;
+  --font: 'KinjaUI', 'Arial Black', system-ui, sans-serif;
+  --body: 'KinjaUI', -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --glow: #7a2bff; --deep: #2a0f5e;
+}
+[data-hero="1001"] { --glow: #c2263a; --deep: #4a0d22; }
+[data-hero="4002"] { --glow: #1f7be0; --deep: #0c2a63; }
+[data-hero="4003"] { --glow: #3f86d8; --deep: #1b2f6b; }
+[data-hero="4004"] { --glow: #3f9a35; --deep: #123f22; }
+[data-hero="4005"] { --glow: #7d2be0; --deep: #2a0f5e; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0717; }
+body { background: radial-gradient(max(85vw, 40vh) 42% at 50% 44%, var(--glow) 0%, var(--deep) 52%, #0b0717 100%); }
+body { font-family: var(--body); color: #fff; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+button { font: inherit; color: inherit; border: 0; background: none; }
+button:focus-visible { outline: 3px solid #ffd92e; outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.stage {
+  position: relative; height: 100%; max-width: 62vh; margin: 0 auto; container-type: inline-size; overflow: hidden;
+  display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+.dsp { font-family: var(--font); font-weight: 900; font-variant: small-caps; -webkit-text-stroke: .9cqw var(--ink); paint-order: stroke fill; }
+
+h1 { padding: 7cqw 6cqw 0; text-align: center; font-size: 8.6cqw; line-height: 1.02; text-wrap: balance; }
+
+/* The hero runs: the ground passes under the feet, to the right, because every hero runs to the left. */
+.run { position: relative; flex: 1 1 0; min-height: 40cqw; display: flex; align-items: flex-end; justify-content: center; }
+.run img { position: relative; width: min(96cqw, 52vh); height: 100%; max-height: min(96cqw, 52vh); object-fit: contain; object-position: 50% 100%; }
+.ground { position: absolute; left: 0; right: 0; bottom: 0; height: 13cqw; overflow: hidden; }
+.ground i { position: absolute; left: 0; right: 0; height: .8cqw; opacity: .5; background: repeating-linear-gradient(90deg, #fff 0 9cqw, transparent 9cqw 34cqw); animation: pass .62s linear infinite; }
+.ground i:nth-child(2) { top: 5cqw; height: 1.1cqw; opacity: .32; background: repeating-linear-gradient(90deg, #fff 0 17cqw, transparent 17cqw 61cqw); background-size: 61cqw 100%; animation: pass-slow .8s linear infinite; }
+.ground i:nth-child(3) { top: 10cqw; height: 1.5cqw; opacity: .18; background: repeating-linear-gradient(90deg, #fff 0 25cqw, transparent 25cqw 88cqw); background-size: 88cqw 100%; animation: pass-far .92s linear infinite; }
+.ground i:nth-child(1) { background-size: 34cqw 100%; }
+@keyframes pass { to { background-position: 34cqw 0; } }
+@keyframes pass-slow { to { background-position: 61cqw 0; } }
+@keyframes pass-far { to { background-position: 88cqw 0; } }
+@media (prefers-reduced-motion: reduce) { .ground i { animation: none; } }
+
+.who { padding: 3.4cqw 6cqw 0; text-align: center; min-height: 47cqw; }
+.name { font-size: 8.2cqw; line-height: 1; white-space: nowrap; }
+.what { margin: 2.2cqw auto 0; max-width: 84cqw; font-size: 4.3cqw; line-height: 1.28; font-weight: 700; color: #fff; text-wrap: balance; text-shadow: 0 .4cqw .8cqw rgba(8, 4, 24, .7); }
+
+/* Three marks at most: a comparison between the heroes, not a number of the game. */
+.marks { display: flex; align-items: flex-end; justify-content: center; gap: 2cqw; margin: 3.6cqw 0 0; list-style: none; }
+.marks li { flex: 1 1 0; max-width: 28cqw; }
+.marks span { display: block; font-size: 3.3cqw; line-height: 1.1; font-weight: 800; color: var(--soft); min-height: 7.4cqw; display: flex; align-items: flex-end; justify-content: center; }
+.pips { display: flex; justify-content: center; gap: .9cqw; margin-top: 1.4cqw; }
+.pips b { width: 7.4cqw; height: 2.6cqw; border-radius: .8cqw; background: rgba(8, 5, 26, .62); }
+.pips b.on { background: linear-gradient(180deg, #b6ff4a, #55d413); }
+
+.pick { display: flex; justify-content: center; padding: 4cqw 3cqw 0; list-style: none; }
+.pick li { width: 21cqw; margin-right: -2.9cqw; }
+.pick li:last-child { margin-right: 0; }
+.pick button { position: relative; display: block; width: 100%; padding: 1.8cqw 0 0; }
+.pick img { display: block; width: 100%; opacity: .62; }
+.pick .now { padding: 0 0 1.8cqw; }
+.pick .now img { opacity: 1; }
+.pick .now::after { content: ""; position: absolute; left: 8%; right: 26%; bottom: 0; height: 1.2cqw; border-radius: .6cqw; background: #ffd92e; }
+
+.foot { padding: 3cqw 5cqw 5cqw; min-height: 34cqw; }
+.go, .back {
+  width: 100%; min-height: 15cqw; padding: 1cqw 3cqw 2.2cqw; border-radius: 3cqw; font-size: 6cqw; line-height: 1.02;
+  background: linear-gradient(180deg, #62eb21, #39cc14); border: .5cqw solid #114a06; box-shadow: inset 0 -1.4cqw 0 #1d8f09;
+}
+.go:active, .back:active { filter: brightness(.92); padding-top: 2cqw; padding-bottom: 1.2cqw; }
+.later { margin-top: 2.4cqw; text-align: center; font-size: 3.7cqw; line-height: 1.25; font-weight: 700; color: var(--soft); text-wrap: balance; }
+.sure p { text-align: center; font-size: 5cqw; line-height: 1.15; margin-bottom: 2.6cqw; }
+.sure div { display: flex; gap: 3cqw; }
+.back { flex: 0 0 34%; background: linear-gradient(180deg, #69aaff, #3879eb); border-color: #152f6b; box-shadow: inset 0 -1.4cqw 0 #1f4da8; }
+
+/* Short screens (16:9): the hero keeps his size and the rest gets closer. */
+@media (min-aspect-ratio: 1/2) {
+  h1 { padding-top: 3.6cqw; font-size: 6.4cqw; }
+  .who { padding-top: 2cqw; min-height: 37cqw; }
+  .name { font-size: 7.2cqw; }
+  .what { margin-top: 1.2cqw; font-size: 3.9cqw; line-height: 1.2; }
+  .marks { margin-top: 1.6cqw; }
+  .marks span { min-height: 3.8cqw; font-size: 3.1cqw; }
+  .pips { margin-top: 1cqw; }
+  .pick { padding-top: 2.4cqw; }
+  .pick li { width: 18.5cqw; margin-right: -2.5cqw; }
+  .foot { padding: 2cqw 5cqw 2.6cqw; min-height: 24.5cqw; }
+  .go, .back { min-height: 13cqw; font-size: 5.4cqw; }
+  .later { margin-top: 1.4cqw; font-size: 3.4cqw; }
+  .sure p { font-size: 4.4cqw; margin-bottom: 1.4cqw; }
+}
+
+/* Chosen: everything else leaves and the hero is alone for a moment. */
+.gone h1, .gone .who, .gone .pick, .gone .foot { opacity: 0; }
+h1, .who, .pick, .foot { transition: opacity .25s ease-out; }
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+  <h1 class="dsp" id="title"></h1>
+  <div class="run"><div class="ground" aria-hidden="true"><i></i><i></i><i></i></div><img id="runner" alt=""></div>
+  <section class="who" aria-live="polite">
+    <h2 class="name dsp" id="name"></h2>
+    <p class="what" id="what"></p>
+    <ul class="marks" id="marks"></ul>
+  </section>
+  <ul class="pick" id="pick"></ul>
+  <div class="foot">
+    <div id="ask"><button class="go dsp" id="start"></button><p class="later" id="later"></p></div>
+    <div class="sure" id="sure" hidden><p id="question"></p><div><button class="back dsp" id="back"></button><button class="go dsp" id="yes"></button></div></div>
+  </div>
+</main>
+<script src="first_hero_i18n.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var query = new URLSearchParams(location.search);
+  var state = { lang: Number(query.get('lang') || 8), hero: Number(query.get('hero') || 1001), sent: false };
+  var text = function (row) { return row[state.lang] || row[2]; };
+  var find = function (id) { return FirstHero.heroes.filter(function (h) { return h.id === id; })[0]; };
+
+  function fit(el) {  // one line, whatever the language
+    el.style.fontSize = '';
+    var room = el.parentNode.clientWidth * 0.88;
+    var range = document.createRange();
+    range.selectNodeContents(el);
+    var wide = range.getBoundingClientRect().width;
+    if (wide > room) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * room / wide) + 'px';
+  }
+
+  function show(id) {
+    var h = find(id);
+    if (state.sent || !h) return;
+    state.hero = id;
+    document.documentElement.dataset.hero = id;
+    $('runner').src = 'run_' + id + '.webp';
+    $('name').textContent = text(h.name);
+    $('what').textContent = text(h.what);
+    $('marks').innerHTML = '';
+    FirstHero.marks.forEach(function (row, n) {
+      var li = document.createElement('li'), label = document.createElement('span'), pips = document.createElement('div');
+      label.textContent = text(row);
+      pips.className = 'pips';
+      pips.setAttribute('role', 'img');
+      pips.setAttribute('aria-label', h.marks[n] + '/3');
+      for (var k = 0; k < 3; k++) { var b = document.createElement('b'); if (k < h.marks[n]) b.className = 'on'; pips.appendChild(b); }
+      li.appendChild(label); li.appendChild(pips); $('marks').appendChild(li);
+    });
+    [].forEach.call($('pick').children, function (li) {
+      var button = li.firstChild, now = Number(button.dataset.id) === id;
+      button.className = now ? 'now' : '';
+      button.setAttribute('aria-pressed', now);
+    });
+    ask(false);
+    fit($('name'));
+  }
+
+  function ask(sure) {
+    $('ask').hidden = sure;
+    $('sure').hidden = !sure;
+    if (sure) $('question').textContent = text(FirstHero.text.question).replace('%s', text(find(state.hero).name));
+  }
+
+  function build() {
+    document.documentElement.dir = state.lang === 14 ? 'rtl' : 'ltr';
+    $('title').textContent = text(FirstHero.text.title);
+    $('start').textContent = text(FirstHero.text.start);
+    $('later').textContent = text(FirstHero.text.later);
+    $('back').textContent = text(FirstHero.text.back);
+    $('yes').textContent = text(FirstHero.text.yes);
+    $('pick').innerHTML = '';
+    $('pick').dir = 'ltr';
+    FirstHero.heroes.forEach(function (h) {
+      var li = document.createElement('li'), button = document.createElement('button'), image = document.createElement('img');
+      button.dataset.id = h.id;
+      button.setAttribute('aria-label', text(h.name));
+      image.src = 'hero_card_' + h.id + '.webp';
+      image.alt = '';
+      button.onclick = function () { show(h.id); };
+      button.appendChild(image); li.appendChild(button); $('pick').appendChild(li);
+    });
+    show(state.hero);
+  }
+
+  $('start').onclick = function () { ask(true); };
+  $('back').onclick = function () { ask(false); };
+  $('yes').onclick = function () {
+    if (state.sent) return;
+    state.sent = true;
+    $('stage').classList.add('gone');
+    setTimeout(function () {
+      if (window.KinjaBridge && KinjaBridge.firstHero) KinjaBridge.firstHero(state.hero);
+    }, 500);
+  };
+  // The choice could not be saved: the page comes back and the player can try again.
+  FirstHero.setState = function (json) {
+    var d = typeof json === 'string' ? JSON.parse(json) : json;
+    if (d.lang != null) state.lang = Number(d.lang);
+    if (d.failed) { state.sent = false; $('stage').classList.remove('gone'); }
+    build();
+  };
+  build();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit($('name')); });
+})();
+</script>
+</body>
+</html>

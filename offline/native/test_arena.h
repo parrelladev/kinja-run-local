@@ -133,6 +133,7 @@ inline std::string command(const std::vector<std::string>& r) {
         reset(ui);
         return done(ok);
     }
+    if (r[1] == "speed" && r.size() > 2) return done(set_speed(ui, static_cast<float>(std::atof(r[2].c_str()))));  // without the arena
     if (r[1] == "reset") { reset(ui); return done(true); }
     if (r[1] != "read") return qa_channel::error("arena on|off|seed|reset|measure|read");
     float now = 0;

@@ -35,6 +35,7 @@ A cópia de teste abre por cima do jogo do usuário. **Perguntar antes** se ele 
 | `labels <tela>` | Textos à vista |
 | `save <arquivo>`, `put` | Lê um save; troca saves e reinicia, para começar de um estado escolhido |
 | `arena on <velocidade>`, `off`, `seed`, `measure`, `read` | Arena de teste, abaixo |
+| `record <quadros> <por segundo> <pasta>`, `recorded` | Grava o herói 3D da tela de heróis, sem o fundo (`tools/assets/record_heroes.py`) |
 | `boot`, `install`, `play`, `shot` | Reiniciar até a Home, instalar, começar a partida, tirar foto |
 
 Em Python: `game = kinja_qa.Game(); game.boot(); game.click('UIMainPanel', 'tabHero/togHero')`.

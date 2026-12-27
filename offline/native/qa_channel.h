@@ -237,6 +237,9 @@ inline std::string put_save(const std::string& file, const std::string& json) {
 // test_arena.h, included later.
 std::string (*arena)(const std::vector<std::string>&) = nullptr;
 void (*arena_tick)() = nullptr;
+// test_camera.h, included later.
+std::string (*camera)(const std::vector<std::string>&) = nullptr;
+void (*camera_tick)() = nullptr;
 
 inline bool holds(Game& g, const std::vector<std::string>& r) {  // wait <milliseconds> <condition> [arguments]
     const std::string& what = r[2];
@@ -282,6 +285,7 @@ inline bool holds(Game& g, const std::vector<std::string>& r) {  // wait <millis
         else if (c == "labels" && r.size() == 2) { Obj s = g.screen(r[1]); out = s ? "{\"ok\":true,\"labels\":" + g.labels(s) + "}" : error("screen not open: " + r[1]); }
         else if (c == "save" && r.size() == 2) { const std::string text = load_seed(r[1].c_str()); out = text.empty() ? error("no save " + r[1]) : "{\"ok\":true,\"save\":" + text + "}"; }
         else if (c == "arena" && r.size() >= 2 && arena) out = arena(r);
+        else if ((c == "record" || c == "recorded") && camera) out = camera(r);
         else if (c == "put" && r.size() == 3) out = put_save(r[1], r[2]);
         else out = error("unknown request " + c);
     }
@@ -302,6 +306,7 @@ inline bool holds(Game& g, const std::vector<std::string>& r) {  // wait <millis
 
 inline void tick() {
     if (arena_tick) arena_tick();
+    if (camera_tick) camera_tick();
     if (waiting.load(std::memory_order_relaxed)) serve();
 }
 

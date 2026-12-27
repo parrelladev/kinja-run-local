@@ -9,6 +9,7 @@ Um relatório por sistema ou correção. O estado resumido de cada sistema fica 
 | [ACTIVITIES_SUMMARY_V3_0](ACTIVITIES_SUMMARY_V3_0.md) | Atividades: ganhos do Grande Reino e modificadores do Desafio Diário por nível, com troca sem voltar ao topo | gameplay (relato geral do usuário, `v3.0.0-lab-summary1`); troca sem voltar ao topo só no navegador |
 | [OVERLAY_CURTAIN_V2_6](OVERLAY_CURTAIN_V2_6.md) | Telas HTML: cortina que esconde a tela anterior na troca (v2.6.1) | tela (relato do usuário, `v2.6.0-lab-curtain1`) |
 | [CHAPTER_TRACK_V3_1](CHAPTER_TRACK_V3_1.md) | Home e Jogar: pista de um capítulo na partida de outro (vitória contada como derrota, corrida presa) | visto no BlueStacks |
+| [FIRST_HERO](FIRST_HERO.md) | Escolha do primeiro herói, em construção | navegador |
 | [HERO_BLADE_SR](HERO_BLADE_SR.md) | Lâmina da Vingança (1001) como SR: raridade, bônus e cartão | visto no BlueStacks |
 | [HERO_MAGE](HERO_MAGE.md) | Mago das Sombras, o quinto herói (4005) | visto no BlueStacks |
 | [HERO_ROBIN](HERO_ROBIN.md) | Robin, o quarto herói (4004): dados, modelo, habilidades e limites | aprovado pelo usuário (relato geral, `v3.1.0-lab-hero3`) |
