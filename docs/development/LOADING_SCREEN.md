@@ -6,7 +6,7 @@ Pedido do usuário (27/12/2026): trocar a imagem por outras, **no lugar da origi
 
 **Onde fica:** textura `loading` (`assets/res/textures/ui/loading.jpg`), sozinha no arquivo `assets/AssetBundles/Android/clienttexturesf2.ht` do APK. A cena de carregamento (`clientloading…ht`) depende dele. São 1024×2048, ASTC 4×4, 12 tamanhos.
 
-**Arte atual:** `offline/assets/loading.jpg`, do usuário (27/12/2026), com os cinco heróis e o logo "Kinja Run Offline"; uma só, por escolha dele. Build `v3.2.0-lab-first7`, conferida, não instalada: esta arte ainda não foi vista no jogo. Em 16:9 o topo do logo é cortado; de 19,5:9 a 20:9 aparece inteiro.
+**Arte atual:** cena com os cinco heróis e logo "Kinja Run Offline", do usuário (27/12/2026), em arquivos separados (`source-art/loading/`). `tools/assets/make_loading_art.py` junta os dois em `offline/assets/loading.jpg`, antes da build; `--height` e `--top` mudam o tamanho e o lugar da logo. Decisão do usuário: a logo aparece sempre, e o corte fica para os personagens de baixo. Ela começa logo abaixo do que uma tela 16:9 corta. Uma imagem só, por escolha dele. A build `v3.2.0-lab-first7` tem a versão anterior, com o topo da logo cortado em 16:9; a atual ainda não está em nenhuma build.
 
 ## Trocar
 

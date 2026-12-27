@@ -32,7 +32,7 @@ Cuidados técnicos levantados na leitura do código, ainda não testados:
 
 **Mago e aranhas penduradas.** As estrelas dele não acertaram aranhas penduradas no teto (pistas 1, 5, 7 e 9 da arena). Descobrir por quê e corrigir.
 
-**Imagem de carregamento.** Arte do usuário na build `v3.2.0-lab-first7` ([LOADING_SCREEN](LOADING_SCREEN.md)); falta ver no jogo. Em tela 16:9 o topo do logo é cortado.
+**Imagem de carregamento.** Montada com a logo inteira em todas as telas ([LOADING_SCREEN](LOADING_SCREEN.md)); falta o usuário aprovar, gerar a build e ver no jogo.
 
 **Tutorial.** Nada o desliga de propósito: `seed_regions` começa na região 2, e o tutorial fica na 1. Leitura do código, sem teste.
 
