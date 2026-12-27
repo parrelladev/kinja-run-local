@@ -27,7 +27,7 @@ Roteiro tirado do Robin (4004) e do Mago das Sombras (4005). O que eles são e o
 
 `extra_heroes_runtime.h` serve uma lista (`kExtraHeroes`): um herói novo é uma linha com IDs, nome dos arquivos, cartão, tiro original a copiar, efeito e brilho na pista.
 
-- **A barra está cheia:** `heroItem4` é do Robin e `heroItem5`, do Mago. O sexto herói exige criar um cartão e uma barra que role.
+- **A barra está cheia:** `heroItem4` é do Robin e `heroItem5`, do Mago. A fila já arrasta para o lado; o sexto herói exige criar o cartão.
 - Os heróis novos entram todos ou nenhum.
 - "Caminho do Herói" (Conquistas) conta só os três heróis originais.
 

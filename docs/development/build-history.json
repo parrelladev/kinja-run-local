@@ -1030,5 +1030,11 @@
     "package": "com.habby.kinjarun.offline.audit1",
     "apkSha256": "969765E233D5EB3D4EEA0EFEA29EB29CA8A3F19CF99CA20142CB57120F095B6E",
     "nativeSha256": "c3c7311c836746fabf7e9967c500b0667d977117ddc80c4955b8f64b2773bbfa"
+  },
+  {
+    "buildId": "v3.1.0-lab-mage3",
+    "package": "com.habby.kinjarun.offline.audit1",
+    "apkSha256": "3A0429FDD578B27B508A284DB318893AFEA1F22D7EF2FBA8555C834842965540",
+    "nativeSha256": "79d941e89d45125dfea5455fa679074ed23ceb3be9fb0128d69b7ca21483e52a"
   }
 ]

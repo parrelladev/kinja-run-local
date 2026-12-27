@@ -44,6 +44,7 @@ Parte de um save fixo e confere: ícones de cada herói sozinho; ícones de cada
 | BlueStacks, 26/12/2026 | Resultado | Tempo |
 |---|---|---:|
 | Código com o Robin, quatro heróis | tudo certo | 109 s |
+| Código com o Mago, cinco heróis e a fila que arrasta | tudo certo | 188 s |
 | Código da `main` (v3.1.0, três heróis) | tudo certo | 206 s, dos quais 129 s de instalação e primeira abertura |
 | Com o defeito antigo dos ícones do Robin (`a6d481f`) | 12 falhas, com o nome dos ícones que somem | 131 s, com a instalação |
 

@@ -61,6 +61,26 @@ def open_heroes(game):
     game.wait('open', SCREEN)
 
 
+def drag_row(game, to_the_end):
+    """A finger dragging the row of cards, then time for it to stop."""
+    x = (600, 120) if to_the_end else (120, 600)
+    game.adb('shell', 'input', 'swipe', str(x[0]), '1190', str(x[1]), '1190', '300')  # on a 720x1280 screen
+    time.sleep(1.0)
+
+
+def can_touch(game, card):
+    return any(b['free'] for b in game.buttons(SCREEN) if b['path'].endswith('heroItem%d/imgIconTex' % card))
+
+
+def tap_card(game, card):
+    if not can_touch(game, card):
+        time.sleep(0.8)  # the cards slide in when the screen opens, and the game ignores drags until then
+        if not can_touch(game, card):
+            drag_row(game, card > 3)
+    game.click(SCREEN, 'heroItem%d/imgIconTex' % card)
+    time.sleep(0.4)  # the game slides a cut card into view
+
+
 def heroes_on_screen(game):
     """Cards that are not a "???" plate. Restarts first: the game may be on any screen."""
     game.boot()
@@ -98,7 +118,7 @@ def settled_icons(game, step, timeout=3):
 
 def visit(game, card, pictures=None, tag=''):
     """Card, training and stars of one hero: icons of each step."""
-    game.click(SCREEN, 'heroItem%d/imgIconTex' % card)
+    tap_card(game, card)
     steps = {'cartao': settled_icons(game, 'cartao')}
     game.click(SCREEN, 'btnTrainHero')
     steps['treino'] = settled_icons(game, 'treino')
@@ -176,7 +196,13 @@ def main():
     try:
         open_heroes(game)
         last = len(heroes)
-        game.click(SCREEN, 'heroItem%d/imgIconTex' % last)
+        time.sleep(1)
+        if not can_touch(game, last):
+            drag_row(game, True)
+            seen = can_touch(game, last) and not can_touch(game, 1)
+            drag_row(game, False)
+            r.check(seen and can_touch(game, 1), 'arrastar a fila de heróis, ida e volta')
+        tap_card(game, last)
         r.check(not holes({'bloqueado': settled_icons(game, 'cartao')}), 'ícones do herói bloqueado')
         game.click(SCREEN, 'btnGain')
         state, ok = until(game, lambda s: any(h['id'] == heroes[-1] for h in s['heroes']))
@@ -197,7 +223,7 @@ def main():
             diff = changes(first[card], now)
             r.check(not diff, 'herói %d depois do %s' % (heroes[card - 1], heroes[before - 1] if before else 'início'), '; '.join(diff[:3]))
 
-        game.click(SCREEN, 'heroItem%d/imgIconTex' % last)
+        tap_card(game, last)
         game.click(SCREEN, 'btnTrainHero')
         mine = lambda s: next(h for h in s['heroes'] if h['id'] == heroes[-1])
         for level in range(2, 6):

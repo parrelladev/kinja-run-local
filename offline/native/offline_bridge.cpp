@@ -8013,6 +8013,16 @@ bool install_hook(void* library) {
         }
     } else LOGE("Could not allocate ResourceManager.FetchPrefabSync trampoline; new heroes unavailable");
     // Icons and cards of the new heroes. Both entries have no PC-relative code.
+    // Without this hook the row still scrolls by hand; only the chosen card is not brought into view.
+    const std::array<uint8_t,16> hero_card = {0xff,0x43,0x02,0xd1,0xfc,0x6f,0x03,0xa9,
+                                              0xfa,0x67,0x04,0xa9,0xf8,0x5f,0x05,0xa9};
+    void* hero_card_trampoline = make_entry_trampoline(base, 0x13bf030, hero_card);
+    if (hero_card_trampoline) {
+        extra_heroes::original_hero_card = reinterpret_cast<extra_heroes::HeroCardOriginal>(hero_card_trampoline);
+        if (!patch_entry(base, 0x13bf030, hero_card, "UIHeroInfomation.OnClickItemCallBack",
+                         reinterpret_cast<uintptr_t>(&extra_heroes::hero_card_hook)))
+            LOGE("Hero card hook not installed: %s", last_error.c_str());
+    } else LOGE("Hero card trampoline failed: %s", last_error.c_str());
     const std::array<uint8_t,16> hero_screen_awake = {
         0xf7,0x0f,0x1c,0xf8, 0xf6,0x57,0x01,0xa9,
         0xf4,0x4f,0x02,0xa9, 0xfd,0x7b,0x03,0xa9

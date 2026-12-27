@@ -582,53 +582,114 @@ inline bool open_card(backup_ui::Ui& ui, Obj screen, const ExtraHero& hero, Look
            ui.color(image, {1, 1, 1, 1}) && ui.add_component(ui.go(plate), item_class) != nullptr;
 }
 
-// The bar was drawn for three heroes and does not scroll: the fifth card would stay off the screen.
-// The game places the cards itself, and slides them 880 units aside when the training page opens. Shrinking
-// the row closes the cards up but shortens that slide too, so the row starts a little further right, and what
-// is inside each card shrinks a little more to leave room for it.
-inline bool fit_cards(backup_ui::Ui& ui, Obj screen) {
-    constexpr float kScale = 0.785f, kInside = 0.88f, kMargin = 17.0f;
-    constexpr int kCards = 5;
-    Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), screen, nullptr, "Hero bar screen");
-    Obj grid = root ? ui.find(root, "obj/Content/Bottom/HeroItemPanel/HeroGrid") : nullptr;
-    Method where = find_method(ui.transform, "get_localPosition", {}), child = find_method(ui.transform, "GetChild", {"System.Int32"});
-    const auto read = [&](Obj t, UnityVector3& out) {
-        Obj boxed = t ? ui.call(where, t, nullptr, "Hero bar position") : nullptr;
-        void* raw = boxed ? api.object_unbox(boxed) : nullptr;
-        if (raw) out = *static_cast<UnityVector3*>(raw);
-        return raw != nullptr;
-    };
-    Obj first = grid ? ui.find(grid, "heroItem1") : nullptr, picture = first ? ui.find(first, "imgIconTex") : nullptr;
-    Obj image = picture ? ui.comp(ui.go(picture), find_class("", "UITexture")) : nullptr;
-    UnityVector3 at{}, place{};
-    int32_t width = 0, height = 0;
-    if (!image || !child || !read(grid, at) || !read(first, place) ||
-        !to_int(ui.call(find_method(ui.widget, "get_width", {}), image, nullptr, "Hero card width"), width) ||
-        !to_int(ui.call(find_method(ui.widget, "get_height", {}), image, nullptr, "Hero card height"), height)) return fail("Hero bar has an unexpected shape");
-    const float inwards = (place.x - width * 0.5f + kMargin) / kScale - place.x + kInside * width * 0.5f;
-    Method get_scale = find_method(ui.transform, "get_localScale", {}), set_scale = find_method(ui.transform, "set_localScale", {"UnityEngine.Vector3"});
-    for (int n = 1; n <= kCards; ++n) {
-        Obj card = ui.find(grid, ("heroItem" + std::to_string(n)).c_str());
-        int32_t count = 0;
-        if (!card || !to_int(ui.call(find_method(ui.transform, "get_childCount", {}), card, nullptr, "Hero card parts"), count)) return fail("Hero bar has no card " + std::to_string(n));
-        for (int32_t k = 0; k < count; ++k) {
-            void* args[] = {&k};
-            Obj part = ui.call(child, card, args, "Hero card part");
-            UnityVector3 p{};
-            Obj boxed = part ? ui.call(get_scale, part, nullptr, "Hero card part scale") : nullptr;
-            void* raw = boxed ? api.object_unbox(boxed) : nullptr;
-            if (!raw || !read(part, p)) return false;
-            UnityVector3 size = *static_cast<UnityVector3*>(raw);
-            size.x *= kInside;
-            size.y *= kInside;
-            void* size_args[] = {&size};
-            if (!ui.run(set_scale, part, size_args, "Hero card part size") || !ui.position(ui.go(part), p.x * kInside + inwards, p.y * kInside, p.z)) return false;
-        }
+// The row of cards. The game already has it inside a scroll view, and every card already passes its drags on, but
+// it was left scrolling vertically and with a window wider than the screen, so it never moved. Cards keep their size.
+struct CardRow {
+    Obj panel_go = nullptr, panel_t = nullptr, panel = nullptr, scroll = nullptr, grid = nullptr;
+    float x = 0;      // how far the row is now (0 = first card in place, negative = moved left)
+    float half = 0;   // half of the visible width
+};
+
+inline bool read_vector(backup_ui::Ui& ui, Obj t, const char* getter, UnityVector3& out) {
+    Obj boxed = t ? ui.call(find_method(ui.transform, getter, {}), t, nullptr, "Hero row position") : nullptr;
+    void* raw = boxed ? api.object_unbox(boxed) : nullptr;
+    if (raw) out = *static_cast<UnityVector3*>(raw);
+    return raw != nullptr;
+}
+
+inline bool card_row(backup_ui::Ui& ui, Obj screen, CardRow& row) {
+    Klass panel = find_class("", "UIPanel"), scroll = find_class("", "UIScrollView"), root_class = find_class("", "UIRoot"),
+          display = find_class("UnityEngine", "Screen");
+    Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), screen, nullptr, "Hero row screen");
+    row.panel_t = root ? ui.find(root, "obj/Content/Bottom/HeroItemPanel") : nullptr;
+    row.grid = row.panel_t ? ui.find(row.panel_t, "HeroGrid") : nullptr;
+    row.panel_go = row.panel_t ? ui.go(row.panel_t) : nullptr;
+    row.panel = row.panel_go && panel ? ui.comp(row.panel_go, panel) : nullptr;
+    row.scroll = row.panel_go && scroll ? ui.comp(row.panel_go, scroll) : nullptr;
+    UnityVector3 at{};
+    int32_t pixels = 0;
+    // Asked of the UI root itself: while the screen is being created it is not under it yet, and the answer would be 1.
+    void* name[] = {ui.string("UIRoot")};
+    void* args[] = {ui.call(find_method(ui.game, "Find", {"System.String"}), nullptr, name, "Hero row UI root")};
+    Obj ratio = args[0] && row.grid && row.panel && row.scroll && root_class && display
+        ? ui.call(find_method(root_class, "GetPixelSizeAdjustment", {"UnityEngine.GameObject"}), nullptr, args, "Hero row pixel size") : nullptr;
+    void* raw = ratio ? api.object_unbox(ratio) : nullptr;
+    if (!raw || !read_vector(ui, row.panel_t, "get_localPosition", at) ||
+        !to_int(ui.call(find_method(display, "get_width", {}), nullptr, nullptr, "Hero row screen width"), pixels)) return fail("Hero row has an unexpected shape");
+    row.x = at.x;
+    row.half = pixels * *static_cast<float*>(raw) * 0.5f;
+    return row.half > 200 && row.half < 2000 ? true : fail("Hero row has an unexpected width");
+}
+
+// The window becomes as wide as the screen; the height stays. On a screen wide enough for all the cards the game
+// itself turns the dragging off (disableDragIfFits).
+inline bool free_row(backup_ui::Ui& ui, Obj screen) {
+    CardRow row;
+    if (!card_row(ui, screen, row)) return false;
+    Klass panel = api.object_get_class(row.panel), scroll = api.object_get_class(row.scroll);
+    Obj boxed = ui.call(find_method(panel, "get_baseClipRegion", {}), row.panel, nullptr, "Hero row window");
+    void* raw = boxed ? api.object_unbox(boxed) : nullptr;
+    Field movement = api.class_get_field_from_name(scroll, "movement");
+    if (!raw || !movement || type_name(api.field_get_type(movement)) != "UIScrollView.Movement") return fail("Hero row cannot scroll");
+    UnityVector4 window = *static_cast<UnityVector4*>(raw);
+    window.x = 0;
+    window.z = row.half * 2;
+    void* args[] = {&window};
+    int32_t horizontal = 0;
+    api.field_set_value(row.scroll, movement, &horizontal);
+    LOGI("Hero row scrolls: visible width %.0f", window.z);
+    return ui.run(find_method(panel, "set_baseClipRegion", {"UnityEngine.Vector4"}), row.panel, args, "Hero row window size");
+}
+
+// Brings the chosen card whole into view: at once when the screen opens, sliding after a tap on a cut card.
+inline bool show_card(backup_ui::Ui& ui, Obj screen, Obj picture, bool slide) {
+    constexpr float kMargin = 14.0f;
+    Field in_training = api.class_get_field_from_name(api.object_get_class(screen), "_inTrain");
+    uint8_t training = 0;
+    if (!in_training) return fail("Hero screen has no training flag");
+    api.field_get_value(screen, in_training, &training);
+    if (training) return true;
+    CardRow row;
+    UnityVector3 grid{}, first{}, inside{}, card{};
+    int32_t width = 0;
+    Obj picture_t = ui.call(find_method(ui.component, "get_transform", {}, true), picture, nullptr, "Hero card transform");
+    Obj card_t = picture_t ? ui.call(find_method(ui.transform, "get_parent", {}), picture_t, nullptr, "Hero card parent") : nullptr;
+    if (!card_t || !card_row(ui, screen, row) || !read_vector(ui, row.grid, "get_localPosition", grid) ||
+        !read_vector(ui, card_t, "get_localPosition", card) || !read_vector(ui, picture_t, "get_localPosition", inside) ||
+        !read_vector(ui, ui.find(row.grid, "heroItem1"), "get_localPosition", first) ||
+        !to_int(ui.call(find_method(ui.widget, "get_width", {}), picture, nullptr, "Hero card width"), width)) return fail("Hero card not found in the row");
+    const float middle = grid.x + card.x + inside.x, half = width * 0.5f + kMargin;
+    float x = row.x;
+    if (middle + half + x > row.half) x = row.half - half - middle;
+    if (middle - half + x < -row.half) x = -row.half + half - middle;
+    if (x > 0) x = 0;
+    if (x > row.x - 1 && x < row.x + 1) return true;
+    UnityVector3 to{x, 0, 0}, at{};
+    if (!read_vector(ui, row.panel_t, "get_localPosition", at)) return false;
+    to.y = at.y;
+    to.z = at.z;
+    if (slide) {
+        float strength = 13.0f;
+        void* args[] = {row.panel_go, &to, &strength};
+        return ui.run(find_method(find_class("", "SpringPanel"), "Begin", {"UnityEngine.GameObject", "UnityEngine.Vector3", "System.Single"}), nullptr, args, "Hero row slide");
     }
-    UnityVector3 scale{kScale, kScale, 1.0f};
-    void* args[] = {&scale};
-    return ui.run(set_scale, grid, args, "Hero bar scale") &&
-           ui.position(ui.go(grid), at.x, at.y + place.y - height * 0.5f - kScale * (place.y - kInside * height * 0.5f), at.z);
+    struct { float x, y; } offset{-x, 0};
+    void* args[] = {&offset};
+    return ui.position(row.panel_go, to.x, to.y, to.z) &&
+           ui.run(find_method(api.object_get_class(row.panel), "set_clipOffset", {"UnityEngine.Vector2"}), row.panel, args, "Hero row window place");
+}
+
+using HeroCardOriginal = void (*)(Obj, Obj, Obj, Obj, Obj, bool, Method);
+HeroCardOriginal original_hero_card = nullptr;
+
+// UIHeroInfomation.OnClickItemCallBack: the game calls it for a tap and also for the hero shown on opening.
+void hero_card_hook(Obj self, Obj item, Obj picture, Obj config, Obj info, bool clicked, Method method) {
+    if (self && picture && data_ready) {
+        const std::string saved = last_error;
+        { backup_ui::Ui ui; ui.keep(self); ui.keep(picture); if (!show_card(ui, self, picture, clicked)) LOGE("Hero card not brought into view: %s", last_error.c_str()); }
+        last_error = saved;
+    }
+    __attribute__((musttail)) return original_hero_card(self, item, picture, config, info, clicked, method);
 }
 
 void hero_screen_awake_hook(Obj self, Method method) {
@@ -639,7 +700,7 @@ void hero_screen_awake_hook(Obj self, Method method) {
             ui.keep(self);
             if (!open_card(ui, self, kExtraHeroes[n], looks[n])) LOGE("Hero %s has no card on the hero screen: %s", kExtraHeroes[n].name, last_error.c_str());
         }
-        { backup_ui::Ui ui; ui.keep(self); if (!fit_cards(ui, self)) LOGE("Hero bar not resized: %s", last_error.c_str()); }
+        { backup_ui::Ui ui; ui.keep(self); if (!free_row(ui, self)) LOGE("Hero row does not scroll: %s", last_error.c_str()); }
         last_error = saved;
     }
     __attribute__((musttail)) return original_hero_screen_awake(self, method);
