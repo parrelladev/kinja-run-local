@@ -8,6 +8,8 @@ Pedido do usuário (27/12/2026): trocar a imagem por outras, **no lugar da origi
 
 **Arte atual:** cena com os cinco heróis e logo "Kinja Run Offline", do usuário (27/12/2026), em arquivos separados (`source-art/loading/`). `tools/assets/make_loading_art.py` junta os dois em `offline/assets/loading.jpg`, antes da build; `--height` e `--top` mudam o tamanho e o lugar da logo. Decisão do usuário: a logo aparece sempre, e o corte fica para os personagens de baixo. Ela começa logo abaixo do que uma tela 16:9 corta. Uma imagem só, por escolha dele. A build `v3.2.0-lab-first7` tem a versão anterior, com o topo da logo cortado em 16:9; a atual ainda não está em nenhuma build.
 
+**A imagem sobe em tela comprida (ainda sem teste no jogo).** O usuário achou a logo baixa no celular. No original a imagem fica no meio, então subir a logo a cortaria em 16:9. `make_loading_image.py` muda também a cena (`clientloading49e5….ht`, objeto `LoadingUI/imgLogin`, um `UITexture` da NGUI de 722×1925): as âncoras de cima e de baixo passam a seguir a tela, com o topo em 74% da altura + 621 (`HANG`). Em 16:9 fica onde estava; em 20:9 sobe 76 unidades (de 720 de largura). O chão da arte foi esticado (`FLOOR`) para cobrir até 20:9. `--middle` desliga isso.
+
 ## Trocar
 
 1. Salvar a imagem como `offline/assets/loading.png` (ou `.jpg`). `build.ps1` a põe no pacote sozinho; sem esse arquivo, fica a original.

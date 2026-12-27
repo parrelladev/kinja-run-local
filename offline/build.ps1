@@ -219,6 +219,7 @@ if ($kinjaLoading) {
     & python (Join-Path $PSScriptRoot '..\tools\assets\make_loading_image.py') --picture $kinjaLoading --out $kinjaLoadingOut
     if ($LASTEXITCODE -ne 0) { throw 'Loading picture failed' }
     $kinjaRepackArgs += @('--replace',('assets/AssetBundles/Android/clienttexturesf2.ht=' + (Join-Path $kinjaLoadingOut 'clienttexturesf2.ht')),
+        '--replace',('assets/AssetBundles/Android/clientloading49e518c911cdecef4a11f9aa8193d922.ht=' + (Join-Path $kinjaLoadingOut 'clientloading49e518c911cdecef4a11f9aa8193d922.ht')),
         '--replace',('assets/md5.bytes=' + (Join-Path $kinjaLoadingOut 'md5.bytes')),'--replace',('assets/version.bytes=' + (Join-Path $kinjaLoadingOut 'version.bytes')))
 }
 foreach ($kinjaSeed in $kinjaAllSeeds) { $kinjaRepackArgs += @('--add',('assets/offline/' + $kinjaSeed + '=' + (Join-Path $kinjaSeeds $kinjaSeed))) }

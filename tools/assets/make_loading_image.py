@@ -3,7 +3,9 @@
 The original is the texture `loading` (assets/res/textures/ui/loading.jpg), alone in that bundle of the APK. The new
 one has the same name, size, format and place, and the two lists of the game (md5.bytes, version.bytes) learn its
 signature and length, so the game shows it by itself: nothing is drawn over the screen.
-Give it a picture of 1080x2400. The game squeezes the file to 8:21, so it is stretched here to look right there; what is
+The scene of the loading screen changes too: instead of staying in the middle, the picture goes up on long screens, so
+that a logo near the top is not cut on short ones (HANG).
+Give it a picture of 1080x2400 or a little longer. The game squeezes the file to 8:21, so it is stretched here to look right there; what is
 missing above and below is filled with a blurred reflection, seen only on screens longer than 20:9.
 Usage: python tools/assets/make_loading_image.py --picture <file> --out <folder>
 """
@@ -18,6 +20,9 @@ from UnityPy.enums import TextureFormat
 
 MEMBER = 'assets/AssetBundles/Android/clienttexturesf2.ht'
 SIZE = (1024, 2048)
+SCENE = 'assets/AssetBundles/Android/clientloading49e518c911cdecef4a11f9aa8193d922.ht'
+# Top of the picture = HANG[0] of the height of the screen + HANG[1], from the bottom; the screen is 720 wide.
+HANG = (0.74, 621)
 SHAPE = (1080, 2835)  # what those 1024x2048 look like on the screen
 
 
@@ -78,6 +83,29 @@ def swap(bundle, name, content):
     return bytes(head) + out
 
 
+def hang(bundle):
+    """The scene with the picture (LoadingUI/imgLogin, a UITexture) tied to the screen by its top and bottom."""
+    for file in UnityPy.load(bundle).assets:
+        for o in file.objects.values():
+            if o.type.name != 'MonoBehaviour':
+                continue
+            t = o.read_typetree()
+            if t.get('mTexture', {}).get('m_PathID') != -2161527721245488842:
+                continue
+            if (t['mWidth'], t['mHeight'], t['mPivot']) != (722, 1925, 4) or any(t[k]['target']['m_PathID'] for k in ('leftAnchor', 'rightAnchor', 'bottomAnchor', 'topAnchor')):
+                raise SystemExit('unexpected loading scene')
+            here = file.objects[t['m_GameObject']['m_PathID']].read_typetree()['m_Component'][0]['component']['m_PathID']
+            root = file.objects[here].read_typetree()['m_Father']['m_PathID']
+            old = bytes(o.get_raw_data())
+            at = old.index(struct.pack('<iqfi', 0, 0, 0.0, -1) + struct.pack('<iqfi', 0, 0, 1.0, 1))  # bottom, top
+            new = old[:at] + struct.pack('<iqfi', 0, root, HANG[0], HANG[1] - 1925) + struct.pack('<iqfi', 0, root, *HANG) + old[at + 40:]
+            data = bytes(file.reader.bytes)
+            if data.count(old) != 1:
+                raise SystemExit('the picture of the scene was not found once')
+            return swap(bundle, file.name, data.replace(old, new))
+    raise SystemExit('the loading scene has no picture')
+
+
 def shape(picture):
     wide, tall = SHAPE
     high = round(picture.height * wide / picture.width)
@@ -99,6 +127,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--picture', type=pathlib.Path, required=True)
     p.add_argument('--out', type=pathlib.Path, required=True)
+    p.add_argument('--middle', action='store_true', help='leave the picture in the middle, as in the original')
     a = p.parse_args()
     apk = zipfile.ZipFile(base.REPO / json.loads((base.REPO / 'config' / 'local.json').read_text(encoding='utf-8-sig'))['originalApk'])
     env = UnityPy.load(apk.read(MEMBER))
@@ -124,14 +153,20 @@ def main():
     before = apk.read(MEMBER)
     after = swap(before, texture.m_StreamData.path.split('/')[-1], pixels)
     a.out.mkdir(parents=True, exist_ok=True)
-    (a.out / 'clienttexturesf2.ht').write_bytes(after)
-    old_sign, new_sign = (hashlib.md5(b).hexdigest().encode() for b in (before, after))
-    for name, with_length in (('md5.bytes', False), ('version.bytes', True)):
-        data = apk.read('assets/' + name)
-        old_mark = old_sign + (struct.pack('<q', len(before)) if with_length else b'')
-        if data.count(old_mark) != 1:
-            raise SystemExit('the signature of the original is not in ' + name)
-        (a.out / name).write_bytes(data.replace(old_mark, new_sign + (struct.pack('<q', len(after)) if with_length else b'')))
+    changes = {MEMBER: (before, after)}
+    if not a.middle:
+        scene = apk.read(SCENE)
+        changes[SCENE] = (scene, hang(scene))
+    lists = {name: apk.read('assets/' + name) for name in ('md5.bytes', 'version.bytes')}
+    for member, (old, new) in changes.items():
+        (a.out / member.split('/')[-1]).write_bytes(new)
+        for name in lists:
+            mark = lambda b: hashlib.md5(b).hexdigest().encode() + (struct.pack('<q', len(b)) if name == 'version.bytes' else b'')
+            if lists[name].count(mark(old)) != 1:
+                raise SystemExit('the signature of %s is not in %s' % (member, name))
+            lists[name] = lists[name].replace(mark(old), mark(new))
+    for name, data in lists.items():
+        (a.out / name).write_bytes(data)
     back = next(o for o in UnityPy.load(after).objects if o.type.name == 'Texture2D').read()
     apart = ImageStat.Stat(ImageChops.difference(back.image.convert('RGB'), picture)).mean
     if (back.m_Name, back.m_Width, back.m_Height, back.m_MipCount) != ('loading', *SIZE, texture.m_MipCount) or max(apart) > 4:

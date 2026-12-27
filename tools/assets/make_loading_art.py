@@ -11,6 +11,7 @@ from PIL import Image
 REPO = pathlib.Path(__file__).resolve().parents[2]
 ART = REPO / 'docs' / 'development' / 'source-art' / 'loading'
 SIZE = (1080, 2400)
+FLOOR = 2310, 190  # the bare floor under the heroes starts here, and grows to this height for the longest phones
 
 
 def main():
@@ -20,6 +21,10 @@ def main():
     p.add_argument('--out', type=pathlib.Path, default=REPO / 'offline' / 'assets' / 'loading.jpg')
     a = p.parse_args()
     picture = Image.open(ART / 'background.jpg').convert('RGB').resize(SIZE, Image.LANCZOS)
+    longer = Image.new('RGB', (SIZE[0], sum(FLOOR)))
+    longer.paste(picture, (0, 0))
+    longer.paste(picture.crop((0, FLOOR[0], *SIZE)).resize((SIZE[0], FLOOR[1]), Image.LANCZOS), (0, FLOOR[0]))
+    picture = longer
     logo = Image.open(ART / 'logo.webp').convert('RGBA')
     # Measured without the soft shadow, which is pasted too.
     left, top, right, bottom = logo.getchannel('A').point(lambda v: 255 if v > 100 else 0).getbbox()
