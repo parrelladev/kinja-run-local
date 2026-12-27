@@ -61,6 +61,7 @@ A tier above Mythic +4. Fuse a Mythic +4 weapon with three Mythic copies of it o
 
 - **New shop**, with animated chest opening, visible drop rates and 60,000 free gold every day.
 - **Pause menu** that shows your skills and active Pacts.
+- **Idle gains** that pile up for 12 hours, claimed with one tap.
 - **Free revives**, with no ads and no gems spent.
 - **Updates from inside the game:** it tells you when there is a new version and downloads it for you.
 - **Faster start:** the game opens in about half the time it used to.

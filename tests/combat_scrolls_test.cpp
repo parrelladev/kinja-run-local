@@ -101,25 +101,24 @@ int main() {
     assert(hangup_scrolls_per_6h_per_type(39) == 4);
     assert(hangup_scrolls_per_6h_per_type(40) == 5);
 
-    // Full 6h / Quick Return in Ch 15 -> exact +2 of every scroll type (12 total).
-    auto h6 = hangup_scrolls(15, kHangUpMaxSeconds, 7200);
-    assert(h6.size() == 6);
-    for (int id = kScrollItemMin; id <= kScrollItemMax; ++id) assert(count_of(h6, id) == 2);
-
-    // Elapsed > 6h clamps to 6h.
-    auto h12 = hangup_scrolls(15, 12 * 3600, 7200);
-    assert(h12 == h6);
+    // Full 12h in Ch 15: what 6h and the three Quick Returns of 6h gave, +2 of every scroll type each.
+    auto full = hangup_scrolls(15, kHangUpMaxSeconds, 7200);
+    assert(full.size() == 6);
+    for (int id = kScrollItemMin; id <= kScrollItemMax; ++id) assert(count_of(full, id) == 4 * 2);
+    // Half of the time, half of it; more than 12h, no more.
+    for (const auto& row : hangup_scrolls(15, 6 * 3600, 7200)) assert(row.second == 4);
+    assert(hangup_scrolls(15, 30 * 3600, 7200) == full);
 
     // Short elapsed (10 min in Ch 15) -> 0 scrolls.
     assert(hangup_scrolls(15, 600, 7200).empty());
 
-    // Partial elapsed (1h in Ch 15 -> 2 scrolls) rotates deterministically by last_claim hour.
-    auto h1_a = hangup_scrolls(15, 3600, 0);      // offset 0 -> 20001, 20002
+    // Partial elapsed (half an hour in Ch 15 -> 2 scrolls) rotates deterministically by last_claim hour.
+    auto h1_a = hangup_scrolls(15, 1800, 0);      // offset 0 -> 20001, 20002
     assert(h1_a.size() == 2 && count_of(h1_a, 20001) == 1 && count_of(h1_a, 20002) == 1);
-    auto h1_b = hangup_scrolls(15, 3600, 2 * 3600);  // offset 2 -> 20003, 20004
+    auto h1_b = hangup_scrolls(15, 1800, 2 * 3600);  // offset 2 -> 20003, 20004
     assert(h1_b.size() == 2 && count_of(h1_b, 20003) == 1 && count_of(h1_b, 20004) == 1);
     // Preview == claim for the same seed_timestamp.
-    assert(h1_b == hangup_scrolls(15, 3600, 2 * 3600));
+    assert(h1_b == hangup_scrolls(15, 1800, 2 * 3600));
 
     std::puts("combat_scrolls_test: OK");
     return 0;

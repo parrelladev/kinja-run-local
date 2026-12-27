@@ -1140,7 +1140,7 @@
     "nativeSha256": "74c8933c7df966cedd42736a1eb780d12ea38f94c850d303cd47bbe1f98f4fc9"
   },
   {
-    "buildId": "v3.2.0",
+    "buildId": "v3.2.0-draft4",
     "package": "com.habby.kinjarun.offline.audit1",
     "apkSha256": "1645731DEC859EFE059F99107CBEFACD58B3833CCE9B2E9822EE0E70E8B08FAF",
     "nativeSha256": "df9507ae45bfed245516a524593d4fc92d9f5fd3ba33e9a92b929874f382dfba"

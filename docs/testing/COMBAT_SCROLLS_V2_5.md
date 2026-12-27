@@ -38,6 +38,8 @@ Toda a regra pura fica em `offline/native/combat_scrolls.h` (testada em `tests/c
      - Soma **`max(1, floor(K / 2))` de cada tipo** (`+1` nos Caps. 1–19, `+2` nos Caps. 20–39, `+3` nos Caps. 40+).
    - Tudo entra em `rewards` antes de `persist_local_clear` (persiste em `seed_items.json`), aparece na tela de resultado (`G2C_EndGame.Items`) e sincroniza o inventário vivo via `apply_local_reward_items` (`ItemManager.OnItemInit`), limpando `pending_run_items` em seguida.
 
+> **Desde a v3.2.0** o ganho por hora dobrou, acumula até 12 h e a Volta Rápida saiu: ver [IDLE_GAINS_V3_2](IDLE_GAINS_V3_2.md).
+
 4. **Fase 2 — Inatividade / HangUp conservador (`hangup_scrolls`, ~25%–33% da taxa original):**
    - Por bloco cheio de **6 horas** (ou cada **Volta Rápida** grátis, máx. 3/dia), concede pergaminhos de **cada um dos 6 tipos** (`20001`–`20006`), escalando pelo capítulo selecionado (`CurSelectRegion - 1`):
 

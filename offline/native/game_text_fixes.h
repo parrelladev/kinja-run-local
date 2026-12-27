@@ -11,6 +11,11 @@ inline constexpr TextFix kTextFixes[] = {
     // "Close" (关闭) became "near" in five languages; "stopped", "closed" or "switch off" in others.
     {"c_kingpassclose", {nullptr, nullptr, nullptr, nullptr, nullptr, "Schließen", "Fermer", "Cerrar", "Fechar", "Закрыть",
                          "Chiudi", "Tutup", "ปิด", "Đóng", "إغلاق", "Kapat"}},
+    // Time left until the idle gains stop piling up. "Hang up time" was taken for hanging up a phone or switching off.
+    {"c_hangup_time", {"距离存满", "距離存滿", "Full in", "가득 차기까지", "満タンまで", "Voll in", "Plein dans", "Lleno en", "Enche em",
+                       "Заполнится через", "Pieno tra", "Penuh dalam", "เต็มในอีก", "Đầy sau", "يمتلئ خلال", "Dolmasına kalan"}},
+    {"c_full_reward", {"已满！", "已滿！", "Full!", "가득 찼어요!", "満タン！", "Voll!", "Plein !", "¡Lleno!", "Cheio!", "Заполнено!", "Pieno!", "Penuh!",
+                       "เต็มแล้ว!", "Đã đầy!", "ممتلئ!", "Doldu!"}},
     // Train (a hero): Spanish had the railway one.
     {"c_train", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, "Entrenar", "Treinar", nullptr, nullptr, nullptr,
                  nullptr, nullptr, nullptr, nullptr}},

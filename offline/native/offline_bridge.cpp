@@ -1750,6 +1750,7 @@ bool get_hangup_rates(int& chapter, int& hour_gold, int& hour_exp, int& update_p
     if (hour_gold < 0 || hour_exp < 0 || update_period <= 0)
         return fail("Invalid TimeGainCfg HangUp rates or update interval");
     hour_gold = kinja::scale_hangup_gold(hour_gold);
+    hour_exp *= kinja::kHangUpSpeed;
     return true;
 }
 
@@ -4978,13 +4979,19 @@ std::string hangup_items_json(int gold, int exp, const std::vector<std::pair<int
     return items;
 }
 
+// The game counts the time left from this start to a limit of its own, 16 h. Moved back, its clock and its "full" mark
+// follow our limit.
+int64_t hangup_shown_start(const HangUpLocalState& state) {
+    return state.last_claim - (16 * 3600 - kinja::kHangUpMaxSeconds);
+}
+
 std::string hangup_data_json(const std::string& items, const HangUpLocalState& state,
                              int64_t now, int update_period) {
     const int64_t day_start = (now / 86400) * 86400;
     return "{\"RpcId\":0,\"Error\":0,\"Message\":\"\",\"StartTime\":" +
-        std::to_string(state.last_claim) + ",\"LastUpdateTime\":" + std::to_string(state.last_claim) +
+        std::to_string(hangup_shown_start(state)) + ",\"LastUpdateTime\":" + std::to_string(state.last_claim) +
         ",\"NextUpdateTime\":" + std::to_string(now + update_period) +
-        ",\"AdCount\":" + std::to_string(state.quick_return_count) +
+        ",\"AdCount\":" + "3" +
         ",\"DiamondCount\":0,\"Items\":" + items +
         ",\"LastRefreshTime\":" + std::to_string(day_start) +
         ",\"PowerCount\":0,\"equips\":[]}";
@@ -4996,10 +5003,10 @@ std::string hangup_reward_json(int16_t reward_type, int error, const std::string
     const int64_t day_start = (now / 86400) * 86400;
     return "{\"RpcId\":0,\"Error\":" + std::to_string(error) +
         ",\"Message\":\"" + escape_json(message) + "\",\"RewardType\":" +
-        std::to_string(reward_type) + ",\"StartTime\":" + std::to_string(state.last_claim) +
+        std::to_string(reward_type) + ",\"StartTime\":" + std::to_string(hangup_shown_start(state)) +
         ",\"LastUpdateTime\":" + std::to_string(state.last_claim) +
         ",\"NextUpdateTime\":" + std::to_string(now + update_period) +
-        ",\"AdCount\":" + std::to_string(state.quick_return_count) +
+        ",\"AdCount\":" + "3" +
         ",\"DiamondCount\":0,\"Items\":" + items + ",\"RewardItems\":" + rewards +
         ",\"CostDiamond\":0,\"PowerCount\":0,\"CostPower\":0," 
         "\"RewardEquipsUid\":[],\"ExtraItems\":[],\"LastRefreshTime\":" +
@@ -5324,18 +5331,8 @@ Obj reward_hangup_hook(int16_t reward_type, Method) {
         scrolls = kinja::hangup_scrolls(displayed_chapter, elapsed, state.last_claim);
         if (gold == 0 && exp == 0 && scrolls.empty()) error = 1;
         else state.last_claim = now;
-    } else if (reward_type == 1) {
-        if (state.quick_return_count >= 3) error = 1;
-        else {
-            // The original localization calls this a six-hour quick idle reward.
-            gold = hour_gold * 6;
-            exp = hour_exp * 6;
-            scrolls = kinja::hangup_scrolls(displayed_chapter, kinja::kHangUpMaxSeconds, state.last_claim);
-            state.last_claim = now;
-            ++state.quick_return_count;
-        }
     } else {
-        // Diamond/power quick-return routes have no offline purchase/cost flow.
+        // Quick Return: part of the idle gains since v3.2.0, and its button is gone (idle_panel.h).
         error = 1;
     }
 
@@ -6173,6 +6170,7 @@ namespace activity_rt { inline bool is_in_activity_fight(Roots& roots); }
 #include "test_camera.h"
 #endif
 #include "extra_heroes_runtime.h"
+#include "idle_panel.h"
 
 bool initialize_original_player(Obj pdm) {
     last_error.clear();
@@ -8154,6 +8152,13 @@ bool install_hook(void* library) {
                          reinterpret_cast<uintptr_t>(&first_hero::func_is_open_hook)))
             LOGE("Starting ability hook not installed: %s", last_error.c_str());
     } else LOGE("Starting ability trampoline failed: %s", last_error.c_str());
+    const std::array<uint8_t,16> idle_page = {0xff,0x43,0x05,0xd1,0xe9,0x23,0x0e,0x6d,0xfc,0x6f,0x0f,0xa9,0xfa,0x67,0x10,0xa9};
+    if (void* idle_trampoline = make_entry_trampoline(base, 0x135ff14, idle_page)) {
+        idle_panel::original_update_page = reinterpret_cast<idle_panel::UpdatePageOriginal>(idle_trampoline);
+        if (!patch_entry(base, 0x135ff14, idle_page, "UITimeGainPanel.UpdatePage",
+                         reinterpret_cast<uintptr_t>(&idle_panel::update_page_hook)))
+            LOGE("Quick Return button not hidden: %s", last_error.c_str());
+    } else LOGE("Idle window trampoline failed: %s", last_error.c_str());
     // Without these two, a dragged row leaves a card in the corner of the training page.
     const std::array<uint8_t,16> hero_train = {0xf5,0x0f,0x1d,0xf8,0xf4,0x4f,0x01,0xa9,
                                           0xfd,0x7b,0x02,0xa9,0xfd,0x83,0x00,0x91};

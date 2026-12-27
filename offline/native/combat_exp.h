@@ -24,13 +24,16 @@ constexpr int combat_gold_for_kill(bool boss, bool elite) {
     return boss ? kKillGoldBoss : (elite ? kKillGoldElite : kKillGoldCommon);
 }
 
-// User-requested 3x idle (HangUp) gold multiplier (15/12/2026). Clamped so the
-// 6-hour quick return (hour_gold * 6) never overflows int32_t.
-constexpr int kHangUpGoldMultiplier = 3;
+// Idle gains. Gold is 3x the table (user request, 15/12/2026). The Quick Return, three free taps a day worth 6 h each,
+// became part of them (user request, 27/12/2026): everything comes twice as fast and piles up for 12 h instead of 6, so
+// one visit a day pays what it paid with the three taps. Clamped so that a full claim never overflows int32_t.
+constexpr int kHangUpSpeed = 2;
+constexpr int kHangUpMaxHours = 12;
+constexpr int kHangUpGoldMultiplier = 3 * kHangUpSpeed;
 constexpr int scale_hangup_gold(int hour_gold) {
     if (hour_gold <= 0) return 0;
     const int64_t scaled = static_cast<int64_t>(hour_gold) * kHangUpGoldMultiplier;
-    const int64_t max_safe = INT32_MAX / 6;
+    const int64_t max_safe = INT32_MAX / kHangUpMaxHours;
     return static_cast<int>(scaled > max_safe ? max_safe : scaled);
 }
 

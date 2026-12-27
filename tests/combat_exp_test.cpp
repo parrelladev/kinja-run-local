@@ -45,8 +45,8 @@ int main() {
     }
     assert(kinja::kill_gems_from_gold(15) == 7 && kinja::kill_gems_from_gold(0) == 0 && kinja::kill_gems_from_gold(-3) == 0);
     assert(kinja::scale_hangup_gold(0) == 0 && kinja::scale_hangup_gold(-5) == 0);
-    assert(kinja::scale_hangup_gold(1500) == 4500);
-    assert(kinja::scale_hangup_gold(INT32_MAX) == INT32_MAX / 6);
+    assert(kinja::scale_hangup_gold(1500) == 9000);
+    assert(kinja::scale_hangup_gold(INT32_MAX) == INT32_MAX / 12);
     assert(kinja::boss_fail_payout(0) == 0 && kinja::boss_fail_payout(-10) == 0);
     assert(kinja::boss_fail_payout(1860) == 1860 && kinja::boss_fail_payout(877) == 877);
 
