@@ -81,6 +81,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         current = this;
+        StartupArt.read(this);
         BackupText.set(getSharedPreferences("kinja_backup", MODE_PRIVATE).getInt("language", -1));
         String notice = null;
         try {
@@ -108,6 +109,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
         assetManager = getAssets();
         configure(getFilesDir().getAbsolutePath(), assetManager);
         super.onCreate(savedInstanceState);
+        StartupArt.show(this);
         if (getWindow() != null) {
             getWindow().setFlags(
                 android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
@@ -274,6 +276,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
 
     private void showOverlayUi(String mode, String stateJson, int bottomMarginPx, int unityScreenW, int unityScreenH,
                                int iconX, int iconY, int iconW, int iconH) {
+        StartupArt.leave("a page opens");
         if (mode == null) mode = "challenges";
         boolean instantEnter = false;
         if ("shop_instant".equals(mode)) {
@@ -632,10 +635,12 @@ public final class OfflineActivity extends UnityPlayerActivity {
         return current.backups.preferences(currentPreferences);
     }
     public static void bootstrapComplete() throws IOException {
+        StartupArt.leave("login done");
         OfflineActivity a=current;if(a==null)throw new IOException("Activity indisponível.");
         if(a.backups.initialized())a.runOnUiThread(()->a.message(BackupText.t(BackupText.IMPORTED),BackupText.t(BackupText.IMPORTED_TEXT)));
     }
     public static void bootstrapFailed() {
+        StartupArt.leave("login failed");
         OfflineActivity a=current;if(a==null)return;
         try {
             if(a.backups.applying())a.runOnUiThread(()->new AlertDialog.Builder(a).setTitle(BackupText.t(BackupText.NOT_FINISHED))

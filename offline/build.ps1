@@ -218,6 +218,11 @@ if ($kinjaLoading) {
     $kinjaLoadingOut = Join-Path $kinjaPatch 'loading'
     & python (Join-Path $PSScriptRoot '..\tools\assets\make_loading_image.py') --picture $kinjaLoading --out $kinjaLoadingOut
     if ($LASTEXITCODE -ne 0) { throw 'Loading picture failed' }
+    # The same picture while the engine starts (StartupArt.java), and no logos before it.
+    if ($kinjaLoading -match '\.jpe?g$') { $kinjaRepackArgs += @('--add',('assets/ui/loading.jpg=' + $kinjaLoading)) }
+    & python (Join-Path $PSScriptRoot '..\tools\assets\remove_splash_logos.py') --out (Join-Path $kinjaLoadingOut 'globalgamemanagers')
+    if ($LASTEXITCODE -ne 0) { throw 'Removing the logos failed' }
+    $kinjaRepackArgs += @('--replace',('assets/bin/Data/globalgamemanagers=' + (Join-Path $kinjaLoadingOut 'globalgamemanagers')))
     $kinjaRepackArgs += @('--replace',('assets/AssetBundles/Android/clienttexturesf2.ht=' + (Join-Path $kinjaLoadingOut 'clienttexturesf2.ht')),
         '--replace',('assets/AssetBundles/Android/clientloading49e518c911cdecef4a11f9aa8193d922.ht=' + (Join-Path $kinjaLoadingOut 'clientloading49e518c911cdecef4a11f9aa8193d922.ht')),
         '--replace',('assets/md5.bytes=' + (Join-Path $kinjaLoadingOut 'md5.bytes')),'--replace',('assets/version.bytes=' + (Join-Path $kinjaLoadingOut 'version.bytes')))

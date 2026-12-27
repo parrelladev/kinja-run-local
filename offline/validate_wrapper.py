@@ -21,9 +21,9 @@ def main():
     if hashlib.sha1(data[32:]).digest()!=data[12:32]: raise ValueError('DEX SHA-1 signature mismatch')
     if zlib.adler32(data[12:]) & 0xffffffff != struct.unpack_from('<I',data,8)[0]: raise ValueError('DEX checksum mismatch')
     dex=Dex(data,str(args.dex))
-    allowed=('Llocal/kinja/OfflineActivity','Llocal/kinja/BackupStore','Llocal/kinja/BackupCatalog','Llocal/kinja/BackupText')
+    allowed=('Llocal/kinja/OfflineActivity','Llocal/kinja/BackupStore','Llocal/kinja/BackupCatalog','Llocal/kinja/BackupText','Llocal/kinja/StartupArt')
     if any(not c['name'].startswith(allowed) for c in dex.classes):
-        raise ValueError('Only manual-backup wrapper classes may be included; Unity stubs must be excluded')
+        raise ValueError('Only the known wrapper classes may be included; Unity stubs must be excluded')
     cls=next(c for c in dex.classes if c['name']=='Llocal/kinja/OfflineActivity;')
     if cls['super']!='Lcom/unity3d/player/UnityPlayerActivity;': raise ValueError('Wrong launcher superclass')
     methods={m['name'].split('->',1)[1]:m for m in cls['methods']}

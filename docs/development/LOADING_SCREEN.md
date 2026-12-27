@@ -38,6 +38,12 @@ Uma imagem só por build. Sortear entre várias a cada abertura exige mudar o c�
 
 **Validação da arte atual (27/12/2026, BlueStacks, cópia de teste):** vista no jogo em 720×1280, 720×1560 e 720×1600, igual à simulação, e o jogo chegou à tela inicial nas três. Build `v3.2.0-lab-first8` gerada e conferida, não instalada. Durante uma medição o BlueStacks inteiro caiu: `nvoglv64.dll`, driver OpenGL da NVIDIA, com dois jogos abertos, aberturas repetidas e troca do tamanho da tela. Depois, 13 aberturas seguidas no tamanho normal, sem o outro jogo aberto, sem falha. Não prova que a imagem é inocente, mas nada aponta para ela.
 
-**As marcas antes do carregamento** (Habby, Hotoon, Gorilla) são a abertura da Unity (`PlayerSettings.m_SplashScreenLogos` em `globalgamemanagers`, 3 s configurados). No BlueStacks ficam visíveis 1,5 s, de 6,9 a 8,4 s de uma abertura de 12,5 s. O usuário perguntou se vale remover; sem decisão.
+**As marcas antes do carregamento** (Habby, Hotoon, Gorilla) são a abertura da Unity (`PlayerSettings.m_SplashScreenLogos` em `globalgamemanagers`, 3 s configurados). No BlueStacks ficam visíveis 1,5 s, de 6,9 a 8,4 s de uma abertura de 12,5 s. **Decisão do usuário (27/12/2026):** saem, sem crédito no jogo (ele já está no código-fonte), e a arte aparece desde o começo, no lugar da tela preta, sem piorar o desempenho.
+
+**Feito, ainda sem teste no jogo:**
+
+- `tools/assets/remove_splash_logos.py` esvazia a lista de marcas; `build.ps1` o chama quando há imagem nossa.
+- `StartupArt.java` mostra `assets/ui/loading.jpg` numa `View` do Android enquanto o motor liga. Lê o arquivo em outra thread. A cada 100 ms compara a tela do jogo (`PixelCopy`) com a arte e sai assim que forem iguais; também sai no fim do login, ao abrir uma página ou em 25 s. Difere da tentativa da v2.3.x, que cobria a barra e só saía no fim do login.
+- A posição repete `HANG` e `SHAPE` de `make_loading_image.py`: mudar um exige mudar o outro.
 
 **Validação da técnica:** BlueStacks, cópia de teste, nos mesmos três formatos, com imagens de teste. Celular de verdade: não testado. Outras telas que usem a mesma imagem: não procuradas.

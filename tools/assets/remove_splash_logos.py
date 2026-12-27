@@ -1,0 +1,45 @@
+"""The engine settings of the game without the logos it shows before the loading screen (Habby, Hotoon, Gorilla).
+
+They are the splash screen of Unity: PlayerSettings.m_SplashScreenLogos in globalgamemanagers. The list becomes empty;
+the file keeps its length and everything else.
+Usage: python tools/assets/remove_splash_logos.py --out <globalgamemanagers>
+"""
+import argparse, json, pathlib, struct, zipfile
+
+import make_robin_model as base
+import UnityPy
+
+MEMBER = 'assets/bin/Data/globalgamemanagers'
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('--out', type=pathlib.Path, required=True)
+    a = p.parse_args()
+    data = zipfile.ZipFile(base.REPO / json.loads((base.REPO / 'config' / 'local.json').read_text(encoding='utf-8-sig'))['originalApk']).read(MEMBER)
+    settings = lambda b: next(o for o in UnityPy.load(b).assets[0].objects.values() if o.type.name == 'PlayerSettings')
+    player = settings(data)
+    before, raw = player.read_typetree(), bytes(player.get_raw_data())
+    logos = before['m_SplashScreenLogos']
+    old = struct.pack('<i', len(logos)) + b''.join(struct.pack('<iqf', l['logo']['m_FileID'], l['logo']['m_PathID'], l['duration']) for l in logos)
+    if len(logos) != 1 or raw.count(old) != 1 or data.count(raw) != 1:
+        raise SystemExit('unexpected engine settings')
+    new = raw.replace(old, struct.pack('<i', 0))
+    data = data.replace(raw, new + bytes(len(raw) - len(new)))
+    # The entry of the object in the table of the file: id, start, length.
+    entry = struct.pack('<q', player.path_id)
+    at = [i for i in range(len(data) - 24) if data[i:i + 8] == entry and struct.unpack_from('<I', data, i + 16)[0] == len(raw)]
+    if len(at) != 1:
+        raise SystemExit('the entry of the settings was not found once')
+    data = data[:at[0] + 16] + struct.pack('<I', len(new)) + data[at[0] + 20:]
+    after = settings(data).read_typetree()
+    before['m_SplashScreenLogos'] = []
+    if after != before:
+        raise SystemExit('the new settings read differently')
+    a.out.parent.mkdir(parents=True, exist_ok=True)
+    a.out.write_bytes(data)
+    print('%s: %d logo(s) removed' % (a.out.name, len(logos)))
+
+
+if __name__ == '__main__':
+    main()
