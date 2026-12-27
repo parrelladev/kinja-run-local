@@ -20,7 +20,7 @@ UI, REPO, N = art.UI, art.REPO, art.N
 GIVEN = REPO / 'docs/development/source-art/mage/art'
 NIGHT, VIOLET, GLOW, INK, BONE, EYE = (30, 12, 52), (150, 60, 230), (232, 130, 255), (12, 6, 22), (236, 224, 255), (70, 245, 150)
 SHEET = 640
-CARD_ZOOM, CARD_AT = 1130, (-45, -95)  # size and place of card.png in the 1024x1024 card
+CARD_ZOOM, CARD_AT = 1130, (-45, -200)  # size and place of card.png in the 1024x1024 card
 
 
 def given(name, cut):
@@ -187,7 +187,7 @@ def main():
     if hero is None:
         hero = art.render(apk, 1024, math.radians(-30), math.radians(-7), 2.45, np.array([0.02, 0.375, 0.0]), source)
     else:
-        # Framed like the original cards: big face, chin just above the level band, ears running off the top.
+        # Framed like the original cards: big face, chin well above the level band, hat and ears running off the top.
         big = hero.resize((CARD_ZOOM, CARD_ZOOM), Image.LANCZOS)
         hero = Image.new('RGBA', (1024, 1024))
         hero.paste(big, CARD_AT)
