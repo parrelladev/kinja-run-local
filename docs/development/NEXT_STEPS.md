@@ -26,7 +26,7 @@ Cuidados técnicos levantados na leitura do código, ainda não testados:
 - `EquipHeroId` precisa estar na lista de heróis; `session_payload` volta para o 1001 sem conferir se ele existe;
 - conferir `can_receive` do 1001: se for 0, ele não poderia ser obtido depois.
 
-**Equilíbrio (medido em 27/12/2026).** O cálculo anterior, que punha a Lâmina cerca de 40% abaixo do Robin e do Mago, **estava errado**: não contava que as shurikens acertam os inimigos várias vezes. Na [arena](QA_CHANNEL.md#arena-de-teste-medir-a-força-de-um-herói), ela empata no começo, fica no mesmo nível no meio e, no máximo, bate cerca de 50% mais forte que o Arqueiro. Não precisa de mais ataque para virar SR; a proposta de atributos [11, 99] e habilidade a cada 4 s está descartada. Falta medir contra um inimigo só (chefe), onde as shurikens podem render menos.
+**Equilíbrio (medido em 27/12/2026).** O cálculo anterior, que punha a Lâmina cerca de 40% abaixo do Robin e do Mago, **estava errado**: não contava que as shurikens acertam os inimigos várias vezes. Na [arena](QA_CHANNEL.md#arena-de-teste-medir-a-força-de-um-herói), ela empata no começo, fica no mesmo nível no meio e, no máximo, bate cerca de 50% mais forte que o Arqueiro. Não precisa de mais ataque para virar SR; a proposta de atributos [11, 99] e habilidade a cada 4 s está descartada. Contra um inimigo só, ela fica cerca de 25% abaixo da Espadalma e do Arqueiro: as shurikens precisam saltar entre inimigos. O saldo é um herói de grupos, equilibrado com os outros. Falta medir em chefe de verdade.
 
 Os bônus de nível dela são menores que os dos SR: 15% contra 20% na velocidade e no ataque, e o do nível 100 é só dela. Igualar isso é a mudança natural ao virar SR.
 

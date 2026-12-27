@@ -79,6 +79,18 @@ Dano por segundo, somando os dois inimigos. Uma medida por célula, exceto Lâmi
 | Arqueiro do Bosque | 22 | 2.983 | 14.400 | 40% |
 | Mago das Sombras | 21 | 2.444 | 11.400 | 50% |
 
+Contra **um inimigo só** (`--seed 2 --speed 4 --seconds 40`), nível 100 e 8 estrelas:
+
+| Herói | Dano por segundo | Medidas |
+|---|---:|---:|
+| Espadalma Luafria | 19.800 | 1 |
+| Arqueiro do Bosque | 18.900 | 2, com 7% de diferença |
+| Mago das Sombras | 15.700 | 2, com 3% |
+| Lâmina da Vingança | 14.500 | 2, com 5% |
+| Cavaleiro Estelar | 5.400 | 1 |
+
+A habilidade da Lâmina cai de 15.700 para 3.500: as shurikens rendem quando têm entre quem saltar. É a melhor contra grupos e a mais fraca das ofensivas contra um alvo. O inimigo é comum, não um chefe.
+
 Só existe nas cópias de teste, como o resto do canal. A biblioteca normal continua a mesma, byte a byte.
 
 ## Limites
