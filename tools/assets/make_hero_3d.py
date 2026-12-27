@@ -3,7 +3,9 @@
 Everything comes from the APK or from this project: mesh and paint (4004 and 4005 are ours), skeleton (the prefab of
 the hero screen) and movement (an animation of the game, decoded here). Reading the pose from the running game does
 not work: the hero screen's controller goes back to the run by itself. hero3d.js draws the result.
+How it all works, and how to use it for something else: docs/development/HERO_3D_PAGES.md.
 Usage: python tools/assets/make_hero_3d.py [--heroes 1001,4005] [--clip cat01_settle] [--out <folder>]
+       python tools/assets/make_hero_3d.py --list idle   (animations of the game with this word in the name)
 """
 import argparse, base64, io, json, pathlib, struct, zipfile, zlib
 
@@ -212,9 +214,16 @@ def main():
     p.add_argument('--clip', choices=CLIPS)
     p.add_argument('--heroes', default='1001,4002,4003,4004,4005')
     p.add_argument('--out', type=pathlib.Path, default=UI)
+    p.add_argument('--list', metavar='WORD')
     a = p.parse_args()
     apk = zipfile.ZipFile(base.REPO / json.loads((base.REPO / 'config' / 'local.json').read_text(encoding='utf-8-sig'))['originalApk'])
     game = Game(apk)
+    if a.list is not None:
+        for name in (n for n in game.names if 'characters' in n):
+            for i, o in game.bundle(name).items():
+                if o.type.name == 'AnimationClip' and a.list.lower() in o.peek_name().lower():
+                    print(name.split('/')[-1], i, o.peek_name())
+        return
     for hero in map(int, a.heroes.split(',')):
         if hero in ORIGINAL:
             tree, paint = original(game, *ORIGINAL[hero])

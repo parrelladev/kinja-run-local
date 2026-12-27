@@ -35,6 +35,10 @@ Roteiro tirado do Robin (4004) e do Mago das Sombras (4005). O que eles são e o
 
 O Mago foi feito por script a partir de quatro vistas desenhadas sobre o corpo do Robin: corpo e movimentos reaproveitados, roupas modeladas, pintura projetada ([mage/README](source-art/mage/README.md)). Para repetir, dar ao gerador de imagens as quatro vistas de um herói do jogo (`make_robin_model.py --preview`) e pedir o novo personagem na mesma pose e contorno.
 
+## O herói em 3D nas páginas HTML
+
+A escolha do primeiro herói mostra cada um em 3D, parado. Para incluir o novo: [HERO_3D_PAGES](HERO_3D_PAGES.md#acrescentar-um-herói).
+
 ## Erros que já custaram tempo
 
 - **Entrada repetida no gancho.** `UISprite.set_atlas` chama `set_spriteName` por dentro. Um gancho que chama o jogo pode ser chamado de volta: não guardar iterador nem referência de mapa durante a chamada. Foi a causa dos ícones sumidos e a provável do crash.

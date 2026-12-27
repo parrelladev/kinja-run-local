@@ -33,7 +33,7 @@ São os modelos do próprio jogo, não vídeo. O programa junta a malha e a pint
 | Espadalma | `b_settle`: compacta; nas outras, o cachecol passa do chão |
 | Arqueiro | `robin_ui`: guarda firme |
 
-O mesmo `hero3d.js` serve a outra página: `Hero3D.start(canvas)` e `Hero3D.show(id)`.
+O processo inteiro, com receitas para trocar pose, acrescentar herói ou usar em outra página: [HERO_3D_PAGES](../development/HERO_3D_PAGES.md).
 
 ## A habilidade no começo
 
@@ -59,7 +59,7 @@ Os outros heróis se liberam com 80 fragmentos. A regra não mudou: a partir do 
 Versão com os heróis em 3D e a habilidade desde o início:
 
 - `test_first_hero.py` com os cinco heróis: tudo certo em 208 s. `test_heroes.py`: tudo certo em 188 s (rodado antes da correção do congelamento, que só mexe no fechamento desta página). 20 testes de host passaram.
-- Os cinco heróis, o giro com o dedo e a figura parada vistos dentro do jogo. Português, alemão e árabe vistos no navegador.
+- Os cinco heróis, o giro com o dedo e a figura parada vistos dentro do jogo. As 16 línguas foram vistas no navegador, e medidas em três tamanhos de tela com os cinco heróis (480 combinações): nenhum texto cortado ou fora da tela. As letras com acento são menores que as outras porque a fonte do jogo é assim, em todas as telas HTML.
 - Build `v3.2.0-lab-first2` gerada e conferida (biblioteca, páginas e correção dentro do APK). **Não foi instalada.**
 
 ### O congelamento encontrado e corrigido
