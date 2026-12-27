@@ -286,6 +286,10 @@ inline bool holds(Game& g, const std::vector<std::string>& r) {  // wait <millis
         else if (c == "save" && r.size() == 2) { const std::string text = load_seed(r[1].c_str()); out = text.empty() ? error("no save " + r[1]) : "{\"ok\":true,\"save\":" + text + "}"; }
         else if (c == "arena" && r.size() >= 2 && arena) out = arena(r);
         else if ((c == "record" || c == "recorded") && camera) out = camera(r);
+        else if (c == "exp" && r.size() == 2) {  // account experience, as the rewards of the Home give it
+            Roots roots;
+            out = grant_local_currency_reward(0, std::atoi(r[1].c_str()), roots) ? "{\"ok\":true}" : error(last_error);
+        }
         else if (c == "put" && r.size() == 3) out = put_save(r[1], r[2]);
         else out = error("unknown request " + c);
     }

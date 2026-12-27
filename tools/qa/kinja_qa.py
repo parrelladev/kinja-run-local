@@ -31,6 +31,8 @@ class Game:
     def _serial(self):
         out = subprocess.run([str(ADB), 'devices'], capture_output=True, text=True, timeout=30).stdout
         found = [l.split()[0] for l in out.splitlines()[1:] if l.strip().endswith('device')]
+        # BlueStacks may show up twice: by address (port N) and as emulator-(N-1).
+        found = [f for f in found if not (f.startswith('emulator-') and '127.0.0.1:%d' % (int(f[9:]) + 1) in found)]
         if len(found) != 1:
             raise QaError('expected one device, found %s: pass --serial' % found)
         return found[0]
@@ -65,6 +67,7 @@ class Game:
         self.close()
         self.adb('shell', 'am', 'force-stop', self.package)
         self.adb('logcat', '-b', 'crash', '-c', check=False)
+        self.adb('logcat', '-c')
         self.adb('shell', 'am', 'start', '-n', self.package + '/local.kinja.OfflineActivity')
         start = time.time()
         while time.time() - start < timeout:
@@ -74,6 +77,11 @@ class Game:
             except (OSError, QaError):
                 self.close()
                 time.sleep(0.5)
+            # A copy with no save waits for the choice of the first hero: take the one on screen.
+            log = self.adb('logcat', '-d', '-s', 'KinjaOffline:I')
+            if 'the login waits' in log and 'First hero:' not in log and self.front() == self.package:
+                time.sleep(2)
+                self.adb('shell', 'input tap 360 1160; sleep 0.6; input tap 480 1206')  # 720x1280 screen
             # On a fresh install the Play Games sign-in opens on top and Unity stops: cancel it.
             if self.front() == 'com.google.android.gms':
                 self.adb('shell', 'input', 'keyevent', 'BACK')

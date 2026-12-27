@@ -67,4 +67,20 @@ inline std::string choose(int32_t id) {
     return "";
 }
 
+// The ability of the hero from the first run (majority vote of 2026-12-27, see FIRST_HERO.md). The game turns the whole
+// hero off until function 107 opens, after Chapter 5: the menu, and also the ability and the bonuses in a run. Only
+// the four calculations of HeroManager see it open, told apart by where they call from; every screen still sees it closed.
+constexpr int32_t kHeroFunction = 107;
+using FuncIsOpenOriginal = bool (*)(Obj, int32_t, Method);
+FuncIsOpenOriginal original_func_is_open = nullptr;
+std::vector<uintptr_t> ability_callers;  // return addresses: CalcGlobalBuff, GetHeroBuffList, CalcHeroPropertyValueWithBuff(FromUI)
+
+[[gnu::noinline]] bool func_is_open_hook(Obj self, int32_t function, Method method) {
+    if (function == kHeroFunction) {
+        const auto from = reinterpret_cast<uintptr_t>(__builtin_return_address(0));
+        for (uintptr_t caller : ability_callers) if (from == caller) return true;
+    }
+    [[clang::musttail]] return original_func_is_open(self, function, method);
+}
+
 }  // namespace first_hero

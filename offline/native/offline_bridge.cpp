@@ -430,6 +430,7 @@ struct Roots {
 };
 
 bool set_local_opening_functions(Method json_method, Roots& roots);
+void refresh_menu_locks(Roots& roots);
 
 Obj singleton(Klass klass, Roots& roots) {
     Method getter = find_method(klass, "get_Instance", {}, true);
@@ -2142,6 +2143,7 @@ bool grant_local_currency_reward(int gold, int exp, Roots& roots, int diamonds) 
         // this into a failed reward that can be claimed a second time.
         if (!json_method || !set_local_opening_functions(json_method, roots))
             LOGE("Account level saved; menu refresh requires restart: %s", last_error.c_str());
+        else refresh_menu_locks(roots);
         // P1 (Build 4): pay AccountLevelCfg rows of every level just completed.
         if (level_after > level_before) settle_live_level_rewards(roots, level_after);
     }
@@ -5703,6 +5705,7 @@ Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfe
     // the home UI. A menu failure must not discard an already settled victory.
     if (passed && !set_local_opening_functions(end_task.json_method, roots))
         LOGE("Post-clear menu refresh failed; victory remains saved: %s", last_error.c_str());
+    else if (passed) refresh_menu_locks(roots);
     write_file(files_dir + "/offline_save/last_fight.json", "{\"region\":" + std::to_string(region) +
                ",\"stage\":" + std::to_string(stage) + ",\"score\":" + std::to_string(score) +
                ",\"passed\":" + (passed ? "true" : "false") + ",\"first_win\":" + (first_win ? "true" : "false") +
@@ -6001,6 +6004,25 @@ bool set_local_opening_functions(Method json_method, Roots& roots) {
         (chapter2_passed ? "passed" : "locked") + " functionIds=" + json;
     LOGI("Local menu progression: %s", detail.c_str());
     return true;
+}
+
+// The Home draws the padlocks only when it opens (UIMainPanel.DoOpen -> UpdateFuncLock). A level or a chapter that
+// unlocks a tab while the Home is already there needs the same call, or the icon stays grey until the next start.
+void refresh_menu_locks(Roots& roots) {
+    const std::string saved = last_error;
+    Klass ui_class = find_class("", "UIManager"), home_class = find_class("", "UIMainPanel");
+    Obj ui = ui_class ? singleton(ui_class, roots) : nullptr, home = nullptr;
+    Method get = ui_class ? find_method(ui_class, "GetUiBase", {"System.String"}) : nullptr;
+    Method draw = home_class ? find_method(home_class, "UpdateFuncLock", {}) : nullptr;
+    Obj name = roots.retain(api.string_new("UIMainPanel"));
+    void* args[] = {name};
+    if (!ui || !get || !draw || !name) LOGE("Menu padlocks not redrawn: %s", last_error.c_str());
+    else if (invoke(get, ui, args, "UIManager.GetUiBase Home", &home) && home) {
+        roots.retain(home);
+        if (invoke(draw, home, nullptr, "UIMainPanel.UpdateFuncLock")) LOGI("Menu padlocks redrawn");
+        else LOGE("Menu padlocks not redrawn: %s", last_error.c_str());
+    }
+    last_error = saved;
 }
 
 void log_fusion_baseline(Obj manager, Roots& roots, const char* stage, bool rebuild_cache) {
@@ -8044,6 +8066,17 @@ bool install_hook(void* library) {
         }
     } else LOGE("Could not allocate ResourceManager.FetchPrefabSync trampoline; new heroes unavailable");
     // Icons and cards of the new heroes. Both entries have no PC-relative code.
+    // Both ways the hero runs: without this one the chosen hero only has an ability after Chapter 5, as in the original.
+    const std::array<uint8_t,16> func_is_open = {0xff,0x03,0x02,0xd1,0xf5,0x2b,0x00,0xf9,
+                                                 0xf4,0x4f,0x06,0xa9,0xfd,0x7b,0x07,0xa9};
+    void* func_is_open_trampoline = make_entry_trampoline(base, 0x276d4d8, func_is_open);
+    if (func_is_open_trampoline) {
+        first_hero::original_func_is_open = reinterpret_cast<first_hero::FuncIsOpenOriginal>(func_is_open_trampoline);
+        for (uintptr_t caller : {0x296dce4, 0x296f098, 0x296f878, 0x296faf0}) first_hero::ability_callers.push_back(base + caller + 4);
+        if (!patch_entry(base, 0x276d4d8, func_is_open, "FuncManager.FuncIsOpen",
+                         reinterpret_cast<uintptr_t>(&first_hero::func_is_open_hook)))
+            LOGE("Starting ability hook not installed: %s", last_error.c_str());
+    } else LOGE("Starting ability trampoline failed: %s", last_error.c_str());
     // Without these two, a dragged row leaves a card in the corner of the training page.
     const std::array<uint8_t,16> hero_train = {0xf5,0x0f,0x1d,0xf8,0xf4,0x4f,0x01,0xa9,
                                           0xfd,0x7b,0x02,0xa9,0xfd,0x83,0x00,0x91};
