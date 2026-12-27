@@ -614,8 +614,8 @@ inline std::string describe_buff(int32_t buff_id, Roots& roots) {
     if (!buff) return "Buff #" + std::to_string(buff_id);
     const std::string name_key = challenges_rt::read_cfg_string(buff, "buff_name_key");
     const std::string desc_key = challenges_rt::read_cfg_string(buff, "buff_desc_key");
-    const std::string name = challenges_rt::translate_key(name_key, roots);
-    const std::string desc = challenges_rt::translate_key(desc_key, roots);
+    const std::string name = challenges_rt::page_text(name_key, roots);
+    const std::string desc = challenges_rt::page_text(desc_key, roots);
     const bool ok_n = !name.empty() && name != name_key && name != "#ERROR!";
     const bool ok_d = !desc.empty() && desc != desc_key && desc != "#ERROR!";
     if (ok_n && ok_d) return name + ": " + desc;
@@ -652,7 +652,7 @@ inline void write_reward_entries(std::ostream& o, int32_t gold, int32_t gems, in
         else if (iid >= 20001 && iid <= 20006) icon = "icon_book.png";
         else if (iid >= 700000 && iid < 800000) icon = "icon_crown.png";
         const std::string gkey = "goods_" + std::to_string(iid);
-        std::string nm = challenges_rt::translate_key(gkey, roots);
+        std::string nm = challenges_rt::page_text(gkey, roots);
         if (nm.empty() || nm == gkey || nm == "#ERROR!") {
             if (iid == 1004) nm = "@weaponKey";
             else if (iid >= 700000 && iid < 800000) nm = "@shard";
@@ -1096,11 +1096,11 @@ void uncharted_skill_cb_hook(Obj closure, Obj ui, Method method) {
                 static const char* const kGrandRealmBonus[16] = {
                     "大秘境奖励", "大祕境獎勵", "Grand Realm Bonus", "대비경 보너스", "大秘境ボーナス", "Bonus: Großes Reich",
                     "Bonus du grand royaume", "Bono del gran reino", "Bônus do Grande Reino", "Бонус Великого мира",
-                    "Bonus del grande regno", "Bonus Alam Agung", "โบนัสแดนใหญ่", "Thưởng Đại bí cảnh", "مكافأة العالم الكبير",
+                    "Bonus del grande regno", "Bonus Alam Agung", "โบนัสแดนใหญ่", "Thưởng Đại bí cảnh", nullptr,  // Arabic: an original label would show it backwards, so English
                     "Büyük Diyar Bonusu"};
                 const int32_t lang = current_game_language();
                 if (Field fn = api.class_get_field_from_name(bcls, "buff_name")) {
-                    Obj s = roots.retain(api.string_new(kGrandRealmBonus[lang >= 0 && lang < 16 ? lang : 2]));
+                    Obj s = roots.retain(api.string_new(kGrandRealmBonus[lang >= 0 && lang < 16 && lang != 14 ? lang : 2]));
                     if (s) api.field_set_value(buff_cfg, fn, s);
                 }
             }

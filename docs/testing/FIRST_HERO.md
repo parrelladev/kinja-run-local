@@ -60,7 +60,7 @@ Versão com os heróis em 3D e a habilidade desde o início:
 
 - `test_first_hero.py` com os cinco heróis: tudo certo em 208 s. `test_heroes.py`: tudo certo em 188 s (rodado antes da correção do congelamento, que só mexe no fechamento desta página). 20 testes de host passaram.
 - Os cinco heróis, o giro com o dedo e a figura parada vistos dentro do jogo. As 16 línguas foram vistas no navegador, e medidas em três tamanhos de tela com os cinco heróis (480 combinações): nenhum texto cortado ou fora da tela. As letras com acento, que saíam menores em todas as telas HTML, foram refeitas ([fonte](../development/DESIGN_SYSTEM.md#5-tipografia-e-hierarquia)).
-- Build `v3.2.0-lab-first2` gerada e conferida (biblioteca, páginas e correção dentro do APK), em teste no celular do usuário. `v3.2.0-lab-first3` é a mesma com a fonte de acentos corrigidos. **Não foi instalada.**
+- Build `v3.2.0-lab-first2` gerada e conferida (biblioteca, páginas e correção dentro do APK), em teste no celular do usuário. `v3.2.0-lab-first5` soma os acentos, Atividades em 16 línguas e o botão "Fechar"; **não foi instalada**. Com esse código, na cópia de teste, `test_heroes.py` passou em 194 s; `test_first_hero.py`, com o Cavaleiro, passou em 74 s antes da correção do botão.
 - Fonte nova comparada com a antiga nas dez telas HTML, nas oito línguas de letras latinas, em 360×780 e 360×640, no navegador e só com os textos visíveis ao abrir e nas abas: nada cortado; alguns textos passaram a ocupar uma linha a mais. Atividades só tinha português e inglês; foi traduzida depois ([relatório](ACTIVITIES_SUMMARY_V3_0.md#16-línguas-27122026)).
 
 ### O congelamento encontrado e corrigido

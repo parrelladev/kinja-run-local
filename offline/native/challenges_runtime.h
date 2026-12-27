@@ -211,6 +211,34 @@ inline std::string translate_key(const std::string& key, Roots& roots) {
     return managed_utf8(translated);
 }
 
+// The same translation for an HTML page. In Arabic, Util.ToTrans gives the letters already joined and in screen order,
+// as the original labels need; a browser would turn them around again. The row of the table has the plain text.
+inline std::string page_text(const std::string& key, Roots& roots) {
+    constexpr int32_t kArabic = 14, kFirstColumn = 4;
+    if (key.empty() || current_game_language() != kArabic) return translate_key(key, roots);
+    Klass manager = find_class("", "LanguageManager"), array = find_class("System", "Array");
+    Method get = manager ? find_method(manager, "GetLanguageCfg", {"System.String"}) : nullptr;
+    Method item = array ? find_method(array, "GetValue", {"System.Int32"}) : nullptr;
+    Obj self = manager ? singleton(manager, roots) : nullptr, name = roots.retain(api.string_new(key.c_str()));
+    Obj row = nullptr, text = nullptr;
+    void* args[] = {name};
+    if (self && get && item && name && invoke(get, self, args, "LanguageManager.GetLanguageCfg", &row) && row) {
+        roots.retain(row);
+        Field words = api.class_get_field_from_name(api.object_get_class(row), "languages");
+        Obj all = nullptr;
+        if (words) api.field_get_value(row, words, &all);
+        roots.retain(all);
+        int32_t column = kFirstColumn + kArabic;
+        void* at[] = {&column};
+        if (all && invoke(item, all, at, "Arabic text", &text) && text) {
+            roots.retain(text);
+            const std::string plain = managed_utf8(text);
+            if (!plain.empty()) return plain;
+        }
+    }
+    return translate_key(key, roots);
+}
+
 inline bool read_cfg_int(Obj cfg, const char* field, int32_t& out) {
     Field f = cfg ? api.class_get_field_from_name(api.object_get_class(cfg), field) : nullptr;
     if (!f) return false;
@@ -270,14 +298,14 @@ inline std::string build_chest_reveal_json(int32_t chest_id, const std::vector<i
             if (equip) read_cfg_int(equip, "special", special);
             r.rarity = kinja::chest_rarity_key(quality, special);
             r.sprite = kinja::equip_sprite(read_cfg_string(equip, "icon"));
-            r.name = translate_key(read_cfg_string(equip, "language"), roots);
+            r.name = page_text(read_cfg_string(equip, "language"), roots);
         } else {
             Obj item = config_row("Item", item_id, roots);
             int32_t item_quality = quality;
             if (item) read_cfg_int(item, "quality", item_quality);
             r.rarity = kinja::quality_rarity_key(item_quality);
             r.sprite = kinja::item_sprite(read_cfg_string(item, "icon"));
-            r.name = translate_key(read_cfg_string(item, "language"), roots);
+            r.name = page_text(read_cfg_string(item, "language"), roots);
         }
         rewards.push_back(r);
     }

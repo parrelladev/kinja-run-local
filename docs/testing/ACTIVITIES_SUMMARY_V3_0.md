@@ -60,4 +60,10 @@ A tela só tinha português e inglês; as outras 14 línguas viam inglês, embor
 
 ![Algumas línguas, no navegador](images/activities-languages.jpg)
 
-**Validação:** no navegador, com dados simulados, 16 línguas, 7 situações, 360×780 e 360×640: 4.576 textos medidos, nenhum cortado nem fora do lugar. Biblioteca ARM64 compilada; dos testes de host, os 5 de textos e backup passaram e os 15 de C++ só compilaram. Build `v3.2.0-lab-first4` gerada e conferida. **Não foi instalada nem vista dentro do jogo**, inclusive a troca dos códigos do bridge.
+**Validação:** no navegador, com dados simulados, 16 línguas, 7 situações, 360×780 e 360×640: 4.576 textos medidos, nenhum cortado nem fora do lugar. Biblioteca ARM64 compilada; dos testes de host, os 5 de textos e backup passaram e os 15 de C++ só compilaram.
+
+**Dentro do jogo (BlueStacks, cópia de teste, 27/12/2026):** as 16 línguas abertas nas abas Eventos e Reino Secreto (e Grande Reino, menos em japonês e vietnamita), com missões e efeitos traduzidos. Quatro baús resgatados: prêmio na tela e save conferidos. Nenhum crash. Não vistos no jogo: a janela de resultado do Grande Reino e a de informações.
+
+**Defeito achado ali e corrigido:** em árabe, os nomes vindos do jogo apareciam ao contrário. `Util.ToTrans` devolve o texto já invertido, como os rótulos originais precisam, e o navegador invertia de novo. As páginas agora usam `page_text` (`challenges_runtime.h`), que lê a linha da tabela. Vale também para as habilidades da Pausa e os prêmios da Loja, que usam a mesma função e **não foram vistos em árabe depois da correção**. O "Bônus do Grande Reino" fica em inglês em árabe, porque um rótulo original o mostraria ao contrário.
+
+![Atividades e Pausa em árabe, no jogo](images/activities-arabic.jpg)

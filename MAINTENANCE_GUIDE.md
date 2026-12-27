@@ -50,6 +50,8 @@ Erros que já custaram crash ou conclusão errada. Detalhes em [MAINTENANCE_LOG.
 - O `WebView` único guarda o último quadro desenhado. Toda abertura passa pela cortina (`raiseCurtain`/`liftCurtainWhenDrawn` em `OfflineActivity`); não torná-lo visível nem mudar o alpha fora dela, senão a tela anterior volta a piscar. Ver [OVERLAY_CURTAIN_V2_6](docs/testing/OVERLAY_CURTAIN_V2_6.md).
 
 - **Página HTML e driver de vídeo.** Lista que rola, cartões com `transform` e imagens, juntas na mesma página, derrubaram o driver NVIDIA do BlueStacks ao abrir a página seguinte (tela de heróis em HTML, guardada na branch `feature/tela-herois-html`; relatório `docs/testing/HERO_SCREEN_HTML.md` lá). Página nova: repetir "abrir, voltar, abrir Desafios" 15 vezes ou mais.
+- **Texto do jogo numa página HTML:** usar `challenges_rt::page_text`, não `translate_key`; em árabe o segundo devolve as letras já invertidas.
+- **Tradução errada do jogo original:** uma linha em `game_text_fixes.h` ([GAME_TEXT_FIXES](docs/testing/GAME_TEXT_FIXES.md)).
 - **Página com 3D (WebGL).** Escondida e viva, congelou o BlueStacks quando a página seguinte abriu. Destruir o `WebView` ao fechar (`retireOverlayUi`) e medir com `tools/qa/stress_first_hero.py`.
 - **Escala da interface.** Durante `DoAwake` a tela ainda não está sob o `UIRoot`, e `UIRoot.GetPixelSizeAdjustment` dela devolve 1. Perguntar ao próprio `UIRoot` e testar em 1080x2400, não só em 720x1280.
 - **`offline/build.ps1` sem `-NativeLibrary`** compila e empacota uma biblioteca com símbolos de depuração (14 MB em vez de 3). Usar `new-normal-build.ps1`, ou passar a biblioteca.

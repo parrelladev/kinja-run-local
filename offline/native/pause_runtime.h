@@ -165,8 +165,8 @@ inline std::string build_pause_json() {
         if (buff) {
             const std::string name_key = challenges_rt::read_cfg_string(buff, "buff_name_key");
             const std::string desc_key = challenges_rt::read_cfg_string(buff, "buff_desc_key");
-            const std::string name = challenges_rt::translate_key(name_key, roots);
-            const std::string desc = challenges_rt::translate_key(desc_key, roots);
+            const std::string name = challenges_rt::page_text(name_key, roots);
+            const std::string desc = challenges_rt::page_text(desc_key, roots);
             if (!name.empty() && name != name_key) k.name = name;
             if (!desc.empty() && desc != desc_key) k.desc = desc;
         }
@@ -196,8 +196,8 @@ inline std::string build_pause_json() {
             k.sprite = kinja::halidom_sprite(bicon);
             const std::string name_key = challenges_rt::read_cfg_string(buff, "buff_name_key");
             const std::string desc_key = challenges_rt::read_cfg_string(buff, "buff_desc_key");
-            const std::string name = challenges_rt::translate_key(name_key, roots);
-            const std::string desc = challenges_rt::translate_key(desc_key, roots);
+            const std::string name = challenges_rt::page_text(name_key, roots);
+            const std::string desc = challenges_rt::page_text(desc_key, roots);
             if (!name.empty() && name != name_key && name != "#ERROR!") k.name = name;
             else k.name = challenges_rt::read_cfg_string(buff, "buff_name");
             if (!desc.empty() && desc != desc_key && desc != "#ERROR!") k.desc = desc;

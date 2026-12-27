@@ -10,6 +10,7 @@ Um relatório por sistema ou correção. O estado resumido de cada sistema fica 
 | [OVERLAY_CURTAIN_V2_6](OVERLAY_CURTAIN_V2_6.md) | Telas HTML: cortina que esconde a tela anterior na troca (v2.6.1) | tela (relato do usuário, `v2.6.0-lab-curtain1`) |
 | [CHAPTER_TRACK_V3_1](CHAPTER_TRACK_V3_1.md) | Home e Jogar: pista de um capítulo na partida de outro (vitória contada como derrota, corrida presa) | visto no BlueStacks |
 | [MENU_LOCKS](MENU_LOCKS.md) | Home: cadeados do menu que continuavam depois de subir de nível | visto no BlueStacks |
+| [GAME_TEXT_FIXES](GAME_TEXT_FIXES.md) | Traduções erradas do jogo original, corrigidas na memória ("Perto" no botão de fechar) | visto no BlueStacks |
 | [FIRST_HERO](FIRST_HERO.md) | Escolha do primeiro herói por um jogador novo | visto no BlueStacks |
 | [HERO_BLADE_SR](HERO_BLADE_SR.md) | Lâmina da Vingança (1001) como SR: raridade, bônus e cartão | visto no BlueStacks |
 | [HERO_MAGE](HERO_MAGE.md) | Mago das Sombras, o quinto herói (4005) | visto no BlueStacks |

@@ -228,7 +228,7 @@ inline std::string sprites(Game& g, const std::string& screen) {
 
 // Replaces a save file and ends the process at once, so that the running game cannot write over it.
 inline std::string put_save(const std::string& file, const std::string& json) {
-    static const char* const allowed[] = {"seed_heroes.json", "seed_items.json", "seed_player.json", "seed_regions.json", "seed_equipment.json"};
+    static const char* const allowed[] = {"seed_heroes.json", "seed_items.json", "seed_player.json", "seed_regions.json", "seed_equipment.json", "secret_state.json"};
     if (std::none_of(std::begin(allowed), std::end(allowed), [&](const char* a) { return file == a; })) return error("file not allowed: " + file);
     if (json.empty() || json[0] != '{') return error("not a JSON object");
     return write_file(files_dir + "/offline_save/" + file, json) ? "{\"ok\":true}" : error(last_error);

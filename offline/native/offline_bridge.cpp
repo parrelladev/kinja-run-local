@@ -6276,6 +6276,7 @@ bool initialize_original_player(Obj pdm) {
 
 void finish_login(Obj pdm);
 #include "first_hero.h"
+#include "game_text_fixes.h"
 
 void account_init_hook(Obj pdm, Method /*original_method*/) {
     unity_callback_tid.store(gettid());
@@ -6286,6 +6287,7 @@ void account_init_hook(Obj pdm, Method /*original_method*/) {
 void finish_login(Obj pdm) {
     if (initializing.exchange(true)) { LOGE("Recursive/concurrent AccountInit blocked"); return; }
     status("initializing", "Original AccountInit redirected to local response models on Unity thread");
+    text_fixes::apply();
     bool ok = pdm && initialize_original_player(pdm);
     if (ok) ok = backup_java(backup_complete);
     if (!ok) backup_java(backup_failed);
