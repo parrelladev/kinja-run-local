@@ -6,6 +6,8 @@ Pedido do usuário (27/12/2026): trocar a imagem por outras, **no lugar da origi
 
 **Onde fica:** textura `loading` (`assets/res/textures/ui/loading.jpg`), sozinha no arquivo `assets/AssetBundles/Android/clienttexturesf2.ht` do APK. A cena de carregamento (`clientloading…ht`) depende dele. São 1024×2048, ASTC 4×4, 12 tamanhos.
 
+**Arte atual:** `offline/assets/loading.jpg`, do usuário (27/12/2026), com os cinco heróis e o logo "Kinja Run Offline"; uma só, por escolha dele. Build `v3.2.0-lab-first7`, conferida, não instalada: esta arte ainda não foi vista no jogo. Em 16:9 o topo do logo é cortado; de 19,5:9 a 20:9 aparece inteiro.
+
 ## Trocar
 
 1. Salvar a imagem como `offline/assets/loading.png` (ou `.jpg`). `build.ps1` a põe no pacote sozinho; sem esse arquivo, fica a original.
