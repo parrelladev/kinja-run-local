@@ -65,9 +65,9 @@ Parte de um save fixo e confere: ícones de cada herói sozinho; ícones de cada
 
 O que a arena **não** mede: talentos que dependem de abater (Mago, estrela 4), de pouca vida (Mago, estrela 6) ou de apanhar (Lâmina, nível 60 e estrela 7); grupos grandes; chefe; e a defesa, que é a função do Cavaleiro.
 
-**Pare se o emulador cair.** Em 27/12/2026, durante uma bateria longa, o driver NVIDIA reiniciou (evento 153, `LiveKernelEvent 141`) e o BlueStacks fechou. O mesmo evento já tinha ocorrido em 25/12, sem estes testes; a causa não foi achada. Medir em blocos curtos.
+**Pare se o emulador cair.** Em 27/12/2026, durante uma bateria longa, o driver NVIDIA reiniciou (evento 153, `LiveKernelEvent 141`) e o BlueStacks fechou. O usuário estava abrindo o Valorant ao mesmo tempo, o que é a causa provável. Medir em blocos curtos e com o computador livre de jogos.
 
-### Força dos heróis (27/12/2026, pista 6, dois inimigos, sem arma equipada)
+### Força dos heróis (27/12/2026, antes de a Lâmina virar SR, pista 6, dois inimigos, sem arma equipada)
 
 Dano por segundo, somando os dois inimigos. Uma medida por célula, exceto Lâmina e Cavaleiro no máximo, com duas.
 

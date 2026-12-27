@@ -189,6 +189,42 @@ inline bool add_volleys(const ExtraHero& hero, Roots& roots) {
     return true;
 }
 
+// Hero 1001 as SR: her own rows of the game's tables, changed in place before HeroManager reads them.
+struct RowChange { Obj row = nullptr, wanted = nullptr; };
+inline bool plan_blade(Method json, std::vector<RowChange>& plan, Roots& roots) {
+    for (size_t n = kinja::kBladeNewRows; n < std::size(kinja::kBladeRows); ++n) {
+        const kinja::HeroRow& change = kinja::kBladeRows[n];
+        Klass k = find_class("", change.cls);
+        int32_t key = change.key;
+        void* args[] = {&key};
+        Obj all = k ? call(roots, find_method(k, "GetAllCfg", {}), nullptr, nullptr, "Blade original table") : nullptr;
+        RowChange c;
+        c.row = all && contains(all, &key, roots) ? call(roots, method_named(all, "get_Item", 1), all, args, "Blade original row") : nullptr;
+        c.wanted = deserialize_local_payload(json, k, change.json, roots);
+        if (!c.row || !c.wanted) return fail(std::string("Blade row not found: ") + change.cls);
+        for (const char* name : {"quality", "level_buff", "buff_target"}) {
+            const bool hero_only = std::strcmp(name, "quality") != 0;
+            if (!(hero_only && std::strcmp(change.cls, "HeroCfg") != 0) && !api.class_get_field_from_name(k, name)) return fail(std::string("Blade row has no ") + name);
+        }
+        plan.push_back(c);
+    }
+    return true;
+}
+inline void change_blade(const std::vector<RowChange>& plan, Roots& roots) {
+    for (const auto& c : plan) {
+        Klass k = api.object_get_class(c.row);
+        int32_t quality = 0;
+        Field q = api.class_get_field_from_name(k, "quality");
+        api.field_get_value(c.wanted, q, &quality);
+        api.field_set_value(c.row, q, &quality);
+        for (const char* name : {"level_buff", "buff_target"}) {
+            Field f = api.class_get_field_from_name(k, name);
+            // il2cpp_field_set_value takes the object itself for reference fields.
+            if (Obj value = f ? field_object(c.wanted, name, roots) : nullptr) api.field_set_value(c.row, f, value);
+        }
+    }
+}
+
 inline bool verify(Obj heroes, Klass hero_class, Roots& roots) {
     Method cfg = find_method(hero_class, "GetHeroCfg", {"System.Int32"});
     Method star = find_method(hero_class, "GetHeroStarCfgOne", {"System.Int32", "System.Int32"});
@@ -225,8 +261,13 @@ inline bool inject(Roots& roots) {
 
     // 1) Build and check everything before the first change.
     std::vector<NewTable> tables;
-    for (const auto& hero : kExtraHeroes) for (size_t n = 0; n < hero.row_count; ++n) {
-        const kinja::HeroRow& row = hero.rows[n];
+    std::vector<RowChange> blade;
+    if (!plan_blade(json, blade, roots)) return false;
+    std::vector<std::pair<const kinja::HeroRow*, const char*>> rows;
+    for (const auto& hero : kExtraHeroes) for (size_t n = 0; n < hero.row_count; ++n) rows.emplace_back(&hero.rows[n], hero.name);
+    for (int32_t n = 0; n < kinja::kBladeNewRows; ++n) rows.emplace_back(&kinja::kBladeRows[n], "blade");
+    for (const auto& source : rows) {
+        const kinja::HeroRow& row = *source.first;
         auto table = std::find_if(tables.begin(), tables.end(), [&](const NewTable& t) { return std::strcmp(t.cls, row.cls) == 0; });
         if (table == tables.end()) {
             tables.emplace_back();
@@ -236,7 +277,7 @@ inline bool inject(Roots& roots) {
             if (!table->klass) return false;
         }
         Obj object = deserialize_local_payload(json, table->klass, row.json, roots);
-        if (!object) return fail(std::string("New hero row rejected: ") + hero.name + " " + row.cls);
+        if (!object) return fail(std::string("New hero row rejected: ") + source.second + " " + row.cls);
         table->rows.push_back(object);
         table->keys.push_back(row.key);
     }
@@ -272,6 +313,7 @@ inline bool inject(Roots& roots) {
             if (!key || !put(languages, key, t.rows[i])) return false;
         }
     }
+    change_blade(blade, roots);
     if (!invoke(dto_init, nullptr, nullptr, "BuffCfgDto.Init with the new heroes") ||
         !invoke(hero_init, heroes, nullptr, "HeroManager.InitCfgData with the new heroes") || !verify(heroes, hero_class, roots)) return false;
     // ItemManager keeps its own list of hero shards (type 2), built when it was created.
@@ -582,6 +624,17 @@ inline bool open_card(backup_ui::Ui& ui, Obj screen, const ExtraHero& hero, Look
            ui.color(image, {1, 1, 1, 1}) && ui.add_component(ui.go(plate), item_class) != nullptr;
 }
 
+// Her picture is painted on the blue plate of the R heroes: ours is the same one on the SR plate.
+uint32_t blade_card = 0;
+inline bool blade_plate(backup_ui::Ui& ui, Obj screen) {
+    Klass widget_texture = find_class("", "UITexture");
+    Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), screen, nullptr, "Blade screen");
+    Obj picture = root ? ui.find(root, "obj/Content/Bottom/HeroItemPanel/HeroGrid/heroItem1/imgIconTex") : nullptr;
+    Obj image = picture && widget_texture ? ui.comp(ui.go(picture), widget_texture) : nullptr, art = image ? texture(ui, "ui/blade_card.png", blade_card) : nullptr;
+    void* args[] = {art};
+    return art && ui.run(find_method(widget_texture, "set_mainTexture", {"UnityEngine.Texture"}, true), image, args, "Blade card picture");
+}
+
 // The row of cards. The game already has it inside a scroll view, and every card already passes its drags on, but
 // it was left scrolling vertically and with a window wider than the screen, so it never moved. Cards keep their size.
 struct CardRow {
@@ -761,6 +814,7 @@ void hero_screen_awake_hook(Obj self, Method method) {
             ui.keep(self);
             if (!open_card(ui, self, kExtraHeroes[n], looks[n])) LOGE("Hero %s has no card on the hero screen: %s", kExtraHeroes[n].name, last_error.c_str());
         }
+        { backup_ui::Ui ui; ui.keep(self); if (!blade_plate(ui, self)) LOGE("Hero 1001 keeps the R card: %s", last_error.c_str()); }
         { backup_ui::Ui ui; ui.keep(self); if (!free_row(ui, self)) LOGE("Hero row does not scroll: %s", last_error.c_str()); }
         last_error = saved;
     }

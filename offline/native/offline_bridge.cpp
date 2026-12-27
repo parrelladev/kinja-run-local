@@ -54,6 +54,7 @@
 #include "robin_data.h"
 #include "robin_icons.h"
 #include "mage_data.h"
+#include "blade_data.h"
 #include "mage_icons.h"
 #include "weapon_chest.h"
 #include "chest_rules.h"
