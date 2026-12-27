@@ -32,6 +32,8 @@ Pick one of the five to start your adventure, and unlock the others with 80 shar
 
 A tier above Mythic +4. Fuse a Mythic +4 weapon with three Mythic copies of it on the **Craft** screen, and it takes on a crystal look and gains its **own special attack**, in every mode. There are eight weapons and eight specials, charged by kills or by an unbroken combo.
 
+<p align="center"><img src="docs/images/readme/celestiais.webp" alt="The eight Celestial weapons and the fusion of Cinder Slay, with its special" width="620"></p>
+
 <p align="center"><img src="docs/images/readme/especiais.webp" alt="Four Celestial specials in action: Rain of Fire, Ice Age, Eternal Night and Iron Cyclone" width="820"></p>
 
 ### 🎮 Events and Secret Realms
@@ -53,7 +55,7 @@ A tier above Mythic +4. Fuse a Mythic +4 weapon with three Mythic copies of it o
 - **Achievements:** 259 permanent ones.
 - Challenges and achievements pay **gold, scrolls and EXP**, to level up your weapons, equipment and account.
 
-<p align="center"><img src="docs/images/readme/pactos-conquistas.webp" alt="Pacts and Achievements screens" width="620"></p>
+<p align="center"><img src="docs/images/readme/desafios.webp" alt="Daily challenges, achievements and Pacts screens" width="820"></p>
 
 ### 🎁 Shop, pause and more
 
@@ -66,7 +68,7 @@ A tier above Mythic +4. Fuse a Mythic +4 weapon with three Mythic copies of it o
 - **Guaranteed scrolls** on every win, and rewards even when you lose to the boss.
 
 <p align="center">
-<img src="docs/images/readme/loja.webp" alt="New shop and chest opening" width="410">
+<img src="docs/images/readme/loja.webp" alt="New shop and a Weapon Chest opening" width="410">
 <img src="docs/images/readme/pausa-reviver.webp" alt="Pause and revive screens" width="410">
 </p>
 
@@ -102,7 +104,7 @@ Mail, guilds and real-money purchases, which depended on the server. There are n
 | Chest | Price ×1 / ×10 | Divine | Epic | Rare | Good | Items |
 |---|---|:---:|:---:|:---:|:---:|:---:|
 | **Simple** | 1,000 / 9,000 gold | — | — | 25% | 75% | — |
-| **Equipment** | 250 / 2,200 gems | 2% | 4.56% | 20.67% | 68.02% | 4.75% |
+| **Equipment** | 250 / 2,200 gems | 2% | 4.67% | 21.20% | 69.80% | 2.33% |
 | **Weapon** | 250 / 2,200 gems | 2% | 4.94% | 21.67% | 71.39% | — |
 
 Keys also open chests. Each draw is independent, with no pity system. [Full rules](docs/testing/CHEST_RULES_V162.md) (in Portuguese).
