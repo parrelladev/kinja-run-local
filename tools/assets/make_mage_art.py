@@ -46,7 +46,7 @@ def figure(apk):
     m = mage.build(apk)
     atlas, uv = mage.paint(m)
     views = mage.fill(m, *mage.pack(m, uv))
-    return m['tree'], views, m['binds'], m['hashes'], UI / 'mage_color.png'
+    return m['tree'], views, m['binds'], m['hashes'], UI / 'mage_color.jpg'
 
 
 def icon(centre=(50, 50), rays=12):

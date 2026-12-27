@@ -10,7 +10,7 @@
 
 1. cabeça, orelhas, braços, braceletes, garras, pernas e cauda são os do Robin, já com os movimentos;
 2. chapéu, cachecol, capa, túnica, livro, bolsa, poções, brincos e argola da cauda são modelados no script;
-3. a pintura é a própria referência, projetada das quatro vistas.
+3. a pintura é a própria referência: cada pixel mistura as vistas que o enxergam ([por quê](../../../testing/HERO_MAGE.md#pintura-refeita-27122026)).
 
 Cerca de 6.200 vértices e 5.900 triângulos (o Robin tem 4.900 e 5.800).
 

@@ -8,7 +8,7 @@ picture; and the picture itself, seen from each side, is the texture.
 Space of the new parts: "picture space" (px, Y, pz) = pixels right of the middle of the front view, down from
 the top of the picture, and right of the middle of the second view. place() turns it into the posed model.
 
-Output (offline/assets/ui): mage_model.bundle (one Mesh, `mage_mesh`), mage_color.png and mage_light.png.
+Output (offline/assets/ui): mage_model.bundle (one Mesh, `mage_mesh`), mage_color.jpg and mage_light.png.
 Read-only on the APK. Usage: python tools/assets/make_mage_model.py [--out <dir>] [--preview <png>]
 """
 import argparse, hashlib, json, math, pathlib, zipfile
@@ -19,6 +19,7 @@ import UnityPy
 from PIL import Image
 from scipy import ndimage, sparse
 from scipy.sparse import csgraph
+from scipy.spatial import cKDTree
 
 REPO = base.REPO
 PICTURE = REPO / 'docs/development/source-art/mage/art/turnaround_hd.jpg'  # the four views redrawn larger, laid over the first picture
@@ -27,7 +28,7 @@ SCALE, MID_Y, MID_YW, MID_ZW = 973.0, 316.0, 0.2935, -0.1075  # pixels per unit;
 VIEWS = [250, 750, 1250, 1750]                                # middle column of each view
 DIRS = np.array([[0, 0, 1], [-1, 0, 0], [0, 0, -1], [1, 0, 0]], float)  # where the camera of each view stands
 KEEP = {0, 2, 4, 22, 25, 26}  # parts of Robin: arms, body with legs and tail, head, bracers, hands
-ATLAS = 1536
+ATLAS = 2048
 FUR, LEATHER, CLAW = (40, 35, 50), (92, 68, 66), (222, 200, 200)
 PURPLE, PURPLE_DARK, NAVY, PINK, SILVER, TEAL = (88, 52, 128), (52, 30, 82), (44, 36, 88), (132, 44, 98), (176, 172, 196), (32, 92, 100)
 SWATCHES = [FUR, LEATHER, CLAW, PURPLE, PURPLE_DARK, NAVY, PINK, SILVER, TEAL, (70, 200, 90), (120, 60, 200), (150, 210, 235), (180, 90, 50), (110, 60, 235), (38, 26, 44)]
@@ -247,7 +248,40 @@ def robin_body(views, tree, posed, robin_texture):
     swatch[body & (height > 0.17)] = SWATCHES.index(PURPLE_DARK)        # his shirt becomes the tunic
     swatch[body & (height > 0.27)] = NECK                               # inside of the scarf
     swatch[body & (height <= 0.17) & (swatch != 2)] = 0
-    return faces, swatch
+    return faces, swatch, uv_of(views, faces), label[faces[:, 0]]
+
+
+def smooth_face(v, n, faces):
+    """Robin's mask is a step in the mesh that would break the mage's eyes: flatten it, in place, and renew the normals."""
+    points, first, weld = np.unique(np.round(v[np.unique(faces)], 5), axis=0, return_index=True, return_inverse=True)
+    index = np.zeros(len(v), int)
+    index[np.unique(faces)] = weld.ravel()
+    f, p = index[faces], points.copy()
+    e = np.r_[f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]
+    near = sparse.coo_matrix((np.ones(len(e) * 2), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (len(p),) * 2).tocsr()
+    near.data[:] = 1
+    near = sparse.diags(1 / np.asarray(near.sum(1)).ravel()) @ near
+    # Eyes and cheeks, not the nose, the mouth nor the outline of the head.
+    soft = np.clip((p[:, 1] - 0.345) / 0.02, 0, 1) * np.clip((0.44 - p[:, 1]) / 0.02, 0, 1) * np.clip((np.abs(p[:, 0]) - 0.012) / 0.012, 0, 1) \
+        * np.clip((0.105 - np.abs(p[:, 0])) / 0.02, 0, 1) * (p[:, 2] > 0)
+    for _ in range(14):
+        p += (near @ p - p) * 0.5 * soft[:, None] * np.array([0.25, 0.25, 1])
+    face_n = np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]])
+    mean = np.zeros_like(p)
+    for k in range(3):
+        np.add.at(mean, f[:, k], face_n)
+    mean /= np.linalg.norm(mean, axis=1, keepdims=True) + 1e-12
+    used = np.unique(faces)
+    if (mean[index[used]] * n[used]).sum() < 0:
+        mean = -mean
+    amount = soft[index[used]][:, None]
+    v[used] += p[index[used]] - points[index[used]]
+    n[used] = n[used] * (1 - amount) + mean[index[used]] * amount
+    n[used] /= np.linalg.norm(n[used], axis=1, keepdims=True) + 1e-12
+
+
+def uv_of(views, faces):
+    return views[4][faces].astype(float)
 
 
 def clean_picture():
@@ -308,9 +342,10 @@ def build(apk):
     w0, j0 = views[12].astype(float), views[13].astype(int)
     move = np.einsum('nk,nkij->nij', w0, skin[j0])
     posed = np.einsum('nij,nj->ni', move, np.c_[views[0].astype(float), np.ones(len(views[0]))])[:, :3]
-    faces, swatch = robin_body(views, tree, posed, robin_texture)
+    faces, swatch, robin_uv, robin_part = robin_body(views, tree, posed, robin_texture)
     posed_n = np.einsum('nij,nj->ni', move[:, :3, :3], views[1].astype(float))
     posed_n /= np.linalg.norm(posed_n, axis=1, keepdims=True) + 1e-12
+    smooth_face(posed, posed_n, faces[robin_part == HEAD])
 
     # The body tells which order of the corners looks outwards in this game.
     cross = np.cross(posed[faces[:, 1]] - posed[faces[:, 0]], posed[faces[:, 2]] - posed[faces[:, 0]])
@@ -355,7 +390,7 @@ def build(apk):
     view = agree(V, F, own, view, share, look)
     inside = np.isin(own, [i for i, p in enumerate(parts(), 1) if 'inside' in p.name or 'under' in p.name or p.swatch == SILVER])
     view[inside] = -1
-    return dict(env=env, obj=obj, tree=tree, binds=binds, hashes=hashes, skin=skin, world=world, V=V, N=N, W=W, J=J, F=F, S=S, own=own, view=view)
+    return dict(env=env, obj=obj, tree=tree, binds=binds, hashes=hashes, skin=skin, world=world, V=V, N=N, W=W, J=J, F=F, S=S, own=own, view=view, robin_uv=robin_uv, robin_part=robin_part, robin_texture=robin_texture, sign=sign, inside=inside, share=share)
 
 
 def turn_out(part, v, f, sign):
@@ -419,41 +454,219 @@ def lift(image):
     return Image.fromarray((out.clip(0, 1) * 255).astype(np.uint8))
 
 
-BOXES = [(50, 32, 450, 612), (514, 32, 994, 612), (1050, 32, 1450, 612), (1510, 32, 1988, 612)]  # each view in the picture
-FIT = 1.305
+AXES = np.array([[0, 0, 1], [-1, 0, 0], [0, 0, -1], [1, 0, 0], [0, 1, 0], [0, -1, 0]], float)  # sides a chart may be seen from
+DEBUG = False
+GAP = 3          # empty pixels around each chart
+HEAD = 4         # part of Robin that is the head
+FINE = 2         # pixels of the depth pictures for each pixel of the first picture
+
+
+def charts(m):
+    """Cut the surface in pieces that lie flat: {face: chart}, and the flat place of each corner in picture pixels."""
+    V, F, own = m['V'], m['F'], m['own']
+    n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]) * m['sign']
+    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+    _, weld = np.unique(np.round(V, 4), axis=0, return_inverse=True)
+    corners, owner, pairs = weld.ravel()[F], {}, []
+    for k, tri in enumerate(corners):
+        for c in range(3):
+            edge = (min(tri[c], tri[c - 1]), max(tri[c], tri[c - 1]))
+            pairs += [(k, o) for o in owner.setdefault(edge, []) if own[o] == own[k]]
+            owner[edge].append(k)
+    pairs = np.array(pairs)
+    look = n @ AXES.T
+    axis = look.argmax(1)
+    for _ in range(10):  # follow the neighbours: fewer and larger pieces
+        votes = np.zeros((len(F), 6))
+        for a, b in ((0, 1), (1, 0)):
+            np.add.at(votes, (pairs[:, a], axis[pairs[:, b]]), 1)
+        axis = np.where(look > 0.35, look + 0.3 * votes, -9).argmax(1)
+    flat = np.zeros((len(F), 3, 2))
+    for a, (u, s, w) in enumerate(((0, 1, 1), (2, 1, 1), (0, -1, 1), (2, -1, 1), (0, 1, 2), (0, 1, 2))):
+        pick = axis == a
+        flat[pick, :, 0] = V[F[pick]][..., u] * s * SCALE
+        flat[pick, :, 1] = -V[F[pick]][..., w] * SCALE * (-1 if a == 5 else 1)
+    same = axis[pairs[:, 0]] == axis[pairs[:, 1]]
+    a, b = pairs[same].T
+    chart = csgraph.connected_components(sparse.coo_matrix((np.ones(len(a)), (a, b)), (len(F),) * 2), False)[1]
+    # Pieces that fold over themselves: the faces that share a place with another one leave the chart.
+    for c in np.unique(chart):
+        faces = np.flatnonzero(chart == c)
+        if len(faces) < 3:
+            continue
+        low = flat[faces].min((0, 1))
+        size = np.ceil(flat[faces].max((0, 1)) - low).astype(int) + 2
+        taken = np.zeros(size[::-1], int)
+        for f in faces[np.argsort(-np.abs(look[faces, axis[faces]]))]:
+            yy, xx, _ = inside_pixels(flat[f] - low, taken.shape, 0.12)
+            if len(yy) and (taken[yy, xx] > 0).mean() > 0.3:
+                chart[f] = chart.max() + 1
+            else:
+                taken[yy, xx] = 1
+    return np.unique(chart, return_inverse=True)[1], flat
+
+
+def inside_pixels(tri, shape, margin=0.0):
+    """Pixels whose middle is in a triangle, and their share of each corner. margin > 0 leaves the edges out."""
+    x, y = tri[:, 0], tri[:, 1]
+    x0, x1 = max(0, math.floor(x.min() - 1)), min(shape[1] - 1, math.ceil(x.max() + 1))
+    y0, y1 = max(0, math.floor(y.min() - 1)), min(shape[0] - 1, math.ceil(y.max() + 1))
+    area = (x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0])
+    none = np.zeros(0, int)
+    if x1 < x0 or y1 < y0 or abs(area) < 1e-9:
+        return none, none, np.zeros((0, 3))
+    gx, gy = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
+    b = ((gx - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (gy - y[0])) / area
+    c = ((x[1] - x[0]) * (gy - y[0]) - (gx - x[0]) * (y[1] - y[0])) / area
+    ok = (b >= margin) & (c >= margin) & (b + c <= 1 - margin)
+    return gy[ok], gx[ok], np.stack([1 - b - c, b, c], -1)[ok]
+
+
+def lay_out(chart, flat, worth):
+    """Place the charts in the atlas, as large as they fit. worth: how much each one matters (1 is normal).
+    Returns the pixel of each corner and the scale."""
+    count = chart.max() + 1
+    low, high = np.full((count, 2), 9e9), np.full((count, 2), -9e9)
+    for k in range(3):
+        np.minimum.at(low, chart, flat[:, k])
+        np.maximum.at(high, chart, flat[:, k])
+    size = (high - low) * worth[:, None]
+    turned = size[:, 1] > size[:, 0]
+    wide, tall = np.where(turned, size[:, 1], size[:, 0]), np.where(turned, size[:, 0], size[:, 1])
+    order = np.argsort(-tall)
+
+    def fit(scale):  # each piece goes where the top of the pile stays lowest
+        top, place = np.zeros(ATLAS, int), np.zeros((count, 2))
+        for c in order:
+            w, h = math.ceil(wide[c] * scale) + 2 * GAP + 1, math.ceil(tall[c] * scale) + 2 * GAP + 1
+            if w > ATLAS:
+                return None
+            under = ndimage.maximum_filter1d(top, w, origin=-(w // 2), mode='constant', cval=10 ** 6)[:ATLAS - w + 1]
+            x = int(under.argmin())
+            if under[x] + h > ATLAS:
+                return None
+            place[c], top[x:x + w] = (x + GAP, under[x] + GAP), under[x] + h
+        return place
+    least, most = 0.5, 4.0
+    for _ in range(12):
+        middle = (least + most) / 2
+        least, most = (middle, most) if fit(middle) is not None else (least, middle)
+    place = fit(least)
+    p = (flat - low[chart][:, None]) * least * worth[chart][:, None, None]
+    p = np.where(turned[chart][:, None, None], p[..., ::-1], p)
+    return p + place[chart][:, None], least
+
+
+def depths(V, F):
+    """How near the closest surface is, for each pixel of each view."""
+    out = []
+    for k in range(4):
+        x, y, z = project(V, k)
+        flat = np.stack([(x - VIEWS[k] + 250) * FINE, y * FINE], -1)
+        depth = np.full((640 * FINE, 500 * FINE), -9.0)
+        for f in F:
+            yy, xx, w = inside_pixels(flat[f], depth.shape, -0.01)
+            depth[yy, xx] = np.maximum(depth[yy, xx], w @ z[f])
+        out.append(depth)
+    return out
 
 
 def paint(m):
-    """Atlas: the four views in a 2x2 grid and a strip of plain colours. Returns the image and each corner's UV."""
-    picture = clean_picture()
-    atlas = Image.new('RGB', (ATLAS, ATLAS), FUR)
-    offset = []
-    for k, (x0, y0, x1, y1) in enumerate(BOXES):
-        w, h = round((x1 - x0) * FIT), round((y1 - y0) * FIT)
-        ox, oy = [3, 534][k % 2], [3, 768][k // 2]
-        atlas.paste(Image.fromarray(picture[y0 * ZOOM:y1 * ZOOM, x0 * ZOOM:x1 * ZOOM]).resize((w, h), Image.LANCZOS), (ox, oy))
-        offset.append((ox, oy))
-    cell = 42
-    for n, colour in enumerate(SWATCHES):
-        atlas.paste(colour, (1200 + (n % 7) * cell, 10 + (n // 7) * cell, 1200 + (n % 7 + 1) * cell, 10 + (n // 7 + 1) * cell))
-    atlas = lift(atlas)
-    F, uv = m['F'], np.zeros((len(m['F']), 3, 2))
-    for k in range(4):
-        pick = m['view'] == k
-        x, y, _ = project(m['V'][F[pick]].reshape(-1, 3), k)
-        x0, y0, x1, y1 = BOXES[k]
-        uv[pick, :, 0] = ((x.clip(x0, x1 - 1) - x0) * FIT + offset[k][0]).reshape(-1, 3)
-        uv[pick, :, 1] = ((y.clip(y0, y1 - 1) - y0) * FIT + offset[k][1]).reshape(-1, 3)
-    none = m['view'] < 0
-    uv[none] = np.stack([1200 + (m['S'][none] % 7 + 0.5) * cell, 10 + (m['S'][none] // 7 + 0.5) * cell], 1)[:, None, :]
-    uv /= ATLAS
+    """The atlas and the UV of each corner. Every pixel asks where it is on the body and mixes the views that see it,
+    so nothing changes at the edge of a triangle."""
+    V, F, N, own = m['V'], m['F'], m['N'], m['own']
+    chart, flat = charts(m)
+    # The face gets more pixels; what has one plain colour, or no view sees, gets few.
+    middle = V[F].mean(1)
+    head = (own == 0) & (np.r_[m['robin_part'], np.full(len(F) - len(m['robin_part']), -1)] == HEAD)
+    worth = np.where(m['inside'], 0.12, np.where(m['share'].max(1) < 0.02, 0.45, np.where(head & (middle[:, 1] < 0.43) & (middle[:, 2] > 0.0), 1.45, 1.0)))
+    worth = np.bincount(chart, worth) / np.bincount(chart)
+    corner, scale = lay_out(chart, flat, worth)
+    print('%d charts, %.2f pixels for each one of the first picture (the drawing has %d)' % (chart.max() + 1, scale, ZOOM))
+    face, share = np.full((ATLAS, ATLAS), -1), np.zeros((ATLAS, ATLAS, 3))
+    for f in range(len(F)):
+        yy, xx, w = inside_pixels(corner[f], face.shape, -0.02)
+        face[yy, xx], share[yy, xx] = f, w
+    used = face >= 0
+    f, w = face[used], share[used]
+    point = np.einsum('nk,nkj->nj', w, V[F[f]])
+    normal = np.einsum('nk,nkj->nj', w, N[F[f]])
+    normal /= np.linalg.norm(normal, axis=1, keepdims=True) + 1e-12
+
+    SKIRT = [i for i, p in enumerate(parts(), 1) if p.name.startswith('skirt')]
+    picture = clean_picture().astype(float)
+    colour, weight = np.zeros((4, len(f), 3)), np.zeros((4, len(f)))
+    for k, depth in enumerate(depths(V, F)):
+        x, y, z = project(point, k)
+        at = [(y * ZOOM).clip(0, picture.shape[0] - 1), (x * ZOOM).clip(k * 500 * ZOOM, (k + 1) * 500 * ZOOM - 1)]
+        for c in range(3):
+            colour[k, :, c] = ndimage.map_coordinates(picture[..., c], at, order=1)
+        dy, dx = (y * FINE).round().astype(int).clip(0, 640 * FINE - 1), ((x - VIEWS[k] + 250) * FINE).round().astype(int).clip(0, 500 * FINE - 1)
+        # What covers the neighbourhood: the drawing is a few pixels off, and more under the arms of the side views.
+        near = ndimage.maximum_filter(depth, 5 * FINE)
+        wide_near = ndimage.maximum_filter(depth, 23 * FINE)[dy, dx] if k % 2 else near[dy, dx]
+        skirt = np.isin(own[f], SKIRT)
+        weight[k] = (z > depth[dy, dx] - 0.006) * (z > near[dy, dx] - 0.045) * (~skirt | (z > wide_near - 0.045)) * np.clip((normal @ DIRS[k] - 0.12) / 0.88, 0, 1)
+    # Small round things: the front drawing goes all around them.
+    small = np.isin(own[f], [i for i, p in enumerate(parts(), 1) if p.name in ('potion', 'cork', 'buckle')])
+    weight[0] = np.where(small, 1, weight[0])
+    weight[1:, small] = 0
+    body = own[f] == 0
+    part = np.full(len(f), -1)
+    part[body] = m['robin_part'][f[body]]
+    # The eyes and the mouth are drawn in the front view: the middle of the face takes only that one.
+    face_area = (part == HEAD) * np.clip((0.095 - np.abs(point[:, 0])) / 0.02, 0, 1) * (point[:, 2] > 0.02) * (weight[0] > 0)
+    weight[1:] *= 1 - face_area
+    weight = weight ** 5  # a short passage: the four drawings do not agree in every line
+
+    # Claws: Robin's own painting knows where they are.
+    h, wide = m['robin_texture'].shape[:2]
+    ruv = np.einsum('nk,nkj->nj', w[body], m['robin_uv'][f[body]])
+    his = m['robin_texture'][(((1 - ruv[:, 1]) % 1) * (h - 1)).astype(int), ((ruv[:, 0] % 1) * (wide - 1)).astype(int)].astype(float)
+    claw = np.zeros(len(f), bool)
+    claw[body] = (his.min(1) > 150) & (np.abs(point[body, 0]) > 0.085) & (point[body, 1] > 0.022) & (part[body] != HEAD)  # hands only: his toes and tail are pale too
+    limb = body & (part != HEAD) & ~claw & (np.abs(point[:, 0]) > 0.085)
+    pale = (colour.min(2) > 118) & (colour.max(2) - colour.min(2) < 60)
+    weight[pale & limb] = 0
+
+    if DEBUG:
+        colour[:] = np.array([[255, 60, 60], [60, 255, 60], [255, 255, 60], [60, 60, 255]], float)[:, None]
+    total = weight.sum(0)
+    result = (colour * weight[..., None]).sum(0) / np.maximum(total, 1e-9)[:, None]
+    plain = m['inside'][f]
+    known = (total > 1e-6) & ~claw & ~plain
+    tone = m['S'][f].copy()
+    tone[body & (tone == 2) & ((np.abs(point[:, 0]) < 0.085) | (point[:, 1] < 0.022))] = 0  # his pale toes are fur here
+    swatch = np.array(SWATCHES, float)[tone]
+    result[plain] = swatch[plain]
+    light = np.zeros(len(f))
+    light[body] = his.mean(1)
+    result[claw] = np.array(CLAW) * (light[claw] / 215).clip(0.55, 1.08)[:, None]
+    # What no view sees takes the colour of the nearest seen place of the same thing.
+    kind = own[f] * 100 + tone
+    for value in np.unique(kind[~known & ~claw & ~plain]):
+        want, have = (kind == value) & ~known & ~claw & ~plain, (kind == value) & known
+        if have.sum() < 200:
+            result[want] = swatch[want]
+            continue
+        far, near = cKDTree(point[have]).query(point[want], k=12)
+        near_colour = result[have][near]
+        g = 1 / (far + 1e-3)
+        mix = np.exp(-far[:, 0] / (0.004 if value // 100 in SKIRT else 0.02))[:, None]  # far from any seen place: the plain colour
+        result[want] = (near_colour * g[..., None]).sum(1) / g.sum(1)[:, None] * mix + swatch[want] * (1 - mix)
+
+    atlas = np.zeros((ATLAS, ATLAS, 3))
+    atlas[used] = result
+    back = ndimage.distance_transform_edt(~used, return_distances=False, return_indices=True)
+    atlas = atlas[back[0], back[1]]
+    uv = (corner + 0.5) / ATLAS
     uv[..., 1] = 1 - uv[..., 1]
-    return atlas, uv
+    return lift(Image.fromarray(atlas.clip(0, 255).astype(np.uint8))), uv
 
 
 def pack(m, uv):
     """Final vertices: one for each (vertex, UV), back in the bind space the game skins from."""
-    key = np.c_[m['F'].reshape(-1, 1), np.round(uv.reshape(-1, 2) * 16384)].astype(int)
+    key = np.c_[m['F'].reshape(-1, 1), np.round(uv.reshape(-1, 2) * 32768)].astype(int)
     unique, first, back = np.unique(key, axis=0, return_index=True, return_inverse=True)
     source, uvs = unique[:, 0], uv.reshape(-1, 2)[first]
     w, j = m['W'][source], m['J'][source]
@@ -531,17 +744,16 @@ def main():
     arrays = pack(m, uv)
     views = fill(m, *arrays)
     a.out.mkdir(parents=True, exist_ok=True)
-    # The game's loader takes files up to 1 MB: 256 colours are enough for this painting.
-    atlas.quantize(256, method=Image.Quantize.MEDIANCUT, kmeans=6, dither=Image.Dither.NONE).save(a.out / 'mage_color.png', optimize=True)
-    if (a.out / 'mage_color.png').stat().st_size > 1024 * 1024:
-        raise SystemExit('mage_color.png is over 1 MB')
+    atlas.save(a.out / 'mage_color.jpg', quality=93, subsampling=0, optimize=True)
+    if (a.out / 'mage_color.jpg').stat().st_size > 3 * 1024 * 1024:
+        raise SystemExit('mage_color.jpg is over the 3 MB the game loader takes')
     light_map(apk).save(a.out / 'mage_light.png')
     base.write_bundle(m['env'], m['obj'], m['tree'], a.out / 'mage_model.bundle', 'mage')
     back = next(iter(UnityPy.load(str(a.out / 'mage_model.bundle')).container.values())).read_typetree()
     assert back['m_Name'] == 'mage_mesh' and back['m_VertexData']['m_VertexCount'] == len(arrays[0])
     print('vertices %d, triangles %d, painted by view %s' % (len(arrays[0]), len(arrays[5]), np.bincount(m['view'] + 1, minlength=5).tolist()))
     if a.preview:
-        base.preview(a.preview, a.out / 'mage_color.png', views, m['binds'], m['hashes'], m['tree'], m['world'], centre=(0, MID_YW, MID_ZW), scale=739.5)
+        base.preview(a.preview, a.out / 'mage_color.jpg', views, m['binds'], m['hashes'], m['tree'], m['world'], centre=(0, MID_YW, MID_ZW), scale=739.5)
 
 
 if __name__ == '__main__':

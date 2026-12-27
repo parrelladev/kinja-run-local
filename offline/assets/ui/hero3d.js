@@ -20,7 +20,7 @@ window.Hero3D = (function () {
     'gl_Position=vec4(p.x*lens.x,p.y*lens.y,p.z*lens.z+lens.w,p.z);}';
   var LINE_V = '#version 300 es\nprecision highp float;' + SKIN + 'uniform float width;' +
     'void main(){vec3 p=see(vec4(put(vec4(position*size,1.)),1.));vec3 n=normalize(see(vec4(put(vec4(normal,0.)),0.))+1e-5);' +
-    'p+=n*width*p.z;p.z+=width*2.;paint=uv;face=n;gl_Position=vec4(p.x*lens.x,p.y*lens.y,p.z*lens.z+lens.w,p.z);}';
+    'p+=n*width*p.z;p.z+=width*6.;paint=uv;face=n;gl_Position=vec4(p.x*lens.x,p.y*lens.y,p.z*lens.z+lens.w,p.z);}';
   var BODY_F = '#version 300 es\nprecision mediump float;in vec2 paint;in vec3 face;uniform sampler2D colour;out vec4 seen;' +
     'void main(){vec3 n=normalize(face);vec3 c=texture(colour,paint).rgb;float lit=smoothstep(-.06,.06,dot(n,normalize(vec3(-.45,.62,-.64)))+.08);' +
     'float rim=smoothstep(.62,.9,1.+n.z)*lit;vec3 shade=c*vec3(.62,.56,.74);seen=vec4(mix(shade,c*1.08,lit)+rim*.14,1.);}';

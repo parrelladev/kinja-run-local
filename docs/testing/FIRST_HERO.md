@@ -10,7 +10,7 @@ Pedido do usuário (27/12/2026): um jogador novo escolhe com qual herói começa
 |---|---|
 | Página e textos (16 línguas, sem revisão de falantes) | `offline/assets/ui/first_hero.html`, `first_hero_i18n.js` |
 | Desenho em 3D (WebGL 2, sem biblioteca): contorno, sombra de desenho animado, giro com o dedo | `offline/assets/ui/hero3d.js` |
-| Heróis em 3D: `hero3d_<id>.js`, cerca de 1,6 MB no total (os vídeos somavam 3,4 MB) | `tools/assets/make_hero_3d.py` |
+| Heróis em 3D: `hero3d_<id>.js`, cerca de 2,1 MB no total (os vídeos somavam 3,4 MB) | `tools/assets/make_hero_3d.py` |
 | Figura parada, para aparelho sem WebGL 2: `stand_<id>.webp` | `tools/assets/make_hero_stills.py` |
 | Cartões: `hero_card_<id>.webp` | `tools/assets/make_first_hero_art.py` |
 

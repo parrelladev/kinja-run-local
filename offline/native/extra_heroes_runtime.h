@@ -14,6 +14,7 @@ namespace extra_heroes {
 struct ExtraHero {
     int32_t id, fragment, talent_group, volleys, first_volley_skill;
     const char* name;          // hero_cat_<name>, and <name>_model.bundle, _color, _light, _card, _icons in assets/ui
+    const char* paint;         // ending of his colour file: the painting of the mage is too large for a PNG
     const char* plate;         // his card in the hero bar: a "???" plate of the original screen
     const char* shot;          // original weapon behaviour his skill copies
     const char* bullet;        // original effect that replaces the one of that shot (nullptr = keep it)
@@ -23,9 +24,9 @@ struct ExtraHero {
 };
 constexpr ExtraHero kExtraHeroes[] = {
     {kinja::kRobinHeroId, kinja::kRobinFragmentId, kinja::kRobinTalentGroup, kinja::kRobinVolleys, kinja::kRobinFirstVolleySkill,
-     "robin", "heroItem4", "Weapon_1003_1", nullptr, 1.1f, kinja::kRobinRows, std::size(kinja::kRobinRows), kinja::kRobinIcons, std::size(kinja::kRobinIcons)},
+     "robin", "_color.png", "heroItem4", "Weapon_1003_1", nullptr, 1.1f, kinja::kRobinRows, std::size(kinja::kRobinRows), kinja::kRobinIcons, std::size(kinja::kRobinIcons)},
     {kinja::kMageHeroId, kinja::kMageFragmentId, kinja::kMageTalentGroup, kinja::kMageVolleys, kinja::kMageFirstVolleySkill,
-     "mage", "heroItem5", "Weapon_1002_1", "FX_zidan_fenshen_advance", 1.15f, kinja::kMageRows, std::size(kinja::kMageRows), kinja::kMageIcons, std::size(kinja::kMageIcons)},
+     "mage", "_color.jpg", "heroItem5", "Weapon_1002_1", "FX_zidan_fenshen_advance", 1.15f, kinja::kMageRows, std::size(kinja::kMageRows), kinja::kMageIcons, std::size(kinja::kMageIcons)},
 };
 constexpr int32_t kOriginalHeroes = 3;
 constexpr size_t kExtraCount = std::size(kExtraHeroes);
@@ -434,7 +435,7 @@ inline bool dress(Obj model, const ExtraHero& hero, Look& look, bool fight) {
     Klass skin_class = find_class("UnityEngine", "SkinnedMeshRenderer"), renderer = find_class("UnityEngine", "Renderer");
     Klass material_class = find_class("UnityEngine", "Material");
     Obj body = ui.find(ui.trans(model), "kinjia"), skin = body && skin_class ? ui.comp(ui.go(body), skin_class) : nullptr;
-    Obj shape = mesh(ui, hero, look.mesh), color = texture(ui, file_of(hero, "_color.png").c_str(), look.color), light = texture(ui, file_of(hero, "_light.png").c_str(), look.light);
+    Obj shape = mesh(ui, hero, look.mesh), color = texture(ui, file_of(hero, hero.paint).c_str(), look.color), light = texture(ui, file_of(hero, "_light.png").c_str(), look.light);
     if (!skin || !shape || !color || !light || !material_class) return fail(std::string("Look incomplete, ") + hero.name + ": " + last_error);
     // get_material gives this renderer its own copy; the shared one stays as hero 1001 needs it.
     Obj material = ui.call(find_method(renderer, "get_material", {}), skin, nullptr, "Hero own material");

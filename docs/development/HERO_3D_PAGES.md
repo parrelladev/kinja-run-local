@@ -6,7 +6,7 @@ Como os cinco heróis da [escolha do primeiro herói](../testing/FIRST_HERO.md) 
 
 ## A ideia
 
-Não é vídeo nem desenho novo. É o modelo do próprio jogo, tirado do APK, convertido para um arquivo que a página lê e desenhado na hora pelo celular (WebGL 2). Por isso gira com o dedo, fica nítido em qualquer tela e ocupa menos que vídeo: 1,6 MB os cinco, contra 3,4 MB dos vídeos.
+Não é vídeo nem desenho novo. É o modelo do próprio jogo, tirado do APK, convertido para um arquivo que a página lê e desenhado na hora pelo celular (WebGL 2). Por isso gira com o dedo, fica nítido em qualquer tela e ocupa menos que vídeo: 2,1 MB os cinco, contra 3,4 MB dos vídeos.
 
 ```
 APK 1.9.1 ─┬─ malha (o corpo) e pintura ──┐
@@ -40,7 +40,7 @@ O conversor diz quantas partes animadas existem naquele esqueleto (por exemplo, 
 
 ### Acrescentar um herói
 
-- **Nosso** (malha feita sobre o corpo do 1001, ver [NEW_HERO](NEW_HERO.md)): uma linha em `OURS`, `SKELETON` e `POSE`, com `<nome>_model.bundle` e `<nome>_color.png` em `offline/assets/ui`.
+- **Nosso** (malha feita sobre o corpo do 1001, ver [NEW_HERO](NEW_HERO.md)): uma linha em `OURS`, `SKELETON` e `POSE`, com `<nome>_model.bundle` e `<nome>_color.png` ou `.jpg` em `offline/assets/ui`.
 - **Do jogo:** uma linha em `ORIGINAL` com o arquivo do APK e o nome do objeto que tem a malha, mais `SKELETON` e `POSE`.
 - Na página do primeiro herói, falta ainda o texto nas 16 línguas (`first_hero_i18n.js`) e o cartão (`make_first_hero_art.py`).
 
@@ -69,7 +69,7 @@ Ainda não foi feito. O desenho não depende de ser herói, mas o conversor sim:
 |---|---|---|
 | Ossos | 55 | 165 linhas de matriz no programa de vídeo; o celular precisa aceitar 175 |
 | Vértices | 65.535 | Índices de 16 bits. O maior herói tem 6.290 |
-| Pintura | uma, até 1024×1024, sem transparência | `PAINT` no conversor |
+| Pintura | uma, até 2048×2048, sem transparência | `PAINT` no conversor |
 | Movimento | 40 quadros por volta | `FRAMES`; o desenho emenda um no outro |
 
 ## Como o conversor funciona

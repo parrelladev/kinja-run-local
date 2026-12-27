@@ -24,7 +24,7 @@ Níveis 20/40/60/80/100: velocidade de ataque +20%, ATQ +20%, dano crítico +30%
 | Parte | Arquivo |
 |---|---|
 | Dados e textos nas 16 línguas | `tools/assets/make_mage_data.py` → `offline/native/mage_data.h` |
-| Modelo e pintura | `tools/assets/make_mage_model.py` → `mage_model.bundle`, `mage_color.png`, `mage_light.png` ([como é feito](../development/source-art/mage/README.md)) |
+| Modelo e pintura | `tools/assets/make_mage_model.py` → `mage_model.bundle`, `mage_color.jpg`, `mage_light.png` ([como é feito](../development/source-art/mage/README.md)) |
 | Cartão, retratos, fragmento e ícones | `tools/assets/make_mage_art.py` → `mage_card.png`, `mage_icons.png`, `offline/native/mage_icons.h` |
 | Execução | `offline/native/extra_heroes_runtime.h`, a mesma do Robin, agora com uma lista de heróis |
 
@@ -32,7 +32,7 @@ Níveis 20/40/60/80/100: velocidade de ataque +20%, ATQ +20%, dano crítico +30%
 - **Aparência própria nas tabelas.** Linha nova em `HeroShow` (1010, com as câmeras do Robin) e duas em `ResourceCfg` (1010 e 2010).
 - **Fila de heróis que arrasta.** Os cartões têm o tamanho original. O jogo já tinha a fila numa lista de rolagem (`UIScrollView` em `HeroItemPanel`, `UIDragScrollView` em cada cartão), mas na vertical e com janela de 986 unidades, maior que a tela: nunca se mexia. `free_row` a põe na horizontal, com a largura da tela, perguntando a escala ao `UIRoot` (durante a criação da tela ela ainda não está embaixo dele, e a resposta seria 1). `show_card` traz inteiro para a vista o herói escolhido. A primeira versão encolhia os cartões (`v3.1.0-lab-mage1` e `mage2`), e a moldura não encaixava: rejeitada pelo usuário.
 - **Fila e treino.** Ao abrir o treino, o jogo empurra a fila uma distância fixa, que só basta para a fila não arrastada: com o Mago sobrava um pedaço do primeiro cartão no canto (visto pelo usuário na `mage3`). `train_hook` a devolve ao início na saída, e `train_back_hook` a traz de volta, sem passar do fim.
-- **Limite de 1 MB** por arquivo em `read_asset`: a pintura vai em 256 cores.
+- **Limite de 3 MB** por arquivo em `read_asset` (era 1 MB): a pintura é um JPG de 2048×2048.
 
 ## Validação (26/12/2026)
 
@@ -55,6 +55,22 @@ Níveis 20/40/60/80/100: velocidade de ataque +20%, ATQ +20%, dano crítico +30%
 **Usuário:** testou a `v3.1.0-lab-mage4` e relatou que passou, sem detalhes por item.
 
 **Não testado item por item:** especial Celestial, Pactos, eventos e Reinos; efeito medido dos talentos 4 e 6; outras línguas na tela (traduções sem revisão de falantes); importar o `save-mago.kinjabak` pela tela.
+
+## Pintura refeita (27/12/2026)
+
+**Relato do usuário:** o desenho está em alta qualidade, mas o Mago em 3D parece craquelado e mal definido.
+
+| Causa | Correção |
+|---|---|
+| Cada triângulo copiava uma das quatro vistas; onde a vista mudava, a pintura quebrava em zigue-zague | Cada pixel calcula onde está no corpo e mistura as vistas que o enxergam |
+| Desenho com 3 pixels por ponto, reduzido a 1,3 e a 256 cores (e a 0,9 na tela de escolha) | 2048×2048 em cores cheias: 1,7 no corpo e cerca de 2,5 no rosto |
+| A dobra da máscara do Robin passava por cima dos olhos | Olhos e bochechas alisados (`smooth_face`) |
+| Garras pintadas com pedaços de dedo | A pintura do Robin diz onde elas estão |
+| Na tela de escolha, o contorno vazava nas dobras, em linhas pretas finas | Contorno recuado em `hero3d.js`, para os cinco heróis |
+
+![Antes e depois](images/mage-paint.jpg)
+
+**Validação:** visto só no navegador, de quatro ângulos, com o modelo e a pintura que vão para o jogo. Build `v3.2.0-lab-first6` gerada e conferida; **não foi instalada nem vista dentro do jogo**, onde a luz é outra. Sobra: a barra da capa e o cachecol ainda têm poucas pontas e atravessam o corpo em algumas poses.
 
 ## Limites conhecidos
 

@@ -33,7 +33,7 @@ POSE = {1001: 'cat01_settle', 4002: 'a_settle', 4003: 'b_settle', 4004: 'robin_u
 # Which way each pose looks best, in radians.
 TURN = {'cat01_settle': 3.6, 'a_settle': 2.6, 'b_settle': 3.6, 'burst_settle': 3.6, 'robin_ui': 3.6}
 FRAMES = 40
-PAINT = 1024  # side of the picture
+PAINT = 2048  # largest side of the picture
 UNIT = 4096   # the matrices travel as 16 bit integers
 
 
@@ -182,6 +182,9 @@ def convert(hero, tree, paint, parts, clip, own, turn):
     weight = np.pad(weight, ((0, 0), (0, 4 - weight.shape[1])))
     joint = np.pad(joint, ((0, 0), (0, 4 - joint.shape[1])))
     weight /= weight.sum(1, keepdims=True)
+    # Corners of the same point that differ by a hair leave gaps, and the dark outline behind shows through them.
+    _, first, twin = np.unique(np.round(np.c_[position * 5000, weight * 20 * (weight > 0.02), joint * (weight > 0.02)]).astype(int), axis=0, return_index=True, return_inverse=True)
+    position, weight, joint = position[first][twin.ravel()], weight[first][twin.ravel()], joint[first][twin.ravel()]
     # What the page frames the hero with: the floor (lowest foot), the top, the middle and the reach to the sides.
     feet = np.isin(joint[np.arange(len(joint)), weight.argmax(1)], [n for n, b in enumerate(bones) if 'Foot' in b or 'Toe' in b])
     seen, floor = [], 9e9
@@ -229,7 +232,7 @@ def main():
             tree, paint = original(game, *ORIGINAL[hero])
         else:
             tree = next(o for o in UnityPy.load(str(UI / (OURS[hero] + '_model.bundle'))).objects if o.type.name == 'Mesh').read_typetree()
-            paint = Image.open(UI / (OURS[hero] + '_color.png'))
+            paint = Image.open(next(iter(UI.glob(OURS[hero] + '_color.*'))))
         parts = skeleton(game, ORIGINAL.get(hero, ORIGINAL[1001])[0], SKELETON[hero])
         name = a.clip or POSE[hero]
         clip = game.bundle(base.BUNDLES + CLIPS[name][0])[CLIPS[name][1]].read_typetree()
