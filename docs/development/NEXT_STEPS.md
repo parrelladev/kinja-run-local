@@ -32,6 +32,8 @@ Cuidados técnicos levantados na leitura do código, ainda não testados:
 
 **Mago e aranhas penduradas.** As estrelas dele não acertaram aranhas penduradas no teto (pistas 1, 5, 7 e 9 da arena). Descobrir por quê e corrigir.
 
+**Imagem de carregamento.** A troca funciona ([LOADING_SCREEN](LOADING_SCREEN.md)); falta a arte do usuário.
+
 **Tutorial.** Nada o desliga de propósito: `seed_regions` começa na região 2, e o tutorial fica na 1. Leitura do código, sem teste.
 
 ## Adiado

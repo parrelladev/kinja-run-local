@@ -7,6 +7,7 @@ param(
     [switch]$HeroFixture,
     [int]$ChestFixtureCoin = -1,
     [ValidateSet('None','Source','Destination')][string]$BackupFixture = 'None',
+    [string]$LoadingPicture,
     [switch]$PackageApk
 )
 
@@ -210,6 +211,16 @@ $kinjaRepackArgs = @((Join-Path $kinjaTools 'repack_apk.py'),'--input',$kinjaOri
     '--replace',('resources.arsc=' + (Join-Path $kinjaPatch 'resources.arsc')),
     '--add',('classes6.dex=' + (Join-Path $kinjaWork 'wrapper\dex\classes.dex')),
     '--add',('lib/arm64-v8a/libkinjaoffline.so=' + $kinjaNativeOut))
+# Our picture for the loading screen, in the place of the original one (docs/development/LOADING_SCREEN.md).
+$kinjaLoading = if ($LoadingPicture) { (Resolve-Path -LiteralPath $LoadingPicture).Path } else {
+    Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'assets') -File -Filter 'loading.*' | Select-Object -First 1 -ExpandProperty FullName }
+if ($kinjaLoading) {
+    $kinjaLoadingOut = Join-Path $kinjaPatch 'loading'
+    & python (Join-Path $PSScriptRoot '..\tools\assets\make_loading_image.py') --picture $kinjaLoading --out $kinjaLoadingOut
+    if ($LASTEXITCODE -ne 0) { throw 'Loading picture failed' }
+    $kinjaRepackArgs += @('--replace',('assets/AssetBundles/Android/clienttexturesf2.ht=' + (Join-Path $kinjaLoadingOut 'clienttexturesf2.ht')),
+        '--replace',('assets/md5.bytes=' + (Join-Path $kinjaLoadingOut 'md5.bytes')),'--replace',('assets/version.bytes=' + (Join-Path $kinjaLoadingOut 'version.bytes')))
+}
 foreach ($kinjaSeed in $kinjaAllSeeds) { $kinjaRepackArgs += @('--add',('assets/offline/' + $kinjaSeed + '=' + (Join-Path $kinjaSeeds $kinjaSeed))) }
 $kinjaUiDir = Join-Path $PSScriptRoot 'assets\ui'
 if (Test-Path -LiteralPath $kinjaUiDir) {

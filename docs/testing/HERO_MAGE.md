@@ -70,7 +70,11 @@ Níveis 20/40/60/80/100: velocidade de ataque +20%, ATQ +20%, dano crítico +30%
 
 ![Antes e depois](images/mage-paint.jpg)
 
-**Validação:** visto só no navegador, de quatro ângulos, com o modelo e a pintura que vão para o jogo. Build `v3.2.0-lab-first6` gerada e conferida; **não foi instalada nem vista dentro do jogo**, onde a luz é outra. Sobra: a barra da capa e o cachecol ainda têm poucas pontas e atravessam o corpo em algumas poses.
+**Validação:** no navegador, de quatro ângulos. **No jogo (BlueStacks, cópia de teste com o mesmo código):** tela de heróis de três lados e começo de partida, com `test_heroes.py` inteiro certo em 196 s. Build `v3.2.0-lab-first6` gerada e conferida; não instalada.
+
+![O Mago no jogo](images/mage-paint-in-game.jpg)
+
+ Sobra: a barra da capa e o cachecol ainda têm poucas pontas e atravessam o corpo em algumas poses.
 
 ## Limites conhecidos
 
