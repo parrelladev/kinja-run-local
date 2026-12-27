@@ -27,8 +27,6 @@ __pycache__/
 /analysis/**
 !/analysis/**/
 !/analysis/**/*.md
-/project-atlas/inventory.js
-/project-atlas/inventory.json
 
 /.local/
 /config/*.local.json

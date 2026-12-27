@@ -4,6 +4,8 @@ Antes de investigar ou alterar este repositório, leia [`MAINTENANCE_GUIDE.md`](
 
 O histórico por build fica em [`docs/history/`](docs/history/): o antigo guia (`MAINTENANCE_LOG.md`), a auditoria funcional (`FUNCTIONAL_AUDIT.md`) e o antigo README do bridge. Consulte-o só quando precisar da causa, da evidência ou do RVA de uma mudança antiga. Não acrescente seções datadas ao guia: edite a linha ou seção do sistema afetado e coloque o detalhe no relatório e no commit.
 
+O que está combinado e ainda não foi feito está em [`docs/development/NEXT_STEPS.md`](docs/development/NEXT_STEPS.md). Toda decisão que muda o projeto vai para a documentação do repositório; memórias de assistentes são só apoio.
+
 Regras de trabalho:
 
 - Faça um commit local após cada mudança concluída, com mensagem que descreva a alteração e validação pertinente. Não deixe alterações próprias pendentes ao encerrar a tarefa. O usuário fará o push; não execute push automaticamente.

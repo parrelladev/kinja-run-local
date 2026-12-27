@@ -38,7 +38,7 @@ Avisos esperados:
 
 ## 4. Registrar
 
-1. Atualizar no [guia](../../MAINTENANCE_GUIDE.md) a seção "Build normal" e a linha de cada sistema alterado: o que entrou, os hashes, os testes e o nível de evidência. "Compilada e assinada" não é "testada".
+1. Mover a seção da build que saiu para [NORMAL_BUILDS](../history/NORMAL_BUILDS.md) e atualizar no [guia](../../MAINTENANCE_GUIDE.md) a seção "Build normal" e a linha de cada sistema alterado: o que entrou, os hashes, os testes e o nível de evidência. "Compilada e assinada" não é "testada".
 2. Commit local com a validação na mensagem. O usuário faz o push.
 
 ## Notas do release

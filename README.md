@@ -145,7 +145,6 @@ Most of the technical documentation is in Portuguese.
 | `tools/` | Build, workspace and analysis scripts |
 | `docs/` | Guides, reports, release notes and history |
 | `analysis/` | Static analysis of the APK |
-| `project-atlas/` | Visual panel for exploring the project |
 
 The original APK, the heavy tools and the signing key are kept out of Git.
 </details>

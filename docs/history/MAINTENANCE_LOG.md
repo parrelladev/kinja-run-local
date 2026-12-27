@@ -108,7 +108,7 @@ A implementação de trabalho está em `kinja-run-local`; o acervo antigo perman
 
 ## Exploração visual do projeto — Project Atlas
 
-Abrir [project-atlas/index.html](../../project-atlas/index.html). O painel local integra sistemas, árvore física, filtros/busca, classes/métodos do índice recuperado, grafo por níveis, fluxos offline, marcos por BuildId e documentação integral com referências cruzadas. Instruções e escopo em [project-atlas/README.md](../../project-atlas/README.md); catálogo curado em `project-atlas/catalog.json`. Atualizar com `python project-atlas/build_inventory.py` na raiz e recarregar.
+Abrir project-atlas/index.html (removido em 26/12/2026). O painel local integra sistemas, árvore física, filtros/busca, classes/métodos do índice recuperado, grafo por níveis, fluxos offline, marcos por BuildId e documentação integral com referências cruzadas. Instruções e escopo em project-atlas/README.md (removido em 26/12/2026); catálogo curado em `project-atlas/catalog.json`. Atualizar com `python project-atlas/build_inventory.py` na raiz e recarregar.
 
 O painel é documentação somente leitura: não altera lógica, APKs, assinatura ou saves e não move arquivos do Android. Reaproveita os índices e evidências existentes, sem reiniciar engenharia reversa. Associações automáticas por nome/caminho são inferidas; citações documentais não são chamadas runtime. O inventário exclui dependências/toolchains/caches/chaves e registra as exclusões. A cobertura física não significa compreensão semântica integral de todos os assets/tipos.
 
