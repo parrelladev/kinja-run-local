@@ -52,6 +52,7 @@ Um desafio só entra se o botão dele existe (`set_local_opening_functions`): Lo
 ## Validação
 
 - `challenges_test` **executado** no emulador: cada desafio diário chega ao fim pelo evento que ele nomeia; um ano de sorteios em 10 pontos do jogo; pagamentos; semana; save 1 e 2. `BackupStoreTest` passou.
-- **No jogo (BlueStacks, cópia de teste, 27/12/2026):** migração de um save da versão 1; melhorar (1 nível) e reforço de um clique (15 níveis) contaram 16; herói subiu e contou; Baiacu contou como Evento; resgate de um diário e de um semanal com ouro, pergaminhos, XP, cristal e chave iguais aos da tela; a conta subiu do nível 20 para o 21 com o XP.
+- **No jogo (BlueStacks, cópia de teste, 27/12/2026):** migração de um save da versão 1; melhorar (1 nível) e reforço de um clique (15 níveis) contaram 16; herói subiu e contou; Baiacu contou como Evento; resgate de um diário e de um semanal com ouro, pergaminhos, XP, cristal e chave iguais aos da tela; a conta subiu do nível 20 para o 21 com o XP; bônus com 4 de 5, "Resgatar Tudo" (4 diários, bônus e 2 semanais; os 4 diários contaram no semanal "Resgate 18") e 12 níveis de conquistas de uma vez.
+- `test_first_hero.py` (Mago) e `test_heroes.py` (os cinco) passaram na cópia final. Uma rodada antes do `test_heroes.py`, só com três heróis e com o aviso de versão nova por cima, falhou ao obter o herói; dispensado o aviso e com os cinco, passou. Qual dos dois causou não foi separado.
 - Página nos 16 idiomas no navegador, sem texto cortado. Só português e inglês foram revisados por quem lê a língua.
-- **Não visto no jogo:** vitória de capítulo, Boss Infinito, Desafio Diário e Reino Secreto contando; bônus de 4 em 5; "Resgatar Tudo"; resgate de conquista; virada de dia e de semana; celular de verdade.
+- **Não visto no jogo:** vitória de capítulo, Boss Infinito, Desafio Diário e Reino Secreto contando; virada de dia e de semana; celular de verdade.
