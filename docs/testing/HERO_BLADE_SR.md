@@ -30,4 +30,4 @@ Atributos base, habilidade e preço (80 fragmentos) não mudaram: já eram iguai
 - **Força, nível 100 e 8 estrelas** ([arena](../development/QA_CHANNEL.md#arena-de-teste-medir-a-força-de-um-herói)): dois inimigos, 25.800 por segundo (antes 21.700); um inimigo, 14.100 (antes 14.500, dentro da variação).
 - `test_heroes.py` com os cinco heróis: tudo certo em 191 s. Os 20 testes de host passaram, com os C++ no emulador.
 
-**Não testado:** celular; build `v3.2.0-lab-blade1` instalada; o texto curto do nível 100 na tela (a foto mostra o anterior, que não cabia); outras línguas, sem revisão de falantes; o Pacto que proíbe reviver junto com a proteção.
+**Não testado:** celular; build `v3.2.0-lab-blade1` instalada; outras línguas, sem revisão de falantes; o Pacto que proíbe reviver junto com a proteção.
