@@ -635,7 +635,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
         return current.backups.preferences(currentPreferences);
     }
     public static void bootstrapComplete() throws IOException {
-        StartupArt.leave("login done");
+        StartupArt.loginDone();
         OfflineActivity a=current;if(a==null)throw new IOException("Activity indisponível.");
         if(a.backups.initialized())a.runOnUiThread(()->a.message(BackupText.t(BackupText.IMPORTED),BackupText.t(BackupText.IMPORTED_TEXT)));
     }

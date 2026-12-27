@@ -32,7 +32,7 @@ Cuidados técnicos levantados na leitura do código, ainda não testados:
 
 **Mago e aranhas penduradas.** As estrelas dele não acertaram aranhas penduradas no teto (pistas 1, 5, 7 e 9 da arena). Descobrir por quê e corrigir.
 
-**Imagem de carregamento.** Montada com a logo inteira em todas as telas ([LOADING_SCREEN](LOADING_SCREEN.md)); vista no BlueStacks e na build `v3.2.0-lab-first8`; falta o celular. **Começo da abertura:** arte no lugar da tela preta e marcas removidas, no código; falta testar e medir ([LOADING_SCREEN](LOADING_SCREEN.md)).
+**Imagem de carregamento.** Montada com a logo inteira em todas as telas ([LOADING_SCREEN](LOADING_SCREEN.md)); vista no BlueStacks e na build `v3.2.0-lab-first8`; falta o celular. **Começo da abertura:** arte no lugar da tela preta e marcas removidas, na build `v3.2.0-lab-first9`; falta ver no celular ([LOADING_SCREEN](LOADING_SCREEN.md)).
 
 **Tutorial.** Nada o desliga de propósito: `seed_regions` começa na região 2, e o tutorial fica na 1. Leitura do código, sem teste.
 

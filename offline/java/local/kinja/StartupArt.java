@@ -26,8 +26,8 @@ import java.io.InputStream;
 final class StartupArt {
     private static final String TAG = "KinjaOffline";
     // The place of the picture in the loading scene: tools/assets/make_loading_image.py (HANG, SHAPE).
-    private static final float HANG_SCREEN = 0.74f, HANG_UNITS = 621f, WIDE = 722f, SHAPE_W = 1080f, SHAPE_H = 2835f;
-    private static final int LOOK_MS = 100, LIMIT_MS = 25000, W = 72, H = 128, CELL = 8, ALIKE = 12;
+    private static final float HANG_SCREEN = 0.74f, HANG_UNITS = 621f, WIDE = 722f, TALL = 1925f, SHAPE_W = 1080f, SHAPE_H = 2835f;
+    private static final int LOOK_MS = 100, LIMIT_MS = 25000, AFTER_LOGIN_MS = 1500, W = 72, H = 128, CELL = 8, ALIKE = 12;
     private static StartupArt now;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -38,6 +38,7 @@ final class StartupArt {
     private View view;
     private SurfaceView game;
     private boolean gone;
+    private int copy = -1, difference = -1;  // last look, for the log
 
     /** First thing of onCreate: the file is read on another thread while the engine loads. */
     static void read(Activity activity) {
@@ -68,11 +69,26 @@ final class StartupArt {
                 if (!told) { told = true; Log.i(TAG, "Startup art on screen after " + (SystemClock.uptimeMillis() - a.start) + " ms"); }
             }
         };
-        content.addView(a.view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // The whole screen from the start, as the engine does later: otherwise the picture would jump by the bars of Android.
+        final ViewGroup all = (ViewGroup) activity.getWindow().getDecorView();
+        if (Build.VERSION.SDK_INT >= 28) {
+            final android.view.WindowManager.LayoutParams p = activity.getWindow().getAttributes();
+            p.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            activity.getWindow().setAttributes(p);
+        }
+        all.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        all.addView(a.view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         a.main.postDelayed(() -> { if (now == a) leave("time limit"); }, LIMIT_MS);
     }
 
-    /** The login ended or a page opens: whatever happened, the picture is not needed any more. */
+    /** The picture of the game may still be appearing: wait for it a little, and no more. */
+    static void loginDone() {
+        final StartupArt a = now;
+        if (a != null) a.main.postDelayed(() -> { if (now == a) leave("login done"); }, AFTER_LOGIN_MS);
+    }
+
+    /** A page opens or the login failed: whatever happened, the picture is not needed any more. */
     static void leave(String why) {
         final StartupArt a = now;
         if (a == null) return;
@@ -80,10 +96,11 @@ final class StartupArt {
         now = null;
         a.gone = true;
         a.main.removeCallbacksAndMessages(null);
+        final String sizes = a.view == null || a.game == null ? "" : ", " + a.view.getWidth() + "x" + a.view.getHeight() + " over " + a.game.getWidth() + "x" + a.game.getHeight();
         if (a.view != null && a.view.getParent() instanceof ViewGroup) ((ViewGroup) a.view.getParent()).removeView(a.view);
         a.view = null;
         a.art = null;
-        Log.i(TAG, "Startup art left after " + (SystemClock.uptimeMillis() - a.start) + " ms: " + why);
+        Log.i(TAG, "Startup art left after " + (SystemClock.uptimeMillis() - a.start) + " ms: " + why + " (copy " + a.copy + ", difference " + a.difference + sizes + ")");
     }
 
     private void ready(Bitmap b) {
@@ -95,9 +112,10 @@ final class StartupArt {
     }
 
     private void put(int w, int h) {
-        final float unit = w / 720f, scale = WIDE * unit / art.getWidth(), high = art.getHeight() * SHAPE_W / art.getWidth();
-        final float top = h - (HANG_SCREEN * h + HANG_UNITS * unit) + (SHAPE_H - high) / 2 * (WIDE / SHAPE_W) * unit;
-        place.setScale(scale, scale);
+        final float unit = w / 720f, across = WIDE * unit / SHAPE_W, down = TALL * unit / SHAPE_H;  // the game stretches it a little
+        final float zoom = SHAPE_W / art.getWidth(), high = art.getHeight() * zoom;
+        final float top = h - (HANG_SCREEN * h + HANG_UNITS * unit) + (SHAPE_H - high) / 2 * down;
+        place.setScale(zoom * across, zoom * down);
         place.postTranslate((w - WIDE * unit) / 2, top);
     }
 
@@ -107,8 +125,10 @@ final class StartupArt {
         try {
             if (view != null && view.getWidth() > 0 && game.getHolder().getSurface().isValid()) {
                 final Bitmap seen = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+                seen.setHasAlpha(false);  // the game changes the alpha of the screen while its picture appears
                 PixelCopy.request(game, seen, result -> {
                     if (gone) return;
+                    copy = result;
                     if (result == PixelCopy.SUCCESS && alike(seen)) leave("the game shows it");
                     else main.postDelayed(this::look, LOOK_MS);
                 }, main);
@@ -137,7 +157,8 @@ final class StartupArt {
             }
             apart += Math.abs(sum) / (CELL * CELL);
         }
-        return apart / (rows * columns * 3) < ALIKE;
+        difference = (int) (apart / (rows * columns * 3));
+        return difference < ALIKE;
     }
 
     private static SurfaceView surface(View v) {
