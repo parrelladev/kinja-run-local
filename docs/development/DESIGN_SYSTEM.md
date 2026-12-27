@@ -82,6 +82,7 @@ O segredo visual deste estilo é **não poluir superfícies estruturais**:
 * **Fonte oficial do jogo (`assets/ui/kinja_ui.woff2`):**
   * Extraída diretamente do bundle original `clientgameobjects0.ht` da 1.9.1 (`Alibaba PuHuiTi 2.0 95 ExtraBold`, `8,1 MB` no TTF completo) e otimizada para um subset **WOFF2 de 40,6 KB** cobrindo Latino + acentos + vietnamita, cirílico, dígitos, moedas e símbolos (`✓`, `×`, `·`, `—`), com fallback automático do sistema para CJK, coreano, tailandês e árabe.
   * Carregada via `@font-face { font-family: 'KinjaUI'; src: url('kinja_ui.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }` em todas as telas HTML (`shop.html`, `challenges.html`, `backup.html`, `settings.html`).
+  * **Acentos (27/12/2026):** na fonte do jogo só A–Z, a–z e os algarismos têm a forma grossa; as letras com acento saíam finas e menores, e parte do vietnamita caía na fonte do sistema. `tools/assets/make_ui_font.py` monta cada uma com a letra grossa e o acento da própria fonte (267 letras, 42 KB). `ß`, `ø`, `æ`, `¿`, `¡` e o cirílico continuam na forma original. A ligadura "fl" foi desligada. [Antes, em laranja, e depois, em branco](source-art/ui-font-accents.webp).
 * **Display (Títulos, Botões, Abas, Números de Destaque):**
   * Família: `'KinjaUI', 'Arial Black', 'Impact', system-ui, sans-serif`, `font-weight: 900`.
   * Estilo **Small-Caps** (`font-variant: small-caps`) — iniciais ligeiramente maiores e letras seguintes compactas em caixa alta (igual a *Ganhos parados*, *Volta Rápida*, *Receber*).

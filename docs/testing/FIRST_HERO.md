@@ -59,8 +59,9 @@ Os outros heróis se liberam com 80 fragmentos. A regra não mudou: a partir do 
 Versão com os heróis em 3D e a habilidade desde o início:
 
 - `test_first_hero.py` com os cinco heróis: tudo certo em 208 s. `test_heroes.py`: tudo certo em 188 s (rodado antes da correção do congelamento, que só mexe no fechamento desta página). 20 testes de host passaram.
-- Os cinco heróis, o giro com o dedo e a figura parada vistos dentro do jogo. As 16 línguas foram vistas no navegador, e medidas em três tamanhos de tela com os cinco heróis (480 combinações): nenhum texto cortado ou fora da tela. As letras com acento são menores que as outras porque a fonte do jogo é assim, em todas as telas HTML.
-- Build `v3.2.0-lab-first2` gerada e conferida (biblioteca, páginas e correção dentro do APK). **Não foi instalada.**
+- Os cinco heróis, o giro com o dedo e a figura parada vistos dentro do jogo. As 16 línguas foram vistas no navegador, e medidas em três tamanhos de tela com os cinco heróis (480 combinações): nenhum texto cortado ou fora da tela. As letras com acento, que saíam menores em todas as telas HTML, foram refeitas ([fonte](../development/DESIGN_SYSTEM.md#5-tipografia-e-hierarquia)).
+- Build `v3.2.0-lab-first2` gerada e conferida (biblioteca, páginas e correção dentro do APK), em teste no celular do usuário. `v3.2.0-lab-first3` é a mesma com a fonte de acentos corrigidos. **Não foi instalada.**
+- Fonte nova comparada com a antiga nas dez telas HTML, nas oito línguas de letras latinas, em 360×780 e 360×640, no navegador e só com os textos visíveis ao abrir e nas abas: nada cortado; alguns textos passaram a ocupar uma linha a mais. Atividades só foi vista em português: não tem as outras línguas.
 
 ### O congelamento encontrado e corrigido
 

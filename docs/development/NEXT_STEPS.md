@@ -32,6 +32,8 @@ Cuidados técnicos levantados na leitura do código, ainda não testados:
 
 **Mago e aranhas penduradas.** As estrelas dele não acertaram aranhas penduradas no teto (pistas 1, 5, 7 e 9 da arena). Descobrir por quê e corrigir.
 
+**Atividades em 16 línguas.** `activities.html` só tem português e inglês; quem joga em outra língua vê inglês. O guia dizia 16 por engano. Descoberto em 27/12/2026.
+
 **Tutorial.** Nada o desliga de propósito: `seed_regions` começa na região 2, e o tutorial fica na 1. Leitura do código, sem teste.
 
 ## Adiado
