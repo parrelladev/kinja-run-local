@@ -336,12 +336,11 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ### Build normal v3.2.0 — compilada e assinada; o arquivo final ainda não foi instalado
 
-`v3.2.0`: tudo desde a v3.1.0. Dois heróis novos, o Arqueiro do Bosque ([HERO_ROBIN](docs/testing/HERO_ROBIN.md)) e o Mago das Sombras ([HERO_MAGE](docs/testing/HERO_MAGE.md)); fila de heróis que arrasta para o lado; correção da pista errada ao trocar de capítulo ([CHAPTER_TRACK_V3_1](docs/testing/CHAPTER_TRACK_V3_1.md)); as oito armas Celestiais na lista de níveis de fusão ([PRIMORDIAL](docs/testing/PRIMORDIAL.md)). Commit `4f2a411`, gerada por `new-normal-build.ps1`. Notas em [v3.2.0](docs/releases/v3.2.0.md).
+`v3.2.0`: tudo desde a v3.1.0. Arqueiro do Bosque ([HERO_ROBIN](docs/testing/HERO_ROBIN.md)) e Mago das Sombras ([HERO_MAGE](docs/testing/HERO_MAGE.md)); escolha do primeiro herói ([FIRST_HERO](docs/testing/FIRST_HERO.md)); Lâmina SR ([HERO_BLADE_SR](docs/testing/HERO_BLADE_SR.md)); desafios refeitos ([CHALLENGES_V3_2](docs/testing/CHALLENGES_V3_2.md)); abertura mais rápida, imagem de carregamento e botão Baixar ([LOADING_SCREEN](docs/development/LOADING_SCREEN.md)); pista errada ao trocar de capítulo ([CHAPTER_TRACK_V3_1](docs/testing/CHAPTER_TRACK_V3_1.md)); textos corrigidos ([GAME_TEXT_FIXES](docs/testing/GAME_TEXT_FIXES.md)). Commit `e4f98ab`, gerada por `new-normal-build.ps1`. Notas em [v3.2.0](docs/releases/v3.2.0.md).
 
-- APK `build/kinja-run-offline-v3.2.0.apk`, SHA-256 `9AFFC8A09A6654652AA5F8F09BE4444CBB9C52111F1D491BA442EA58A5F5654B`.
-- `libkinjaoffline.so` SHA-256 `50032B7F629FF459FEFA14F71BEFB20225275D632DC293C05F3C0F5F2C463C40`, igual à do APK.
-- Os 19 testes de host passaram, com os C++ no emulador. O usuário testou a `v3.1.0-lab-mage4`, que só difere no número da versão, e relatou que passou, sem detalhes por item.
-- Versões até a v3.1.0 recusam um backup com os heróis novos.
-- **Refazer antes de publicar:** depois dela a arte do cartão do Mago mudou (`v3.2.0-lab-card1`, mesma biblioteca). Ver [NEXT_STEPS](docs/development/NEXT_STEPS.md).
+- APK `build/kinja-run-offline-v3.2.0.apk`, SHA-256 `76022339FFCAFB918E2E30679F0CBBC3C6BFB52734645344ACAF6AA6D1A7C587`.
+- `libkinjaoffline.so` SHA-256 `D81A8FF7012CE6E7AE8ECD5C2C7A59A3B2A64819277057EBF46133E012930E9E`, igual à do APK e à da `v3.2.0-lab-first11`.
+- `BackupStoreTest` passou; nesta build os testes C++ só foram COMPILADOS (BlueStacks fechado). No mesmo dia, rodaram no emulador: todos com o código da `first10`, e o `challenges_test` de novo depois do ajuste dos prêmios. O usuário testou do zero antes desse ajuste e considerou a versão estável.
+- Versões até a v3.1.0 recusam um backup feito aqui, e os desafios delas param com o save novo.
 
 Builds anteriores: [NORMAL_BUILDS](docs/history/NORMAL_BUILDS.md). Ao lançar uma nova, mover para lá a seção da que saiu.
