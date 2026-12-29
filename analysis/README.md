@@ -18,5 +18,6 @@ Os relatórios registram o que foi entendido na época. Para o estado atual do b
 | `native/` | [ONEKEY_1_9_1_INVESTIGATION](native/ONEKEY_1_9_1_INVESTIGATION.md) | "Unir tudo": contrato original (antes da política local) |
 | `native/` | [ONEKEY_OFFLINE_V107](native/ONEKEY_OFFLINE_V107.md) | "Unir tudo": política local autorizada |
 | `native/` | [OFFLINE_READINESS_AUDIT](native/OFFLINE_READINESS_AUDIT.md) | Auditoria de conta nova no audit1 (checkpoint v110/v111) |
+| `study/` | [README](study/README.md) | Estudo complementar da 1.9.1: cruzamento `Assembly-CSharp.pdb` × metadata ([CODE_MAP](study/CODE_MAP.md)), fórmulas de dano e movimento ([MECHANICS](study/MECHANICS.md), [DAMAGE_FORMULA](study/DAMAGE_FORMULA.md)), prefabs do herói ([HERO_PREFAB](study/HERO_PREFAB.md)), ciclo da partida ([CONTROL_AND_MATCH_LOOP](study/CONTROL_AND_MATCH_LOOP.md)), inimigos/chefes/pistas ([ENEMIES_BOSSES_TRACKS](study/ENEMIES_BOSSES_TRACKS.md)), protocolo e catálogo dos 394 opcodes ET ([NETWORK_PROTOCOL](study/NETWORK_PROTOCOL.md), [NETWORK_MESSAGES](study/NETWORK_MESSAGES.md)) e conteúdo não usado ([UNUSED_CONTENT](study/UNUSED_CONTENT.md)) |
 
 Ferramentas que geraram essas análises: [`../tools/README.md`](../tools/README.md).
