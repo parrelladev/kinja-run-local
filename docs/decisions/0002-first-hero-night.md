@@ -1,5 +1,7 @@
 # 0002 — Primeiro herói: habilidade, 3D e ícones do menu
 
+> **Status:** Aplicada na `main` e incluída na build normal `v3.2.0` (ver [FIRST_HERO.md](../testing/FIRST_HERO.md)). O registro abaixo preserva o contexto original da deliberação.
+
 Decisões tomadas pelo Claude na noite de 27/12/2026, com autorização do usuário para decidir sozinho. **Esperam a validação dele.** Tudo na branch `feature/primeiro-heroi`, sem push.
 
 | # | Assunto | Decisão | Motivo |

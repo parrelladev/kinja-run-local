@@ -57,7 +57,7 @@ Hash esperado do APK original: `7953eb369ba9b8c814c4736dac4a7e3aa116a5583837f6f1
 
 `git status --short --untracked-files=all` mostra material candidato a versionamento. `.gitignore` exclui APKs, chave/senha, toolchains, bibliotecas, saídas, índice gerado e configuração pessoal. Não executar `git add -f` para contornar essas regras. Antes de publicação, revisar o diff e a titularidade do que será publicado.
 
-O empacotamento também recusa BuildIds já presentes em `archiveRoot/build`, além das saídas locais. A pasta nova não reinicia o histórico de versões.
+O empacotamento também recusa BuildIds já registrados em `docs/development/build-history.json`, além das saídas locais em `build/`. A limpeza de builds antigas não reinicia o histórico de versões.
 
 ## Limpeza após concluir testes
 
@@ -68,4 +68,4 @@ Manter somente o APK normal atual e seu relatório de assinatura em `build`, con
 ./tools/workspace/clean-builds.ps1 -KeepBuildId <build-normal-atual>
 ```
 
-Nas próximas versões, informar o novo BuildId normal. A limpeza remove os outros APKs, unsigned, intermediários e evidências brutas locais; não usar no meio de uma investigação que ainda precisa desses arquivos. Mantém as identidades pequenas em `docs/development/build-history.json`, consultado pelo empacotamento para não reutilizar IDs apagados. Não remove acervo externo, dependências, credenciais ou saves Android. O script recusa links/arquivos desconhecidos e confere o hash do APK mantido. Relatórios versionados continuam como síntese histórica, mesmo quando seus logs/capturas antigos já foram removidos.
+Nas próximas versões, informar o novo BuildId normal. A limpeza remove os outros APKs, unsigned, intermediários e evidências brutas locais; não usar no meio de uma investigação que ainda precisa desses arquivos. Mantém as identidades pequenas em `docs/development/build-history.json`, consultado pelo empacotamento para não reutilizar IDs apagados. Não remove dependências locais, credenciais ou saves Android. O script recusa links/arquivos desconhecidos e confere o hash do APK mantido. Relatórios versionados continuam como síntese histórica, mesmo quando seus logs/capturas antigos já foram removidos.

@@ -10,7 +10,7 @@ Este diretório acrescenta uma Activity e uma biblioteca JNI ao cliente original
 
 O símbolo JNI correspondente é `Java_local_kinja_OfflineActivity_configure`, implementado em `native/offline_bridge.cpp`. A biblioteca também exporta `JNI_OnLoad`.
 
-Desde v131, antes de configure/Unity.onCreate, o wrapper verifica uma eventual importação manual e sua recuperação, uma vez por processo. Falha incerta encerra antes de iniciar Unity. BackupStore contém codec/validação/transação e BackupCatalog as tabelas de compatibilidade geradas. A interface e o SAF ficam em OfflineActivity; preferências lógicas são lidas/aplicadas pelas APIs IL2CPP originais na thread Unity. Contrato e limites de validação em [MANUAL_BACKUP_V131.md](../docs/testing/MANUAL_BACKUP_V131.md).
+Desde v131, antes de configure/Unity.onCreate, o wrapper verifica uma eventual importação manual e sua recuperação, uma vez por processo. Falha incerta encerra antes de iniciar Unity. BackupStore contém codec/validação/transação e BackupCatalog as tabelas de compatibilidade geradas. A interface e o SAF ficam em OfflineActivity; preferências lógicas são lidas/aplicadas pelas APIs IL2CPP originais na thread Unity. Contrato e limites de validação atuais em [MANUAL_BACKUP_V141.md](../docs/testing/MANUAL_BACKUP_V141.md) (substitui o histórico `MANUAL_BACKUP_V131.md`).
 
 A assinatura de `UnityPlayerActivity` em `compile-only/` serve apenas para o compilador Java. Ela não entra no DEX nem substitui a classe do jogo. O compilador usa o `android.jar` oficial API33. D8 recebe as classes reais do wrapper/backup e seus auxiliares; o stub fica apenas no classpath. `validate_wrapper.py` restringe as classes a essas famílias, verifica o superclass original, o loadLibrary, a referência estática ao AssetManager e a ordem configure→Unity.onCreate. A validação histórica de uma única classe abaixo precede o backup manual.
 
@@ -24,7 +24,7 @@ Na raiz do projeto, com o bridge já compilado pelo agente responsável:
 ./offline/build.ps1 -BuildId <novo> -PackageName com.habby.kinjarun.offline.audit1 -NativeLibrary offline/build/arm64-v8a/libkinjaoffline.so -PackageApk
 ```
 
-O comando gera `build/kinja-run-offline-lab-<BuildId>.unsigned.apk` e `build/kinja-run-offline-lab-<BuildId>.apk`. Para uma nova execução, selecione um `BuildId` novo; os arquivos existentes não são sobrescritos. Sem `-NativeLibrary`, o script compila `native/offline_bridge.cpp` com Clang NDKr27d para ARM64/API23 e libc++ estática.
+O comando gera `build/kinja-run-offline-<BuildId>.unsigned.apk` e `build/kinja-run-offline-<BuildId>.apk` (builds anteriores usavam o prefixo `kinja-run-offline-lab-`). Para uma nova execução, selecione um `BuildId` novo; os arquivos existentes não são sobrescritos. Sem `-NativeLibrary`, o script compila `native/offline_bridge.cpp` com Clang NDKr27d para ARM64/API23 e libc++ estática.
 
 Sem `-PackageApk`, o script prepara a biblioteca, o DEX, as substituições de manifest/resources/level0 e o plano em `build/offline-bridge-<BuildId>/build-plan.json`, sem gerar APK. Uma preparação também ocupa seu BuildId; escolha um ID novo na execução posterior que empacotar.
 

@@ -1,6 +1,6 @@
 # Análise estática do APK 1.9.1
 
-Relatórios produzidos a partir do APK original (`kinja-run-1-9-1.apk`, SHA-256 `7953eb36…c20595e`). Só os `.md` são versionados. As extrações grandes que eles citam (`dump.cs`, `libil2cpp.stripes.so`, tabelas `.ht`, `game-method-map.json`) ficam no acervo externo configurado em `config/local.json` (`archiveRoot`).
+Relatórios produzidos a partir do APK original (`kinja-run-1-9-1.apk`, SHA-256 `7953eb36…c20595e`). Só os `.md` são versionados. As extrações grandes que eles citam (`dump.cs`, `libil2cpp.stripes.so`, tabelas `.ht`, `game-method-map.json`) ficam aqui mesmo em `analysis/`, fora do Git (ver [SETUP](../docs/development/SETUP.md)).
 
 Os relatórios registram o que foi entendido na época. Para o estado atual do bridge, use o [guia](../MAINTENANCE_GUIDE.md).
 
@@ -18,6 +18,7 @@ Os relatórios registram o que foi entendido na época. Para o estado atual do b
 | `native/` | [ONEKEY_1_9_1_INVESTIGATION](native/ONEKEY_1_9_1_INVESTIGATION.md) | "Unir tudo": contrato original (antes da política local) |
 | `native/` | [ONEKEY_OFFLINE_V107](native/ONEKEY_OFFLINE_V107.md) | "Unir tudo": política local autorizada |
 | `native/` | [OFFLINE_READINESS_AUDIT](native/OFFLINE_READINESS_AUDIT.md) | Auditoria de conta nova no audit1 (checkpoint v110/v111) |
+| `native/` | [PACTS_HOME_V2_4](native/PACTS_HOME_V2_4.md) | Pactos na Home: hierarquia NGUI do botão acima do Jogar e ganchos de bloqueio |
 | `study/` | [README](study/README.md) | Estudo complementar da 1.9.1: cruzamento `Assembly-CSharp.pdb` × metadata ([CODE_MAP](study/CODE_MAP.md)), fórmulas de dano e movimento ([MECHANICS](study/MECHANICS.md), [DAMAGE_FORMULA](study/DAMAGE_FORMULA.md)), prefabs do herói ([HERO_PREFAB](study/HERO_PREFAB.md)), ciclo da partida ([CONTROL_AND_MATCH_LOOP](study/CONTROL_AND_MATCH_LOOP.md)), inimigos/chefes/pistas ([ENEMIES_BOSSES_TRACKS](study/ENEMIES_BOSSES_TRACKS.md)), protocolo e catálogo dos 394 opcodes ET ([NETWORK_PROTOCOL](study/NETWORK_PROTOCOL.md), [NETWORK_MESSAGES](study/NETWORK_MESSAGES.md)) e conteúdo não usado ([UNUSED_CONTENT](study/UNUSED_CONTENT.md)) |
 
 Ferramentas que geraram essas análises: [`../tools/README.md`](../tools/README.md).

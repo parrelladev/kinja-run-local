@@ -9,6 +9,7 @@ Scripts próprios do projeto. Binários de terceiros (JDK, build-tools, NDK, ADB
 | `workspace/new-normal-build.ps1` | Gera uma build normal completa com conferências: main, config, package, testes, compilação, empacotamento, certificado, hashes e histórico. Ver [RELEASE.md](../docs/development/RELEASE.md). |
 | `workspace/clean-builds.ps1` | Depois que o usuário terminar os testes: mantém em `build/` só o APK normal atual e o relatório de assinatura. `-WhatIf` mostra sem apagar. |
 | `workspace/paths.ps1` | Resolve os caminhos de `config/local.json`. Não lê chave nem senha. |
+| `workspace/build-history.ps1` | Helpers de leitura/escrita de `docs/development/build-history.json` (usados por `new-normal-build.ps1` e `offline/build.ps1`). |
 | `workspace/check-doc-links.py` | Confere os links relativos de todos os `.md` versionados. |
 
 ## Usados pelo empacotamento (`offline/build.ps1`)
@@ -25,8 +26,16 @@ Scripts próprios do projeto. Binários de terceiros (JDK, build-tools, NDK, ADB
 | Script | O que faz |
 |---|---|
 | `assets/extract_ui_sprites.py` | Extrai do APK 1.9.1 (hash conferido) os ícones originais dos atlases NGUI `EquipIcon`, `ItemIcon`, `Halidom` e `Common_N` (retângulos em `clientgameobjectsuie.ht`, texturas em `atlas*.ht`) como `offline/assets/ui/eq_*`, `it_*`, `hal_*` e `cmn_*.webp` (nomes planos: o build só empacota o nível de `assets/ui`). Usados pela abertura de baús, pausa e tela de morte em HTML. Uso: `python tools/assets/extract_ui_sprites.py [--dry-run] [--out <pasta>]`. |
-| `assets/make_robin_data.py`, `make_robin_model.py`, `make_robin_art.py` | Herói 4004: linhas de tabela e textos (`--check` só compara), malha refeita para o esqueleto do herói 1001 (`--preview <png>`) e cartão, fragmento e ícones (`--sheet <png>`). Rode o modelo antes da arte. Só leem o APK. |
+| `assets/make_robin_data.py`, `make_robin_model.py`, `make_robin_art.py` | Herói 4004 (Robin): linhas de tabela e textos (`--check` só compara), malha refeita para o esqueleto do herói 1001 (`--preview <png>`) e cartão, fragmento e ícones (`--sheet <png>`). Rode o modelo antes da arte. Só leem o APK. |
+| `assets/make_mage_data.py`, `make_mage_model.py`, `make_mage_art.py` | Herói 4005 (Mago das Sombras): linhas de tabela e textos (`mage_data.h`), modelo 3D a partir do turnaround e arte 2D/ícones (`mage_icons.h`). |
+| `assets/make_blade_data.py`, `make_blade_card.py` | Herói 1001 (Lâmina da Vingança como SR): gera `offline/native/blade_data.h` (`--check` só compara) e o cartão `offline/assets/ui/blade_card.png` com placa magenta. |
+| `assets/make_first_hero_art.py` | Gera os cartões `hero_card_<id>.webp` da página de escolha do primeiro herói (`first_hero.html`). |
 | `assets/make_hero_3d.py`, `make_hero_stills.py` | Heróis em 3D para páginas HTML (`hero3d_<id>.js`) e a figura parada de reserva (`stand_<id>.webp`). `--list idle` lista as animações do jogo. Passo a passo em [HERO_3D_PAGES](../docs/development/HERO_3D_PAGES.md). |
+| `assets/record_heroes.py` | Grava quadros dos heróis correndo em uma cópia de teste (`test_camera.h`). Sem uso nas páginas atuais. |
+| `assets/chests3d/` (`serve.py`, `export.py`, `render.html`, `chest.glsl`) | Modelagem e renderização WebGL2 dos 9 quadros dos baús da Loja ([source-art/chests](../docs/development/source-art/chests/README.md)). |
+| `assets/make_chest_key.py` | Desenha a chave única dos baús de Armas e Equipamentos (item 1002): grava fonte em `docs/development/source-art/keys/` e ícones `icon_key.png` e `it_1002.webp` em `offline/assets/ui/`. |
+| `assets/make_primordial_art.py`, `make_primordial_fx.py`, `make_primordial_text.py` | Armas Celestiais (Primordial): ícones PNG e tinta de tela, folha de efeitos (`prim_fx.png`/`primordial_atlas.h`) e geração de `offline/native/primordial_text.h` a partir de `primordial_i18n.js` (`--check` só compara). |
+| `assets/make_readme_heroes.py`, `make_readme_screens.py` | Renderiza via Edge headless as imagens do `README.md` em `docs/images/readme/` (`heroes.webp`, `loja.webp`, `celestiais.webp`, `desafios.webp`). |
 | `assets/remove_splash_logos.py` | Tira as marcas da abertura das configurações do motor. `offline/build.ps1` o chama. |
 | `assets/make_loading_art.py` | Junta a arte e a logo da tela de carregamento em `offline/assets/loading.jpg`. |
 | `assets/make_loading_image.py` | Põe uma imagem no lugar da original da tela de carregamento ([LOADING_SCREEN](../docs/development/LOADING_SCREEN.md)). `offline/build.ps1` o chama. |
@@ -46,13 +55,14 @@ Scripts próprios do projeto. Binários de terceiros (JDK, build-tools, NDK, ADB
 | `qa/kinja_qa.py` | Comandos para uma cópia de teste com o canal de testes: estado, botões, toques, esperas, saves e fotos ([QA_CHANNEL](../docs/development/QA_CHANNEL.md)). |
 | `qa/test_heroes.py` | Testa todos os heróis de ponta a ponta em cerca de três minutos. |
 | `qa/test_first_hero.py` | Começa um jogo novo com cada herói. Apaga os dados da cópia de teste. |
+| `qa/stress_first_hero.py` | Repete o fluxo jogador novo → página 3D → Home → Desafios em voltas para detectar travamento gráfico. Apaga os dados da cópia de teste a cada volta. |
 | `qa/measure_heroes.py` | Mede o dano por segundo de cada herói na arena de teste. |
 
 ## Saves de teste
 
 | Script | O que faz |
 |---|---|
-| `saves/make_god_save.py` | Gera o backup **Save God Mod**: os 38 equipamentos em qualidade 15 / nível 300 com o conjunto lendário 5 equipado, talentos 210 + 26, os 3 heróis com 8 estrelas / nível 100, ainda no Capítulo 1. O arquivo versionado `.local/saves/save-god-mod.kinjabak` é a variante `--guides fresh --account-level 100` (tutoriais como perfil novo, conta nível 100; recompensas de nível 1..99 marcadas como pagas), escolhida pelo usuário depois do travamento no fim do Capítulo 1 com a primeira versão (todos os tutoriais concluídos, conta nível 200). Limites lidos de `BackupCatalog.java`. Uso: `python tools/saves/make_god_save.py --output saves/save-god-mod.kinjabak --guides fresh --account-level 100`. O herói 4004 só entra com `--robin-shards N` (bloqueado, com N fragmentos): é o `.local/saves/save-robin.kinjabak`. |
+| `saves/make_god_save.py` | Gera os backups de teste em `.local/saves/` (fora do Git): **Save God Mod** (os 38 equipamentos em qualidade 15 / nível 300 com o conjunto lendário 5 equipado, talentos 210 + 26, os 3 heróis com 8 estrelas / nível 100, Capítulo 1), **Save Primordial**, **Save Robin** (`--robin-shards N`) e **Save Mago**. A variante recomendada do God Mod usa `--guides fresh --account-level 100` (tutoriais como perfil novo, conta nível 100; recompensas de nível 1..99 marcadas como pagas). Limites lidos de `BackupCatalog.java`. Uso: `python tools/saves/make_god_save.py --output .local/saves/save-god-mod.kinjabak --guides fresh --account-level 100`. |
 | `saves/validate.ps1` | Roda o `BackupStore.decode` de produção (formato, hash e todas as regras de validação) sobre um `.kinjabak`. Uso: `./tools/saves/validate.ps1 -Backup .local/saves/save-god-mod.kinjabak`. |
 
 ## Análise estática (histórico, uso pontual)
