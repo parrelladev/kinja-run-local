@@ -1,5 +1,6 @@
 // Offline bootstrap adapter for the user's original Kinja Run 1.9.1 ARM64 client.
 // No on-disk il2cpp code is modified. All managed calls run on the Unity thread.
+#include <sys/system_properties.h>
 #include <jni.h>
 #include <android/asset_manager.h>
 #include <android/asset_manager_jni.h>
@@ -8639,6 +8640,35 @@ bool install_hook(void* library) {
     return true;
 }
 
+// True once il2cpp::vm::Runtime::Init has returned. 1.9.1 only: Init (0xd9ab94) takes a lock first
+// (0x4a95da0, 0 = free), counts itself while holding it (0x4a95e08) and frees the lock at the end. So
+// "counted, and the lock is free" can only mean finished. Reads two words of the library, changes nothing.
+// known = the code in memory is the one these addresses came from.
+bool engine_started(uintptr_t base, bool& known) {
+    static constexpr uint32_t lock_code[2] = {0xf001e7d4, 0x91368294};   // 0xd9abac: adrp x20, 0x4a95000; add x20, x20, #0xda0
+    static constexpr uint32_t count_code[2] = {0xf001e7d4, 0xb94e0a89};  // 0xd9ac40: adrp x20, 0x4a95000; ldr w9, [x20, #0xe08]
+    known = std::memcmp(reinterpret_cast<void*>(base + 0xd9abac), lock_code, sizeof(lock_code)) == 0 &&
+            std::memcmp(reinterpret_cast<void*>(base + 0xd9ac40), count_code, sizeof(count_code)) == 0;
+    if (!known) return false;
+    const int32_t count = __atomic_load_n(reinterpret_cast<int32_t*>(base + 0x4a95e08), __ATOMIC_ACQUIRE);
+    return count > 0 && __atomic_load_n(reinterpret_cast<int32_t*>(base + 0x4a95da0), __ATOMIC_ACQUIRE) == 0;
+}
+
+// Calling IL2CPP while the engine still starts closes the game, and on a slow start two seconds are not enough.
+void wait_for_engine(void* library) {
+    Dl_info info{};
+    void* init_export = dlsym(library, "il2cpp_init");
+    if (!init_export || dladdr(init_export, &info) == 0 || !info.dli_fbase) return;
+    const uintptr_t base = reinterpret_cast<uintptr_t>(info.dli_fbase);
+    bool known = false;
+    for (int waited = 0; waited < 180000; waited += 10) {
+        if (engine_started(base, known)) { LOGI("Engine ready; waited %d ms more for it", waited); return; }
+        if (!known && waited >= 5000) break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    LOGE("No sign that the engine is ready (code %s); going on as before", known ? "known" : "unknown");
+}
+
 void wait_for_game() {
     status("waiting", "Waiting for original libil2cpp and initialized domain");
     void* library = nullptr;
@@ -8653,12 +8683,23 @@ void wait_for_game() {
     if (!load_api(library)) { status("failed", "Missing required IL2CPP export; AccountInit remains unchanged"); return; }
     // Unity 2020 begins loading libil2cpp before il2cpp_init has completed. Polling
     // domain_get during that window races Unity's own thread joins on Android 16.
-    // Give the original engine startup a quiet window before the first IL2CPP call.
+    // Give the original engine startup a quiet window, then wait for its end, before the first IL2CPP call.
     status("waiting_unity", "Original IL2CPP library loaded; waiting for Unity startup before metadata access");
-    // The login is taken over halfway: past the start of the engine, and long before the first scene asks for it.
-    std::this_thread::sleep_for(std::chrono::seconds(1));
+    // The login is taken over halfway, long before the first scene asks for it.
+    int pause_ms = 1000;
+    bool wait = true;
+#ifdef KINJA_OFFLINE_QA_CHANNEL
+    // tools/qa/stress_start.py: "rush" drops the pauses, "crash" also drops the wait for the engine.
+    char mode[PROP_VALUE_MAX] = {};
+    __system_property_get("debug.kinja.start", mode);
+    if (!std::strcmp(mode, "rush") || !std::strcmp(mode, "crash")) pause_ms = 0;
+    if (!std::strcmp(mode, "crash")) wait = false;
+    LOGI("Start mode '%s'", mode);
+#endif
+    std::this_thread::sleep_for(std::chrono::milliseconds(pause_ms));
     if (!take_over_login(library)) { status("failed", last_error); return; }
-    std::this_thread::sleep_for(std::chrono::seconds(1));
+    std::this_thread::sleep_for(std::chrono::milliseconds(pause_ms));
+    if (wait) wait_for_engine(library);
     void* domain = nullptr;
     for (int attempt = 0; attempt < 1800; ++attempt) {
         domain = api.domain_get();

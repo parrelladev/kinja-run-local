@@ -1204,5 +1204,17 @@
     "package": "com.habby.kinjarun.offline.audit1",
     "apkSha256": "A7D7513D9D5AC0A90333B3E57CEF31715BC0955FA17FD1C455926E53A97133B3",
     "nativeSha256": "9affa2bdac51695810717d2160e6f9621d14f9a81732fc947c741b6df6f6f839"
+  },
+  {
+    "buildId": "start-qa1",
+    "package": "com.habby.kinjarun.offline.qa.heroes",
+    "apkSha256": "472AB2C6B10996C62758A05512EB542E28940E51EBA3C5BD3DEDB9D0D1EE24FF",
+    "nativeSha256": "8471fff285f3653fc4198cf351d916d9b6184cd33d87f38acc5342a76bf714df"
+  },
+  {
+    "buildId": "v3.2.0-lab-energy4",
+    "package": "com.habby.kinjarun.offline.audit1",
+    "apkSha256": "C43699547C4A55836202BDF9CA67CB51BC99C81E784D1E36092358DD9B022258",
+    "nativeSha256": "90c535397d818c4cbec3da980704ed9b3b54d52c079dc127083ac50ca016458e"
   }
 ]
