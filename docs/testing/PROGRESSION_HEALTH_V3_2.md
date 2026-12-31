@@ -116,7 +116,7 @@ Da esquerda para a direita: a derrota mostra 1.110 de ouro no contador, diz que 
 | S6 segundo herói | 16 vitórias depois do Cap. 5, cerca de 3 dias [cálculo] | Saudável |
 | S7 derrota | Zero em todas as derrotas da campanha antes do chefe | **Problema** |
 | S8 rotina | 3 vitórias, 2 Baiacu, 2 Boss e 2 Desafios Diários: cerca de 35 a 40 min [estimativa] | Atenção |
-| S9 uso das moedas | As gemas do dia, trocadas, valem 7 a 9 vezes todo o ouro do dia [cálculo]. Têm uso (baús e ouro), mas nenhum resolve o que falta | Atenção |
+| S9 uso das moedas | As gemas do dia, trocadas, valem 7 a 9 vezes todo o ouro do dia [cálculo]. O destino delas é o Baú de Armas e as Celestiais ([seção 9](#9-armas-celestiais)) | Saudável |
 | S10 modos | Desafio Diário Normal: 6 vezes o XP de uma vitória no Cap. 50. Limitado a 3 por dia | Problema pela régua; aceitável pelo limite |
 | S11 tempo morto | Menos de 10 s | Saudável |
 | S12 horizonte | Herói ao 100: cerca de 450 dias; seis peças ao 300: 594 dias pelos pergaminhos [cálculo] | Atenção |
@@ -127,7 +127,7 @@ Da esquerda para a direita: a derrota mostra 1.110 de ouro no contador, diz que 
 
 1. **Derrota na campanha apaga tudo.** `end_game_hook` só credita com `passed` ou `boss_partial_payout`. Com o mesmo perfil, perder no Grande Reino rendeu 12.810 de ouro e 3.294 de XP; perder no Cap. 20 rendeu zero.
 2. **Manuais do Herói são o único muro.** Do nível 1 ao 100 são 3.967.230. Só vitórias na campanha pagam uma quantia relevante; eventos, Reinos e ganhos parados não dão nenhum.
-3. **Gemas valem demais e não compram o que falta.** 884 gemas da primeira vitória viram 176.800 de ouro, 94 vezes o ouro da mesma partida. O ouro de qualquer modo perde importância.
+3. **Gemas valem muito mais que ouro.** (Revisto: é isso que torna as Celestiais alcançáveis; [seção 9](#9-armas-celestiais).) 884 gemas da primeira vitória viram 176.800 de ouro, 94 vezes o ouro da mesma partida. O ouro de qualquer modo perde importância.
 4. **Loja e Equipamento trancados depois de vencer.** A trava é o nível 2 (`set_local_opening_functions`), e a tela de derrota manda o jogador justamente para a Loja.
 5. **Prêmios mortos.** As primeiras vitórias dos Caps. 1 a 4 pagam 100001 a 100004: baús que nada abre (o comentário em `offline_bridge.cpp:1229` os chama de chaves). O 300101, sorteado em abates, tem o mesmo destino.
 6. **Botão de anúncio num jogo sem anúncios.** "Reivindicação Dupla", no Desafio Diário, promete dobrar ouro e XP e credita 50% do ouro (`activity_runtime.h:472`). Medido: +59.520 sobre 119.040, e nenhum XP. Quem toca no botão amarelo perde esse valor.
@@ -168,7 +168,7 @@ Nada abaixo foi implementado. Cada item pede build, teste e decisão próprios.
 | # | Mudança | Onde e valor | Efeito esperado | Cuidado |
 |---|---|---|---|---|
 | A1 | Derrota antes do chefe paga metade | `combat_exp.h`: `early_defeat_payout(total) = total / 2`. `offline_bridge.cpp`, `end_game_hook`: novo caso `!passed && !boss_partial_payout && !pause_rt::quit_requested` nas linhas 5623, 5664, 5688 e 5700; pergaminhos por `collect_boss_defeat_scrolls` sem o piso | S7 de 0 a 50%. As três derrotas do jogador novo renderiam 1.342 de ouro e 447 de XP | Desistir continua pagando zero. Não contar como chegada ao chefe em `record_combat` |
-| A2 | Gemas compram manuais | Nova ação ao lado da 103 em `challenges_runtime.h:1080`: 100 gemas → item 6001 ×100, e 1.000 → ×1.000. Cartão em `shop.html`, 16 idiomas. Reusar o diário de transação de `perform_shop_coin_exchange` (`offline_bridge.cpp:2517`), que hoje só credita ouro | S4 no Cap. 20: manuais de 52,9 para cerca de 9,5 dias. Dá uma escolha às gemas | Mostrar só depois de o menu Heróis abrir (Cap. 5) |
+| A2 | Gemas compram manuais. **Revisto na [seção 9](#9-armas-celestiais): preferir manuais sem gastar gemas** | Nova ação ao lado da 103 em `challenges_runtime.h:1080`: 100 gemas → item 6001 ×100, e 1.000 → ×1.000. Cartão em `shop.html`, 16 idiomas. Reusar o diário de transação de `perform_shop_coin_exchange` (`offline_bridge.cpp:2517`), que hoje só credita ouro | S4 no Cap. 20: manuais de 52,9 para cerca de 9,5 dias. Dá uma escolha às gemas | Mostrar só depois de o menu Heróis abrir (Cap. 5) |
 | A3 | Vencer o Cap. 1 abre Loja e Equipamento | `offline_bridge.cpp:5988`: `if (level >= 2)` → `if (level >= 2 || chapter1_passed)` | S1 em cerca de 4 min para quem vence | Quem já passou do Cap. 1 no nível 1 também ganha o acesso |
 | A4 | Botão de anúncio do Desafio Diário | Preferível: esconder "Reivindicação Dupla" e somar os 50% ao prêmio normal. `activity_runtime.h`, `daily_challenge_kill_reward` ou o crédito de `end_activity_hook`; a linha 472 sai | Ninguém perde ouro por escolher o botão errado; some a palavra "anúncios" | A tela `UIFightFailDaily` precisa de um hook novo |
 
@@ -193,11 +193,133 @@ Nada abaixo foi implementado. Cada item pede build, teste e decisão próprios.
 
 **Não mudar:** gemas iguais à metade do ouro; 100% depois do chefe; limites de Baiacu, Boss e Desafio Diário; XP da conta; ganhos parados de 12 h.
 
-**Ordem sugerida:** A3 e B3 (uma linha e dois textos); A1 com B2 e B5; A2; A4 e B1; o resto.
+**Ordem sugerida (revista na [seção 10](#10-quanto-dura-o-jogo)):** A3 e B3 (uma linha e dois textos); A1 com B2 e B5; A2; A4 e B1; o resto.
 
 ## 8. Limites
 
 - Uma partida por cenário, com um piloto que joga mal: serve para medir pagamentos, não dificuldade. Taxa de vitória e diversão continuam sem medida; só gente jogando responde.
 - Perfis de capítulos avançados foram montados. O equilíbrio de força entre eles e um jogador real não foi conferido.
-- Os prazos em dias vêm de um modelo com 5,5 vitórias por dia. Eventos e Reinos ficaram de fora, então XP e ouro reais do Cap. 15 em diante são maiores; manuais, não.
+- Os prazos em dias vêm de um modelo com 5,5 vitórias por dia. As seções 4 a 7 deixaram de fora eventos, Reinos, semanais e conquistas; a [seção 10](#10-quanto-dura-o-jogo) inclui tudo, menos os Reinos.
 - Boss Infinito, Baiacu e Desafio Diário têm uma medida cada. Não foram testados: celular, virada de dia e de semana, resgate de 12 h parado e os níveis Difícil e Pesadelo.
+
+## 9. Armas Celestiais
+
+Acrescentado depois que o usuário apontou a falta: a primeira versão deste estudo ignorou o principal objetivo de longo prazo. Custos e prazos são **[regra] + [cálculo]**.
+
+### O que custa
+
+| Passo | Armas roxas no total | Da própria arma |
+|---|---:|---:|
+| Dourada | 4 | 2 |
+| Vermelha | 20 | 4 |
+| Vermelha +4 | 100 | 20 |
+| **Celestial** (vermelha +4 e três cópias vermelhas) | **160** | **32** |
+
+As outras 128 podem ser de qualquer arma. A receita não pede nível. No Baú de Armas, cada divina sai em 0,4% dos sorteios, e as três comuns somam 98%.
+
+### Quanto demora
+
+Simulação de 1.200 jogadores abrindo só o Baú de Armas ×10 (220 gemas por sorteio), com **todas** as gemas, 5,5 vitórias por dia e 1,4 chave divina por dia. "Do zero" supõe um capítulo novo por dia.
+
+| Marco | Sorteios (mediana; 80% dos casos) | Gemas | Parado no Cap. 20 | Do zero |
+|---|---:|---:|---:|---:|
+| Comum vermelha +4 | 457 (429 a 487) | 101 mil | 4 dias | 11 dias |
+| **Primeira Celestial, comum** | 730 (693 a 765) | 161 mil | 7 dias | **14 dias** |
+| As três comuns | 2.175 (2.117 a 2.235) | 478 mil | 20 dias | 27 dias |
+| Primeira Celestial divina, qualquer uma | 6.417 (5.374 a 7.452) | 1,4 milhão | 60 dias | 50 dias |
+| **Celestial divina, a escolhida** | 7.913 (6.267 a 9.882) | 1,7 milhão | 74 dias | **55 dias** |
+| As oito | 9.556 (8.394 a 11.096) | 2,1 milhões | 89 dias | 61 dias |
+
+Avançando três capítulos por dia, a primeira comum chega em cerca de **10 dias**. O estudo original da receita dava números parecidos ([DLC_NIVEL_PRETO](../development/DLC_NIVEL_PRETO.md)).
+
+### O que atrapalha o caminho
+
+1. **157 fusões à mão por arma.** "Unir tudo" para na roxa (`fusion_batch_plan.h`).
+2. **Sorte sem garantia na divina:** entre sorte e azar há 3.600 sorteios, cerca de 800 mil gemas.
+3. **Nenhum desafio ou conquista** fala em Celestial, e a tela só conta as três cópias finais.
+
+### Celestial com equipamento fraco, no jogo
+
+Perfil do dia 14: conta 44, cinco peças roxas no nível 40, herói no 15, arma Celestial no nível 45. Mesmo piloto, até 9 minutos, três renascimentos.
+
+| Arma | Capítulo | Até onde foi | Abates | Especiais |
+|---|---:|---|---:|---:|
+| Varinha Gelada roxa, **sem** Celestial (controle) | 30 | Derrota, fase 4, 369 s | 22 | — |
+| **Varinha Gelada Celestial** | 30 | **Fase 9 de 10**, ainda viva aos 9 min; depois perdeu | 95 | 8 ou mais |
+| Bumerangue Celestial | 30 | Derrota, fase 4, 279 s | 20 | 0 |
+| Varinha Gelada Celestial | 60 | Derrota, fase 4, 269 s | 26 | 5 |
+| Bumerangue Celestial | 60 | Derrota, fase 2, 103 s | 2 | 0 |
+
+- **O especial tira uma fração da vida do alvo, então não envelhece.** Isso confirma o receio do usuário de um salto grande.
+- **As armas não dão o mesmo salto.** O Ciclone precisa de 25 abates, e com ataque baixo eles não vêm. A Varinha Gelada carrega com 100 golpes seguidos, que o ataque baixo não impede: é comum, barata e dá o maior salto cedo.
+- Uma partida por linha: a direção é clara, o tamanho exato do salto não.
+- **O freio é a vida.** Com esse equipamento (9.785 de vida), o herói aguenta 6 golpes comuns no Cap. 30, 2 no 60 e nenhum no 100. No Cap. 60 nem a Varinha passou da fase 4.
+
+Ou seja, a estratégia "Celestial primeiro, equipamento depois" é mesmo a melhor hoje, e o equipamento continua obrigatório: ele define até onde se chega.
+
+### O que muda no plano
+
+- **A2 perde força.** Levar o herói do 20 ao 30 com a troca custaria 101.700 gemas, 63% de uma Celestial comum. Melhor aumentar os manuais direto, como o ouro de combate já foi multiplicado por 3 na v163:
+
+| Trecho do herói (capítulo) | Dias hoje | Manuais da campanha ×3 | Manuais nos ganhos parados | Os dois |
+|---|---:|---:|---:|---:|
+| 10→20 (10) | 12,4 | 4,3 | 4,8 | 2,8 |
+| 20→30 (20) | 43,0 | 14,7 | 16,4 | 9,5 |
+| 30→40 (30) | 52,3 | 17,8 | 19,8 | 11,4 |
+| 40→50 (50) | 70,5 | 23,8 | 26,5 | 15,2 |
+| 60→80 (100) | 106,7 | 35,8 | 39,8 | 22,9 |
+| 80→100 (120) | 119,2 | 39,9 | 44,4 | 25,5 |
+
+- **D1, "Unir tudo" até a vermelha**, protegendo uma arma escolhida e com prévia. É a melhoria de QoL de maior efeito aqui.
+- **D2, Celestial que cresce com a arma:** hoje o especial vale 100% com a arma no nível 1. Proposta: 60% no nível 1 subindo até 100% no 200, na conta da fração de vida (`kPrimordialBlow`, `primordial.h`). Tira parte do salto cedo e dá motivo para melhorar a arma. Não testado; decisão do usuário.
+- **D3, progresso visível** ("12/32 da arma, 90/160 no total") em `primordial.html`, e conquistas de 1, 3, 5 e 8 Celestiais em `challenges.h`.
+
+## 10. Quanto dura o jogo
+
+Pergunta do usuário: quanto se leva até o último nível, e se um ano é realista. O jogo tem **150 capítulos** e **200 níveis de conta**.
+
+**Correção:** o modelo das seções anteriores tinha só os cinco diários e o bônus. Faltavam os semanais, as conquistas e os eventos. Aqui entra tudo isso.
+
+### O que pesa na renda
+
+| Parte do ganho em 150 dias | Ouro | XP |
+|---|---:|---:|
+| **Desafios do dia e da semana** | **64%** | 30% |
+| Eventos (Baiacu, Boss, Desafio Diário) | 21% | 37% |
+| Conquistas | 5% (16% nos primeiros 30 dias) | 3% |
+| Ganhos parados | 5% | 15% |
+| Campanha | 4% | 15% |
+| Loja | 2% | 0 |
+
+As 259 conquistas somam 24,5 milhões de ouro e 1,85 milhão de XP.
+
+### Prazos
+
+Cálculo dia a dia: 30 min por dia, todos os desafios e eventos, no máximo três capítulos novos por dia. O jogador só avança se a vida do equipamento aguentar alguns golpes do inimigo comum do capítulo. **Quantos golpes ele precisa aguentar mede a habilidade.**
+
+| Perfil | Cap. 50 | Cap. 100 | **Cap. 150** | Conta 140 |
+|---|---:|---:|---:|---:|
+| Excelente (aguentar 2 golpes basta) | dia 17 | 33 | **99** | 199 |
+| Muito bom (3) | 17 | 38 | **221** | 224 |
+| **Médio (4)** | 17 | 91 | **344** | 252 |
+| Cuidadoso (5) | 17 | 172 | não chega só com o equipamento no 300 | 277 |
+
+- **Um ano é realista para o jogador médio.** O risco está em quem joga muito bem: termina em 3 a 7 meses.
+- **O ritmo é torto.** O jogador médio está no Cap. 78 no dia 30 e no 93 no dia 60: metade do jogo em um mês, a outra metade em dez.
+- **Sem desafios e conquistas**, o muito bom levaria 624 dias em vez de 221. Eles são a alavanca mais forte da duração.
+- **O nível de conta não trava nada** além de talentos, e segue depois do Cap. 150: o 200 chega perto do dia 450.
+
+### Como proteger o fim sem estragar o começo
+
+| Alavanca | Muito bom | Médio | Comentário |
+|---|---:|---:|---|
+| Hoje | 221 dias | 344 | |
+| **E1.** Depois do Cap. 50, os prêmios dos desafios crescem metade do que crescem hoje | 258 | 400 | `scaled_daily_gold` e o XP de `training_pack` (`challenges.h`). Ninguém perde o que já ganha; só deixa de crescer tão rápido. **Recomendada** |
+| E1 forte: param de crescer no Cap. 30 | 361 | 556 | Passa do ponto para o jogador médio |
+
+- **E2, modo difícil.** Os arquivos do jogo trazem **441 fases** prontas (Caps. 4 a 150, três níveis cada: `DifficultChapterCfg`), sem rota offline. É a melhor resposta ao "acabou": quem fecha o 150 volta mais forte por um motivo. Exige projeto próprio.
+- **Nada de bônus novo de ouro ou XP.** A1 (metade na derrota) mexe pouco, porque a campanha é 4% do ouro: com 15% mais partidas valendo, o prazo vai de 221 para 215 dias.
+
+**Ordem revista:** A3 e B3; A1 sem gemas; E1; manuais ×3; D1 e D3; A4 e B1; depois D2 e E2, que pedem decisão.
+
+**Limites desta conta:** a vida além do dia 14 foi estimada pela do equipamento, com o bônus de talentos e herói fixo em 2,5 vezes (medido no jogo); talentos e herói melhores aceleram. Supõe que a qualidade das peças acompanha o nível. "Golpes que aguenta" é uma simplificação da habilidade. Os prazos servem para comparar alternativas, não como previsão exata.
