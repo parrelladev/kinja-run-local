@@ -62,6 +62,8 @@ A Unity pergunta por permissões em toda abertura. No Android 13+ o sistema recu
 
 **Uma queda sem explicação.** Em cerca de 120 aberturas forçadas, o jogo fechou uma vez, 1 s depois de abrir, dentro de `libunity.so` (`0x584020`), na partida do motor. Não se repetiu nas mesmas condições (29 vezes na versão nova, 28 na antiga). Por prudência, nada nosso mexe mais no código nesse primeiro segundo; depois disso, 26 aberturas seguidas sem queda. O BlueStacks também travou uma vez, depois de umas 150 aberturas na mesma sessão dele. A causa não é conhecida, e a relação com esta mudança não está provada nem descartada.
 
+**Outra queda, com causa provável (31/12/2026).** Na primeira abertura depois de instalar a `energy-qa1`, o jogo fechou 0,4 s depois de a Unity registrar o início: SIGSEGV do nosso worker dentro de `libil2cpp.so` (`0xded6f4`, chamado do bridge) e SIGABRT na UnityMain. `wait_for_game` espera 2 s fixos depois de a biblioteca carregar e então chama o IL2CPP; numa abertura lenta, o motor ainda está ligando. Hipótese, não provada: 15 aberturas seguidas e outra primeira abertura (`energy-qa2`) não caíram. Correção possível: esperar um sinal de que `il2cpp_init` terminou, no lugar do tempo fixo.
+
 ## Baixar a atualização
 
 Aviso, download da `v3.1.0` (380 MB) com progresso nas notificações, jogo aberto durante o download e conferência do arquivo: vistos no BlueStacks. **Não visto:** a instalação pela notificação ou pelo botão "Instalar" (trocaria o jogo do usuário pela v3.1.0), a recusa de um arquivo errado, a release sem APK e o celular de verdade.

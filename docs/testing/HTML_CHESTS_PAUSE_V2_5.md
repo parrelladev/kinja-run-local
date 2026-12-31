@@ -77,8 +77,9 @@ O fundo de cada item era um gradiente CSS da página, com cor pela raridade. Ago
 
 - O payload leva `frame` (`q1`–`q6`, `s1`–`s6`, `item`) e `part`; a regra está em `equip_frame` (`ui_payloads.h`), com teste.
 - Os 25 sprites ficam em um arquivo só, `item_frames.webp`, gerado por `extract_ui_sprites.py`.
-- Peça divina usa o fundo da própria qualidade (roxo), como no jogo, e não mais o arco-íris da página. As asas douradas do jogo (`UI_special1`) são um efeito da Unity e não aparecem aqui. O brilho atrás da carta, as partículas e o verso "?" continuam da página.
-- **Validação:** dez itens de uma vez e uma peça só, no navegador (412×860); `ui_payloads_test` passou no emulador. Empacotado na `v3.2.0-lab-energy2`; **não visto no jogo**.
+- Peça divina usa o fundo da própria qualidade (roxo), como no jogo, e não mais o arco-íris da página. As asas douradas do jogo (`UI_special1`) são um efeito da Unity e não aparecem aqui. O brilho atrás da carta e as partículas continuam da página.
+- O verso da carta, antes de revelar, é o `quality_1` (cinza) com o "?" (pedido do usuário).
+- **Validação (BlueStacks, 900×1600, 31/12/2026):** oito aberturas ×10 do Baú de Equipamentos com fundos verde, azul e roxo, peças Sanguis no hexágono e a Chave Divina no azul; o verso cinza durante a animação. Peça única, cinza e divina vistas só no navegador. `ui_payloads_test` passou. Está na `v3.2.0-lab-energy3`; celular não testado.
 
 ### Sprites
 

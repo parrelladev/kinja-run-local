@@ -522,6 +522,7 @@
       if (R.rank >= 3) halo.style.backgroundImage = 'url(' + haloURL(R.glow) + ')';
       var flip = el('div', 'cfx-flip', card);
       var back = el('div', 'cfx-back', flip);
+      frameTile(back, 0);   // quality_1, o fundo cinza do jogo
       el('div', 'cfx-back-q cfx-display', back).textContent = '?';
       var backGlow = el('div', 'cfx-back-glow', back);
       var front = el('div', 'cfx-front', flip);
