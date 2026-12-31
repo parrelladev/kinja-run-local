@@ -10,6 +10,8 @@ O que foi combinado ou proposto e ainda não está pronto. Ao concluir um item, 
 
 ## Em aberto
 
+**Progressão (estudo de 31/12/2026, nada implementado).** Os dois problemas são a derrota antes do chefe, que paga zero, e os Manuais do Herói, que levam cerca de dez vezes mais que os outros recursos. O plano com arquivos e valores está em [PROGRESSION_HEALTH_V3_2](../testing/PROGRESSION_HEALTH_V3_2.md#7-plano-de-ação-etapa-4); falta o usuário escolher o que entra.
+
 **Equilíbrio (medido em 27/12/2026).** O cálculo anterior, que punha a Lâmina cerca de 40% abaixo do Robin e do Mago, **estava errado**: não contava que as shurikens acertam os inimigos várias vezes. Na [arena](QA_CHANNEL.md#arena-de-teste-medir-a-força-de-um-herói), ela empata no começo, fica no mesmo nível no meio e, no máximo, bate cerca de 50% mais forte que o Arqueiro. Não precisa de mais ataque para virar SR; a proposta de atributos [11, 99] e habilidade a cada 4 s está descartada. Contra um inimigo só, ela fica cerca de 25% abaixo da Espadalma e do Arqueiro: as shurikens precisam saltar entre inimigos. O saldo é um herói de grupos, equilibrado com os outros. Falta medir em chefe de verdade.
 
 **Mago e aranhas penduradas.** As estrelas dele não acertaram aranhas penduradas no teto (pistas 1, 5, 7 e 9 da arena). Descobrir por quê e corrigir (ponto de partida no estudo: `HangToGroundBehaviour` 103 e `HangToTargetBehaviour` 108 em [ENEMIES_BOSSES_TRACKS](../../analysis/study/ENEMIES_BOSSES_TRACKS.md)).

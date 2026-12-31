@@ -34,6 +34,7 @@ A cópia de teste abre por cima do jogo do usuário. **Perguntar antes** se ele 
 | `sprites <tela>` | Cada ícone à vista e se o atlas tem mesmo o desenho |
 | `labels <tela>` | Textos à vista |
 | `save <arquivo>`, `put` | Lê um save; troca saves e reinicia, para começar de um estado escolhido |
+| `act <ação> <argumento>` | O mesmo que um botão das páginas HTML: Loja (101 a 103), resgates dos Desafios (1 a 7) e Atividades (701 a 706). Esperar uns 5 s depois de abrir a Home antes da 701. Só pelo Python: `game.must('act', 101, 1010)` |
 | `exp <n>` | Dá EXP de conta com a Home aberta, para testar a subida de nível |
 | `arena on <velocidade>`, `off`, `seed`, `measure`, `read` | Arena de teste, abaixo |
 | `record <quadros> <por segundo> <pasta>`, `recorded` | Grava o herói 3D da tela de heróis, sem o fundo (`tools/assets/record_heroes.py`) |
@@ -97,7 +98,7 @@ Só existe nas cópias de teste, como o resto do canal. A biblioteca normal cont
 
 ## Limites
 
-- Não controla as janelas HTML (Loja, Backup, Pactos, pausa): só diz qual está aberta. Nelas, ainda é toque por posição.
+- Das janelas HTML, aciona só a Loja, os Desafios e as Atividades (`act`). Backup, Pactos e pausa ainda são toque por posição.
 - Não joga: começa a partida, mas não desvia. Dano, só na arena.
 - Confere se o ícone existe no atlas, não se está bonito. Modelo 3D, cor e posição ainda pedem uma olhada na foto que o roteiro salva.
 - O jogo precisa estar na frente. Em segundo plano o Unity para, e o canal avisa em vez de travar.
