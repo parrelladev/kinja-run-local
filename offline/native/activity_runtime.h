@@ -501,6 +501,47 @@ inline void set_go_active(Obj go, bool active) {
     invoke(set_act, go, args, "GameObject.SetActive");
 }
 
+// Puts a button in the middle of its row.
+inline void centre_go(Obj go, Roots& roots) {
+    if (go) {
+        Klass go_cls = api.object_get_class(go);
+        Method get_tr = go_cls ? find_method(go_cls, "get_transform", {}) : nullptr;
+        Obj tr = nullptr;
+        if (get_tr && invoke(get_tr, go, nullptr, "UI button get_transform", &tr) && tr) {
+            roots.retain(tr);
+            Klass tr_cls = api.object_get_class(tr);
+            Method get_lp = tr_cls ? find_method(tr_cls, "get_localPosition", {}) : nullptr;
+            Method set_lp = tr_cls ? find_method(tr_cls, "set_localPosition", {"UnityEngine.Vector3"}) : nullptr;
+            Obj boxed = nullptr;
+            if (get_lp && set_lp &&
+                invoke(get_lp, tr, nullptr, "UI button get_localPosition", &boxed) && boxed) {
+                roots.retain(boxed);
+                if (auto* pos = static_cast<UnityVector3*>(api.object_unbox(boxed))) {
+                    UnityVector3 centered{0.0f, pos->y, pos->z};
+                    void* args[] = {&centered};
+                    invoke(set_lp, tr, args, "UI button set_localPosition center");
+                }
+            }
+        }
+    }
+}
+
+// UIFightFailDaily.UpdatePage (0x27ac114), the result of the Daily Challenge: its second button offered the prize again
+// for an ad. The bonus is already in the prize (EndActivity), so only "claim" stays, in the middle.
+using FightFailDailyUpdateOriginal = void (*)(Obj, Obj, Obj, Method);
+FightFailDailyUpdateOriginal original_fight_fail_daily_update = nullptr;
+void hide_daily_ad_hook(Obj self, Obj response, Obj cfg, Method method) {
+    if (original_fight_fail_daily_update) original_fight_fail_daily_update(self, response, cfg, method);
+    const std::string saved_error = last_error;
+    Roots roots;
+    if (Obj ad = ui_base_get_go(self, "btnAd", roots)) {
+        set_go_active(ad, false);
+        centre_go(ui_base_get_go(self, "btnBreak", roots), roots);
+        LOGI("Daily Challenge result: ad button hidden");
+    } else LOGE("Daily Challenge result: ad button not found: %s", last_error.c_str());
+    last_error = saved_error;
+}
+
 // UIActivity1FightPanel.RefreshSkill (0x1165714): hide the blue Ad Refresh button and
 // center the purple Gem x80 Refresh button horizontally.
 void ui_activity1_refresh_skill_hook(Obj self, Method method) {
@@ -509,28 +550,7 @@ void ui_activity1_refresh_skill_hook(Obj self, Method method) {
     Roots roots;
     Obj btn_ad = ui_base_get_go(self, "btnAdRefreshBuff", roots);
     if (btn_ad) set_go_active(btn_ad, false);
-    Obj btn_gem = ui_base_get_go(self, "btnDiamondRefreshBuff", roots);
-    if (btn_gem) {
-        Klass go_cls = api.object_get_class(btn_gem);
-        Method get_tr = go_cls ? find_method(go_cls, "get_transform", {}) : nullptr;
-        Obj tr = nullptr;
-        if (get_tr && invoke(get_tr, btn_gem, nullptr, "btnDiamondRefreshBuff.get_transform", &tr) && tr) {
-            roots.retain(tr);
-            Klass tr_cls = api.object_get_class(tr);
-            Method get_lp = tr_cls ? find_method(tr_cls, "get_localPosition", {}) : nullptr;
-            Method set_lp = tr_cls ? find_method(tr_cls, "set_localPosition", {"UnityEngine.Vector3"}) : nullptr;
-            Obj boxed = nullptr;
-            if (get_lp && set_lp &&
-                invoke(get_lp, tr, nullptr, "btnDiamondRefreshBuff.get_localPosition", &boxed) && boxed) {
-                roots.retain(boxed);
-                if (auto* pos = static_cast<UnityVector3*>(api.object_unbox(boxed))) {
-                    UnityVector3 centered{0.0f, pos->y, pos->z};
-                    void* args[] = {&centered};
-                    invoke(set_lp, tr, args, "btnDiamondRefreshBuff.set_localPosition center");
-                }
-            }
-        }
-    }
+    centre_go(ui_base_get_go(self, "btnDiamondRefreshBuff", roots), roots);
     last_error = saved_error;
 }
 
@@ -652,6 +672,18 @@ inline void install_hooks(uintptr_t base) {
             LOGE("Could not install UIActivity1FightPanel.RefreshSkill hook: %s", last_error.c_str());
         }
     } else LOGE("Could not allocate UIActivity1FightPanel.RefreshSkill trampoline");
+
+    const std::array<uint8_t, 16> fail_daily_update = {
+        0xff,0xc3,0x01,0xd1, 0xfc,0x6f,0x01,0xa9, 0xfa,0x67,0x02,0xa9, 0xf8,0x5f,0x03,0xa9
+    };
+    if (void* tr = make_entry_trampoline(base, 0x27ac114, fail_daily_update)) {
+        original_fight_fail_daily_update = reinterpret_cast<FightFailDailyUpdateOriginal>(tr);
+        if (!patch_entry(base, 0x27ac114, fail_daily_update, "UIFightFailDaily.UpdatePage",
+                         reinterpret_cast<uintptr_t>(&hide_daily_ad_hook))) {
+            original_fight_fail_daily_update = nullptr;
+            LOGE("Could not install UIFightFailDaily.UpdatePage hook: %s", last_error.c_str());
+        }
+    } else LOGE("Could not allocate UIFightFailDaily.UpdatePage trampoline");
 
     const std::array<uint8_t, 16> boss_show_result = {
         0xff,0x43,0x02,0xd1, 0xe9,0x23,0x02,0x6d, 0xfc,0x6f,0x03,0xa9, 0xfa,0x67,0x04,0xa9
