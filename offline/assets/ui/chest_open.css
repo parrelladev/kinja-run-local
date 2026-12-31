@@ -2,7 +2,7 @@
    Kinja Run — Animação de abertura de baús (×1 / ×10)
    Segue o Design System Kinja Run v2:
    - vitrine dramática (roxo radial + faixa magenta com linha dourada)
-   - tiles de recompensa com gradiente + borda da raridade
+   - itens sobre os fundos originais do jogo
    - botões 3D (amarelo / azul), tipografia KinjaUI small-caps
    Animações só em transform e opacity. Sem blur nem backdrop-filter.
    ========================================================= */
@@ -387,29 +387,28 @@
   will-change: opacity;
 }
 
-/* frente: gradiente + borda da raridade */
-.cfx-front {
-  visibility: hidden;
-  background: linear-gradient(180deg, var(--c1) 0%, var(--c2) 100%);
-  border: max(1.8px, calc(var(--cw) * .022)) solid var(--bd);
-}
-.cfx-item-glow {
+/* frente: fundo original do jogo (item_frames.webp). Cada célula tem 128 px: a tela de
+   120 px do atlas mais 4 px de folga. O corpo da peça ocupa 92 px, a largura da carta. */
+.cfx-front { visibility: hidden; overflow: visible; border-radius: 0; }
+.cfx-frame {
   position: absolute;
-  left: 4%;
-  right: 4%;
-  top: 2%;
-  bottom: 6%;
-  background: radial-gradient(circle at 50% 48%, rgba(255,255,255,.42) 0%, rgba(255,255,255,0) 62%);
+  left: -19.57%;
+  top: -20.65%;
+  width: 139.13%;
+  height: 139.13%;
+  background: url('item_frames.webp') 0 0 / 500% 500% no-repeat;
+  pointer-events: none;
 }
 .cfx-item {
   position: absolute;
-  left: 12%;
-  width: 76%;
-  top: 9%;
-  height: 74%;
+  left: 9.5%;
+  width: 81%;
+  top: 9.5%;
+  height: 81%;
   object-fit: contain;
   -webkit-user-drag: none;
 }
+.f-item .cfx-item { left: 15%; width: 70%; top: 14%; height: 70%; }
 .cfx-item-fallback {
   position: absolute;
   left: 50%;
@@ -431,6 +430,8 @@
   transform: rotate(-45deg);
   font-size: calc(var(--cw) * .24);
 }
+.cfx-shine-clip { position: absolute; inset: 3%; border-radius: calc(var(--cw) * .08); overflow: hidden; pointer-events: none; }
+.f-hex .cfx-shine-clip { clip-path: polygon(50% 0, 100% 18%, 100% 82%, 50% 100%, 0 82%, 0 18%); }
 .cfx-shine {
   position: absolute;
   top: -10%;
@@ -499,11 +500,4 @@
   -webkit-text-stroke: 1.2px var(--k-ink);
   paint-order: stroke fill;
   text-shadow: 0 2px 0 var(--k-ink);
-}
-
-/* Divino (extensão: não existe na tabela do Design System) */
-.cfx-card.r-divine .cfx-front {
-  background:
-    radial-gradient(circle at 50% 42%, #ffffff 0%, rgba(255,246,210,.9) 20%, rgba(255,246,210,0) 58%),
-    conic-gradient(from 210deg at 50% 45%, #7fe6ff, #c9a2ff, #ff9af0, #ffe58a, #9dffc8, #7fe6ff);
 }

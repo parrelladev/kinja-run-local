@@ -82,7 +82,11 @@ O dano entra em uma fila com atraso (`Blow`) e cai junto com o impacto. O tremor
 | Nevasca | `equip/Sanshegong_hit` | flechas, espinhos a cada golpe principal, neve, aura no chão |
 | Cinzas | `equip/Taidao_dazhao2`, `skill/blood_behit_boom` | tela preta, corte atravessando, cinzas; as mortes acontecem 0,68 s depois do toque |
 
-Nenhum desses prefabs tem `AudioSource`, então os especiais não têm som próprio. O colisor dos morcegos é desligado enquanto eles voam e religado antes de voltar ao jogo.
+Nenhum desses prefabs tem `AudioSource`.
+
+**Som (31/12/2026).** O toque no botão com o especial pronto toca `offline/assets/ui/energy.wav` (0,9 s, enviado pelo usuário), o mesmo nas oito armas e em todos os modos. Sai na hora do toque, mesmo que o especial espere um inimigo aparecer; tocar de novo durante a espera ou antes da carga não faz som. O runtime da 1.9.1 não tem `AudioClip.Create`, então quem toca é o Android: `primordial::on_click` → `play_special_sound` → `SpecialSound.java` (`SoundPool`, carregado na abertura), no volume de Efeitos Sonoros das Configurações. Log: `Special sound volume=… played`. **Compilado e empacotado na `v3.2.0-lab-energy1`; ainda não ouvido no jogo.**
+
+ O colisor dos morcegos é desligado enquanto eles voam e religado antes de voltar ao jogo.
 
 ## Laboratório
 

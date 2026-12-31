@@ -73,6 +73,18 @@ inline const char* quality_rarity_key(int quality) {
     return "mythic";
 }
 
+// Column of the piece in item_frames.webp, as EquipItem.UpdateItem (0x2c312b0) picks the background:
+// "quality_<n>", or "S_quality_<n>" when EquipCfg.special > 1 (Sanguis). n: 1 grey ... 6 red.
+inline int quality_tier(int quality) {
+    if (quality <= 1) return 1;
+    if (quality <= 3) return quality;
+    if (quality <= 6) return 4;
+    return quality <= 10 ? 5 : 6;
+}
+inline std::string equip_frame(int quality, int special) {
+    return (special > 1 ? "s" : "q") + std::to_string(quality_tier(quality));
+}
+
 inline const char* chest_rarity_key(int quality, int special) {
     return special == 1 ? "divine" : quality_rarity_key(quality);
 }
@@ -164,6 +176,8 @@ struct RevealReward {
     std::string name;      // translated, UTF-8
     std::string sprite;    // eq_*/it_*.webp
     std::string rarity;    // Design System key
+    std::string frame = "item";  // original background: q1-q6, s1-s6 or item (item_kuang)
+    int part = 0;          // EquipCfg.part (1-6), 0 for items
     int qty = 1;
 };
 
@@ -177,7 +191,8 @@ inline std::string reveal_json(int chest_id, int64_t serial, const std::vector<R
         if (i) o << ",";
         o << "{\"id\":" << r.id << ",\"itemId\":" << r.item_id
           << ",\"name\":\"" << json_escape(r.name) << "\",\"sprite\":\"" << json_escape(r.sprite)
-          << "\",\"rarity\":\"" << json_escape(r.rarity) << "\",\"qty\":" << (r.qty > 0 ? r.qty : 1) << "}";
+          << "\",\"rarity\":\"" << json_escape(r.rarity) << "\",\"frame\":\"" << json_escape(r.frame)
+          << "\",\"part\":" << r.part << ",\"qty\":" << (r.qty > 0 ? r.qty : 1) << "}";
     }
     o << "],\"again\":{\"enabled\":" << (again.known && again.affordable ? "true" : "false")
       << ",\"icon\":\"" << json_escape(again.icon ? again.icon : "") << "\",\"cost\":" << again.cost << "}}";

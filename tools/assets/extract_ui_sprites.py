@@ -10,6 +10,7 @@ offline/build.ps1 packages only the top level of assets/ui:
   eq_<EquipCfg.icon>.webp    equipment/weapons that chests can drop
   it_<Item.icon>.webp        items that chests can drop (keys, crystals, stones...)
   hal_<HalidomCfg.icon>.webp run skills shown in the pause menu
+  item_frames.webp           item backgrounds of the chest reveal, in one 5x5 sheet (see FRAMES)
 (see ALLOW below)
 
 Read-only on the APK. Usage: python tools/assets/extract_ui_sprites.py [--dry-run] [--out <dir>]
@@ -86,6 +87,30 @@ NORMALIZE_CANVAS = 128
 NORMALIZE_BOX = 112
 
 
+# Backgrounds that EquipItem and GoodsItem draw behind an item. One file, because every file of
+# assets/ui is one argument of the repack. Each cell is 128 px: the whole 120 px canvas of the
+# sprite (atlas padding included, so parts line up as in the game) with 4 px of clear margin.
+# chest_open.js (frameTile) counts on this order.
+FRAMES = (['quality_%d' % n for n in range(1, 7)] + ['S_quality_%d' % n for n in range(1, 7)] + ['item_kuang'] +
+          ['quality_part%d' % n for n in range(1, 7)] + ['equip_part%d' % n for n in range(1, 7)])
+
+
+def frame_sheet(sheet, sprites):
+    by_name = {s['name']: s for s in sprites}
+    out = Image.new('RGBA', (640, 640), (0, 0, 0, 0))
+    for i, name in enumerate(FRAMES):
+        s = by_name[name]
+        size = (s['paddingLeft'] + s['width'] + s['paddingRight'], s['paddingTop'] + s['height'] + s['paddingBottom'])
+        tile = Image.new('RGBA', size, (0, 0, 0, 0))
+        tile.paste(sheet.crop((s['x'], s['y'], s['x'] + s['width'], s['y'] + s['height'])), (s['paddingLeft'], s['paddingTop']))
+        if size != (120, 120):  # the part glyphs use a 200 px canvas on the same widget
+            tile = tile.convert('RGBa').resize((120, 120), Image.LANCZOS).convert('RGBA')
+        out.paste(tile, (i % 5 * 128 + 4, i // 5 * 128 + 4))
+    buf = io.BytesIO()
+    out.save(buf, 'WEBP', lossless=True, method=6)
+    return buf.getvalue()
+
+
 def normalize_icon(img):
     mask = img.getchannel('A').point(lambda a: 255 if a > NORMALIZE_ALPHA else 0)
     box = mask.getbbox()
@@ -140,6 +165,12 @@ def main():
         if len(textures) != 1:
             raise SystemExit(atlas + ': expected one Texture2D, found %d' % len(textures))
         sheet = textures[0].image.convert('RGBA')
+        if atlas == 'Common_N':
+            data = frame_sheet(sheet, defs[atlas])
+            total += len(data)
+            count += 1
+            if not dry:
+                (OUT / 'item_frames.webp').write_bytes(data)
         for sp in defs[atlas]:
             if sp['name'] not in ALLOW[atlas]:
                 continue

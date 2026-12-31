@@ -80,10 +80,15 @@ int main() {
     rewards[0].sprite = "eq_1004.webp"; rewards[0].rarity = "divine";
     rewards[1].id = 4311; rewards[1].item_id = 4001; rewards[1].name = "Pedra"; rewards[1].sprite = "it_60001.webp";
     rewards[1].rarity = "epic"; rewards[1].qty = 5;
+    rewards[0].frame = equip_frame(4, 1); rewards[0].part = 1;
     const std::string rj = reveal_json(108, 7, rewards, chest_price(108, 0, 3000, 0, 0, 0));
     assert(contains(rj, "\"serial\":7,\"chestId\":108,\"chestType\":\"diamond\""));
     assert(contains(rj, "\"name\":\"Martelo \\\"Thor\\\"\""));
     assert(contains(rj, "\"qty\":5"));
+    assert(contains(rj, "\"rarity\":\"divine\",\"frame\":\"q4\",\"part\":1,"));
+    assert(contains(rj, "\"rarity\":\"epic\",\"frame\":\"item\",\"part\":0,"));
+    assert(equip_frame(1, 0) == "q1" && equip_frame(2, 0) == "q2" && equip_frame(6, 0) == "q4");
+    assert(equip_frame(7, 0) == "q5" && equip_frame(15, 0) == "q6" && equip_frame(3, 2) == "s3");  // Sanguis has its own
     assert(contains(rj, "\"again\":{\"enabled\":true,\"icon\":\"icon_diamond.png\",\"cost\":2200}"));
 
     // Sound whitelist.

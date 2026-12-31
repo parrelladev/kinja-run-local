@@ -109,6 +109,7 @@ public final class OfflineActivity extends UnityPlayerActivity {
         configure(getFilesDir().getAbsolutePath(), assetManager);
         super.onCreate(savedInstanceState);
         StartupArt.show(this);
+        SpecialSound.load(this);
         if (getWindow() != null) {
             getWindow().setFlags(
                 android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
@@ -188,6 +189,11 @@ public final class OfflineActivity extends UnityPlayerActivity {
         OfflineActivity a = current;
         if (a == null || a.isFinishing() || a.isDestroyed()) return;
         a.runOnUiThread(() -> a.closeOverlayUi(animated));
+    }
+
+    /** Called by the bridge when the player taps the Celestial special; volume is the game's sound setting. */
+    public static void playSpecialSound(float volume) {
+        SpecialSound.play(volume);
     }
 
     public static void pushOverlayState(String stateJson) {

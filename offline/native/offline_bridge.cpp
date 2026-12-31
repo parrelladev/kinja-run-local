@@ -126,6 +126,7 @@ jmethodID backup_prepare = nullptr, backup_complete = nullptr, backup_failed = n
 jmethodID backup_action = nullptr;
 jmethodID challenges_open = nullptr;
 jmethodID challenges_close = nullptr;
+jmethodID special_sound = nullptr;
 std::atomic<int64_t> run_best_single_hit{0};
 std::atomic<int> unity_callback_tid{0};
 AAssetManager* assets = nullptr;
@@ -8703,6 +8704,8 @@ Java_local_kinja_OfflineActivity_configure(JNIEnv* env, jclass activity, jstring
     if(env->ExceptionCheck() || !backup_activity || !backup_prepare || !backup_complete || !backup_failed || !backup_action || !challenges_open || !challenges_close) {
         env->ExceptionClear(); LOGE("Manual backup JNI contract unavailable; refusing bridge startup"); return;
     }
+    special_sound = env->GetStaticMethodID(activity, "playSpecialSound", "(F)V");  // optional: without it, only the sound is missing
+    if (env->ExceptionCheck()) { env->ExceptionClear(); special_sound = nullptr; }
     const char* path = env->GetStringUTFChars(directory, nullptr);
     if (!path) return;
     files_dir = path;

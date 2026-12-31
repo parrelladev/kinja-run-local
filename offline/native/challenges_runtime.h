@@ -297,7 +297,9 @@ inline std::string build_chest_reveal_json(int32_t chest_id, const std::vector<i
             Obj equip = config_row("EquipCfg", item_id, roots);
             int32_t special = 0;
             if (equip) read_cfg_int(equip, "special", special);
+            if (equip) read_cfg_int(equip, "part", r.part);
             r.rarity = kinja::chest_rarity_key(quality, special);
+            r.frame = kinja::equip_frame(quality, special);
             r.sprite = kinja::equip_sprite(read_cfg_string(equip, "icon"));
             r.name = page_text(read_cfg_string(equip, "language"), roots);
         } else {
@@ -568,6 +570,32 @@ inline void close_overlay_jni(bool animated) {
         attached = true;
     }
     env->CallStaticVoidMethod(backup_activity, challenges_close, static_cast<jboolean>(animated ? JNI_TRUE : JNI_FALSE));
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    if (attached) backup_vm->DetachCurrentThread();
+}
+
+// Tap on the Celestial special: our own sound (assets/ui/energy.wav), at the game's sound volume.
+// The 1.9.1 runtime has no AudioClip.Create, so Android plays it.
+inline void play_special_sound() {
+    if (!backup_vm || !backup_activity || !special_sound) return;
+    const std::string saved_error = last_error;
+    Roots roots;
+    Klass audio_cls = find_class("", "AudioManager");
+    Obj audio = audio_cls ? singleton(audio_cls, roots) : nullptr;
+    Method get = audio_cls ? find_method(audio_cls, "get_SoundVolume", {}) : nullptr;
+    Obj boxed = nullptr;
+    float volume = 0;
+    if (audio && get && invoke(get, audio, nullptr, "AudioManager.get_SoundVolume special", &boxed) && boxed)
+        volume = *static_cast<float*>(api.object_unbox(boxed));
+    last_error = saved_error;
+    if (!(volume > 0)) return;
+    JNIEnv* env = nullptr;
+    bool attached = false;
+    if (backup_vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK || !env) {
+        if (backup_vm->AttachCurrentThread(&env, nullptr) != JNI_OK || !env) return;
+        attached = true;
+    }
+    env->CallStaticVoidMethod(backup_activity, special_sound, static_cast<jfloat>(std::min(volume, 1.0f)));
     if (env->ExceptionCheck()) env->ExceptionClear();
     if (attached) backup_vm->DetachCurrentThread();
 }
