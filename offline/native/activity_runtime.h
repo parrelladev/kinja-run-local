@@ -534,11 +534,27 @@ void hide_daily_ad_hook(Obj self, Obj response, Obj cfg, Method method) {
     if (original_fight_fail_daily_update) original_fight_fail_daily_update(self, response, cfg, method);
     const std::string saved_error = last_error;
     Roots roots;
-    if (Obj ad = ui_base_get_go(self, "btnAd", roots)) {
-        set_go_active(ad, false);
-        centre_go(ui_base_get_go(self, "btnBreak", roots), roots);
-        LOGI("Daily Challenge result: ad button hidden");
-    } else LOGE("Daily Challenge result: ad button not found: %s", last_error.c_str());
+    // The group with the prize holds the list, the claim button and the whole ad offer: button, panel, text and doubled items.
+    int hidden = 0;
+    if (Obj group = ui_base_get_go(self, "existRewardGroup", roots)) {
+        backup_ui::Ui ui;
+        Obj parent = ui.trans(group);
+        int32_t children = 0;
+        if (Obj boxed = parent ? ui.call(find_method(ui.transform, "get_childCount", {}), parent, nullptr, "Daily result children") : nullptr)
+            children = *static_cast<int32_t*>(api.object_unbox(boxed));
+        for (int32_t i = 0; i < children; ++i) {
+            void* args[] = {&i};
+            Obj child = ui.call(find_method(ui.transform, "GetChild", {"System.Int32"}), parent, args, "Daily result child");
+            Obj go = child ? ui.go(child) : nullptr;
+            Obj label = go ? ui.call(find_method(find_class("UnityEngine", "Object"), "get_name", {}), go, nullptr, "Daily result child name") : nullptr;
+            const std::string name = challenges_rt::managed_utf8(label);
+            if (name.empty() || name == "btnBreak" || name == "itemList") continue;
+            set_go_active(go, false);
+            ++hidden;
+        }
+        if (hidden) centre_go(ui_base_get_go(self, "btnBreak", roots), roots);
+    }
+    LOGI("Daily Challenge result: %d parts of the ad offer hidden", hidden);
     last_error = saved_error;
 }
 

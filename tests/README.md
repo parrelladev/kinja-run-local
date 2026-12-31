@@ -18,6 +18,7 @@ A saída vai para `build/tests/host-<data>/`, que `clean-builds.ps1` remove depo
 | `combat_scrolls_test.cpp` | `offline/native/combat_scrolls.h` | Pity com `6001`, pisos por capítulo na vitória, consolação na derrota no boss e HangUp conservador. |
 | `combat_telemetry_test.cpp` | `offline/native/combat_telemetry.h` | Acumuladores, zeragem entre partidas e linhas `KINJA_TELEMETRY`. |
 | `reward_ledger_test.cpp` | `offline/native/reward_ledger.h` | Formato do ledger, retroativo de nível (nv 3/15/50/200), idempotência e janela de cristais. |
+| `crystal_exchange_test.cpp` | `offline/native/crystal_exchange.h` | Cristais que sobram, sem tocar nos dos próximos talentos. |
 | `chest_rules_test.cpp` | `offline/native/chest_rules.h` | Taxas do painel de regras recalculadas das tabelas; textos nos 16 idiomas. |
 | `weapon_chest_test.cpp` | `offline/native/weapon_chest.h` | Tabela e chances do baú de armas; estado em memória da Loja. |
 | `challenges_test.cpp` | `offline/native/challenges.h` | 259 conquistas, 57 diários e 12 semanais: sorteio, pagamentos, resgates idempotentes, saves v1/v2 e JSON. |
