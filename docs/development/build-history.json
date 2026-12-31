@@ -1186,5 +1186,11 @@
     "package": "com.habby.kinjarun.offline.audit1",
     "apkSha256": "384F212072BB8E1A272A8333FEBBF310DFA4F97FEE0D29FCA3215154C98574C3",
     "nativeSha256": "9affa2bdac51695810717d2160e6f9621d14f9a81732fc947c741b6df6f6f839"
+  },
+  {
+    "buildId": "celestial-qa1",
+    "package": "com.habby.kinjarun.offline.qa.heroes",
+    "apkSha256": "751E25259F6196563902532ACB3398103A7DB2976F89FC61DBF4A4D60376287B",
+    "nativeSha256": "d9a3c7e1c3af2897ea3017e1dbcd46dfa27e9a50d13e8fd4615656887fcf5701"
   }
 ]
