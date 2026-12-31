@@ -546,6 +546,9 @@ public final class OfflineActivity extends UnityPlayerActivity {
         @JavascriptInterface public void shopExchangeGold(int pack) {
             dispatchOverlayAction(103, pack);
         }
+        @JavascriptInterface public void shopTradeCrystals(int amount) {
+            dispatchOverlayAction(104, amount);
+        }
         @JavascriptInterface public void backupExport() {
             dispatchOverlayAction(201, 0);
         }

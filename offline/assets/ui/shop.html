@@ -231,6 +231,13 @@
     display: flex; flex-direction: column; align-items: center; gap: 7px;
   }
 
+  .crystal-head { display: flex; align-items: center; gap: 7px; font-size: 15px; }
+  .crystal-head img { width: 26px; height: 26px; object-fit: contain; }
+  .crystal-head b { color: #ffe766; font-variant-numeric: tabular-nums; }
+  .crystal-head i { font-style: normal; opacity: .8; }
+  .crystal-note { font-size: 12px; font-weight: 700; text-align: center; opacity: .92; line-height: 1.35; }
+  .crystal-btns { width: 100%; }
+
   .modal-backdrop {
     position: absolute; inset: 0; background: rgba(6, 8, 16, 0.72);
     display: none; align-items: center; justify-content: center; padding: 18px; z-index: 40;
@@ -360,6 +367,15 @@
           </button>
         </article>
       </div>
+
+      <article class="exchange-card" id="crystalCard">
+        <div class="crystal-head"><img src="icon_crystal.png" alt=""><span class="display-txt" id="tCrystal"></span><b id="vSpare">0</b><i>→</i><img src="icon_manual.png" alt=""></div>
+        <div class="crystal-note" id="tCrystalNote"></div>
+        <div class="grid-2 crystal-btns">
+          <button class="btn btn-yellow full" id="btnCrystal10" onclick="Shop.tradeCrystals(10)">×10</button>
+          <button class="btn btn-yellow full" id="btnCrystalAll" onclick="Shop.tradeCrystals(0)"></button>
+        </div>
+      </article>
     </main>
 
     <div class="modal-backdrop" id="rulesBackdrop" onclick="if(event.target===this)Shop.closeRules()">
@@ -397,6 +413,26 @@ const I18N = [
   {rChests:"Mua Rương",rGold:"Vàng",open:"Mở",tBronze:"Rương Thường",tagGold:"Vàng",dBronze:"Tốt 75% · Hiếm 25%",tDiamond:"Rương Trang Bị",tagOff:"−12% ×10",dDiamond:"Thần 2% · Sanguis 3% · Vật phẩm 2%",tWeapon:"Rương Vũ Khí",tagWep:"Chỉ Vũ Khí",dWeapon:"Cả 8 vũ khí · Thần 2%",dailyAmt:"60.000 Vàng",dailySub:"Nhận Miễn Phí Mỗi Ngày",claim:"Nhận",claimed:"✓ Đã nhận",bonus:"+19% THƯỞNG",noGold:"Không đủ Vàng!",noGem:"Không đủ Kim cương!",dailyOk:"Đã nhận +60.000 Vàng!",exOk:"Đổi Vàng thành công!",good:"Tốt",rare:"Hiếm",epic:"Sử thi",divine:"Thần",items:"Vật phẩm đặc biệt",divWep:"Vũ khí Thần (5)",nBronze:"1.000 Vàng (×1) hoặc 9.000 Vàng (×10), ưu tiên Chìa Thường.",nDiamond:"Gồm bộ Sanguis (3%) và 4 vật phẩm. Ưu tiên Chìa Thần.",nWeapon:"Chỉ rơi vũ khí (đủ 8 loại). Dùng Chìa Thần hoặc Kim cương.",common:"Thường",legendary:"Huyền thoại",mythic:"Thần thoại",tapOpen:"Chạm để mở",skip:"Bỏ qua ▸▸",close:"Đóng",again:"Mở lại",buyFail:"Không thể mở rương"},
   {rChests:"شراء صندوق",rGold:"ذهب",open:"فتح",tBronze:"صندوق بسيط",tagGold:"ذهب",dBronze:"جيد 75% · نادر 25%",tDiamond:"صندوق المعدات",tagOff:"خصم 12% ×10",dDiamond:"إلهي 2% · سانغويس 3% · عناصر 2%",tWeapon:"صندوق الأسلحة",tagWep:"أسلحة فقط",dWeapon:"كل 8 أسلحة · إلهي 2%",dailyAmt:"60,000 ذهب",dailySub:"مطالبة يومية مجانية",claim:"استلام",claimed:"✓ تم",bonus:"+19% مكافأة",noGold:"الذهب غير كافٍ!",noGem:"الجواهر غير كافية!",dailyOk:"+60,000 ذهب!",exOk:"تم تبديل الذهب!",good:"جيد",rare:"نادر",epic:"ملحمي",divine:"إلهي",items:"عناصر خاصة",divWep:"أسلحة إلهية (5)",nBronze:"يكلف 1,000 ذهب (×1) أو 9,000 (×10) أو المفاتيح العادية أولاً.",nDiamond:"يشمل طقم سانغويس (3%) و4 عناصر مفيدة. أولوية لمفتاح إلهي.",nWeapon:"أسلحة فقط (جميع الأسلحة الـ8). يقبل مفتاح إلهي أو جواهر.",common:"عادي",legendary:"أسطوري",mythic:"خرافي",tapOpen:"اضغط للفتح",skip:"تخطي ◂◂",close:"إغلاق",again:"افتح مرة أخرى",buyFail:"تعذر فتح الصندوق"},
   {rChests:"Sandık Al",rGold:"Altın",open:"Aç",tBronze:"Basit Sandık",tagGold:"Altın",dBronze:"İyi %75 · Nadir %25",tDiamond:"Ekipman Sandığı",tagOff:"×10 -%12",dDiamond:"İlahi %2 · Sanguis %3 · Eşya %2",tWeapon:"Silah Sandığı",tagWep:"Sadece Silah",dWeapon:"8 silahın tümü · İlahi %2",dailyAmt:"60.000 Altın",dailySub:"Ücretsiz Günlük Ödül",claim:"Al",claimed:"✓ Alındı",bonus:"+%19 BONUS",noGold:"Yetersiz Altın!",noGem:"Yetersiz Elmas!",dailyOk:"+60.000 Altın alındı!",exOk:"Altın takas edildi!",good:"İyi",rare:"Nadir",epic:"Destansı",divine:"İlahi",items:"Özel Eşyalar",divWep:"İlahi Silahlar (5)",nBronze:"1.000 Altın (×1) veya 9.000 Altın (×10) ya da Normal Anahtar.",nDiamond:"Sanguis seti (%3) ve 4 eşya içerir. Önce İlahi Anahtar kullanılır.",nWeapon:"Sadece silah (8 silahın tümü). İlahi Anahtar veya Elmas.",common:"Sıradan",legendary:"Efsanevi",mythic:"Mitik",tapOpen:"Açmak için dokun",skip:"Geç ▸▸",close:"Kapat",again:"Tekrar aç",buyFail:"Sandık açılamadı"}
+];
+
+// Trade of spare blue crystals, same order as I18N: title, note, all, done. Portuguese and English reviewed; the rest are AI translations.
+const CRYSTAL_TEXT = [
+  ["蓝水晶兑换", "1 颗 = {0} 本英雄手册。天赋所需的水晶会为你保留。", "全部", "兑换成功！"],
+  ["藍水晶兌換", "1 顆 = {0} 本英雄手冊。天賦所需的水晶會為你保留。", "全部", "兌換成功！"],
+  ["Spare crystals", "1 crystal = {0} Hero Manuals. The ones your next talents need are kept.", "All", "Traded!"],
+  ["남는 크리스탈", "1개 = 영웅 교본 {0}개. 다음 재능에 필요한 크리스탈은 남겨 둡니다.", "전부", "교환 완료!"],
+  ["余りクリスタル", "1個 = 英雄の書 {0}冊。次の才能に必要な分は残します。", "すべて", "交換完了！"],
+  ["Übrige Kristalle", "1 Kristall = {0} Heldenhandbücher. Was deine nächsten Talente brauchen, bleibt dir.", "Alle", "Getauscht!"],
+  ["Cristaux en trop", "1 cristal = {0} Manuels du héros. Ceux des prochains talents sont gardés.", "Tout", "Échangé !"],
+  ["Cristales sobrantes", "1 cristal = {0} Manuales de héroe. Se guardan los de tus próximos talentos.", "Todos", "¡Cambiado!"],
+  ["Cristais sobrando", "1 cristal = {0} Manuais do Herói. Os dos próximos talentos ficam guardados.", "Todos", "Trocado!"],
+  ["Лишние кристаллы", "1 кристалл = {0} руководств героя. Нужные для следующих талантов остаются.", "Все", "Обменяно!"],
+  ["Cristalli in più", "1 cristallo = {0} Manuali dell'eroe. Quelli per i prossimi talenti restano.", "Tutti", "Scambiato!"],
+  ["Kristal berlebih", "1 kristal = {0} Manual Pahlawan. Yang dibutuhkan bakat berikutnya disimpan.", "Semua", "Ditukar!"],
+  ["คริสตัลเหลือใช้", "1 เม็ด = คู่มือฮีโร่ {0} เล่ม เก็บส่วนที่พรสวรรค์ถัดไปต้องใช้ไว้ให้", "ทั้งหมด", "แลกแล้ว!"],
+  ["Pha lê dư", "1 pha lê = {0} Sổ tay Anh hùng. Phần cho thiên phú tiếp theo được giữ lại.", "Tất cả", "Đã đổi!"],
+  ["بلورات فائضة", "بلورة واحدة = {0} من أدلة البطل. نحتفظ بما تحتاجه مواهبك التالية.", "الكل", "تم التبديل!"],
+  ["Fazla kristaller", "1 kristal = {0} Kahraman Kılavuzu. Sonraki yeteneklerin için gerekenler saklanır.", "Hepsi", "Takas edildi!"]
 ];
 
 function fmt(n) {
@@ -460,6 +496,17 @@ const Shop = {
     document.getElementById("btnWeapon10").innerHTML = s.dkey >= 10
       ? mkBtn("×10", "icon_key.png", "10") : mkBtn("×10", "icon_diamond.png", "2,200");
 
+    const [cTitle, cNote, cAll] = CRYSTAL_TEXT[I18N[s.langIdx] ? s.langIdx : 2], spare = Number(s.spare) || 0;
+    document.getElementById("crystalCard").style.display = spare > 0 ? "" : "none";
+    document.getElementById("tCrystal").textContent = cTitle;
+    document.getElementById("vSpare").textContent = fmt(spare);
+    document.getElementById("tCrystalNote").textContent = cNote.replace("{0}", "300");
+    for (const [id, need, label] of [["btnCrystal10", 10, "×10"], ["btnCrystalAll", 1, cAll]]) {
+      const b = document.getElementById(id);
+      b.textContent = label; b.disabled = spare < need;
+      b.className = "btn full " + (spare < need ? "btn-muted" : "btn-yellow");
+    }
+
     const dc = document.getElementById("dailyCard");
     const db = document.getElementById("btnDailyGold");
     dc.classList.toggle("claimed", !!s.dailyClaimed);
@@ -468,7 +515,7 @@ const Shop = {
     db.textContent = s.dailyClaimed ? t.claimed : t.claim;
 
     if (s.toast) {
-      const map = { no_gold: t.noGold, no_gem: t.noGem, daily_ok: t.dailyOk, ex_ok: t.exOk, buy_fail: t.buyFail };
+      const map = { no_gold: t.noGold, no_gem: t.noGem, daily_ok: t.dailyOk, ex_ok: t.exOk, cr_ok: CRYSTAL_TEXT[I18N[s.langIdx] ? s.langIdx : 2][3], buy_fail: t.buyFail };
       this.showToast(map[s.toast] || s.toast);
       s.toast = "";
     }
@@ -479,6 +526,9 @@ const Shop = {
   claimDailyGold() {
     if (this.state.dailyClaimed) return;
     if (window.KinjaBridge && window.KinjaBridge.shopClaimDaily) window.KinjaBridge.shopClaimDaily();
+  },
+  tradeCrystals(amount) {
+    if (window.KinjaBridge && window.KinjaBridge.shopTradeCrystals) window.KinjaBridge.shopTradeCrystals(amount);
   },
   exchangeGold(pack) {
     if (window.KinjaBridge && window.KinjaBridge.shopExchangeGold) window.KinjaBridge.shopExchangeGold(pack);

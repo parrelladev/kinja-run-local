@@ -66,10 +66,18 @@ constexpr PrimordialBlow kPrimordialChain{125, 60, 20, 10};  // 1004: arc of eac
 
 // repeat: how many earlier specials already hit this boss. Each one halves the share of the next,
 // so quick combo weapons cannot melt a boss with specials alone (the sum stays under twice the first).
-constexpr int64_t primordial_blow(const PrimordialBlow& b, int32_t weapon_index, int64_t attack, int64_t max_life, bool boss, int32_t repeat = 0) {
+// The life share grows with the level of the weapon (user decision, 31/12/2026): 60% of it at level 1, all of it from
+// level 200 on. A fresh Celestial weapon is a big step without carrying weak gear alone, and upgrading it pays off.
+constexpr int32_t kPrimordialFullLevel = 200, kPrimordialFirstPermille = 600;
+constexpr int64_t primordial_life_permille(int32_t weapon_level) {
+    const int32_t level = std::max(1, std::min(weapon_level, kPrimordialFullLevel));
+    return kPrimordialFirstPermille + int64_t{1000 - kPrimordialFirstPermille} * (level - 1) / (kPrimordialFullLevel - 1);
+}
+constexpr int64_t primordial_blow(const PrimordialBlow& b, int32_t weapon_index, int64_t attack, int64_t max_life, bool boss,
+                                  int32_t weapon_level, int32_t repeat = 0) {
     const int64_t by_attack = attack * b.attack_percent / 100 * kPrimordial[weapon_index].attack_permille / 1000;
-    const int64_t by_life = boss ? (max_life * b.boss_permille / 1000) >> std::min(repeat, 16) : max_life * b.life_permille / 1000;
-    return std::max(by_attack, by_life);
+    const int64_t share = boss ? (max_life * b.boss_permille / 1000) >> std::min(repeat, 16) : max_life * b.life_permille / 1000;
+    return std::max(by_attack, share * primordial_life_permille(weapon_level) / 1000);
 }
 
 constexpr int32_t primordial_index(int64_t weapon) {

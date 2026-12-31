@@ -48,6 +48,8 @@ int main() {
     assert(kinja::scale_hangup_gold(1500) == 9000);
     assert(kinja::scale_hangup_gold(INT32_MAX) == INT32_MAX / 12);
     assert(kinja::boss_fail_payout(0) == 0 && kinja::boss_fail_payout(-10) == 0);
+    assert(kinja::early_defeat_payout(1110) == 555 && kinja::early_defeat_payout(265) == 132);
+    assert(kinja::early_defeat_payout(0) == 0 && kinja::early_defeat_payout(-10) == 0);
     assert(kinja::boss_fail_payout(1860) == 1860 && kinja::boss_fail_payout(877) == 877);
 
     kinja::AccountProgress progress{};

@@ -117,11 +117,17 @@ inline std::string serialize_reward_ledger(const RewardLedger& ledger) {
 }
 
 // ---- P1: AccountLevelCfg rewards ------------------------------------------------
+// Every talent opens by account level 100, and the original rows give only gems after it: levels 101 to 200 also give
+// Hero Manuals (user decision, 31/12/2026).
+constexpr int kLevelManuals = 5000;
+constexpr int level_manuals(int completed_level) { return completed_level > 100 ? kLevelManuals : 0; }
+
 struct LevelReward { int level = 0; int gold = 0; int gems = 0; };
 
 struct LevelRewardPlan {
     int gold = 0;
     int gems = 0;
+    int manuals = 0;
     std::vector<std::string> keys;  // every completed, unpaid row (also rows with nothing to pay)
 };
 
@@ -140,6 +146,7 @@ inline bool plan_level_rewards(int current_level, const std::vector<LevelReward>
         if (plan.gold > INT32_MAX - row->gold || plan.gems > INT32_MAX - row->gems) return false;
         plan.gold += row->gold;
         plan.gems += row->gems;
+        plan.manuals += level_manuals(level);
         plan.keys.push_back(key);
     }
     out = plan;

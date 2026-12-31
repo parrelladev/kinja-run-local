@@ -704,6 +704,7 @@ struct Enemy { int32_t id = 0; int64_t hp = 0, max_hp = 0; bool boss = false, vi
 
 kinja::PrimordialCharge charge;
 int32_t run_attack = 0;
+int32_t run_weapon_level = 1;  // of the equipped Celestial weapon: scales the share of life
 std::vector<Enemy> enemies;
 std::unordered_set<int32_t> special_hits;   // enemies whose last hit came from the special
 bool applying = false;                      // inside a special's own DeductEnemyHp
@@ -947,7 +948,7 @@ inline void strike(backup_ui::Ui& ui, const Enemy& e, const kinja::PrimordialBlo
         if (uses.last != special_serial) { uses.last = special_serial; ++uses.count; }
         repeat = uses.count - 1;
     }
-    const int64_t amount = kinja::primordial_blow(blow, charge.index, run_attack, e.max_hp, e.boss, repeat);
+    const int64_t amount = kinja::primordial_blow(blow, charge.index, run_attack, e.max_hp, e.boss, run_weapon_level, repeat);
 #if KINJA_OFFLINE_PRIMORDIAL_ARENA
     meter_special[e.id] += static_cast<double>(amount) * 100 / static_cast<double>(std::max<int64_t>(e.max_hp, 1));
 #endif
@@ -1215,7 +1216,7 @@ inline void start_special() {
     fx_reset(ui);
     banner_left = 1.6f;
     set_text(banner_label, game_text().names[charge.index], 44);
-    LOGI("Primordial special weapon=%d attack=%d enemies=%zu", def().weapon, run_attack, enemies.size());
+    LOGI("Primordial special weapon=%d level=%d attack=%d enemies=%zu", def().weapon, run_weapon_level, run_attack, enemies.size());
     start_fx(ui);
 }
 
@@ -1239,7 +1240,10 @@ inline void begin_run(const char* kind, int32_t id, bool allowed) {
     if (!load_mask(mask)) LOGE("Primordial at EnterFight: %s", last_error.c_str());
     if (mask && allowed)
         for (const auto& w : saved_weapons(load_seed("seed_equipment.json")))
-            if (w.worn && kinja::primordial_active(mask, w.id, w.quality)) charge.start(kinja::primordial_index(w.id), kNeedDivisor);
+            if (w.worn && kinja::primordial_active(mask, w.id, w.quality)) {
+                charge.start(kinja::primordial_index(w.id), kNeedDivisor);
+                run_weapon_level = static_cast<int32_t>(w.level);
+            }
 #if KINJA_OFFLINE_PRIMORDIAL_ARENA
     next_weapon = next_stage = false;
     if (charge.index < 0) charge.start(0);

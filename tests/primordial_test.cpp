@@ -79,11 +79,17 @@ constexpr bool rules() {
     for (int i = 0; i < kPrimordialCount; ++i) {
         const PrimordialBlow& b = kPrimordialBlow[i];
         assert(b.life_permille * b.count >= 600 && b.boss_permille * b.count >= 100 && b.boss_permille * b.count <= 400);
-        assert(primordial_blow(b, i, 55000, 1000, false) == int64_t{55000} * b.attack_percent / 100 * kPrimordial[i].attack_permille / 1000);
-        assert(primordial_blow(b, i, 55000, 1000000000, false) == int64_t{1000000} * b.life_permille);
-        assert(primordial_blow(b, i, 55000, 3000000000, true) == int64_t{3000000} * b.boss_permille);
-        assert(primordial_blow(b, i, 55000, 3000000000, true, 1) == int64_t{1500000} * b.boss_permille);
+        assert(primordial_blow(b, i, 55000, 1000, false, 300) == int64_t{55000} * b.attack_percent / 100 * kPrimordial[i].attack_permille / 1000);
+        assert(primordial_blow(b, i, 55000, 1000000000, false, 300) == int64_t{1000000} * b.life_permille);
+        assert(primordial_blow(b, i, 55000, 3000000000, true, 200) == int64_t{3000000} * b.boss_permille);
+        assert(primordial_blow(b, i, 55000, 3000000000, true, 300, 1) == int64_t{1500000} * b.boss_permille);
+        assert(primordial_blow(b, i, 1, 1000000000, false, 1) == int64_t{600000} * b.life_permille);
     }
+
+    // The share of life grows with the weapon, up to level 200, and never shrinks.
+    assert(primordial_life_permille(1) == 600 && primordial_life_permille(200) == 1000 && primordial_life_permille(300) == 1000);
+    assert(primordial_life_permille(0) == 600 && primordial_life_permille(45) == 688);
+    for (int32_t level = 2; level <= 300; ++level) assert(primordial_life_permille(level) >= primordial_life_permille(level - 1));
 
     return true;
 }

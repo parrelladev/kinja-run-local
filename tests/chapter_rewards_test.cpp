@@ -53,6 +53,8 @@ int main() {
 
     // Region 2 already settled by the legacy build: nothing new.
     ChapterSettlement plan;
+    assert(usable_prize({100001, 1}).item_id == 1001 && usable_prize({100003, 2}).item_id == 1004 && usable_prize({100003, 2}).count == 4);
+    assert(usable_prize({300101, 3}).item_id == 1001 && usable_prize({300101, 3}).count == 3 && usable_prize({40001, 2}).count == 2);
     assert(plan_chapter_settlement(2, {slot(0, {{100001, 1}}), slot(1, {{40001, 2}})}, migrated, plan));
     assert(plan.grants.empty() && plan.new_claims.empty() && plan.unresolved_slots == 0);
 

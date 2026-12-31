@@ -54,6 +54,12 @@ constexpr int64_t boss_fail_payout(int64_t total) {
     return total > 0 ? total : 0;
 }
 
+// Dying before the boss keeps half of the gold and EXP of the run (user decision, 31/12/2026: a defeat paid nothing).
+// No gems, which would speed up the first days; quitting from the pause still pays nothing.
+constexpr int64_t early_defeat_payout(int64_t total) {
+    return total > 0 ? total / 2 : 0;
+}
+
 inline bool combat_exp_to_credit(int64_t total, int64_t credited, int& delta) {
     if (total < 0 || credited < 0 || credited > total || total - credited > INT32_MAX)
         return false;

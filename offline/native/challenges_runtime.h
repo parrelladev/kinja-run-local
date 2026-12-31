@@ -178,6 +178,8 @@ inline std::string build_shop_ui_json(const char* toast_code = "", const std::st
       << ",\"gem\":" << std::max<int64_t>(0, diamond)
       << ",\"bkey\":" << bkey
       << ",\"dkey\":" << dkey
+      << ",\"crystals\":" << read_saved_item_qty(items, 40001)
+      << ",\"spare\":" << spare_blue_crystals()
       << ",\"dailyClaimed\":" << (daily_claimed ? "true" : "false")
       << ",\"toast\":\"" << (toast_code ? toast_code : "") << "\"";
     if (!reveal_json.empty()) o << ",\"reveal\":" << reveal_json;
@@ -1093,6 +1095,15 @@ inline std::string handle_action_unity(int32_t action, int32_t arg) {
         if (ok) play_ui_sound("audio_qianbi");
         last_error = saved_error;
         return build_shop_ui_json(ok ? "ex_ok" : "");
+    }
+    if (action == 104) {  // spare blue crystals -> hero manuals; arg = how many, 0 = all the spare ones
+        const std::string saved_error = last_error;
+        Roots roots;
+        const bool ok = trade_spare_crystals(arg, roots);
+        if (ok) play_ui_sound("audio_qianbi");
+        else LOGE("Crystal trade refused: %s", last_error.c_str());
+        last_error = saved_error;
+        return build_shop_ui_json(ok ? "cr_ok" : "");
     }
     // Backup export action (201): capture preferences on UnityMain and hand off to Android SAF.
     if (action == 201) {

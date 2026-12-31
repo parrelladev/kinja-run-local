@@ -33,7 +33,6 @@ struct RunTotals {
     int32_t gold = 0;
     int32_t gems = 0;
     int32_t exp = 0;
-    int32_t last_daily_gold = 0;
     bool ended = false;
     std::vector<std::pair<int32_t, int32_t>> items;
     // Endless Boss only: every G2C_KillActivityEnemy answered in this run, for
@@ -339,6 +338,9 @@ Obj end_activity_hook(int32_t stage, int64_t /*score*/, int32_t /*bud_count*/, M
     int32_t times = 0, level = 1;
     if (!current_run.ended) {
         current_run.ended = true;
+        // The original gave half the gold again for watching an ad. There are none here: it comes with the prize, and
+        // hide_daily_ad_hook takes the button away.
+        if (aid == kinja::kActivityIdDailyChallenge) current_run.gold += current_run.gold / 2;
         credit_run_rewards(current_run.gold, current_run.exp, current_run.gems, current_run.items, roots);
         if (aid == kinja::kActivityIdEndlessBoss) {
             ++st.boss_times;
@@ -347,7 +349,6 @@ Obj end_activity_hook(int32_t stage, int64_t /*score*/, int32_t /*bud_count*/, M
         } else if (aid == kinja::kActivityIdDailyChallenge) {
             ++st.daily_times;
             if (stage > st.daily_stage) st.daily_stage = stage;
-            current_run.last_daily_gold = current_run.gold;
             times = st.daily_times;
             level = 1;
         }
@@ -466,15 +467,8 @@ Obj gain_reward_hook(int32_t activity_id, int32_t cur_box, Method) {
     return complete_bool_task(gain_reward_task, ok, roots);
 }
 
-Obj get_activity_extra_reward_hook(Method) {
+Obj get_activity_extra_reward_hook(Method) {  // already paid by EndActivity
     Roots roots;
-    const std::string saved_error = last_error;
-    const int32_t bonus = current_run.last_daily_gold / 2;
-    if (bonus > 0) {
-        grant_local_currency_reward(bonus, 0, roots, 0);
-        current_run.last_daily_gold = 0;
-    }
-    last_error = saved_error;
     return complete_bool_task(extra_reward_task, true, roots);
 }
 

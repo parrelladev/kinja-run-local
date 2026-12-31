@@ -295,7 +295,7 @@ inline bool holds(Game& g, const std::vector<std::string>& r) {  // wait <millis
         else if (c == "put" && r.size() == 3) out = put_save(r[1], r[2]);
         else if (c == "act" && r.size() == 3) {  // what a button of the HTML pages does: shop, challenges, activities
             const int32_t action = std::atoi(r[1].c_str()), arg = std::atoi(r[2].c_str());
-            const bool activity = action >= 700 && action < 710, known = activity || (action >= 1 && action <= 7) || (action >= 101 && action <= 103);
+            const bool activity = action >= 700 && action < 710, known = activity || (action >= 1 && action <= 7) || (action >= 101 && action <= 104);
             const std::string page = !known ? "" : activity ? secret_rt::handle_activities_action(action, arg) : challenges_rt::handle_action_unity(action, arg);
             out = known ? "{\"ok\":true,\"page\":" + (page.empty() ? std::string("null") : page) + "}" : error("no such action " + r[1]);
         }
