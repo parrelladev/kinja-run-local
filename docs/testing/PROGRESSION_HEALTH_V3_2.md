@@ -168,7 +168,7 @@ Nada abaixo foi implementado. Cada item pede build, teste e decisão próprios.
 | # | Mudança | Onde e valor | Efeito esperado | Cuidado |
 |---|---|---|---|---|
 | A1 | Derrota antes do chefe paga metade | `combat_exp.h`: `early_defeat_payout(total) = total / 2`. `offline_bridge.cpp`, `end_game_hook`: novo caso `!passed && !boss_partial_payout && !pause_rt::quit_requested` nas linhas 5623, 5664, 5688 e 5700; pergaminhos por `collect_boss_defeat_scrolls` sem o piso | S7 de 0 a 50%. As três derrotas do jogador novo renderiam 1.342 de ouro e 447 de XP | Desistir continua pagando zero. Não contar como chegada ao chefe em `record_combat` |
-| A2 | Gemas compram manuais. **Revisto na [seção 9](#9-armas-celestiais): preferir manuais sem gastar gemas** | Nova ação ao lado da 103 em `challenges_runtime.h:1080`: 100 gemas → item 6001 ×100, e 1.000 → ×1.000. Cartão em `shop.html`, 16 idiomas. Reusar o diário de transação de `perform_shop_coin_exchange` (`offline_bridge.cpp:2517`), que hoje só credita ouro | S4 no Cap. 20: manuais de 52,9 para cerca de 9,5 dias. Dá uma escolha às gemas | Mostrar só depois de o menu Heróis abrir (Cap. 5) |
+| A2 | Gemas compram manuais. **Revisto na [seção 9](#9-armas-celestiais): vira opção; a base vem da campanha** | Nova ação ao lado da 103 em `challenges_runtime.h:1080`: 100 gemas → item 6001 ×100, e 1.000 → ×1.000. Cartão em `shop.html`, 16 idiomas. Reusar o diário de transação de `perform_shop_coin_exchange` (`offline_bridge.cpp:2517`), que hoje só credita ouro | S4 no Cap. 20: manuais de 52,9 para cerca de 9,5 dias. Dá uma escolha às gemas | Mostrar só depois de o menu Heróis abrir (Cap. 5) |
 | A3 | Vencer o Cap. 1 abre Loja e Equipamento | `offline_bridge.cpp:5988`: `if (level >= 2)` → `if (level >= 2 || chapter1_passed)` | S1 em cerca de 4 min para quem vence | Quem já passou do Cap. 1 no nível 1 também ganha o acesso |
 | A4 | Botão de anúncio do Desafio Diário | Preferível: esconder "Reivindicação Dupla" e somar os 50% ao prêmio normal. `activity_runtime.h`, `daily_challenge_kill_reward` ou o crédito de `end_activity_hook`; a linha 472 sai | Ninguém perde ouro por escolher o botão errado; some a palavra "anúncios" | A tela `UIFightFailDaily` precisa de um hook novo |
 
@@ -255,11 +255,13 @@ Perfil do dia 14: conta 44, cinco peças roxas no nível 40, herói no 15, arma 
 - Uma partida por linha: a direção é clara, o tamanho exato do salto não.
 - **O freio é a vida.** Com esse equipamento (9.785 de vida), o herói aguenta 6 golpes comuns no Cap. 30, 2 no 60 e nenhum no 100. No Cap. 60 nem a Varinha passou da fase 4.
 
-Ou seja, a estratégia "Celestial primeiro, equipamento depois" é mesmo a melhor hoje, e o equipamento continua obrigatório: ele define até onde se chega.
+Focar primeiro na Celestial é **um** dos caminhos (ideia do usuário), não o jeito certo de jogar: o jogo não ensina nenhum, e este estudo não comparou estratégias. O equipamento define até onde se chega em qualquer uma.
+
+**Regra para o plano (usuário, 31/12/2026):** nenhum ajuste pode depender de o jogador seguir uma estratégia. Quem divide as gemas entre armas, equipamento e herói também precisa evoluir bem. Os prazos de Celestial acima valem só para quem gasta todas as gemas nela; com metade das gemas, demoram cerca do dobro.
 
 ### O que muda no plano
 
-- **A2 perde força.** Levar o herói do 20 ao 30 com a troca custaria 101.700 gemas, 63% de uma Celestial comum. Melhor aumentar os manuais direto, como o ouro de combate já foi multiplicado por 3 na v163:
+- **A2 deixa de ser a solução única, mas continua válida como escolha.** Levar o herói do 20 ao 30 só com a troca custaria 101.700 gemas, 63% de uma Celestial comum; quem não souber disso não pode ficar preso. A base deve vir de jogar, como o ouro de combate multiplicado por 3 na v163, e a troca fica para quem prefere investir no herói:
 
 | Trecho do herói (capítulo) | Dias hoje | Manuais da campanha ×3 | Manuais nos ganhos parados | Os dois |
 |---|---:|---:|---:|---:|
