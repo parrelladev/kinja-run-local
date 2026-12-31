@@ -372,3 +372,56 @@ Três jeitos de jogar: foca as gemas na arma; divide entre arma e equipamento; *
 O pacote substitui o ×3 e a troca por gemas da seção 9: resolve o herói com o que já sobra, sem disputar com armas e equipamento. F3 quase não muda o prazo; serve para o nível voltar a valer alguma coisa.
 
 **O que a conta não vê:** a força que um herói melhor acrescenta. Ele deve encurtar o Cap. 150, e F4 existe em parte para compensar isso; é preciso medir no jogo depois de implementar. Também supõe conquistas distribuídas por igual em 150 dias e nenhum gasto de cristal fora dos talentos.
+
+## 12. Implementação e segunda rodada
+
+Branch `feature/progressao-justa`, 31/12/2026. O usuário aprovou o plano e pediu uma nova rodada de testes.
+
+### O que entrou
+
+| Regra | Valor | Onde |
+|---|---|---|
+| Morrer antes do chefe | metade do ouro e do XP, todos os pergaminhos sorteados, sem gemas; desistir pela pausa não paga | `early_defeat_payout`, `collect_early_defeat_scrolls`, `end_game_hook` |
+| Cair no chefe | como antes, e agora mantém os manuais | `collect_boss_defeat_scrolls` |
+| Loja e Equipamento | abrem na vitória do Cap. 1 ou no nível 2 | `set_local_opening_functions` |
+| Manuais dos inimigos | em dobro | `kHeroManualDropMultiplier` |
+| Cristais que sobram | 1 → 300 manuais, na Loja; guarda os dos talentos até 10 níveis à frente | `crystal_exchange.h`, ação 104, `shop.html` |
+| Níveis 101 a 200 | 5.000 manuais cada, além das gemas | `level_manuals` |
+| Pergaminhos dos desafios | crescem metade depois do Cap. 50 | `training_pack` |
+| Especial Celestial | parte da vida de 60% (arma no nível 1) a 100% (nível 200); o texto nas 16 línguas avisa | `primordial_life_permille` |
+| Prêmios sem uso | 100001 a 100004 e 300101 viram chaves; os do save são convertidos uma vez | `usable_prize`, `convert_dead_prizes` |
+| Desafio Diário | o bônus de 50% do ouro vem no prêmio, e a oferta de anúncio some | `end_activity_hook`, `hide_daily_ad_hook` |
+| Tela de derrota | não manda mais à Loja | `game_text_fixes.h` |
+
+**Por que não freei mais o primeiro mês pelos prêmios.** Simulei cortar os pergaminhos desde o Cap. 20, e até pela metade desde o começo: o dia 30 cai só do Cap. 79 para o 74 ou 75, porque os inimigos iniciais são fracos, e o Cap. 150 passa de 14 meses. O freio que entrou é o do especial. Se o começo ainda parecer fácil, a próxima alavanca é a força dos inimigos entre os Caps. 10 e 70, não o prêmio.
+
+### O que se viu no jogo
+
+BlueStacks, cópia isolada, mesmo piloto. Os 21 testes automáticos passaram, com os C++ executados no emulador.
+
+| Sessão | Antes | Agora |
+|---|---|---|
+| Jogador novo, Cap. 1, derrotas nas fases 9 e 9 | 0 | 697 de ouro e 232 de XP; 705 e 235 |
+| Primeira vitória | conta 1, Loja trancada, item sem ícone | conta 1, **Loja, Talentos e Equipamento abertos**, uma chave |
+| Cap. 10, derrota no chefe | manuais perdidos | 6.510 de ouro, 3.255 gemas e **780 manuais** |
+| Cap. 30, Varinha Celestial no nível 45 | fase 9, 95 abates | fase 8, 68 abates; 3.762 de ouro e 9 pergaminhos na derrota |
+| Desafio Diário, perfil do Cap. 20 | 49.140 de ouro, mais o botão de anúncio | 74.340 de ouro num botão só |
+| Desistir na campanha | 0 | 0 |
+| Troca de cristais | não havia | 10 → 3.000 manuais; "Todos" parou nos 180 dos próximos talentos |
+| Completar o nível 101 | 100 gemas | 100 gemas e 5.000 manuais |
+| Save com prêmios sem uso | ficavam parados | viraram chaves, uma vez só |
+
+![Derrota paga, menus abertos no nível 1 e Desafio Diário sem anúncio](images/progression-new-rules.jpg)
+
+O cartão da troca foi visto no navegador, nas 16 línguas a 360 px, sem corte. **Não visto:** o cartão dentro do jogo, celular, traduções revisadas por falantes e o ritmo real ao longo de dias.
+
+### Defeito antigo: o Desafio Diário trava
+
+No meio da partida, a posição do herói vira inválida ("Infinity or NaN", em `PlayerCtrl.DoUpdate`): ele some e a corrida não anda. **Não vem destas mudanças:** aconteceu também na `main`.
+
+| Versão | Travou | Terminou |
+|---|---:|---:|
+| Esta branch | 4 | 2 |
+| `main` (código da v3.2.0) | 1 | 3 |
+
+A diferença entre as versões não é significativa, e nada do que mudou aqui roda durante a partida. Travou nas fases 1, 2, 6, 6 e 10, segundos depois do último abate, sem chamada do bridge por perto. Todas no mesmo dia (mesmos modificadores e mesma região), com o piloto arrastando de um lado para o outro. **Só visto no Desafio Diário:** a campanha não travou em nenhuma das sessões. O botão de pausa não responde nessa hora, mas o Voltar do Android abre a pausa, e Encerrar paga o acumulado. Falta saber a causa e se acontece no celular.
