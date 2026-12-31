@@ -1180,5 +1180,11 @@
     "package": "com.habby.kinjarun.offline.audit1",
     "apkSha256": "326E70593B4004CF9394CAB0B7D3C011A991822115CF55706812340104DAAA5A",
     "nativeSha256": "9affa2bdac51695810717d2160e6f9621d14f9a81732fc947c741b6df6f6f839"
+  },
+  {
+    "buildId": "v3.2.0-lab-energy2",
+    "package": "com.habby.kinjarun.offline.audit1",
+    "apkSha256": "384F212072BB8E1A272A8333FEBBF310DFA4F97FEE0D29FCA3215154C98574C3",
+    "nativeSha256": "9affa2bdac51695810717d2160e6f9621d14f9a81732fc947c741b6df6f6f839"
   }
 ]

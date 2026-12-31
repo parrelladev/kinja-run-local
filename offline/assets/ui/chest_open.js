@@ -501,7 +501,9 @@
     var m = /^([qs])([1-6])$/.exec(r.frame || '');
     var tier = m ? +m[2] : 0;
     front.classList.add(!m ? 'f-item' : m[1] === 's' ? 'f-hex' : 'f-equip');
-    frameTile(front, !m ? 12 : (m[1] === 's' ? 5 : -1) + tier);
+    // Itens sem raridade de peça (chaves, manual): o item_kuang do jogo é roxo e some nesta tela;
+    // usam o azul quality_3, sem o losango (decisão do usuário).
+    frameTile(front, !m ? 2 : (m[1] === 's' ? 5 : -1) + tier);
     return tier;
   }
 
