@@ -5,7 +5,8 @@
 normal: as the player gets it. rush: without the fixed pauses, so only the wait for the engine
 protects the start. crash: without that wait either, which must close the game (it proves that the
 test sees the defect). Needs a -QaChannel build. --apk reinstalls it before each opening, because
-the first opening after an install is the slowest one. Rounds stop after --seconds (default 100).
+the first opening after an install is the slowest one. Rounds stop after --seconds (default 60).
+Keep them short: after some 60 openings in a row BlueStacks ran out of video memory and froze.
 """
 import argparse, sys, time
 import kinja_qa
@@ -15,7 +16,7 @@ def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument('--mode', choices=('normal', 'rush', 'crash'), default='normal')
     a.add_argument('--times', type=int, default=10)
-    a.add_argument('--seconds', type=float, default=100)
+    a.add_argument('--seconds', type=float, default=60)
     a.add_argument('--apk')
     a.add_argument('--serial')
     o = a.parse_args()
