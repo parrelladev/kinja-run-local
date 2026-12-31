@@ -12,7 +12,7 @@ O que foi combinado ou proposto e ainda não está pronto. Ao concluir um item, 
 
 **Progressão (branch `feature/progressao-justa`, 31/12/2026).** Regras novas implementadas e vistas no BlueStacks; falta o usuário jogar e decidir se entram na próxima versão. Depois da v3.2.0. Detalhes: [PROGRESSION_HEALTH_V3_2](../testing/PROGRESSION_HEALTH_V3_2.md#12-implementação-e-segunda-rodada). Fora desta leva: "Unir tudo" até a vermelha, progresso da Celestial na tela e modo difícil (441 fases prontas nos arquivos).
 
-**Desafio Diário trava.** O herói some no meio da partida, também na v3.2.0. Cinco vezes em dez no BlueStacks; causa desconhecida ([evidência](../testing/PROGRESSION_HEALTH_V3_2.md#defeito-antigo-o-desafio-diário-trava)).
+**O herói some e a partida trava.** Defeito do jogo original, também na v3.2.0. Corrigido na branch `feature/progressao-justa` ([HERO_VANISHES](../testing/HERO_VANISHES.md)); falta decidir se a correção entra na v3.2.0 antes de publicar.
 
 **Equilíbrio (medido em 27/12/2026).** O cálculo anterior, que punha a Lâmina cerca de 40% abaixo do Robin e do Mago, **estava errado**: não contava que as shurikens acertam os inimigos várias vezes. Na [arena](QA_CHANNEL.md#arena-de-teste-medir-a-força-de-um-herói), ela empata no começo, fica no mesmo nível no meio e, no máximo, bate cerca de 50% mais forte que o Arqueiro. Não precisa de mais ataque para virar SR; a proposta de atributos [11, 99] e habilidade a cada 4 s está descartada. Contra um inimigo só, ela fica cerca de 25% abaixo da Espadalma e do Arqueiro: as shurikens precisam saltar entre inimigos. O saldo é um herói de grupos, equilibrado com os outros. Falta medir em chefe de verdade.
 

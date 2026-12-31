@@ -242,6 +242,8 @@ void (*arena_tick)() = nullptr;
 // test_camera.h, included later.
 std::string (*camera)(const std::vector<std::string>&) = nullptr;
 void (*camera_tick)() = nullptr;
+void (*probe_tick)() = nullptr;  // test_probe.h
+std::string (*probe)(const std::vector<std::string>&) = nullptr;
 
 inline bool holds(Game& g, const std::vector<std::string>& r) {  // wait <milliseconds> <condition> [arguments]
     const std::string& what = r[2];
@@ -292,6 +294,7 @@ inline bool holds(Game& g, const std::vector<std::string>& r) {  // wait <millis
             Roots roots;
             out = grant_local_currency_reward(0, std::atoi(r[1].c_str()), roots) ? "{\"ok\":true}" : error(last_error);
         }
+        else if (c == "probe" && r.size() == 2 && probe) out = probe(r);
         else if (c == "put" && r.size() == 3) out = put_save(r[1], r[2]);
         else if (c == "act" && r.size() == 3) {  // what a button of the HTML pages does: shop, challenges, activities
             const int32_t action = std::atoi(r[1].c_str()), arg = std::atoi(r[2].c_str());
@@ -319,6 +322,7 @@ inline bool holds(Game& g, const std::vector<std::string>& r) {  // wait <millis
 inline void tick() {
     if (arena_tick) arena_tick();
     if (camera_tick) camera_tick();
+    if (probe_tick) probe_tick();
     if (waiting.load(std::memory_order_relaxed)) serve();
 }
 

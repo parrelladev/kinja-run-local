@@ -6232,6 +6232,7 @@ namespace activity_rt { inline bool is_in_activity_fight(Roots& roots); }
 #include "pause_runtime.h"
 #include "death_runtime.h"
 #include "activity_runtime.h"
+#include "physics_guard.h"
 #include "secret_runtime.h"
 #ifdef KINJA_OFFLINE_QA_CHANNEL
 #include "qa_channel.h"
@@ -6240,6 +6241,7 @@ namespace activity_rt { inline bool is_in_activity_fight(Roots& roots); }
 #ifdef KINJA_OFFLINE_QA_CHANNEL
 #include "test_arena.h"
 #include "test_camera.h"
+#include "test_probe.h"
 #endif
 #include "extra_heroes_runtime.h"
 #include "idle_panel.h"
@@ -8614,6 +8616,7 @@ bool install_hook(void* library) {
             LOGE("Could not replace online collective fusion helper: %s", last_error.c_str());
     } else LOGE("Could not configure collective equipment-fusion task: %s", last_error.c_str());
     activity_rt::install_hooks(base);
+    physics_guard::install_hooks(base);
     secret_rt::install_hooks(base);
     Klass fusion_ui = find_class("", "UICompoundEquipTips");
     Method selection_update = fusion_ui ? find_method(fusion_ui, "UpdateCompoundList", {}) : nullptr;
