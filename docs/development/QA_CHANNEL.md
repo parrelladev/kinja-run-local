@@ -35,6 +35,7 @@ A cópia de teste abre por cima do jogo do usuário. **Perguntar antes** se ele 
 | `labels <tela>` | Textos à vista |
 | `save <arquivo>`, `put` | Lê um save; troca saves e reinicia, para começar de um estado escolhido |
 | `act <ação> <argumento>` | O mesmo que um botão das páginas HTML: Loja (101 a 103), resgates dos Desafios (1 a 7) e Atividades (701 a 706). Esperar uns 5 s depois de abrir a Home antes da 701. Só pelo Python: `game.must('act', 101, 1010)` |
+| `probe stop`, `probe break`, `probe read` | Faz o próximo pulo encontrar o relógio parado, com a proteção (`stop`) ou sem ela (`break`, mostra o defeito do original), e diz o resultado. Quando a posição do herói fica inválida, os últimos 150 quadros vão para o log ("PROBE"). Só pelo Python: `game.must('probe', 'stop')` |
 | `exp <n>` | Dá EXP de conta com a Home aberta, para testar a subida de nível |
 | `arena on <velocidade>`, `off`, `seed`, `measure`, `read` | Arena de teste, abaixo |
 | `record <quadros> <por segundo> <pasta>`, `recorded` | Grava o herói 3D da tela de heróis, sem o fundo (`tools/assets/record_heroes.py`) |

@@ -30,8 +30,8 @@ import com.unity3d.player.UnityPlayerActivity;
 
 /** Launcher subclass retaining all original Unity lifecycle behavior. */
 public final class OfflineActivity extends UnityPlayerActivity {
-    private static final int CURRENT_VERSION_CODE = 30200; // 3.2.0
-    private static final String CURRENT_DISPLAY_VERSION = "3.2.0";
+    private static final int CURRENT_VERSION_CODE = 30201; // 3.2.1
+    private static final String CURRENT_DISPLAY_VERSION = "3.2.1";
     private static final String GITHUB_RELEASE_PREFIX = "https://github.com/parrelladev/kinja-run-local/";
     /** Minimum gap between two "new version" popups for the same tag after "Later"/back. */
     private static final long UPDATE_PROMPT_SNOOZE_MS = 24L * 60L * 60L * 1000L;

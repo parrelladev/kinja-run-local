@@ -168,7 +168,7 @@ Nada abaixo foi implementado. Cada item pede build, teste e decisão próprios.
 | # | Mudança | Onde e valor | Efeito esperado | Cuidado |
 |---|---|---|---|---|
 | A1 | Derrota antes do chefe paga metade | `combat_exp.h`: `early_defeat_payout(total) = total / 2`. `offline_bridge.cpp`, `end_game_hook`: novo caso `!passed && !boss_partial_payout && !pause_rt::quit_requested` nas linhas 5623, 5664, 5688 e 5700; pergaminhos por `collect_boss_defeat_scrolls` sem o piso | S7 de 0 a 50%. As três derrotas do jogador novo renderiam 1.342 de ouro e 447 de XP | Desistir continua pagando zero. Não contar como chegada ao chefe em `record_combat` |
-| A2 | Gemas compram manuais. **Revisto na [seção 9](#9-armas-celestiais): preferir manuais sem gastar gemas** | Nova ação ao lado da 103 em `challenges_runtime.h:1080`: 100 gemas → item 6001 ×100, e 1.000 → ×1.000. Cartão em `shop.html`, 16 idiomas. Reusar o diário de transação de `perform_shop_coin_exchange` (`offline_bridge.cpp:2517`), que hoje só credita ouro | S4 no Cap. 20: manuais de 52,9 para cerca de 9,5 dias. Dá uma escolha às gemas | Mostrar só depois de o menu Heróis abrir (Cap. 5) |
+| A2 | Gemas compram manuais. **Revisto na [seção 9](#9-armas-celestiais): vira opção; a base vem da campanha** | Nova ação ao lado da 103 em `challenges_runtime.h:1080`: 100 gemas → item 6001 ×100, e 1.000 → ×1.000. Cartão em `shop.html`, 16 idiomas. Reusar o diário de transação de `perform_shop_coin_exchange` (`offline_bridge.cpp:2517`), que hoje só credita ouro | S4 no Cap. 20: manuais de 52,9 para cerca de 9,5 dias. Dá uma escolha às gemas | Mostrar só depois de o menu Heróis abrir (Cap. 5) |
 | A3 | Vencer o Cap. 1 abre Loja e Equipamento | `offline_bridge.cpp:5988`: `if (level >= 2)` → `if (level >= 2 || chapter1_passed)` | S1 em cerca de 4 min para quem vence | Quem já passou do Cap. 1 no nível 1 também ganha o acesso |
 | A4 | Botão de anúncio do Desafio Diário | Preferível: esconder "Reivindicação Dupla" e somar os 50% ao prêmio normal. `activity_runtime.h`, `daily_challenge_kill_reward` ou o crédito de `end_activity_hook`; a linha 472 sai | Ninguém perde ouro por escolher o botão errado; some a palavra "anúncios" | A tela `UIFightFailDaily` precisa de um hook novo |
 
@@ -255,11 +255,13 @@ Perfil do dia 14: conta 44, cinco peças roxas no nível 40, herói no 15, arma 
 - Uma partida por linha: a direção é clara, o tamanho exato do salto não.
 - **O freio é a vida.** Com esse equipamento (9.785 de vida), o herói aguenta 6 golpes comuns no Cap. 30, 2 no 60 e nenhum no 100. No Cap. 60 nem a Varinha passou da fase 4.
 
-Ou seja, a estratégia "Celestial primeiro, equipamento depois" é mesmo a melhor hoje, e o equipamento continua obrigatório: ele define até onde se chega.
+Focar primeiro na Celestial é **um** dos caminhos (ideia do usuário), não o jeito certo de jogar: o jogo não ensina nenhum, e este estudo não comparou estratégias. O equipamento define até onde se chega em qualquer uma.
+
+**Regra para o plano (usuário, 31/12/2026):** nenhum ajuste pode depender de o jogador seguir uma estratégia. Quem divide as gemas entre armas, equipamento e herói também precisa evoluir bem. Os prazos de Celestial acima valem só para quem gasta todas as gemas nela; com metade das gemas, demoram cerca do dobro.
 
 ### O que muda no plano
 
-- **A2 perde força.** Levar o herói do 20 ao 30 com a troca custaria 101.700 gemas, 63% de uma Celestial comum. Melhor aumentar os manuais direto, como o ouro de combate já foi multiplicado por 3 na v163:
+- **A2 deixa de ser a solução única, mas continua válida como escolha.** Levar o herói do 20 ao 30 só com a troca custaria 101.700 gemas, 63% de uma Celestial comum; quem não souber disso não pode ficar preso. A base deve vir de jogar, como o ouro de combate multiplicado por 3 na v163, e a troca fica para quem prefere investir no herói:
 
 | Trecho do herói (capítulo) | Dias hoje | Manuais da campanha ×3 | Manuais nos ganhos parados | Os dois |
 |---|---:|---:|---:|---:|
@@ -314,7 +316,7 @@ Cálculo dia a dia: 30 min por dia, todos os desafios e eventos, no máximo trê
 | Alavanca | Muito bom | Médio | Comentário |
 |---|---:|---:|---|
 | Hoje | 221 dias | 344 | |
-| **E1.** Depois do Cap. 50, os prêmios dos desafios crescem metade do que crescem hoje | 258 | 400 | `scaled_daily_gold` e o XP de `training_pack` (`challenges.h`). Ninguém perde o que já ganha; só deixa de crescer tão rápido. **Recomendada** |
+| **E1.** Depois do Cap. 50, os prêmios dos desafios crescem metade do que crescem hoje | 258 | 400 | os **pergaminhos** de `training_pack` (`challenges.h`): depois do 50, `2 + 5 + (cap − 50)/20` no lugar de `2 + cap/10`. **Corrigido:** a primeira versão apontava o ouro e o XP, e reduzir só eles não muda o prazo ([seção 11](#11-os-quatro-eixos-juntos)). Ninguém perde o que já ganha; só deixa de crescer tão rápido. **Recomendada** |
 | E1 forte: param de crescer no Cap. 30 | 361 | 556 | Passa do ponto para o jogador médio |
 
 - **E2, modo difícil.** Os arquivos do jogo trazem **441 fases** prontas (Caps. 4 a 150, três níveis cada: `DifficultChapterCfg`), sem rota offline. É a melhor resposta ao "acabou": quem fecha o 150 volta mais forte por um motivo. Exige projeto próprio.
@@ -323,3 +325,50 @@ Cálculo dia a dia: 30 min por dia, todos os desafios e eventos, no máximo trê
 **Ordem revista:** A3 e B3; A1 sem gemas; E1; manuais ×3; D1 e D3; A4 e B1; depois D2 e E2, que pedem decisão.
 
 **Limites desta conta:** a vida além do dia 14 foi estimada pela do equipamento, com o bônus de talentos e herói fixo em 2,5 vezes (medido no jogo); talentos e herói melhores aceleram. Supõe que a qualidade das peças acompanha o nível. "Golpes que aguenta" é uma simplificação da habilidade. Os prazos servem para comparar alternativas, não como previsão exata.
+
+## 11. Os quatro eixos juntos
+
+Enquadramento do usuário (31/12/2026): a progressão é justa quando **cristais azuis, nível da conta, herói e arma** andam no mesmo passo. Tudo aqui é **[cálculo]**, com 30 min por dia e um jogador médio (precisa aguentar 4 golpes).
+
+Três jeitos de jogar: foca as gemas na arma; divide entre arma e equipamento; **sem plano** (faz 60% dos desafios, troca um terço das gemas por ouro e divide os manuais e fragmentos entre dois heróis).
+
+### Como está hoje
+
+| Dia | Conta | Talentos comuns | Talentos azuis (de quantos o nível já abriu) | Cristais sobrando | Herói | Arma |
+|---|---:|---:|---:|---:|---:|---|
+| 7 | 37 | 84 de 84 | 11 de 13 | 12 | 15 | vermelha, nível 43 |
+| 14 | 52 | 114 de 114 | 16 de 16 | 30 | 21 | Celestial, 65 |
+| 30 | 74 | 158 de 158 | 20 de 20 | 188 | 31 | Celestial, 95 |
+| 60 | 88 | 186 de 186 | 23 de 23 | 526 | 43 | Celestial, 123 |
+| 120 | 105 | 210 de 210 | 26 de 26 | 1.270 | 60 | Celestial, 155 |
+| 365 | 171 | todos | todos | **3.089** | 100 | Celestial, 277 |
+
+(Jogador que divide as gemas. O que foca na arma chega à Celestial no dia 9 em vez do 13 e fica igual no resto. O sem plano chega no 17, está na conta 70 e no herói 25 no dia 30, e no Cap. 135 em um ano.)
+
+- **Arma: rápida demais no começo.** Vermelha em uma semana, seja qual for o plano.
+- **Herói: o mais lento.** Fica na metade do nível da conta e só chega ao 100 perto do dia 320; sem plano, passa de um ano.
+- **Cristais: faltam na primeira semana e sobram para sempre depois.** A árvore azul inteira custa 501. Do dia 14 em diante quem segura os talentos é o nível, não o cristal.
+- **Nível da conta: vazio do 101 ao 200.** Todos os talentos, comuns e azuis, terminam no nível 100, perto do dia 100. Depois disso o nível só dá 100 gemas.
+- **Equipamento e Cap. 150:** seguem os pergaminhos. No Cap. 100, os desafios dão 135 de cada tipo por dia; combate, 41; eventos, 21; ganhos parados, 20.
+
+### Pacote proposto
+
+| # | Mudança | Valor | Onde |
+|---|---|---|---|
+| F1 | Manuais na campanha | ×2 | `collect_local_combat_drop` (`offline_bridge.cpp:3208`) |
+| F2 | Cristal que sobra vira manual | 1 cristal → 300 manuais, só do que passa do necessário para os próximos talentos | ação nova na Loja, ao lado da 103 (`challenges_runtime.h`) |
+| F3 | Níveis 101 a 200 dão algo | 5.000 manuais por nível, além das 100 gemas | `reward_ledger.h`, `plan_level_rewards` |
+| F4 | Pergaminhos dos desafios crescem metade depois do Cap. 50 | `2 + 5 + (cap − 50)/20` | `challenges.h`, `training_pack` |
+
+| Resultado | Hoje | Com o pacote |
+|---|---:|---:|
+| Herói no dia 30 / 60 / 120 | 31 / 43 / 60 | 40 / 57 / 83 |
+| Primeiro herói no 100 | dia 322 | dia 168 |
+| O mesmo, jogando sem plano | mais de 400 | dia 322 |
+| Cristais sem uso em um ano | 3.089 | perto de zero |
+| Cap. 150, jogador médio | dia 336 | dia 391 |
+| Cap. 150, muito bom | dia 216 | dia 252 |
+
+O pacote substitui o ×3 e a troca por gemas da seção 9: resolve o herói com o que já sobra, sem disputar com armas e equipamento. F3 quase não muda o prazo; serve para o nível voltar a valer alguma coisa.
+
+**O que a conta não vê:** a força que um herói melhor acrescenta. Ele deve encurtar o Cap. 150, e F4 existe em parte para compensar isso; é preciso medir no jogo depois de implementar. Também supõe conquistas distribuídas por igual em 150 dias e nenhum gasto de cristal fora dos talentos.
