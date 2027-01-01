@@ -572,7 +572,7 @@ const Shop = {
     ChestFX.open({
       chestType: rv.chestType,
       title: titles[rv.chestType] || t.tBronze,
-      rewards: rv.rewards.map((r) => ({ id: r.id, name: clean(r.name), sprite: r.sprite || "", rarity: r.rarity, qty: r.qty })),
+      rewards: rv.rewards.map((r) => ({ id: r.id, name: clean(r.name), sprite: r.sprite || "", rarity: r.rarity, frame: r.frame, part: r.part, qty: r.qty })),
       again: { enabled: again.enabled !== false, icon: again.icon || "", cost: again.cost ? fmt(again.cost) : "" }
     }).then((res) => {
       if (res && res.action === "again") this.buyChest(rv.chestId);

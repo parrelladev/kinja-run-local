@@ -1,6 +1,15 @@
 # Builds normais anteriores
 
-Registro histórico: hashes, testes e situação de cada build normal até a v3.1.0, da mais nova para a mais antiga. Saiu do guia em 27/12/2026, sem mudança no texto. A build atual está no [guia](../../MAINTENANCE_GUIDE.md#build-normal-atual); todos os BuildIds estão em [build-history.json](../development/build-history.json).
+Registro histórico: hashes, testes e situação de cada build normal até a v3.2.0, da mais nova para a mais antiga. Saiu do guia em 27/12/2026, sem mudança no texto. A build atual está no [guia](../../MAINTENANCE_GUIDE.md#build-normal-atual); todos os BuildIds estão em [build-history.json](../development/build-history.json).
+
+## Build normal v3.2.0 — compilada e assinada; publicada no GitHub em 27/12/2026 (substituída por v3.2.1)
+
+`v3.2.0`: tudo desde a v3.1.0. Arqueiro do Bosque ([HERO_ROBIN](../testing/HERO_ROBIN.md)) e Mago das Sombras ([HERO_MAGE](../testing/HERO_MAGE.md)); escolha do primeiro herói ([FIRST_HERO](../testing/FIRST_HERO.md)); escolha de quem recebe os fragmentos ([HERO_FRAGMENTS_V151](../testing/HERO_FRAGMENTS_V151.md)); Lâmina SR ([HERO_BLADE_SR](../testing/HERO_BLADE_SR.md)); desafios refeitos ([CHALLENGES_V3_2](../testing/CHALLENGES_V3_2.md)); abertura mais rápida, imagem de carregamento e botão Baixar ([LOADING_SCREEN](../development/LOADING_SCREEN.md)); rede fechada para anúncios e estatística ([SECURITY](../../SECURITY.md)); ganhos parados sem a Volta Rápida ([IDLE_GAINS_V3_2](../testing/IDLE_GAINS_V3_2.md)); pista errada ao trocar de capítulo ([CHAPTER_TRACK_V3_1](../testing/CHAPTER_TRACK_V3_1.md)); textos corrigidos ([GAME_TEXT_FIXES](../testing/GAME_TEXT_FIXES.md)). Commit `4de2130`, gerada por `new-normal-build.ps1`. Notas em [v3.2.0](../releases/v3.2.0.md).
+
+- APK `build/kinja-run-offline-v3.2.0.apk`, SHA-256 `ABDCB023D68C12ED85D6422F1E26FEA9FFDBAAB6692FB91AA426D3E3100C5660`.
+- `libkinjaoffline.so` SHA-256 `3CC2A56D13825BF8DADD1D0230E6506803CADE22AEF401CB87A7F129C87E6812`, igual à do APK.
+- Os testes de host passaram, com os C++ no emulador. `test_heroes.py` e `test_first_hero.py` passaram na cópia de teste anterior à aba semanal; ela foi conferida à parte. O usuário testou do zero a `first10` e considerou a versão estável; o ajuste dos prêmios, a escolha dos fragmentos, a rede fechada, os ganhos parados e a aba semanal vieram depois.
+- Versões até a v3.1.0 recusam um backup feito aqui, e os desafios delas param com o save novo.
 
 ## Build normal v3.1.0 — compilada e assinada; testada pelo usuário (relato) (substituída por v3.2.0)
 

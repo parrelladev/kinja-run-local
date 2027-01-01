@@ -1270,7 +1270,11 @@ inline bool on_click(Obj go) {
 #endif
     if (text != kButtonName) return false;
     // Tapped with nobody on screen, the special waits instead of being wasted.
-    if (charge.ready) armed = true;
+    if (charge.ready && !armed) {
+        armed = true;
+        challenges_rt::play_special_sound();
+        LOGI("Primordial special tapped weapon=%d", def().weapon);
+    }
     return true;
 }
 

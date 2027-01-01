@@ -6,9 +6,9 @@
 
 **No server, no ads, and new content.**
 
-[**⬇️ Download the latest version**](https://github.com/parrelladev/kinja-run-local/releases/latest) · [What's new](docs/releases/v3.2.0.md) · [Telegram group](https://t.me/+qQOFTsU3Vyw0YWFh) · [Report a problem](https://github.com/parrelladev/kinja-run-local/issues)
+[**⬇️ Download the latest version**](https://github.com/parrelladev/kinja-run-local/releases/latest) · [What's new](docs/releases/v3.2.1.md) · [Telegram group](https://t.me/+qQOFTsU3Vyw0YWFh) · [Report a problem](https://github.com/parrelladev/kinja-run-local/issues)
 
-Version **v3.2.0** · Android · 16 languages · tested on a phone and on BlueStacks
+Version **v3.2.1** · Android · 16 languages · tested on a phone and on BlueStacks
 
 </div>
 

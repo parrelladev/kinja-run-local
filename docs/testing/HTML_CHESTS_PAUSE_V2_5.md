@@ -65,6 +65,22 @@ Duas telas novas no `WebView` compartilhado. Elas partem de dois protótipos ent
 - **Barra inferior:** continua ativa durante a revelação. Trocar de aba fecha a Loja (`on_reset_tab`). A compra já está gravada, então o efeito é só visual.
 - **Fluxo nativo antigo:** os hooks da `UIOpenChest` (`DoClose`, `OnClickAgain` e as guardas) continuam instalados para a Loja original, mas a Nova Loja não passa mais por eles.
 
+### Fundo dos itens (31/12/2026)
+
+O fundo de cada item era um gradiente CSS da página, com cor pela raridade. Agora são os sprites do jogo, na regra lida no disassembly:
+
+| Item | Fundo | Origem |
+|---|---|---|
+| Equipamento | `quality_1` a `quality_6`, pela qualidade; o losango `quality_part<n>` com o tipo da peça (`equip_part<n>`) no canto | `EquipItem.UpdateItem` (`0x2c312b0`), que a `UIOpenChest` original usa |
+| Sanguis (`EquipCfg.special` maior que 1) | `S_quality_<n>`, o hexágono | mesmo método |
+| Chaves e Manual do Herói | `quality_3` (azul), sem o losango | decisão do usuário (31/12/2026): o `item_kuang` do `GoodsItem` original é roxo e some no fundo roxo da tela |
+
+- O payload leva `frame` (`q1`–`q6`, `s1`–`s6`, `item`) e `part`; a regra está em `equip_frame` (`ui_payloads.h`), com teste.
+- Os 25 sprites ficam em um arquivo só, `item_frames.webp`, gerado por `extract_ui_sprites.py`.
+- Peça divina usa o fundo da própria qualidade (roxo), como no jogo, e não mais o arco-íris da página. As asas douradas do jogo (`UI_special1`) são um efeito da Unity e não aparecem aqui. O brilho atrás da carta e as partículas continuam da página.
+- O verso da carta, antes de revelar, é o `quality_1` (cinza) com o "?" (pedido do usuário).
+- **Validação (BlueStacks, 900×1600, 31/12/2026):** oito aberturas ×10 do Baú de Equipamentos com fundos verde, azul e roxo, peças Sanguis no hexágono e a Chave Divina no azul; o verso cinza durante a animação. Peça única, cinza e divina vistas só no navegador. `ui_payloads_test` passou. Está na `v3.2.0-lab-energy3`; celular não testado.
+
 ### Sprites
 
 `tools/assets/extract_ui_sprites.py` lê do APK 1.9.1 (com o hash conferido):

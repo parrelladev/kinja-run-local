@@ -56,6 +56,7 @@ Scripts próprios do projeto. Binários de terceiros (JDK, build-tools, NDK, ADB
 | `qa/test_heroes.py` | Testa todos os heróis de ponta a ponta em cerca de três minutos. |
 | `qa/test_first_hero.py` | Começa um jogo novo com cada herói. Apaga os dados da cópia de teste. |
 | `qa/stress_first_hero.py` | Repete o fluxo jogador novo → página 3D → Home → Desafios em voltas para detectar travamento gráfico. Apaga os dados da cópia de teste a cada volta. |
+| `qa/stress_start.py` | Abre a cópia de teste muitas vezes e conta quedas antes de o bridge ficar pronto; `--mode rush` tira as pausas e `--mode crash` força a queda antiga. Blocos curtos: o emulador perde memória de vídeo. |
 | `qa/measure_heroes.py` | Mede o dano por segundo de cada herói na arena de teste. |
 
 ## Saves de teste

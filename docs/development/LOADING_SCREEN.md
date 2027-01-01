@@ -62,6 +62,21 @@ A Unity pergunta por permissões em toda abertura. No Android 13+ o sistema recu
 
 **Uma queda sem explicação.** Em cerca de 120 aberturas forçadas, o jogo fechou uma vez, 1 s depois de abrir, dentro de `libunity.so` (`0x584020`), na partida do motor. Não se repetiu nas mesmas condições (29 vezes na versão nova, 28 na antiga). Por prudência, nada nosso mexe mais no código nesse primeiro segundo; depois disso, 26 aberturas seguidas sem queda. O BlueStacks também travou uma vez, depois de umas 150 aberturas na mesma sessão dele. A causa não é conhecida, e a relação com esta mudança não está provada nem descartada.
 
+**Queda na abertura, corrigida (31/12/2026).** Na primeira abertura depois de instalar a `energy-qa1`, o jogo fechou 0,4 s depois de a Unity registrar o início: SIGSEGV do nosso worker em `libil2cpp.so` e SIGABRT na UnityMain (`0xdebf6c`). `wait_for_game` esperava 2 s fixos depois de a biblioteca carregar e chamava o IL2CPP; numa abertura lenta, o motor ainda estava ligando.
+
+- **Correção.** Depois da pausa, `wait_for_engine` espera `Runtime::Init` (`0xd9ab94`) terminar. Ela segura uma trava (`0x4a95da0`) do começo ao fim e soma um contador (`0x4a95e08`) com a trava na mão: contador maior que 0 e trava livre só acontece com o motor pronto. O bridge só lê as duas palavras, depois de conferir quatro instruções de `Runtime::Init`. Se elas não baterem, registra `No sign that the engine is ready` e segue como antes. Não fazer gancho em `il2cpp_init`: a entrada dela é desviada pela proteção da biblioteca.
+- **Prova (BlueStacks, `tools/qa/stress_start.py`, cópia de teste).** Sem pausa e sem espera (`crash`): 4 quedas em 4, com o mesmo SIGABRT em `0xdebf6c`. Sem pausa e com a espera (`rush`): 19 aberturas sem queda; o motor levou de 510 a 1.570 ms a mais. Em 11 delas a linha da espera se perdeu no log, e a ferramenta passou a guardá-la. Normal: 19 sem queda, 5 logo após instalar; a espera extra foi 0, então a abertura não ficou mais lenta.
+- **Falta.** Cada abertura foi medida até os ganchos ficarem prontos, não até a Home. Celular não testado. A queda em `libunity.so` acima é outra e segue sem explicação.
+- **Cuidado com o teste.** Depois de umas 60 aberturas seguidas, o BlueStacks ficou sem memória de vídeo (eventos do driver NVIDIA) e parou de responder. Rodar em blocos curtos e reiniciar o emulador entre eles.
+
+## Tela preta numa abertura
+
+Em 01/01/2027, na primeira abertura depois de instalar a v3.2.1 no BlueStacks, com o computador compilando ao mesmo tempo, o jogo ficou em tela preta. O processo seguia vivo, sem uso de CPU, e o log parou em "Installed AccountInit memory hook", antes dos outros hooks. Fechar e abrir de novo resolveu.
+
+**Hipótese, não provada:** `wait_for_game` espera 2 s fixos depois de a biblioteca carregar e chama `il2cpp_domain_get`. O comentário do código já avisa que consultar durante o `il2cpp_init` disputa com a Unity. Nessa abertura o motor ligou 2,0 s depois da biblioteca, no instante da consulta; em cinco aberturas da v3.2.0 com o emulador ocupado, ligou entre 0,8 e 1,3 s e todas abriram. Esse trecho é igual na v3.2.0 publicada. A v3.2.1 final já tem a correção acima (`wait_for_engine`), que espera o sinal do motor; a versão em que a tela preta apareceu não tinha. Como ela não foi reproduzida, falta provar que também some.
+
+**Medido:** v3.2.1 com o computador livre, 5 em 5; v3.2.0 com o emulador ocupado, 5 em 5. A tela preta não foi reproduzida. v3.2.1 final: 6 em 6 com o computador compilando e 3 em 3 com o emulador ocupado.
+
 ## Baixar a atualização
 
 Aviso, download da `v3.1.0` (380 MB) com progresso nas notificações, jogo aberto durante o download e conferência do arquivo: vistos no BlueStacks. **Não visto:** a instalação pela notificação ou pelo botão "Instalar" (trocaria o jogo do usuário pela v3.1.0), a recusa de um arquivo errado, a release sem APK e o celular de verdade.

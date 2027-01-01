@@ -33,7 +33,7 @@
   };
 
   /* Raridades — cores do Design System Kinja Run.
-     c1/c2 = gradiente do tile, bd = borda, tx = cor do texto inline, glow = luz/partículas.
+     c1/c2/bd = partículas e losango reserva (o fundo do item é o do jogo), tx = cor do texto inline, glow = luz/partículas.
      "common" e "divine" não existem na tabela do DS: são extensões desta tela. */
   var RARITY = {
     common:    { rank: 0, label: 'Comum',    c1: '#5a72ab', c2: '#3c4f80', bd: '#1d2642', tx: '#dce6ff', glow: '#cfe0ff' },
@@ -491,6 +491,22 @@
     return String(q);
   }
 
+  // Fundos originais do jogo em item_frames.webp (grade 5x5, tools/assets/extract_ui_sprites.py):
+  // quality_1..6, S_quality_1..6 (Sanguis), item_kuang, quality_part1..6 e equip_part1..6.
+  function frameTile(parent, index) {
+    var t = el('div', 'cfx-frame', parent);
+    t.style.backgroundPosition = (index % 5) * 25 + '% ' + Math.floor(index / 5) * 25 + '%';
+  }
+  function drawFrame(front, r) {
+    var m = /^([qs])([1-6])$/.exec(r.frame || '');
+    var tier = m ? +m[2] : 0;
+    front.classList.add(!m ? 'f-item' : m[1] === 's' ? 'f-hex' : 'f-equip');
+    // Itens sem raridade de peça (chaves, manual): o item_kuang do jogo é roxo e some nesta tela;
+    // usam o azul quality_3, sem o losango (decisão do usuário).
+    frameTile(front, !m ? 2 : (m[1] === 's' ? 5 : -1) + tier);
+    return tier;
+  }
+
   function buildCards(rewards, icons) {
     D.cards.innerHTML = '';
     D.cards.classList.toggle('solo', rewards.length === 1);
@@ -506,10 +522,11 @@
       if (R.rank >= 3) halo.style.backgroundImage = 'url(' + haloURL(R.glow) + ')';
       var flip = el('div', 'cfx-flip', card);
       var back = el('div', 'cfx-back', flip);
+      frameTile(back, 0);   // quality_1, o fundo cinza do jogo
       el('div', 'cfx-back-q cfx-display', back).textContent = '?';
       var backGlow = el('div', 'cfx-back-glow', back);
       var front = el('div', 'cfx-front', flip);
-      el('div', 'cfx-item-glow', front);
+      var tier = drawFrame(front, r);
       if (icons[i]) {
         var im = el('img', 'cfx-item', front);
         im.src = icons[i].src; im.alt = ''; im.draggable = false;
@@ -517,7 +534,11 @@
         var fb = el('div', 'cfx-item-fallback', front);
         el('span', 'cfx-display', fb).textContent = (r.name || '?').trim().charAt(0).toUpperCase();
       }
-      var shine = el('div', 'cfx-shine', front);
+      if (tier && r.part >= 1 && r.part <= 6) {   // losango com o tipo da peça
+        frameTile(front, 12 + tier);
+        frameTile(front, 18 + r.part);
+      }
+      var shine = el('div', 'cfx-shine', el('div', 'cfx-shine-clip', front));
       var qty = null;
       if (r.qty && r.qty > 1) { qty = el('div', 'cfx-qty cfx-display', flip); qty.textContent = compactQty(r.qty); }
       var cap = el('div', 'cfx-caption', card);
@@ -816,7 +837,9 @@
     var pFrames = Promise.all(FRAMES.map(function (f) { return loadImg(base + f); }));
     var pIcons = Promise.all(rewards.map(function (r) { return loadImg(itemSrc(r.sprite), 2000); }));
 
-    return Promise.all([pFrames, pIcons]).then(function (res) {
+    var pTiles = loadImg(CONFIG.assetsPath + 'item_frames.webp', 2000);
+
+    return Promise.all([pFrames, pIcons, pTiles]).then(function (res) {
       if (token !== S.token) return { ok: false, interrupted: true };
       var frames = res[0], icons = res[1];
       frames.forEach(function (img, i) { D.frames[i].src = img ? img.src : base + FRAMES[i]; });
@@ -902,6 +925,7 @@
     Object.keys(CHESTS).forEach(function (k) {
       FRAMES.forEach(function (f) { list.push(loadImg(CONFIG.assetsPath + CHESTS[k].dir + f)); });
     });
+    list.push(loadImg(CONFIG.assetsPath + 'item_frames.webp'));
     return Promise.all(list);
   }
 
