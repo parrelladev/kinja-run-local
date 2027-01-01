@@ -62,6 +62,14 @@ A Unity pergunta por permissões em toda abertura. No Android 13+ o sistema recu
 
 **Uma queda sem explicação.** Em cerca de 120 aberturas forçadas, o jogo fechou uma vez, 1 s depois de abrir, dentro de `libunity.so` (`0x584020`), na partida do motor. Não se repetiu nas mesmas condições (29 vezes na versão nova, 28 na antiga). Por prudência, nada nosso mexe mais no código nesse primeiro segundo; depois disso, 26 aberturas seguidas sem queda. O BlueStacks também travou uma vez, depois de umas 150 aberturas na mesma sessão dele. A causa não é conhecida, e a relação com esta mudança não está provada nem descartada.
 
+## Tela preta numa abertura
+
+Em 01/01/2027, na primeira abertura depois de instalar a v3.2.1 no BlueStacks, com o computador compilando ao mesmo tempo, o jogo ficou em tela preta. O processo seguia vivo, sem uso de CPU, e o log parou em "Installed AccountInit memory hook", antes dos outros hooks. Fechar e abrir de novo resolveu.
+
+**Hipótese, não provada:** `wait_for_game` espera 2 s fixos depois de a biblioteca carregar e chama `il2cpp_domain_get`. O comentário do código já avisa que consultar durante o `il2cpp_init` disputa com a Unity. Nessa abertura o motor ligou 2,0 s depois da biblioteca, no instante da consulta; em cinco aberturas da v3.2.0 com o emulador ocupado, ligou entre 0,8 e 1,3 s e todas abriram. Esse trecho é igual na v3.2.0 publicada. Uma correção possível é esperar um sinal do próprio motor, em vez de um tempo fixo.
+
+**Medido:** v3.2.1 com o computador livre, 5 em 5; v3.2.0 com o emulador ocupado, 5 em 5. A tela preta não foi reproduzida.
+
 ## Baixar a atualização
 
 Aviso, download da `v3.1.0` (380 MB) com progresso nas notificações, jogo aberto durante o download e conferência do arquivo: vistos no BlueStacks. **Não visto:** a instalação pela notificação ou pelo botão "Instalar" (trocaria o jogo do usuário pela v3.1.0), a recusa de um arquivo errado, a release sem APK e o celular de verdade.

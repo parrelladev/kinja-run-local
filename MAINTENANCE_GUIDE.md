@@ -86,9 +86,9 @@ Erros que já custaram crash ou conclusão errada. Detalhes em [MAINTENANCE_LOG.
 4. Os callbacks originais carregam itens, equipamento, talentos, heróis, regiões, tutorial, jogador e baús. Depois vêm UID/PID locais, relógio e status offline.
 5. `FuncManager.SetOpeningFunc` recebe a lista de menus local. O callback de jogador conclui o login original.
 
-## Hooks instalados (114)
+## Hooks instalados (117)
 
-Contagem tirada do log do jogo ("Installed … memory hook") em 27/12/2026. Algumas linhas da tabela reúnem vários hooks. Fonte: `install_hook()` em `offline_bridge.cpp`. Todos conferem o prólogo de 16 bytes. **Falha:** "aborta" significa que o bridge para (login offline não acontece); "segue" significa só `LOGE` e o jogo continua sem aquela função local. **Original** indica que o hook chama o método original por trampoline.
+Contagem tirada do log do jogo ("Installed … memory hook") na v3.2.1, em 01/01/2027 (a v3.2.0 tem 116). Algumas linhas da tabela reúnem vários hooks. Fonte: `install_hook()` em `offline_bridge.cpp`. Todos conferem o prólogo de 16 bytes. **Falha:** "aborta" significa que o bridge para (login offline não acontece); "segue" significa só `LOGE` e o jogo continua sem aquela função local. **Original** indica que o hook chama o método original por trampoline.
 
 | Método original | RVA | Handler | Falha | Original | Comportamento offline | Fonte |
 |---|---:|---|---|---|---|---|
@@ -342,13 +342,12 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v3.2.0 — compilada e assinada; o arquivo final ainda não foi instalado
+### Build normal v3.2.1 — compilada, assinada e aberta no BlueStacks; falta celular
 
-`v3.2.0`: tudo desde a v3.1.0. Arqueiro do Bosque ([HERO_ROBIN](docs/testing/HERO_ROBIN.md)) e Mago das Sombras ([HERO_MAGE](docs/testing/HERO_MAGE.md)); escolha do primeiro herói ([FIRST_HERO](docs/testing/FIRST_HERO.md)); escolha de quem recebe os fragmentos ([HERO_FRAGMENTS_V151](docs/testing/HERO_FRAGMENTS_V151.md)); Lâmina SR ([HERO_BLADE_SR](docs/testing/HERO_BLADE_SR.md)); desafios refeitos ([CHALLENGES_V3_2](docs/testing/CHALLENGES_V3_2.md)); abertura mais rápida, imagem de carregamento e botão Baixar ([LOADING_SCREEN](docs/development/LOADING_SCREEN.md)); rede fechada para anúncios e estatística ([SECURITY](SECURITY.md)); ganhos parados sem a Volta Rápida ([IDLE_GAINS_V3_2](docs/testing/IDLE_GAINS_V3_2.md)); pista errada ao trocar de capítulo ([CHAPTER_TRACK_V3_1](docs/testing/CHAPTER_TRACK_V3_1.md)); textos corrigidos ([GAME_TEXT_FIXES](docs/testing/GAME_TEXT_FIXES.md)). Commit `4de2130`, gerada por `new-normal-build.ps1`. Notas em [v3.2.0](docs/releases/v3.2.0.md).
+`v3.2.1`: a v3.2.0, publicada em 27/12/2026, mais uma correção: o herói que sumia e travava a partida ([HERO_VANISHES](docs/testing/HERO_VANISHES.md)). As regras novas de progressão **não** estão aqui. Commit `1bb8daf`, gerada por `new-normal-build.ps1`. Notas em [v3.2.1](docs/releases/v3.2.1.md).
 
-- APK `build/kinja-run-offline-v3.2.0.apk`, SHA-256 `ABDCB023D68C12ED85D6422F1E26FEA9FFDBAAB6692FB91AA426D3E3100C5660`.
-- `libkinjaoffline.so` SHA-256 `3CC2A56D13825BF8DADD1D0230E6506803CADE22AEF401CB87A7F129C87E6812`, igual à do APK.
-- Os testes de host passaram, com os C++ no emulador. `test_heroes.py` e `test_first_hero.py` passaram na cópia de teste anterior à aba semanal; ela foi conferida à parte. O usuário testou do zero a `first10` e considerou a versão estável; o ajuste dos prêmios, a escolha dos fragmentos, a rede fechada, os ganhos parados e a aba semanal vieram depois.
-- Versões até a v3.1.0 recusam um backup feito aqui, e os desafios delas param com o save novo.
+- APK `build/kinja-run-offline-v3.2.1.apk`, SHA-256 `99D5C64FC5DFB895E3555451EF27C63FC0D659D55DE9A2A0EC696328C1B74D81`.
+- `libkinjaoffline.so` SHA-256 `ACC054EE2B2FCAAF46810B2303C0C8A388BBC174CFC59F49E20102AADFC1A25F`, igual à do APK.
+- Os 20 testes de host passaram, com os C++ no emulador. O APK final abriu do zero 5 vezes em 5, com o hook novo instalado. Antes disso, uma abertura parou em tela preta com o computador ocupado ([LOADING_SCREEN](docs/development/LOADING_SCREEN.md#tela-preta-numa-abertura)); não se repetiu. A correção foi provada numa cópia de teste do mesmo código.
 
 Builds anteriores: [NORMAL_BUILDS](docs/history/NORMAL_BUILDS.md). Ao lançar uma nova, mover para lá a seção da que saiu.
