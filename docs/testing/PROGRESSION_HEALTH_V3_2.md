@@ -381,7 +381,7 @@ Branch `feature/progressao-justa`, 31/12/2026. O usuário aprovou o plano e pedi
 
 | Regra | Valor | Onde |
 |---|---|---|
-| Morrer antes do chefe | metade do ouro e do XP, todos os pergaminhos sorteados, sem gemas; desistir pela pausa não paga | `early_defeat_payout`, `collect_early_defeat_scrolls`, `end_game_hook` |
+| Morrer antes do chefe | metade do ouro e do XP, todos os pergaminhos sorteados, sem gemas; desistir pela pausa não paga, salvo na sala do chefe, onde paga tudo (seção 14) | `early_defeat_payout`, `collect_early_defeat_scrolls`, `end_game_hook` |
 | Cair no chefe | como antes, e agora mantém os manuais | `collect_boss_defeat_scrolls` |
 | Loja e Equipamento | abrem na vitória do Cap. 1 ou no nível 2 | `set_local_opening_functions` |
 | Manuais dos inimigos | em dobro | `kHeroManualDropMultiplier` |
@@ -482,9 +482,9 @@ O simulador supunha 5,5 minutos por partida. As vitórias medidas do Cap. 10 em 
 
 Nos Caps. 3, 5 e 8 a comparação é com o jogador novo, cujo equipamento não era idêntico ao do perfil.
 
-### Proposta, à espera do usuário
+### Proposta inicial (revista na seção 14)
 
-Ataque dos inimigos da campanha **×1,5 do Cap. 2 ao 10, caindo aos poucos até o normal no Cap. 30**. O Cap. 1 fica como está, porque ali o novato já perde. ×2 é demais no Cap. 8. O prazo longo não muda, porque do Cap. 30 em diante nada muda. A curva ainda não foi jogada com a regra no código.
+Ataque dos inimigos da campanha **×1,5 do Cap. 2 ao 10, caindo aos poucos até o normal no Cap. 30**. O Cap. 1 fica como está, porque ali o novato já perde. O teste de ×2,3 no Cap. 8 perdeu, mas o jogador novo também já tinha perdido ali uma vez com o ataque normal, então isso não prova que ×2 é demais. O prazo longo não muda, porque do Cap. 30 em diante nada muda. A curva ainda não foi jogada com a regra no código.
 
 ### Achados menores, sem mudança
 
@@ -494,3 +494,37 @@ Ataque dos inimigos da campanha **×1,5 do Cap. 2 ao 10, caindo aos poucos até 
 - Leitura de código, não verificado: se `apply_local_reward_items` falhar depois de a moeda ser creditada e o jogo repetir o `EndGame`, ela pode ser paga duas vezes.
 
 **Não visto:** celular, pessoa jogando, o cartão da troca de cristais no jogo, e o ritmo real ao longo de dias.
+
+## 14. Deliberação com 10 agentes
+
+01/01/2027. O usuário pediu que 10 agentes deliberassem sobre as propostas: novato, veterano, casual, cético dos dados, combate, economista, abusos, engenharia, lançamento e advogado do diabo. Houve duas rodadas: pareceres independentes e, depois de conferidos os fatos em disputa, réplica e voto. São papéis de um mesmo tipo de modelo: o valor está nos argumentos e nas conferências, não na contagem. **Nenhuma regra mudou.**
+
+### Votos finais
+
+| Decisão | Votos | Abstenções |
+|---|---|---:|
+| Ataque ×1,5 nos Caps. 2 a 10, normal no 30, só na campanha | 5 com chefes, 3 sem chefes nem armadilhas, 1 não mexer | 1 |
+| Quando | **9 testar antes**, com 16 partidas pareadas | 1 |
+| Troca de gemas por ouro | **6 manter**, 1 limitar a 100 gemas por dia | 3 |
+| Manuais na derrota antes do chefe | 4 pagar metade (um deles só até o Cap. 10), 2 manter zero | 4 |
+| +50% de ouro no Desafio Diário | **7 manter** | 3 |
+| Desistir na sala do chefe | 5 manter, 1 pagar como derrota comum, 1 não pagar | 3 |
+| Ritmo longo | 4 manter, 2 dar mais manuais a quem joga pouco | 4 |
+| Modo difícil contra o fim precoce | 1 já, 6 depois | 3 |
+| Lançamento | 5 lançar as regras aprovadas sem o ajuste de ataque, 4 teste com pessoas antes | 1 |
+
+### Fatos conferidos
+
+- **O ×1,5 não está provado.** Nos pares, os renascimentos mudaram +2, +1 e -1, com uma partida de cada lado, e nos Caps. 3, 5 e 8 o controle era outro save. Mesmo com ×1,5, os Caps. 2 a 7 ficariam em 27 a 61 golpes.
+- **O Cap. 8 já aperta.** O chefe tem ataque 114, contra 82 do comum: 27 golpes hoje, 18 com ×1,5.
+- **Onde aplicar.** `FightDataManager.DeductPlayerHp` já tem hook e é o ponto mais simples, mas também serve ao Desafio Diário, aos eventos e ao Reino Secreto. A trava para valer só na campanha não foi escrita nem testada.
+- **Gemas por ouro.** Trocar de 0 a 50% das gemas não muda Cap. 100, Cap. 150 nem herói 100 no simulador, e atrasa a Celestial do dia 17 para o 24. Só ajudaria se todo o ouro real fosse cerca de 30% do simulado; a diferença medida no Cap. 10 foi de 21%.
+- **Desafio Diário.** O +50% já era creditado antes a quem tocasse no botão de anúncio. Não é renda nova.
+- **Desistir na sala do chefe** paga o mesmo que morrer ali (v164) e só poupa segundos. O comentário em `end_game_hook` diz que desistir nunca paga: corrigir quando a regra for decidida.
+- **10 minutos por dia**, no simulador, jogador médio: Cap. 150 no dia 480 com plano e 712 sem. Herói 100 no dia 506 com plano; sem plano, não chega em 900 dias.
+- **Cap. 70.** A partida foi levada até o fim depois do limite do script. Telemetria: `enemy_count=230 run_duration_sec=912 revives=3 stage=11 passed=0 gsm_fighting_boss=1`.
+- **Limites do simulador.** Não conta derrotas, então os prazos são otimistas, sobretudo para quem joga pouco.
+
+### Próximo teste
+
+Caps. 3 e 8, o mesmo save em cada capítulo, 4 partidas em ×1,0 e 4 em ×1,5, comparando golpes levados, renascimentos e vitórias. Cerca de 2h30 de BlueStacks, sem tempo do usuário. É pouco para medir taxa de vitória; serve para ver se o efeito é perceptível e se o Cap. 8 vira parede.
