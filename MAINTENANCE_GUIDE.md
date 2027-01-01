@@ -345,10 +345,14 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ### Build normal v3.2.1 — compilada, assinada e aberta no BlueStacks; falta celular
 
-`v3.2.1`: a v3.2.0, publicada em 27/12/2026, mais uma correção: o herói que sumia e travava a partida ([HERO_VANISHES](docs/testing/HERO_VANISHES.md)). As regras novas de progressão **não** estão aqui. Também **não** estão neste APK os fundos originais dos baús, o som do especial Celestial e a espera pelo motor na abertura, que entraram na `main` depois. Commit `1bb8daf`, gerada por `new-normal-build.ps1`. Notas em [v3.2.1](docs/releases/v3.2.1.md).
+`v3.2.1`: a v3.2.0, publicada em 27/12/2026, mais a correção do herói que sumia ([HERO_VANISHES](docs/testing/HERO_VANISHES.md)), a espera pelo motor na abertura ([LOADING_SCREEN](docs/development/LOADING_SCREEN.md)), os fundos originais nos baús ([HTML_CHESTS_PAUSE](docs/testing/HTML_CHESTS_PAUSE_V2_5.md)) e o som do especial Celestial ([PRIMORDIAL](docs/testing/PRIMORDIAL.md)). As regras novas de progressão **não** estão aqui. Commit `9b1b954`, gerada por `new-normal-build.ps1`. Notas em [v3.2.1](docs/releases/v3.2.1.md). Uma primeira versão, só com a correção do herói, não foi publicada e está no histórico como `v3.2.1-hero-only`.
 
-- APK `build/kinja-run-offline-v3.2.1.apk`, SHA-256 `99D5C64FC5DFB895E3555451EF27C63FC0D659D55DE9A2A0EC696328C1B74D81`.
-- `libkinjaoffline.so` SHA-256 `ACC054EE2B2FCAAF46810B2303C0C8A388BBC174CFC59F49E20102AADFC1A25F`, igual à do APK.
-- Os 20 testes de host passaram, com os C++ no emulador. O APK final abriu do zero 5 vezes em 5, com o hook novo instalado. Antes disso, uma abertura parou em tela preta com o computador ocupado ([LOADING_SCREEN](docs/development/LOADING_SCREEN.md#tela-preta-numa-abertura)); não se repetiu. A correção foi provada numa cópia de teste do mesmo código.
+- APK `build/kinja-run-offline-v3.2.1.apk`, SHA-256 `EFC2C0014BC2F1204628FEA6631E306C2A77C1D521A919959676C4F752126CBF`.
+- `libkinjaoffline.so` SHA-256 `789E96A5278D8E65E70B1AC33EA2637DC635622A1EFFE1CFA49E14C441553E9D`, igual à do APK.
+- Os 20 testes de host passaram, com os C++ no emulador.
+- **APK final no BlueStacks:** chegou à tela de carregamento em 9 de 9 aberturas de perfil vazio (6 com o computador compilando, entre elas a primeira depois de instalar; 3 com o emulador ocupado), com 117 hooks, e à Home na abertura levada até o fim.
+- **Cópia de teste do mesmo código:** 5 de 5 aberturas sem as pausas fixas; 4 de 4 pulos forçados normais com a proteção do herói e posição `nan` assim que ela foi desligada; baú de equipamentos ×10 com os fundos do jogo; som do especial tocado, pelo log, no toque (arma 1001).
+- Depois de muitas aberturas seguidas o BlueStacks caiu por falta de memória de vídeo (driver da NVIDIA, no registro do Windows). Aberto de novo, a Loja e a partida seguiram normais.
+- **Não visto:** celular; atualização por cima de um save de jogador.
 
 Builds anteriores: [NORMAL_BUILDS](docs/history/NORMAL_BUILDS.md). Ao lançar uma nova, mover para lá a seção da que saiu.

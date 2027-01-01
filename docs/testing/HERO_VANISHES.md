@@ -25,7 +25,7 @@ Precisa de três coisas juntas: apanhar, um pulo na fila e um quadro lento. Por 
 BlueStacks, cópia isolada.
 
 - **Reprodução forçada, na campanha (Cap. 20), na mesma partida** (`probe stop` e `probe break`, no [canal de testes](../development/QA_CHANNEL.md)): com a proteção, 4 pulos em 4 seguiram normais; sem ela, o primeiro levou a posição de `9.07,-47.70,3.67` para `nan,nan,nan` e a tela ficou como no defeito.
-- **Repetido no código da v3.2.1 (01/01/2027), também no Cap. 20:** com a proteção, 13 pulos forçados em 13 seguiram normais, em duas partidas; sem ela, 3 em 4 levaram a posição a `nan`. Um pulo forçado sem proteção **nem sempre** quebra, então a primeira série, de 4, provava menos do que parecia.
+- **Repetido no código da v3.2.1 (01/01/2027), também no Cap. 20:** com a proteção, 13 pulos forçados em 13 seguiram normais, em duas partidas; sem ela, 3 em 4 levaram a posição a `nan`. Um pulo forçado sem proteção **nem sempre** quebra, então a primeira série, de 4, provava menos do que parecia. Na v3.2.1 final, já com os baús, o som e a abertura: 4 em 4 com a proteção, e `nan` no primeiro pulo sem ela.
 - **Partidas comuns do Desafio Diário:**
 
 | Versão | Travou | Não travou |
