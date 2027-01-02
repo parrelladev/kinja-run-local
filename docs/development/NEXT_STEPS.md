@@ -10,8 +10,6 @@ O que foi combinado ou proposto e ainda não está pronto. Ao concluir um item, 
 
 ## Em aberto
 
-**A `main` trava ao abrir do zero (02/01/2027). Não publicar nem gerar build antes de corrigir.** O travamento entrou com o perfil do jogador (`943cfb4`): a UnityMain fica em 100% em `WeaponBehaviourManager.get_Instance`, chamada por `add_volleys`. Visto no BlueStacks, package normal, em duas instalações limpas. Com só a linha de `kPortraitRows` desligada em `inject`, abre em 9 s; a v3.2.1 e a `v3.2.1-lab-barra1` também. O porquê ainda não se sabe. A sessão do perfil está corrigindo. Até lá, o APK de teste é a `v3.2.1-lab-anel1`, sem o perfil (branch `anel-sem-perfil`).
-
 **Perfil do jogador (pedido em 02/01/2027).** Trocar nome, retrato e moldura nas telas originais do jogo. Na `main`; visto no BlueStacks ([relatório](../testing/PLAYER_PROFILE.md)). Falta ver no celular e testar backup com retrato novo.
 
 **Tela preta numa abertura (01/01/2027).** Vista uma vez, com o computador ocupado, numa versão sem a espera pelo motor. A v3.2.1 final tem essa espera e abriu em todas as tentativas, mas a causa não foi provada. Observar depois de publicar: [LOADING_SCREEN](LOADING_SCREEN.md#tela-preta-numa-abertura).

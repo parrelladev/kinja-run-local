@@ -55,6 +55,7 @@ Erros que já custaram crash ou conclusão errada. Detalhes em [MAINTENANCE_LOG.
 - **Página com 3D (WebGL).** Escondida e viva, congelou o BlueStacks quando a página seguinte abriu. Destruir o `WebView` ao fechar (`retireOverlayUi`) e medir com `tools/qa/stress_first_hero.py`.
 - **Escala da interface.** Durante `DoAwake` a tela ainda não está sob o `UIRoot`, e `UIRoot.GetPixelSizeAdjustment` dela devolve 1. Perguntar ao próprio `UIRoot` e testar em 1080x2400, não só em 720x1280.
 - **Limite da linha de comando no empacotamento.** `build.ps1` passa cada arquivo de `assets/ui` ao Python; no checkout principal sobra cerca de 1.300 caracteres (31/12/2026), menos de dez arquivos novos. Num worktree o caminho longo já estoura ("nome do arquivo ou a extensão é muito grande"): empacotar por um caminho curto (`subst K: <worktree>`).
+- **Layout da biblioteca.** O código tem de ficar na mesma posição no arquivo e na memória (`--no-rosegment`), ou a Unity pode travar na abertura ao ler a nossa pilha. `build-native.ps1` confere. Ver [STARTUP_HANG_STACK_WALK](docs/testing/STARTUP_HANG_STACK_WALK.md).
 - **`offline/build.ps1` sem `-NativeLibrary`** compila e empacota uma biblioteca com símbolos de depuração (14 MB em vez de 3). Usar `new-normal-build.ps1`, ou passar a biblioteca.
 - **Interface do jogo:** manter as proporções originais e olhar o prefab antes de criar algo. A fila de heróis já tinha lista de rolagem, só mal configurada; encolher os cartões foi rejeitado pelo usuário.
 
