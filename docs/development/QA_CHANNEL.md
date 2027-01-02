@@ -72,6 +72,8 @@ Parte de um save fixo e confere: ícones de cada herói sozinho; ícones de cada
 
 Visto no BlueStacks: pista 12 do Cap. 65, 25 pulos em duas partidas curtas; pista 13 do Cap. 43, 17 pulos. Nenhuma queda. Na pista 12, a altura do herói em cada instante confirmou isso. O dano de armadilha que sobra vem de obstáculos da pista.
 
+**Todo toque move o herói.** O jogo lê o toque cru: bater no botão do especial (canto direito) por coordenada arrasta o herói para a beirada, mesmo sem especial pronto. Usar `click 0 UIFightPanel OfflinePrimordial.Special`, que não é toque, e levar o dedo ao centro quando a luta começa.
+
 **Armadilhas já caídas.** A pista 7 tem aranhas penduradas, que a habilidade do Mago não acerta. E o herói caía num buraco: ferida, a Lâmina ganha ataque (nível 60). Por isso a pista padrão é a 6, a arena ignora quedas, e o comando avisa `FERIDO`.
 
 O que a arena **não** mede: talentos que dependem de abater (Mago, estrela 4), de pouca vida (Mago, estrela 6) ou de apanhar (Lâmina, nível 60 e estrela 7); grupos grandes; chefe; e a defesa, que é a função do Cavaleiro.
