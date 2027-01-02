@@ -23,6 +23,7 @@ A saída vai para `build/tests/host-<data>/`, que `clean-builds.ps1` remove depo
 | `challenges_test.cpp` | `offline/native/challenges.h` | 259 conquistas, 57 diários e 12 semanais: sorteio, pagamentos, resgates idempotentes, saves v1/v2 e JSON. |
 | `pacts_test.cpp` | `offline/native/pacts.h` | Pactos: bônus, dano, Fúria, janela de capítulos, JSON e textos. |
 | `primordial_test.cpp` | `offline/native/primordial.h` | Nível Primordial: carga, combo, dano (`static_assert` na compilação) e JSON. |
+| `player_profile_test.cpp` | `offline/native/player_profile.h` | Perfil: retratos e molduras aceitos, padrão, nome e sua gravação no save. |
 | `ui_payloads_test.cpp` | `offline/native/ui_payloads.h` | Payloads JSON da revelação de baús, pausa e morte HTML, raridades, sprites, UTF-8 e lista de sons. |
 | `activity_modes_test.cpp` | `offline/native/activity_modes.h` | Eventos Diários: calendário, entradas, Fugu sem teto, Desafio Diário e persistência JSON. |
 | `secret_modes_test.cpp` | `offline/native/secret_modes.h` | Reinos Secretos: 3 estrelas, baús 101–130, Grande Reino 201–220 e persistência JSON. |

@@ -7,6 +7,7 @@ Deixa o PC mandar comandos para uma **cópia de teste** do jogo e ler o estado e
 | Dentro do jogo | `offline/native/qa_channel.h` |
 | Programa do PC | `tools/qa/kinja_qa.py` |
 | Roteiro dos heróis | `tools/qa/test_heroes.py` |
+| Roteiro do perfil | `tools/qa/test_profile.py` |
 | Arena de teste | `offline/native/test_arena.h` e `tools/qa/measure_heroes.py` |
 
 ## Nunca na versão do jogador

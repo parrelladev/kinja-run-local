@@ -10,7 +10,7 @@ namespace player_profile {
 LocalTaskApi list_task, change_task, remove_task, name_task;
 using SelfOriginal = void (*)(Obj, Method);
 using UpdateNameOriginal = void (*)(Obj, bool, Method);
-SelfOriginal original_personal_awake = nullptr;
+SelfOriginal original_personal_awake = nullptr, original_personal_refresh = nullptr;
 UpdateNameOriginal original_update_name = nullptr;
 
 inline std::string save_path() { return files_dir + "/offline_save/seed_player.json"; }
@@ -45,6 +45,24 @@ inline bool name_was_chosen(Obj pdm) {
     return set && invoke(set, pdm, args, "PlayerDataManager.set_RenameCount local profile");
 }
 
+// The screen draws every frame of the table, with a padlock on the ones that are not in the list. Nobody can get
+// those two here (player_profile.h), so they leave the screen.
+inline bool drop_missing_frames(Obj manager, Roots& roots) {
+    Obj list = extra_heroes::field_object(manager, "PortraitFrameCfgs", roots);
+    Method get = list ? extra_heroes::method_named(list, "get_Item", 1) : nullptr, remove = list ? extra_heroes::method_named(list, "RemoveAt", 1) : nullptr;
+    if (!get || !remove) return false;
+    for (int32_t i = extra_heroes::count_of(list, roots) - 1; i >= 0; --i) {
+        void* args[] = {&i};
+        Obj row = extra_heroes::call(roots, get, list, args, "Profile frame row");
+        Field field = row ? api.class_get_field_from_name(api.object_get_class(row), "IconId") : nullptr;
+        int32_t id = 0;
+        if (!field) return fail("Profile frame row without IconId");
+        api.field_get_value(row, field, &id);
+        if (!kinja::frame_exists(id) && !invoke(remove, list, args, "Profile frame removed")) return false;
+    }
+    return true;
+}
+
 // What ET.G2C_PlayerIconDataHandler does with the login message. Never blocks the login.
 inline void begin_session(Obj pdm, Roots& roots) {
     const std::string saved = last_error;
@@ -53,17 +71,19 @@ inline void begin_session(Obj pdm, Roots& roots) {
     Method json = json_class ? find_method(json_class, "DeserializeObject", {"System.String", "System.Type"}) : nullptr;
     Obj manager = manager_class ? singleton(manager_class, roots) : nullptr;
     Obj reply = manager && model && json ? icons_reply(model, json, roots) : nullptr;
-    Method get_list = reply ? extra_heroes::method_named(reply, "get_playerIcons", 0) : nullptr;
-    Obj list = get_list ? extra_heroes::call(roots, get_list, reply, nullptr, "Profile portraits") : nullptr;
+    Obj list = reply ? extra_heroes::field_object(reply, "playerIcons", roots) : nullptr;
     // Lists built before our rows joined the table are completed: the method skips what is already there.
     Method fill = manager ? find_method(manager_class, "InitPortraitData", {}) : nullptr;
     Method init = manager ? extra_heroes::method_named(manager, "InitPlayerPortraitData", 1) : nullptr;
+    // The portrait screen draws nothing while this list is empty.
+    Field at_start = manager ? api.class_get_field_from_name(manager_class, "PlayerIconAppStart") : nullptr;
     void* args[] = {list};
     int32_t portrait = 0, frame = 0;
     chosen(load_seed("seed_player.json"), portrait, frame);
-    const bool ok = list && fill && init && invoke(fill, manager, nullptr, "PlayerHeadManager.InitPortraitData") &&
+    const bool ok = list && at_start && fill && init && invoke(fill, manager, nullptr, "PlayerHeadManager.InitPortraitData") && drop_missing_frames(manager, roots) &&
         invoke(init, manager, args, "PlayerHeadManager.InitPlayerPortraitData") &&
         set_int_field(manager, "CurHeadId", portrait) && set_int_field(manager, "CurHeadFrameId", frame) && name_was_chosen(pdm);
+    if (ok) api.field_set_value(manager, at_start, list);  // the object itself: a reference field
     if (ok) LOGI("Player profile ready: portrait=%d frame=%d list=%d", portrait, frame,
                  extra_heroes::count_of(extra_heroes::field_object(manager, "PortraitCfgs", roots), roots));
     else LOGE("Player profile not ready: %s", last_error.c_str());
@@ -167,8 +187,18 @@ void personal_awake_hook(Obj self, Method method) {
     ui.keep(self);
     Obj root = ui.call(find_method(ui.component, "get_transform", {}, true), self, nullptr, "Profile screen");
     Obj badges = root ? ui.find(root, "Content/Obj/itemList/Badge") : nullptr;
-    if (!badges || !ui.active(ui.go(badges), false)) LOGE("Badges still on the profile: %s", last_error.c_str());
+    Obj hero = root ? ui.find(root, "Content/Obj/itemList/Hero") : nullptr;
+    // The equipment goes up to where they were.
+    if (!badges || !hero || !ui.active(ui.go(badges), false) ||
+        !ui.position(ui.go(hero), 1, 15)) LOGE("Badges still on the profile: %s", last_error.c_str());
     last_error = saved;
+}
+
+// Without badge data the original stops at the first one, before it writes the name and the level: none to draw.
+void personal_refresh_hook(Obj self, Method method) {
+    if (self && !set_int_field(self, "_dataLength", 0)) LOGE("Profile badges not skipped: %s", last_error.c_str());
+    // Tail call: a managed exception must not cross a frame of ours.
+    __attribute__((musttail)) return original_personal_refresh(self, method);
 }
 
 template <typename Original>
@@ -200,6 +230,8 @@ inline void install(uintptr_t base) {
                              "UIRoleName.UpdatePage", &update_name_hook, original_update_name);
     wrap<SelfOriginal>(base, 0x154abcc, {0xf9,0x0f,0x1b,0xf8,0xf8,0x5f,0x01,0xa9,0xf6,0x57,0x02,0xa9,0xf4,0x4f,0x03,0xa9},
                        "UIPersonalPanel.DoAwake", &personal_awake_hook, original_personal_awake);
+    wrap<SelfOriginal>(base, 0x154bcc0, {0xff,0xc3,0x04,0xd1,0xfc,0x6f,0x0d,0xa9,0xfa,0x67,0x0e,0xa9,0xf8,0x5f,0x0f,0xa9},
+                       "UIPersonalPanel.RefreshPanel", &personal_refresh_hook, original_personal_refresh);
 }
 
 }  // namespace player_profile

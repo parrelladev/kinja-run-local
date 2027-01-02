@@ -1,6 +1,6 @@
 # Perfil do jogador: nome, retrato e moldura
 
-**Estado: desenho aprovado e programado em 02/01/2027; só compilado, ainda não visto no jogo.** As conclusões abaixo vêm de leitura estática do APK 1.9.1. Plano: [2027-01-02-player-profile](../superpowers/plans/2027-01-02-player-profile.md).
+**Estado: aprovado, programado e testado no BlueStacks em 02/01/2027.** O resultado e o que o teste corrigiu estão em [PLAYER_PROFILE](../testing/PLAYER_PROFILE.md); abaixo fica o desenho original. Plano: [2027-01-02-player-profile](../superpowers/plans/2027-01-02-player-profile.md).
 
 ## Objetivo
 

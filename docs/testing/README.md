@@ -12,6 +12,7 @@ Um relatório por sistema ou correção. O estado resumido de cada sistema fica 
 | [MENU_LOCKS](MENU_LOCKS.md) | Home: cadeados do menu que continuavam depois de subir de nível | visto no BlueStacks |
 | [GAME_TEXT_FIXES](GAME_TEXT_FIXES.md) | Traduções erradas do jogo original, corrigidas na memória ("Perto" no botão de fechar) | visto no BlueStacks |
 | [FIRST_HERO](FIRST_HERO.md) | Escolha do primeiro herói por um jogador novo | visto no BlueStacks |
+| [PLAYER_PROFILE](PLAYER_PROFILE.md) | Perfil do jogador: nome, retrato e moldura | visto no BlueStacks |
 | [HERO_BLADE_SR](HERO_BLADE_SR.md) | Lâmina da Vingança (1001) como SR: raridade, bônus e cartão | visto no BlueStacks |
 | [CHALLENGES_V3_2](CHALLENGES_V3_2.md) | Desafios do dia e da semana, conquistas e o que pagam | visto no BlueStacks |
 | [IDLE_GAINS_V3_2](IDLE_GAINS_V3_2.md) | Ganhos parados: o dobro por hora, 12 horas, sem Volta Rápida | visto no BlueStacks |

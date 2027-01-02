@@ -64,7 +64,8 @@ def open_heroes(game):
 def drag_row(game, to_the_end):
     """A finger dragging the row of cards, then time for it to stop."""
     x = (600, 120) if to_the_end else (120, 600)
-    game.adb('shell', 'input', 'swipe', str(x[0]), '1190', str(x[1]), '1190', '300')  # on a 720x1280 screen
+    k = int(game.adb('shell', 'wm', 'size').split()[-1].split('x')[0]) / 720  # the numbers are of a 720x1280 screen
+    game.adb('shell', 'input', 'swipe', *(str(round(v * k)) for v in (x[0], 1190, x[1], 1190)), '300')
     time.sleep(1.0)
 
 
@@ -86,7 +87,7 @@ def cards_left(game):
     import io
     from PIL import Image
     picture = Image.open(io.BytesIO(game.adb('exec-out', 'screencap', '-p', binary=True))).convert('RGB')
-    bar = picture.crop((180, 1165, 720, 1280))  # on a 720x1280 screen, right of the Back button
+    bar = picture.resize((720, 1280)).crop((180, 1165, 720, 1280))  # right of the Back button
     return sum(count for count, pixel in bar.getcolors(bar.width * bar.height) if max(pixel) > 150) > 20
 
 

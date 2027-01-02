@@ -1,6 +1,6 @@
 """A new player picks the first hero: the page, the choice, the save and the next start, for every hero.
 
-ERASES the data of the test copy (never of the player's game) before each hero. 720x1280 screen.
+ERASES the data of the test copy (never of the player's game) before each hero. 9:16 screen.
 Usage: python tools/qa/test_first_hero.py [--apk build/x.apk] [--heroes 1001,4005] [--shots folder]
 """
 import argparse, pathlib, sys, time
@@ -13,7 +13,8 @@ START, CONFIRM, BACK = (360, 1160), (480, 1206), (190, 1206)
 
 
 def tap(game, at):
-    game.adb('shell', 'input', 'tap', str(at[0]), str(at[1]))
+    k = int(game.adb('shell', 'wm', 'size').split()[-1].split('x')[0]) / 720  # the numbers are of a 720x1280 screen
+    game.adb('shell', 'input', 'tap', str(round(at[0] * k)), str(round(at[1] * k)))
     time.sleep(0.5)
 
 

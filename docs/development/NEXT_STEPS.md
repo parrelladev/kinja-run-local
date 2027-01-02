@@ -10,7 +10,7 @@ O que foi combinado ou proposto e ainda não está pronto. Ao concluir um item, 
 
 ## Em aberto
 
-**Perfil do jogador (pedido em 02/01/2027).** Trocar nome, retrato e moldura nas telas originais do jogo. Aprovado e programado na branch `claude/elastic-shtern-f2d79b`; falta testar no jogo e levar ao guia: [PLAYER_PROFILE](PLAYER_PROFILE.md).
+**Perfil do jogador (pedido em 02/01/2027).** Trocar nome, retrato e moldura nas telas originais do jogo. Aprovado e programado na branch `claude/elastic-shtern-f2d79b`; visto no BlueStacks ([relatório](../testing/PLAYER_PROFILE.md)). Falta ver no celular, testar backup com retrato novo e juntar à `main`.
 
 **Tela preta numa abertura (01/01/2027).** Vista uma vez, com o computador ocupado, numa versão sem a espera pelo motor. A v3.2.1 final tem essa espera e abriu em todas as tentativas, mas a causa não foi provada. Observar depois de publicar: [LOADING_SCREEN](LOADING_SCREEN.md#tela-preta-numa-abertura).
 
