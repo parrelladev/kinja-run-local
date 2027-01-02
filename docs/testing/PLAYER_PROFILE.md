@@ -4,7 +4,7 @@ Pedido do usuário (02/01/2027): reativar o perfil do jogo para trocar o nome e 
 
 ![Perfil, lista de retratos e topo da Home](images/player-profile.jpg)
 
-**Estado:** na v3.3.0. Visto no BlueStacks; **não visto em celular**.
+**Estado:** na v3.3.0. Visto no BlueStacks. No celular, o usuário confirmou que a versão funciona (relato geral, 02/01/2027), **sem confirmar o perfil em particular**.
 
 | Parte | Arquivo |
 |---|---|

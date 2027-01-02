@@ -60,6 +60,7 @@ A tier above Mythic +4. Fuse a Mythic +4 weapon with three Mythic copies of it o
 ### 🎁 Shop, pause and more
 
 - **New shop**, with animated chest opening, visible drop rates and 60,000 free gold every day.
+- **Spare blue crystals** can be traded for Hero Manuals at the bottom of the shop.
 - **Pause menu** that shows your skills and active Pacts.
 - **Idle gains** that pile up for 12 hours, claimed with one tap.
 - **Free revives**, with no ads and no gems spent.
