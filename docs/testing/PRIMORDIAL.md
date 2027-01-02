@@ -25,7 +25,7 @@ Código: `offline/native/primordial.h` (regras puras), `offline/native/primordia
 - **Combo.** Conta golpes diretos da arma. Quebra após 5 s sem acertar (3 s a partir de 10 golpes, 2 s a partir de 20). O relógio para sem inimigo na tela. Quebrar zera a carga, mas não tira um especial já disponível. Os números supõem cerca de 100 inimigos por partida (94, 107 e 121 nos registros antigos).
 - Golpes e abates do próprio especial não carregam o próximo.
 - **Barra única (decisão do usuário, 02/01/2027).** As oito armas carregam do mesmo jeito: a barra enche com o tempo de luta (inimigo na tela), cada abate vale mais 1,5 s (`kPrimordialKillSeconds`), e a partida começa com metade (`kPrimordialStart`). Ela nunca volta para trás e não enche durante o especial. Substitui a carga por abates, o combo que zerava e a recarga de 15 s. Motivo e medidas: [PRIMORDIAL_BALANCE](../development/PRIMORDIAL_BALANCE.md#carga-desigual-02012027).
-- **Botão.** Anel azul enchendo, laranja esvaziando durante o efeito, dourado e pulsando quando pronto, com uma vibração curta da biblioteca do próprio jogo.
+- **Botão (desenho do usuário, 02/01/2027).** Anel de cristal que se enche com um arco prismático, com uma estrela na ponta. Durante o efeito ele esvazia, com os segundos embaixo; pronto, o ícone acende, o anel pulsa, a estrela corre em volta e o celular vibra uma vez, pela biblioteca do próprio jogo. O anel inteiro aceita o toque. Três imagens geradas por `tools/assets/make_primordial_ring.py`, com a geometria e as cores do protótipo dele. Visto no BlueStacks com a 1001 nas quatro situações; a vibração não.
 
 | Arma | Especial | Condição | Efeito |
 |---|---|---|---|

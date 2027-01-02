@@ -1234,5 +1234,11 @@
     "package": "com.habby.kinjarun.offline.audit1",
     "apkSha256": "CBDD5979E41371ECFBA40E2CF354AE4B3ABF1A5F736665E96CC7D2A53172DA37",
     "nativeSha256": "e2be13b3274e579f80f06ceffa17001db0a0b72757363c7e2fcd5ed772ed27fa"
+  },
+  {
+    "buildId": "v3.2.1-lab-anel1",
+    "package": "com.habby.kinjarun.offline.audit1",
+    "apkSha256": "8076B3193A67F68A4EC37F7B48BB05F2488E1AB95FEBFDCC8737199E1731ACDB",
+    "nativeSha256": "0b5252a3d82b1a4e210d10603c4740335f2d1ca225126c7b7da5a158505cd13d"
   }
 ]
