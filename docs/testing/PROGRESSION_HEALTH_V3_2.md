@@ -372,3 +372,179 @@ Três jeitos de jogar: foca as gemas na arma; divide entre arma e equipamento; *
 O pacote substitui o ×3 e a troca por gemas da seção 9: resolve o herói com o que já sobra, sem disputar com armas e equipamento. F3 quase não muda o prazo; serve para o nível voltar a valer alguma coisa.
 
 **O que a conta não vê:** a força que um herói melhor acrescenta. Ele deve encurtar o Cap. 150, e F4 existe em parte para compensar isso; é preciso medir no jogo depois de implementar. Também supõe conquistas distribuídas por igual em 150 dias e nenhum gasto de cristal fora dos talentos.
+
+## 12. Implementação e segunda rodada
+
+Branch `feature/progressao-justa`, 31/12/2026. O usuário aprovou o plano e pediu uma nova rodada de testes.
+
+### O que entrou
+
+| Regra | Valor | Onde |
+|---|---|---|
+| Morrer antes do chefe | metade do ouro e do XP, todos os pergaminhos sorteados, sem gemas; desistir pela pausa não paga, salvo na sala do chefe, onde paga tudo (seção 14) | `early_defeat_payout`, `collect_early_defeat_scrolls`, `end_game_hook` |
+| Cair no chefe | como antes, e agora mantém os manuais | `collect_boss_defeat_scrolls` |
+| Loja e Equipamento | abrem na vitória do Cap. 1 ou no nível 2 | `set_local_opening_functions` |
+| Manuais dos inimigos | em dobro | `kHeroManualDropMultiplier` |
+| Cristais que sobram | 1 → 300 manuais, na Loja; guarda os dos talentos até 10 níveis à frente | `crystal_exchange.h`, ação 104, `shop.html` |
+| Níveis 101 a 200 | 5.000 manuais cada, além das gemas | `level_manuals` |
+| Pergaminhos dos desafios | crescem metade depois do Cap. 50 | `training_pack` |
+| Especial Celestial | parte da vida de 60% (arma no nível 1) a 100% (nível 200); o texto nas 16 línguas avisa | `primordial_life_permille` |
+| Prêmios sem uso | 100001 a 100004 e 300101 viram chaves; os do save são convertidos uma vez | `usable_prize`, `convert_dead_prizes` |
+| Desafio Diário | o bônus de 50% do ouro vem no prêmio, e a oferta de anúncio some | `end_activity_hook`, `hide_daily_ad_hook` |
+| Tela de derrota | não manda mais à Loja | `game_text_fixes.h` |
+
+**Por que não freei mais o primeiro mês pelos prêmios.** Simulei cortar os pergaminhos desde o Cap. 20, e até pela metade desde o começo: o dia 30 cai só do Cap. 79 para o 74 ou 75, porque os inimigos iniciais são fracos, e o Cap. 150 passa de 14 meses. O freio que entrou é o do especial. Se o começo ainda parecer fácil, a próxima alavanca é a força dos inimigos entre os Caps. 10 e 70, não o prêmio.
+
+### O que se viu no jogo
+
+BlueStacks, cópia isolada, mesmo piloto. Os 21 testes automáticos passaram, com os C++ executados no emulador.
+
+| Sessão | Antes | Agora |
+|---|---|---|
+| Jogador novo, Cap. 1, derrotas nas fases 9 e 9 | 0 | 697 de ouro e 232 de XP; 705 e 235 |
+| Primeira vitória | conta 1, Loja trancada, item sem ícone | conta 1, **Loja, Talentos e Equipamento abertos**, uma chave |
+| Cap. 10, derrota no chefe | manuais perdidos | 6.510 de ouro, 3.255 gemas e **780 manuais** |
+| Cap. 30, Varinha Celestial no nível 45 | fase 9, 95 abates | fase 8, 68 abates; 3.762 de ouro e 9 pergaminhos na derrota |
+| Desafio Diário, perfil do Cap. 20 | 49.140 de ouro, mais o botão de anúncio | 74.340 de ouro num botão só |
+| Desistir na campanha | 0 | 0 |
+| Troca de cristais | não havia | 10 → 3.000 manuais; "Todos" parou nos 180 dos próximos talentos |
+| Completar o nível 101 | 100 gemas | 100 gemas e 5.000 manuais |
+| Save com prêmios sem uso | ficavam parados | viraram chaves, uma vez só |
+
+![Derrota paga, menus abertos no nível 1 e Desafio Diário sem anúncio](images/progression-new-rules.jpg)
+
+O cartão da troca foi visto no navegador, nas 16 línguas a 360 px, sem corte. **Não visto:** o cartão dentro do jogo, celular, traduções revisadas por falantes e o ritmo real ao longo de dias.
+
+### Defeito antigo: o Desafio Diário trava
+
+No meio da partida, a posição do herói vira inválida ("Infinity or NaN", em `PlayerCtrl.DoUpdate`): ele some e a corrida não anda. **Não vem destas mudanças:** aconteceu também na `main`.
+
+| Versão | Travou | Terminou |
+|---|---:|---:|
+| Esta branch | 4 | 2 |
+| `main` (código da v3.2.0) | 1 | 3 |
+
+A diferença entre as versões não é significativa, e nada do que mudou aqui roda durante a partida. Travou nas fases 1, 2, 6, 6 e 10, segundos depois do último abate, sem chamada do bridge por perto. Todas no mesmo dia (mesmos modificadores e mesma região), com o piloto arrastando de um lado para o outro. **Atualização:** causa achada e corrigida depois, e pode acontecer em qualquer modo: [HERO_VANISHES](HERO_VANISHES.md). O botão de pausa não responde nessa hora, mas o Voltar do Android abre a pausa, e Encerrar paga o acumulado. Falta ver no celular.
+
+## 13. Terceira rodada: jogar a jornada
+
+01/01/2027. O usuário pediu que o equilíbrio fosse testado jogando, sem depender do tempo dele. Nenhuma regra mudou nesta rodada.
+
+**Como foi medido.** BlueStacks, cópia isolada desta branch já com a v3.2.1, e um piloto automático que joga pior que uma pessoa (arrasta, escolhe sempre a mesma posição de carta, usa até 3 ou 4 renascimentos). Um jogador novo fez 10 partidas seguidas, com prêmios e baús reais; equipamento, herói e talentos foram comprados gravando o save pelos preços das tabelas. Depois, perfis **artificiais** dos dias 7, 14, 30, 60 e 120, tirados do simulador. Quase todos os pontos têm **uma partida só**.
+
+"Golpes" é a vida do herói dividida pelo ataque do inimigo comum do capítulo, sem contar as cartas.
+
+### O começo é fácil demais
+
+| Partida | Golpes | Resultado |
+|---|---:|---|
+| Cap. 1, sem nada | 15 | perdeu uma, venceu a segunda |
+| Caps. 2 a 7, jogador novo | 41 a 92 | venceu todas de primeira, sem renascer |
+| Cap. 8, jogador novo | 38 | perdeu no chefe, venceu na segunda |
+| Cap. 10, dia 7 | 68 | venceu |
+
+O jogador novo foi do Cap. 1 ao 8 em menos de uma hora. A vida passa de 90 para 1.052 depois da primeira vitória: 5 baús pagos com as 856 gemas e 21 níveis de equipamento.
+
+### Do Cap. 15 em diante o jogo resiste
+
+| Perfil | Venceu | Golpes | Perdeu | Golpes |
+|---|---|---:|---|---:|
+| Dia 7 | Cap. 15 | 27 | Cap. 22 | 11 |
+| Dia 14 | Caps. 30 e 36 | 17 e 12 | Cap. 43 | 9 |
+| Dia 30 | Caps. 37 e 54 | 24 e 12 | Caps. 65 e 78 | 9 e 6 |
+| Dia 30, sem plano | | | Cap. 50 | 12 |
+| Dia 60 | | | Cap. 70, no chefe | 10 |
+| Dia 120 | Cap. 85 | 9 | | |
+
+### Prazos corrigidos
+
+O simulador supunha 5,5 minutos por partida. As vitórias medidas do Cap. 10 em diante levaram de 7 a 10, e o Cap. 70 levou 15 (230 inimigos). Com 9 minutos, 30 minutos por dia e no máximo 3 capítulos novos por dia ("aguenta N" é o parâmetro de habilidade do simulador: 2 é muito bom, 4 é médio):
+
+| Jogador | Celestial | Cap. 100 | Cap. 150 | Herói 100 |
+|---|---:|---:|---:|---:|
+| Muito bom, divide os recursos | dia 17 | 33 | 118 | 188 |
+| Médio, divide os recursos | dia 17 | 102 | 420 | 240 |
+| Médio, sem plano | dia 22 | 143 | 605 | 479 |
+
+### O que foi testado para o começo
+
+- **Prêmios** (simulador): ouro diário da Loja crescendo com o capítulo, metade dos pergaminhos dos eventos e 25% menos pergaminhos nos desafios quase não mudam o primeiro mês.
+- **Trocar gemas por ouro sem limite** não é atalho: quem troca tudo não abre baús, e a qualidade das peças para o jogador médio perto do Cap. 32. Não há motivo de equilíbrio para limitar.
+- **Inimigos mais fortes** (no jogo). Em vez de mexer no ataque, as peças de vida foram rebaixadas; cortar a vida equivale a aumentar o ataque. O aumento real saiu diferente do planejado, e a tabela mostra o real:
+
+| Partida | Ataque equivalente | Golpes | Resultado |
+|---|---:|---:|---|
+| Cap. 3 | ×1,15 | 80 | venceu, sem renascer |
+| Cap. 5 | ×1,55 | 33 | venceu, 2 renascimentos (antes, 0) |
+| Cap. 8 | ×2,3 | 17 | **perdeu** na fase 7 |
+| Cap. 10 | ×1,5 | 44 | venceu, 2 renascimentos (antes, 1) |
+| Cap. 15 | ×2,0 | 13 | venceu, 3 renascimentos (antes, 4) |
+
+Nos Caps. 3, 5 e 8 a comparação é com o jogador novo, cujo equipamento não era idêntico ao do perfil.
+
+### Proposta inicial (revista na seção 14)
+
+Ataque dos inimigos da campanha **×1,5 do Cap. 2 ao 10, caindo aos poucos até o normal no Cap. 30**. O Cap. 1 fica como está, porque ali o novato já perde. O teste de ×2,3 no Cap. 8 perdeu, mas o jogador novo também já tinha perdido ali uma vez com o ataque normal, então isso não prova que ×2 é demais. O prazo longo não muda, porque do Cap. 30 em diante nada muda. A curva ainda não foi jogada com a regra no código.
+
+### Achados menores, sem mudança
+
+- Sair pela pausa no chefe paga tudo: é a regra antiga da v164.
+- Derrota antes do chefe não dá manuais.
+- O prêmio do nível 200 nunca é pago, porque a tabela pede XP inalcançável: são 495.000 manuais no total, não 500.000.
+- Leitura de código, não verificado: se `apply_local_reward_items` falhar depois de a moeda ser creditada e o jogo repetir o `EndGame`, ela pode ser paga duas vezes.
+
+**Não visto:** celular, pessoa jogando, o cartão da troca de cristais no jogo, e o ritmo real ao longo de dias.
+
+## 14. Deliberação com 10 agentes
+
+01/01/2027. O usuário pediu que 10 agentes deliberassem sobre as propostas: novato, veterano, casual, cético dos dados, combate, economista, abusos, engenharia, lançamento e advogado do diabo. Houve duas rodadas: pareceres independentes e, depois de conferidos os fatos em disputa, réplica e voto. São papéis de um mesmo tipo de modelo: o valor está nos argumentos e nas conferências, não na contagem. **Nenhuma regra mudou.**
+
+### Votos finais
+
+| Decisão | Votos | Abstenções |
+|---|---|---:|
+| Ataque ×1,5 nos Caps. 2 a 10, normal no 30, só na campanha | 5 com chefes, 3 sem chefes nem armadilhas, 1 não mexer | 1 |
+| Quando | **9 testar antes**, com 16 partidas pareadas | 1 |
+| Troca de gemas por ouro | **6 manter**, 1 limitar a 100 gemas por dia | 3 |
+| Manuais na derrota antes do chefe | 4 pagar metade (um deles só até o Cap. 10), 2 manter zero | 4 |
+| +50% de ouro no Desafio Diário | **7 manter** | 3 |
+| Desistir na sala do chefe | 5 manter, 1 pagar como derrota comum, 1 não pagar | 3 |
+| Ritmo longo | 4 manter, 2 dar mais manuais a quem joga pouco | 4 |
+| Modo difícil contra o fim precoce | 1 já, 6 depois | 3 |
+| Lançamento | 5 lançar as regras aprovadas sem o ajuste de ataque, 4 teste com pessoas antes | 1 |
+
+### Fatos conferidos
+
+- **O ×1,5 não está provado.** Nos pares, os renascimentos mudaram +2, +1 e -1, com uma partida de cada lado, e nos Caps. 3, 5 e 8 o controle era outro save. Mesmo com ×1,5, os Caps. 2 a 7 ficariam em 27 a 61 golpes.
+- **O Cap. 8 já aperta.** O chefe tem ataque 114, contra 82 do comum: 27 golpes hoje, 18 com ×1,5.
+- **Onde aplicar.** `FightDataManager.DeductPlayerHp` já tem hook e é o ponto mais simples, mas também serve ao Desafio Diário, aos eventos e ao Reino Secreto. A trava para valer só na campanha não foi escrita nem testada.
+- **Gemas por ouro.** Trocar de 0 a 50% das gemas não muda Cap. 100, Cap. 150 nem herói 100 no simulador, e atrasa a Celestial do dia 17 para o 24. Só ajudaria se todo o ouro real fosse cerca de 30% do simulado; a diferença medida no Cap. 10 foi de 21%.
+- **Desafio Diário.** O +50% já era creditado antes a quem tocasse no botão de anúncio. Não é renda nova.
+- **Desistir na sala do chefe** paga o mesmo que morrer ali (v164) e só poupa segundos. O comentário em `end_game_hook` diz que desistir nunca paga: corrigir quando a regra for decidida.
+- **10 minutos por dia**, no simulador, jogador médio: Cap. 150 no dia 480 com plano e 712 sem. Herói 100 no dia 506 com plano; sem plano, não chega em 900 dias.
+- **Cap. 70.** A partida foi levada até o fim depois do limite do script. Telemetria: `enemy_count=230 run_duration_sec=912 revives=3 stage=11 passed=0 gsm_fighting_boss=1`.
+- **Limites do simulador.** Não conta derrotas, então os prazos são otimistas, sobretudo para quem joga pouco.
+
+### Próximo teste
+
+Caps. 3 e 8, o mesmo save em cada capítulo, 4 partidas em ×1,0 e 4 em ×1,5, comparando golpes levados, renascimentos e vitórias. Cerca de 2h30 de BlueStacks, sem tempo do usuário. É pouco para medir taxa de vitória; serve para ver se o efeito é perceptível e se o Cap. 8 vira parede.
+
+## 15. Teste pareado do ataque ×1,5
+
+**Ressalva de 02/01/2027.** As partidas automáticas das seções 13 e 15 foram jogadas por um piloto que não mirava as flores de pulo. Ele caía e perdia vida nas quedas, mais do que um jogador atento. As derrotas e os renascimentos dessas seções estão, portanto, provavelmente exagerados: o jogo pode ser mais fácil do que elas mostram. O piloto foi corrigido (`steer on`, [canal de testes](../development/QA_CHANNEL.md)); a comparação do ×1,5 precisa ser refeita com ele antes de valer como decisão.
+
+01/01/2027, BlueStacks, cópia isolada, o mesmo piloto. Dezesseis partidas: Caps. 3 e 8, o mesmo save em cada capítulo, a mesma pista em cada par, ordem alternada, 4 com os inimigos em ×1,0 e 4 em ×1,5. Chefes dentro, armadilhas fora. **Nenhuma regra mudou:** o multiplicador existe só no canal de testes (`arena attack`). Medido: o golpe médio subiu 1,6 vez no Cap. 3 e 1,4 no Cap. 8 (o sorteio de inimigos e golpes varia).
+
+| | Cap. 3, ×1,0 | Cap. 3, ×1,5 | Cap. 8, ×1,0 | Cap. 8, ×1,5 |
+|---|---:|---:|---:|---:|
+| Vitórias | 4 de 4 | 4 de 4 | 1 de 4 | 1 de 4 |
+| Renascimentos por partida | 0 | 0 | 2 | 1,75 |
+| Fase em que parou (11 = venceu), por pista | 11, 11, 11, 11 | 11, 11, 11, 11 | 10, 11, 9, 8 | 10, 11, 8, 7 |
+| Abates, média | 117 | 117 | 163 | 154 |
+| Vida perdida para inimigos, média | 104 de 1.288 (8%) | 159 (12%) | 8.652 | 8.653 |
+
+- **No Cap. 3 o ajuste não se nota.** O herói leva de 3 a 14 golpes por partida e termina com folga nos dois casos. O que deixa o começo fácil é quase não ser atingido, e não o golpe ser fraco.
+- **No Cap. 8 só piora um lugar já difícil:** duas das quatro pistas acabaram uma fase antes, e nenhuma melhorou.
+- **Limite:** quatro partidas por lado mostram só efeitos grandes, e o piloto joga pior que uma pessoa. O Cap. 8 pode ser mais fácil à mão.
+
+**Recomendação: não aplicar o ×1,5.** Ele não resolve a facilidade do Cap. 3 e aperta o Cap. 8. Decisão do usuário.

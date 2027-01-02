@@ -19,6 +19,17 @@ constexpr int kChapterLedgerVersion = 1;
 
 struct RewardGrant { int item_id; int count; };
 
+// Prizes of 1.9.1 that nothing offline can open: the chests of the first wins of Chapters 1 to 4 and the random piece of
+// the enemies. The player gets keys of the Shop chests instead (user decision, 31/12/2026).
+inline constexpr RewardGrant kDeadPrizes[][2] = {
+    {{100001, 1}, {1001, 1}}, {{100002, 1}, {1004, 1}}, {{100003, 1}, {1004, 2}}, {{100004, 1}, {1002, 1}}, {{300101, 1}, {1001, 1}},
+};
+constexpr RewardGrant usable_prize(RewardGrant prize) {
+    for (const auto& row : kDeadPrizes)
+        if (row[0].item_id == prize.item_id) return {row[1].item_id, row[1].count * prize.count};
+    return prize;
+}
+
 inline bool chapter_claim_key(int region, int slot, int& key) {
     if (region <= 0 || region > INT32_MAX / 100 - 1 || slot < 0 || slot > kChapterMaxSlot) return false;
     key = region * 100 + slot;

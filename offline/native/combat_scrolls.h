@@ -27,6 +27,11 @@ constexpr int kScrollItemMax = 20006;
 constexpr int kScrollTypeCount = 6;
 constexpr int kHeroManualItemId = 6001;
 constexpr int kScrollPityThreshold = 10;
+// Hero Manuals of the enemies, against the table (user decision, 31/12/2026): they were the slowest resource by far.
+constexpr int kHeroManualDropMultiplier = 2;
+constexpr int64_t scaled_drop_count(int item_id, int count) {
+    return item_id == kHeroManualItemId && count > 0 ? int64_t{count} * kHeroManualDropMultiplier : count;
+}
 
 inline bool is_scroll_item(int item_id) {
     return item_id >= kScrollItemMin && item_id <= kScrollItemMax;
@@ -99,11 +104,18 @@ inline void collect_boss_defeat_scrolls(const std::vector<std::pair<int, int>>& 
                                         int chapter,
                                         std::vector<std::pair<int, int>>& out_rewards) {
     for (const auto& row : pending_items) {
-        if (is_scroll_item(row.first) && row.second > 0) {
+        if ((is_scroll_item(row.first) || row.first == kHeroManualItemId) && row.second > 0) {
             merge_reward_item(out_rewards, row.first, row.second);
         }
     }
     apply_scroll_floor(out_rewards, boss_defeat_scroll_floor(chapter));
+}
+
+// Dying before the boss: the scrolls dropped in the run, with no floor.
+inline void collect_early_defeat_scrolls(const std::vector<std::pair<int, int>>& pending_items,
+                                         std::vector<std::pair<int, int>>& out_rewards) {
+    for (const auto& row : pending_items)
+        if (is_scroll_item(row.first) && row.second > 0) merge_reward_item(out_rewards, row.first, row.second);
 }
 
 // Phase 2 (HangUp conservative passive scrolls, ~25%-33% of original online rate):

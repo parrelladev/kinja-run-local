@@ -24,18 +24,19 @@ Código: `offline/native/primordial.h` (regras puras), `offline/native/primordia
 - **Botão.** Só existe com a arma Primordial equipada, em todos os modos (ver [Modos](#modos)); no capítulo 1, o tutorial, não aparece. Ícone da arma escurecido enquanto carrega, com o contador embaixo; cor normal e pulsando quando disponível. Tocado sem inimigo na tela, fica armado (mostra "...") e dispara no primeiro que aparecer. O contador zera a cada partida e a cada uso.
 - **Combo.** Conta golpes diretos da arma. Quebra após 5 s sem acertar (3 s a partir de 10 golpes, 2 s a partir de 20). O relógio para sem inimigo na tela. Quebrar zera a carga, mas não tira um especial já disponível. Os números supõem cerca de 100 inimigos por partida (94, 107 e 121 nos registros antigos).
 - Golpes e abates do próprio especial não carregam o próximo.
-- **Recarga (decisão do usuário, 26/12/2026).** Nas quatro armas de combo (1002, 1004, 1007 e 1008), os golpes só voltam a contar 15 s depois que o efeito acaba (`kComboRestSeconds`). O tempo corre sempre, com ou sem inimigo; a pausa o para. O botão mostra a contagem, e a página do especial explica a recarga nas 16 línguas. As armas de abate não têm recarga, e o dano não mudou. Coberto por `primordial_test`. Na `v3.0.0-lab-celestial6`, o usuário testou e relatou tudo certo (26/12/2026, relato sem detalhes por item).
+- **Barra única (decisão do usuário, 02/01/2027).** As oito armas carregam do mesmo jeito: a barra enche com o tempo de luta (inimigo na tela), cada abate vale mais 1,5 s (`kPrimordialKillSeconds`), e a partida começa com metade (`kPrimordialStart`). Ela nunca volta para trás e não enche durante o especial. Substitui a carga por abates, o combo que zerava e a recarga de 15 s. Motivo e medidas: [PRIMORDIAL_BALANCE](../development/PRIMORDIAL_BALANCE.md#carga-desigual-02012027).
+- **Botão.** Anel azul enchendo, laranja esvaziando durante o efeito, dourado e pulsando quando pronto, com uma vibração curta da biblioteca do próprio jogo.
 
 | Arma | Especial | Condição | Efeito |
 |---|---|---|---|
-| 1001 Bumerangue de Ferro | Ciclone de Ferro | 25 abates | 8 s; 16 cortes de 12,5% da vida nos 5 inimigos mais próximos; apaga tiros |
-| 1002 Varinha Gelada | Era do Gelo | combo de 100 | 5 s; 99% mais lentos, dano ×2 (chefe ×1,5); no fim, 80% da vida de todos |
-| 1003 Arco de Chamas | Chuva de Fogo | 30 abates | 4 s; 8 ondas de 12,5% da vida em todos na tela |
-| 1004 Lança de Thor | Julgamento de Thor | combo de 80 | atordoa por 2 s; 10 raios de 20% da vida no inimigo com mais vida e 6% em cada um dos outros |
-| 1005 Foice de Hades | Colheita de Almas | 40 abates | 85% da vida de todos na tela; apaga tiros; cura 3% por inimigo, até 30% |
-| 1006 Varinha Chamorcego | Noite Eterna | 50 abates | 8 s; 24 mergulhos de 12% da vida em até 3 inimigos; metade do dano recebido |
-| 1007 Inverno Rigoroso | Nevasca sem Fim | combo de 120 | 6 s; golpes diretos ×3 e 45 flechas de 8% da vida |
-| 1008 Abate Cinzento | Cinzas | combo de 150 | mata todos os inimigos vivos e tira 35% da vida do chefe |
+| 1001 Bumerangue de Ferro | Ciclone de Ferro | 35 s de luta | 8 s; 16 cortes de 12,5% da vida nos 5 inimigos mais próximos; apaga tiros |
+| 1002 Varinha Gelada | Era do Gelo | 40 s de luta | 5 s; 99% mais lentos, dano ×2 (chefe ×1,5); no fim, 80% da vida de todos |
+| 1003 Arco de Chamas | Chuva de Fogo | 35 s de luta | 4 s; 8 ondas de 12,5% da vida em todos na tela |
+| 1004 Lança de Thor | Julgamento de Thor | 40 s de luta | atordoa por 2 s; 10 raios de 20% da vida no inimigo com mais vida e 6% em cada um dos outros |
+| 1005 Foice de Hades | Colheita de Almas | 35 s de luta | 85% da vida de todos na tela; apaga tiros; cura 3% por inimigo, até 30% |
+| 1006 Varinha Chamorcego | Noite Eterna | 50 s de luta | 8 s; 24 mergulhos de 12% da vida em até 3 inimigos; metade do dano recebido |
+| 1007 Inverno Rigoroso | Nevasca sem Fim | 50 s de luta | 6 s; golpes diretos ×3 e 45 flechas de 8% da vida |
+| 1008 Abate Cinzento | Cinzas | 50 s de luta | mata todos os inimigos vivos e tira 35% da vida do chefe |
 
 Cada golpe tem também um mínimo pelo ataque, que manda nos capítulos iniciais. O chefe perde uma parte menor, que cai à metade a cada especial.
 

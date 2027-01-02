@@ -4,6 +4,7 @@ make_primordial_fx.py.
 - prim_weapon_<id>.png: the game's own weapon icon (eq_*.webp) as PNG, because
   Unity's ImageConversion.LoadImage does not read WebP.
 - prim_white.png: flat texture of the screen tint.
+- prim_ring.png: white ring around the button of the special; the game colours and fills it.
 - prim_frame.png: background of Primordial weapons, from the user's crystal art
   (fusion_sources/prim_piece_art.png), 240x240 with the atlas padding of quality_6.
 - prim_mythic.png, prim_mythic_badge.png: the original red quality_6 and quality_add6 (circle of
@@ -102,3 +103,7 @@ for weapon, icon in ICON.items():
 frame(piece_art())
 plaque()
 Image.new("RGBA", (8, 8), (255, 255, 255, 255)).save(os.path.join(UI, "prim_white.png"))
+ring = Image.new("L", (1248, 1248), 0)
+ImageDraw.Draw(ring).ellipse((24, 24, 1223, 1223), outline=255, width=88)
+ring = ring.resize((312, 312), Image.LANCZOS)
+Image.merge("RGBA", (Image.new("L", ring.size, 255),) * 3 + (ring,)).save(os.path.join(UI, "prim_ring.png"), optimize=True)

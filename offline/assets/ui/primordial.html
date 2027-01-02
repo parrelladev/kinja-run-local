@@ -145,7 +145,7 @@ const COLORS = ["#ffffff", "#8bff7a", "#8fd0ff", "#f3a6ff", "#ffcf4a", "#ff8f80"
 const $ = id => document.getElementById(id);
 const Forge = {
   busy: false,
-  state: { view: "fuse", needs: [], lang: 2, weapon: 1001, need: 25, combo: false, copies: 0, cost: 3, owned: false, forged: false, failed: false },
+  state: { view: "fuse", needs: [], lang: 2, weapon: 1001, need: 35, copies: 0, cost: 3, owned: false, forged: false, failed: false },
   tile(q, plus, icon, count) {
     return `<div class="q" style="--q:${q}"><img${icon ? ` src="${icon}"` : ` class="part" src="prim_part.png"`} alt="">` +
       (plus ? `<i>${plus}</i>` : "") + (count > 1 ? `<em>×${count}</em>` : "") + "</div>";
@@ -174,9 +174,9 @@ const Forge = {
     });
   },
   special(k) {
-    const n = this.state.needs[k] || [0, 0];
+    const need = this.state.needs[k] || 0;
     this.scroll = $("guide").scrollTop;
-    Object.assign(this.state, { view: "special", fromGuide: true, weapon: 1001 + k, need: n[0], combo: !!n[1] });
+    Object.assign(this.state, { view: "special", fromGuide: true, weapon: 1001 + k, need });
     this.render();
   },
   press() {
@@ -214,7 +214,7 @@ const Forge = {
     $("lEffect").textContent = t.effect;
     $("effect").textContent = t.fx[i];
     $("lCharge").textContent = t.charge;
-    $("charge").textContent = (s.combo ? t.combo + " " + t.rest : t.kills).replace("{0}", s.need);
+    $("charge").textContent = t.fill.replace("{0}", s.need);
     $("costRow").style.display = s.owned || only ? "none" : "";
     $("costText").textContent = t.cost;
     $("count").textContent = Math.min(s.copies, s.cost) + "/" + s.cost;

@@ -33,7 +33,6 @@ struct RunTotals {
     int32_t gold = 0;
     int32_t gems = 0;
     int32_t exp = 0;
-    int32_t last_daily_gold = 0;
     bool ended = false;
     std::vector<std::pair<int32_t, int32_t>> items;
     // Endless Boss only: every G2C_KillActivityEnemy answered in this run, for
@@ -339,6 +338,9 @@ Obj end_activity_hook(int32_t stage, int64_t /*score*/, int32_t /*bud_count*/, M
     int32_t times = 0, level = 1;
     if (!current_run.ended) {
         current_run.ended = true;
+        // The original gave half the gold again for watching an ad. There are none here: it comes with the prize, and
+        // hide_daily_ad_hook takes the button away.
+        if (aid == kinja::kActivityIdDailyChallenge) current_run.gold += current_run.gold / 2;
         credit_run_rewards(current_run.gold, current_run.exp, current_run.gems, current_run.items, roots);
         if (aid == kinja::kActivityIdEndlessBoss) {
             ++st.boss_times;
@@ -347,7 +349,6 @@ Obj end_activity_hook(int32_t stage, int64_t /*score*/, int32_t /*bud_count*/, M
         } else if (aid == kinja::kActivityIdDailyChallenge) {
             ++st.daily_times;
             if (stage > st.daily_stage) st.daily_stage = stage;
-            current_run.last_daily_gold = current_run.gold;
             times = st.daily_times;
             level = 1;
         }
@@ -466,15 +467,8 @@ Obj gain_reward_hook(int32_t activity_id, int32_t cur_box, Method) {
     return complete_bool_task(gain_reward_task, ok, roots);
 }
 
-Obj get_activity_extra_reward_hook(Method) {
+Obj get_activity_extra_reward_hook(Method) {  // already paid by EndActivity
     Roots roots;
-    const std::string saved_error = last_error;
-    const int32_t bonus = current_run.last_daily_gold / 2;
-    if (bonus > 0) {
-        grant_local_currency_reward(bonus, 0, roots, 0);
-        current_run.last_daily_gold = 0;
-    }
-    last_error = saved_error;
     return complete_bool_task(extra_reward_task, true, roots);
 }
 
@@ -507,6 +501,63 @@ inline void set_go_active(Obj go, bool active) {
     invoke(set_act, go, args, "GameObject.SetActive");
 }
 
+// Puts a button in the middle of its row.
+inline void centre_go(Obj go, Roots& roots) {
+    if (go) {
+        Klass go_cls = api.object_get_class(go);
+        Method get_tr = go_cls ? find_method(go_cls, "get_transform", {}) : nullptr;
+        Obj tr = nullptr;
+        if (get_tr && invoke(get_tr, go, nullptr, "UI button get_transform", &tr) && tr) {
+            roots.retain(tr);
+            Klass tr_cls = api.object_get_class(tr);
+            Method get_lp = tr_cls ? find_method(tr_cls, "get_localPosition", {}) : nullptr;
+            Method set_lp = tr_cls ? find_method(tr_cls, "set_localPosition", {"UnityEngine.Vector3"}) : nullptr;
+            Obj boxed = nullptr;
+            if (get_lp && set_lp &&
+                invoke(get_lp, tr, nullptr, "UI button get_localPosition", &boxed) && boxed) {
+                roots.retain(boxed);
+                if (auto* pos = static_cast<UnityVector3*>(api.object_unbox(boxed))) {
+                    UnityVector3 centered{0.0f, pos->y, pos->z};
+                    void* args[] = {&centered};
+                    invoke(set_lp, tr, args, "UI button set_localPosition center");
+                }
+            }
+        }
+    }
+}
+
+// UIFightFailDaily.UpdatePage (0x27ac114), the result of the Daily Challenge: its second button offered the prize again
+// for an ad. The bonus is already in the prize (EndActivity), so only "claim" stays, in the middle.
+using FightFailDailyUpdateOriginal = void (*)(Obj, Obj, Obj, Method);
+FightFailDailyUpdateOriginal original_fight_fail_daily_update = nullptr;
+void hide_daily_ad_hook(Obj self, Obj response, Obj cfg, Method method) {
+    if (original_fight_fail_daily_update) original_fight_fail_daily_update(self, response, cfg, method);
+    const std::string saved_error = last_error;
+    Roots roots;
+    // The group with the prize holds the list, the claim button and the whole ad offer: button, panel, text and doubled items.
+    int hidden = 0;
+    if (Obj group = ui_base_get_go(self, "existRewardGroup", roots)) {
+        backup_ui::Ui ui;
+        Obj parent = ui.trans(group);
+        int32_t children = 0;
+        if (Obj boxed = parent ? ui.call(find_method(ui.transform, "get_childCount", {}), parent, nullptr, "Daily result children") : nullptr)
+            children = *static_cast<int32_t*>(api.object_unbox(boxed));
+        for (int32_t i = 0; i < children; ++i) {
+            void* args[] = {&i};
+            Obj child = ui.call(find_method(ui.transform, "GetChild", {"System.Int32"}), parent, args, "Daily result child");
+            Obj go = child ? ui.go(child) : nullptr;
+            Obj label = go ? ui.call(find_method(find_class("UnityEngine", "Object"), "get_name", {}), go, nullptr, "Daily result child name") : nullptr;
+            const std::string name = challenges_rt::managed_utf8(label);
+            if (name.empty() || name == "btnBreak" || name == "itemList") continue;
+            set_go_active(go, false);
+            ++hidden;
+        }
+        if (hidden) centre_go(ui_base_get_go(self, "btnBreak", roots), roots);
+    }
+    LOGI("Daily Challenge result: %d parts of the ad offer hidden", hidden);
+    last_error = saved_error;
+}
+
 // UIActivity1FightPanel.RefreshSkill (0x1165714): hide the blue Ad Refresh button and
 // center the purple Gem x80 Refresh button horizontally.
 void ui_activity1_refresh_skill_hook(Obj self, Method method) {
@@ -515,28 +566,7 @@ void ui_activity1_refresh_skill_hook(Obj self, Method method) {
     Roots roots;
     Obj btn_ad = ui_base_get_go(self, "btnAdRefreshBuff", roots);
     if (btn_ad) set_go_active(btn_ad, false);
-    Obj btn_gem = ui_base_get_go(self, "btnDiamondRefreshBuff", roots);
-    if (btn_gem) {
-        Klass go_cls = api.object_get_class(btn_gem);
-        Method get_tr = go_cls ? find_method(go_cls, "get_transform", {}) : nullptr;
-        Obj tr = nullptr;
-        if (get_tr && invoke(get_tr, btn_gem, nullptr, "btnDiamondRefreshBuff.get_transform", &tr) && tr) {
-            roots.retain(tr);
-            Klass tr_cls = api.object_get_class(tr);
-            Method get_lp = tr_cls ? find_method(tr_cls, "get_localPosition", {}) : nullptr;
-            Method set_lp = tr_cls ? find_method(tr_cls, "set_localPosition", {"UnityEngine.Vector3"}) : nullptr;
-            Obj boxed = nullptr;
-            if (get_lp && set_lp &&
-                invoke(get_lp, tr, nullptr, "btnDiamondRefreshBuff.get_localPosition", &boxed) && boxed) {
-                roots.retain(boxed);
-                if (auto* pos = static_cast<UnityVector3*>(api.object_unbox(boxed))) {
-                    UnityVector3 centered{0.0f, pos->y, pos->z};
-                    void* args[] = {&centered};
-                    invoke(set_lp, tr, args, "btnDiamondRefreshBuff.set_localPosition center");
-                }
-            }
-        }
-    }
+    centre_go(ui_base_get_go(self, "btnDiamondRefreshBuff", roots), roots);
     last_error = saved_error;
 }
 
@@ -658,6 +688,18 @@ inline void install_hooks(uintptr_t base) {
             LOGE("Could not install UIActivity1FightPanel.RefreshSkill hook: %s", last_error.c_str());
         }
     } else LOGE("Could not allocate UIActivity1FightPanel.RefreshSkill trampoline");
+
+    const std::array<uint8_t, 16> fail_daily_update = {
+        0xff,0xc3,0x01,0xd1, 0xfc,0x6f,0x01,0xa9, 0xfa,0x67,0x02,0xa9, 0xf8,0x5f,0x03,0xa9
+    };
+    if (void* tr = make_entry_trampoline(base, 0x27ac114, fail_daily_update)) {
+        original_fight_fail_daily_update = reinterpret_cast<FightFailDailyUpdateOriginal>(tr);
+        if (!patch_entry(base, 0x27ac114, fail_daily_update, "UIFightFailDaily.UpdatePage",
+                         reinterpret_cast<uintptr_t>(&hide_daily_ad_hook))) {
+            original_fight_fail_daily_update = nullptr;
+            LOGE("Could not install UIFightFailDaily.UpdatePage hook: %s", last_error.c_str());
+        }
+    } else LOGE("Could not allocate UIFightFailDaily.UpdatePage trampoline");
 
     const std::array<uint8_t, 16> boss_show_result = {
         0xff,0x43,0x02,0xd1, 0xe9,0x23,0x02,0x6d, 0xfc,0x6f,0x03,0xa9, 0xfa,0x67,0x04,0xa9

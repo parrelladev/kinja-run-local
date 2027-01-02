@@ -95,7 +95,7 @@ O +30% já existe como buff `2000105` e nenhuma peça o usa. Cada linha de atrib
 - **O combo zera depois de 2 segundos sem acertar** (a partir de 20 golpes; antes, de 3 a 5 s). Levar dano não zera. **[código]**
 - O combo não sobe em atividades de alguns tipos, e um buff pode fazê-lo subir mais de um por golpe. **[código]**
 
-**Regra decidida:** quebrar o combo zera a carga; um poder já pronto continua pronto. Quatro armas seguem carregando por abates, como na proposta.
+**Regra decidida:** quebrar o combo zera a carga; um poder já pronto continua pronto. Quatro armas seguem carregando por abates, como na proposta. **Revista em 02/01/2027:** barra única para as oito ([PRIMORDIAL_BALANCE](PRIMORDIAL_BALANCE.md#carga-desigual-02012027)).
 
 **A resolver com a sonda:** o relógio do combo corre também quando não há inimigo por perto. **[código]** Um trecho vazio de 2 segundos quebraria o combo sem erro do jogador. Proposta: o bridge mantém o próprio contador de combo, com os mesmos tempos do jogo, e para o relógio enquanto não houver inimigo vivo na tela. Os limites (300, 600 e 1.000) serão ajustados pelo maior combo medido em partidas reais. O contador usa `deduct_enemy_hp_hook`, já instalado, com `mainAttack` ligado. Os abates usam `kill_enemy_hook`, também já instalado.
 

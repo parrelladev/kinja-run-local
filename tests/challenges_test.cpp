@@ -64,6 +64,10 @@ static void test_rewards() {
     // The start is slow and the middle of the game keeps its pay.
     assert(kinja::scaled_daily_gold(1) == 2500 && kinja::scaled_daily_gold(11) == 45000 && kinja::scaled_daily_gold(13) == 51000);
     assert(kinja::training_pack(0, 1).back().amount == 310 && kinja::training_pack(0, 13).back().amount == 2108);
+    // Scrolls: as before up to Chapter 50, half as fast after it.
+    const auto scrolls = [](int ch) { return kinja::training_pack(0, ch)[1].amount; };
+    assert(scrolls(1) == 2 && scrolls(20) == 4 && scrolls(50) == 7 && scrolls(69) == 7 && scrolls(70) == 8);
+    assert(scrolls(100) == 9 && scrolls(150) == 12);
     for (int e = 0; e < 3; ++e)
         for (int ch = 2; ch <= 150; ++ch) {
             const auto before = kinja::training_pack(e, ch - 1), now = kinja::training_pack(e, ch);

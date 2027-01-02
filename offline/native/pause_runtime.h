@@ -112,6 +112,7 @@ inline std::vector<int> read_run_skill_ids(Roots& roots) {
 
 inline std::vector<int32_t> bonus_buff_ids;
 inline bool quit_requested = false;
+bool run_was_quit() { return quit_requested; }  // used by EndGame, compiled before this file
 
 inline std::string build_pause_json() {
     const std::string saved_error = last_error;

@@ -244,6 +244,8 @@ std::string (*camera)(const std::vector<std::string>&) = nullptr;
 void (*camera_tick)() = nullptr;
 void (*probe_tick)() = nullptr;  // test_probe.h
 std::string (*probe)(const std::vector<std::string>&) = nullptr;
+void (*steer_tick)() = nullptr;  // test_steer.h
+std::string (*steer)(const std::vector<std::string>&) = nullptr;
 
 inline bool holds(Game& g, const std::vector<std::string>& r) {  // wait <milliseconds> <condition> [arguments]
     const std::string& what = r[2];
@@ -295,10 +297,11 @@ inline bool holds(Game& g, const std::vector<std::string>& r) {  // wait <millis
             out = grant_local_currency_reward(0, std::atoi(r[1].c_str()), roots) ? "{\"ok\":true}" : error(last_error);
         }
         else if (c == "probe" && r.size() == 2 && probe) out = probe(r);
+        else if (c == "steer" && r.size() == 2 && steer) out = steer(r);
         else if (c == "put" && r.size() == 3) out = put_save(r[1], r[2]);
         else if (c == "act" && r.size() == 3) {  // what a button of the HTML pages does: shop, challenges, activities
             const int32_t action = std::atoi(r[1].c_str()), arg = std::atoi(r[2].c_str());
-            const bool activity = action >= 700 && action < 710, known = activity || (action >= 1 && action <= 7) || (action >= 101 && action <= 103);
+            const bool activity = action >= 700 && action < 710, known = activity || (action >= 1 && action <= 7) || (action >= 101 && action <= 104);
             const std::string page = !known ? "" : activity ? secret_rt::handle_activities_action(action, arg) : challenges_rt::handle_action_unity(action, arg);
             out = known ? "{\"ok\":true,\"page\":" + (page.empty() ? std::string("null") : page) + "}" : error("no such action " + r[1]);
         }
@@ -323,6 +326,7 @@ inline void tick() {
     if (arena_tick) arena_tick();
     if (camera_tick) camera_tick();
     if (probe_tick) probe_tick();
+    if (steer_tick) steer_tick();
     if (waiting.load(std::memory_order_relaxed)) serve();
 }
 

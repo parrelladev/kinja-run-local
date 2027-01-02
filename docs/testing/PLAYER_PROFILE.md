@@ -4,7 +4,7 @@ Pedido do usuário (02/01/2027): reativar o perfil do jogo para trocar o nome e 
 
 ![Perfil, lista de retratos e topo da Home](images/player-profile.jpg)
 
-**Estado:** na branch `claude/elastic-shtern-f2d79b`, fora da `main`. Visto no BlueStacks; **não visto em celular**.
+**Estado:** na `main` desde 02/01/2027, ainda sem versão publicada. Visto no BlueStacks; **não visto em celular**.
 
 | Parte | Arquivo |
 |---|---|
