@@ -4,7 +4,7 @@ O que foi combinado ou proposto e ainda não está pronto. Ao concluir um item, 
 
 ## Combinado
 
-- **Publicar a v3.2.1.** A tag `v3.2.1` vai no commit `680bec0`, não na ponta da `main`: depois dele a `main` já tem as regras de progressão e a barra única das Celestiais, que não estão nesse APK. A v3.2.0 saiu em 27/12/2026. O usuário faz o push e publica o release com o APK. O texto está em [v3.2.1](../releases/v3.2.1.md).
+- **Publicar a v3.2.1.** **Não publicar o APK v3.2.1 já gerado:** a biblioteca dele tem o layout que pode travar a abertura ([relatório](../testing/STARTUP_HANG_STACK_WALK.md)); gerar outro com o `build-native.ps1` atual. A tag `v3.2.1` vai no commit `680bec0`, não na ponta da `main`: depois dele a `main` já tem as regras de progressão e a barra única das Celestiais, que não estão nesse APK. A v3.2.0 saiu em 27/12/2026. O usuário faz o push e publica o release com o APK. O texto está em [v3.2.1](../releases/v3.2.1.md).
 - **Depois de publicar**, ver no celular o que só foi visto no BlueStacks: tempo de abertura, imagem de carregamento, botão Baixar e o que falta em [CHALLENGES_V3_2](../testing/CHALLENGES_V3_2.md#validação). Observar se o jogo fecha sozinho ao abrir ([LOADING_SCREEN](LOADING_SCREEN.md#o-pedido-de-permissão)).
 - **Começo do jogo:** o usuário achou rápido demais e os prêmios baixaram na `v3.2.0-lab-first11`; falta ele dizer se ficou bom.
 

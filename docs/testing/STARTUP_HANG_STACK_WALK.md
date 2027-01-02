@@ -25,6 +25,7 @@ Qualquer mudança de código desloca as funções, e por isso o defeito aparecia
 | `943cfb4`, antes | travou em 5 de 5 |
 | `943cfb4` só com o layout novo | abriu em 9 de 9; quatro medidas, de 8,4 a 8,9 s |
 | `main` com o layout novo | 4 de 4, de 8,4 a 9,5 s; herói escolhido, Home, perfil e segunda abertura; 125 hooks |
+| APK `v3.2.1-lab-perfil1` | instalação limpa e atualização por cima da v3.2.1: abre, mantém o herói escolhido e mostra o perfil |
 | Cópia de teste da mesma versão | `test_profile.py`, `test_heroes.py` e `test_first_hero.py` (4005) certos |
 
 **Não testado:** celular. O laço foi visto pelos registradores do leitor: pilha sempre crescendo, endereço fixo.
