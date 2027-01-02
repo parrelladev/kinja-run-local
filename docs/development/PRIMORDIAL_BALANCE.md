@@ -92,4 +92,18 @@ Partidas reais automáticas, capítulo 43, mesma pista e mesmo conjunto. O usuá
 | 1005 Foice | abates | 1 | 324 s | fase 7 |
 | 1006 Chamorcego | abates | 1 | 417 s | fase 9 |
 
-Uma partida por arma, duas em 1001 e 1002. Nas primeiras de cada arma o piloto de teste levava o herói à beirada na luta. Falta o Abate Cinzento, e não há dado do capítulo 65 com o piloto corrigido. Nenhuma regra mudou; a proposta de carga única espera decisão do usuário.
+Uma partida por arma, duas em 1001 e 1002. Nas primeiras de cada arma o piloto de teste levava o herói à beirada na luta. Falta o Abate Cinzento, e não há dado do capítulo 65 com o piloto corrigido.
+
+### Barra única (aprovada e feita em 02/01/2027)
+
+| Armas | Só com o tempo de luta | Estimado com abates |
+|---|---:|---:|
+| 1001, 1003, 1005 | 35 s | 28 s |
+| 1002, 1004 | 40 s | 32 s |
+| 1006, 1007, 1008 | 50 s | 38 s |
+
+A arma de golpe comum mais fraco enche antes. Estimativa: 9 a 12 especiais por partida longa em todas. As quatro armas de abate ficam bem mais fortes, e a 1002 e a 1004 perdem cerca de um terço dos especiais; no total o jogo fica mais fácil com as de abate. No Boss Infinito o especial passa a carregar sempre, o que antes quase não acontecia.
+
+**Visto no BlueStacks:** 1001 no capítulo 43, 3 especiais em 98 s de luta (antes, 1 ou 2 na partida inteira); anel nas quatro situações. Página do especial aberta no navegador em 8 dos 16 idiomas. **Não visto:** as outras sete armas com a barra nova, partida completa, outros modos, vibração no celular.
+
+A tabela de carga e as contas de combo mais acima neste documento são o histórico da regra anterior.

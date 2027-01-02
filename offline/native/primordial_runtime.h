@@ -85,8 +85,7 @@ inline std::string forge_json(bool forged, bool failed) {
     uint32_t mask = 0;
     if (!load_mask(mask)) LOGE("Primordial forge: %s", last_error.c_str());
     return "{\"view\":\"fuse\",\"lang\":" + std::to_string(current_game_language()) + ",\"weapon\":" + std::to_string(root->id) +
-           ",\"need\":" + std::to_string(def.need) + ",\"combo\":" + (def.kind == kinja::ChargeKind::Combo ? "true" : "false") +
-           ",\"copies\":" + std::to_string(copies_for(all, *root).size()) + ",\"cost\":" + std::to_string(kCopies) +
+           ",\"need\":" + std::to_string(def.need) + ",\"copies\":" + std::to_string(copies_for(all, *root).size()) + ",\"cost\":" + std::to_string(kCopies) +
            ",\"owned\":" + ((mask & (1u << i)) ? "true" : "false") + ",\"forged\":" + (forged ? "true" : "false") +
            ",\"failed\":" + (failed ? "true" : "false") + "}";
 }
@@ -469,7 +468,7 @@ inline void fusion_click_hook(Obj self, Obj item, Method method) {
 inline void guide_click_hook(Obj self, Obj go, Method method) {
     std::string needs;
     for (const auto& def : kinja::kPrimordial)
-        needs += (needs.empty() ? "[" : ",[") + std::to_string(def.need) + (def.kind == kinja::ChargeKind::Combo ? ",1]" : ",0]");
+        needs += (needs.empty() ? "" : ",") + std::to_string(def.need);
     const std::string json = "{\"view\":\"guide\",\"lang\":" + std::to_string(current_game_language()) +
                              ",\"needs\":[" + needs + "]}";
     challenges_rt::open_overlay_jni("primordial", json, 0, 0, 0, 0, 0, 0, 0);
@@ -484,8 +483,7 @@ inline void click_compound_hook(Obj self, Obj go, Method method) {
     if (!kinja::primordial_active(shown_mask(), id, quality)) { original_click_compound(self, go, method); return; }
     const auto& def = kinja::kPrimordial[kinja::primordial_index(id)];
     const std::string json = "{\"view\":\"special\",\"lang\":" + std::to_string(current_game_language()) +
-                             ",\"weapon\":" + std::to_string(id) + ",\"need\":" + std::to_string(def.need) +
-                             ",\"combo\":" + (def.kind == kinja::ChargeKind::Combo ? "true" : "false") + "}";
+                             ",\"weapon\":" + std::to_string(id) + ",\"need\":" + std::to_string(def.need) + "}";
     challenges_rt::open_overlay_jni("primordial", json, 0, 0, 0, 0, 0, 0, 0);
 }
 
@@ -520,7 +518,7 @@ inline const kinja::PrimordialText& game_text() { return kinja::kPrimordialText[
 inline std::string skill_text(int32_t index, size_t width) {
     const auto& def = kinja::kPrimordial[index];
     const auto& t = game_text();
-    std::string charge = def.kind == kinja::ChargeKind::Kills ? t.kills : t.combo;
+    std::string charge = t.fill;
     charge.replace(charge.find("{0}"), 3, std::to_string(def.need));
     std::string text = std::string(t.head) + t.fx[index] + t.load + charge;
     if (current_game_language() != 14) return text;
@@ -786,7 +784,6 @@ inline int64_t on_outgoing(int32_t enemy_id, int64_t damage, bool main_attack) {
 #endif
     if (applying) { special_hits.insert(enemy_id); return damage; }
     special_hits.erase(enemy_id);
-    if (main_attack) kinja::charge_add(charge, kinja::ChargeKind::Combo);
     if (main_attack && charge.active_left > 0 && def().weapon == 1007 && blizzard_hits.size() < 8) blizzard_hits.push_back(enemy_id);
 #if KINJA_OFFLINE_PRIMORDIAL_FAST
     int64_t cap = 40;  // QA: enemies survive, bosses longer; not sampled yet = almost no damage
@@ -802,7 +799,7 @@ inline int32_t on_incoming(int32_t damage, bool force_kill) {
 inline void on_kill(int32_t instance_id) {
     boss_uses.erase(instance_id);  // the game may reuse the object, and its id, for the next boss
     if (charge.index < 0 || special_hits.erase(instance_id)) return;
-    kinja::charge_add(charge, kinja::ChargeKind::Kills);
+    kinja::charge_kill(charge);
 }
 
 // ---- Game calls ----
@@ -1055,21 +1052,23 @@ inline const PanelHud* panel_hud(Obj panel) {
     for (size_t i = 0; i < kPanelCount; ++i) if (cls && classes[i] == cls) return &kPanels[i];
     return nullptr;
 }
-constexpr float kButtonX = 285.0f, kButtonY = -760.0f;
-constexpr int kButtonSize = 118;
+constexpr float kButtonX = 276.0f, kButtonY = -760.0f;
+constexpr int kButtonSize = 118, kRingSize = 144;
 uint32_t panel_handle = 0;  // panel that holds the HUD
-uint32_t root_handle = 0, button_widget = 0, button_transform = 0, count_label = 0, banner_label = 0;
-uint32_t icon_tex[kinja::kPrimordialCount]{}, sheet_tex = 0, white_tex = 0;
+uint32_t root_handle = 0, button_widget = 0, button_transform = 0, ring_widget = 0, ring_transform = 0, count_label = 0, banner_label = 0;
+uint32_t icon_tex[kinja::kPrimordialCount]{}, sheet_tex = 0, white_tex = 0, ring_tex = 0;
 std::string shown_count;
 int shown_look = -1;
+float shown_fill = -1;
 
 
 inline void release_ui() {
     { backup_ui::Ui ui; fx_reset(ui); }
     for (auto& p : parts) { drop(p.go); drop(p.transform); drop(p.widget); p = Part{}; }
-    for (uint32_t* h : {&panel_handle, &root_handle, &button_widget, &button_transform, &count_label, &banner_label, &tint_widget}) drop(*h);
+    for (uint32_t* h : {&panel_handle, &root_handle, &button_widget, &button_transform, &ring_widget, &ring_transform, &count_label, &banner_label, &tint_widget}) drop(*h);
     shown_count.clear();
     shown_look = -1;
+    shown_fill = -1;
 }
 
 inline Obj add_text(backup_ui::Ui& ui, Obj parent, Obj source, const char* name, int size, int depth, float x, float y) {
@@ -1131,7 +1130,8 @@ inline bool create_ui(backup_ui::Ui& ui, Obj panel, const PanelHud& hud) {
     Obj icon = pacts_rt::load_ui_texture(("ui/prim_weapon_" + id + ".png").c_str(), icon_tex[i], ui.roots);
     Obj fx = pacts_rt::load_ui_texture("ui/prim_fx.png", sheet_tex, ui.roots);
     Obj white = pacts_rt::load_ui_texture("ui/prim_white.png", white_tex, ui.roots);
-    if (!top_t || !label_t || !set_tex || !icon || !fx || !white) return fail("Primordial HUD parts are unavailable");
+    Obj ring = pacts_rt::load_ui_texture("ui/prim_ring.png", ring_tex, ui.roots);
+    if (!top_t || !label_t || !set_tex || !icon || !fx || !white || !ring) return fail("Primordial HUD parts are unavailable");
     if (Obj old = ui.find(top_t, kRootName)) {  // same panel reused by a new run
         ui.active(ui.go(old), false);
         void* args[] = {ui.go(old)};
@@ -1163,9 +1163,25 @@ inline bool create_ui(backup_ui::Ui& ui, Obj panel, const PanelHud& hud) {
     }
     Obj button = pacts_rt::add_texture(ui, holder, kButtonName, uitex, set_tex, icon, kButtonSize, kButtonSize, 120, kButtonX, kButtonY);
     if (!button || !ui.collider(button) || !bind_tap(ui, button, panel, hud)) return false;
+    // The bar: a dark track and, over it, the same ring drawn up to the share already charged.
+    Obj track = pacts_rt::add_texture(ui, holder, "Track", uitex, set_tex, ring, kRingSize, kRingSize, 118, kButtonX, kButtonY);
+    Obj bar = pacts_rt::add_texture(ui, holder, "Ring", uitex, set_tex, ring, kRingSize, kRingSize, 119, kButtonX, kButtonY);
+    Obj bar_widget = bar ? ui.comp(bar, uitex) : nullptr;
+    int32_t filled = 3, around = 4;  // UIBasicSprite.Type.Filled, FillDirection.Radial360
+    void* type_args[] = {&filled};
+    void* direction_args[] = {&around};
+    uint8_t clockwise = 1;
+    void* invert_args[] = {&clockwise};
+    if (!track || !bar_widget || !ui.run(find_method(uitex, "set_type", {"UIBasicSprite.Type"}, true), bar_widget, type_args, "Primordial ring type") ||
+        !ui.run(find_method(uitex, "set_fillDirection", {"UIBasicSprite.FillDirection"}, true), bar_widget, direction_args, "Primordial ring direction") ||
+        !ui.run(find_method(uitex, "set_invert", {"System.Boolean"}, true), bar_widget, invert_args, "Primordial ring turn"))
+        return false;
+    ui.color(ui.comp(track, uitex), {0.05f, 0.05f, 0.1f, 0.75f});
+    ring_widget = hold(bar_widget);
+    ring_transform = hold(ui.trans(bar));
     button_widget = hold(ui.comp(button, uitex));
     button_transform = hold(ui.trans(button));
-    count_label = hold(add_text(ui, holder, ui.go(label_t), "Count", 24, 122, kButtonX, kButtonY - 74));
+    count_label = hold(add_text(ui, holder, ui.go(label_t), "Count", 24, 122, kButtonX, kButtonY - 88));
     banner_label = hold(add_text(ui, holder, ui.go(label_t), "Banner", 44, 124, 0, -560));
 #if KINJA_OFFLINE_PRIMORDIAL_ARENA
     const auto arena_button = [&](const char* name, const char* text, float y) {
@@ -1186,23 +1202,49 @@ inline void set_text(uint32_t label, const std::string& text, int size) {
     if (Obj lw = target(label)) ui.text(ui.keep(lw), text.c_str(), size);
 }
 
+// Short buzz of the game's own library, the one of its jumps. It does nothing where there is no motor.
+inline void buzz() {
+    static Method m = find_method(find_class("MoreMountains.NiceVibrations", "MMVibrationManager"), "Haptic",
+                                  {"MoreMountains.NiceVibrations.HapticTypes"});
+    int32_t medium = 5;
+    void* args[] = {&medium};
+    if (m) invoke(m, nullptr, args, "Primordial ready");
+}
+
+inline void set_fill(float share) {
+    static Method m = find_method(find_class("", "UITexture"), "set_fillAmount", {"System.Single"}, true);
+    // A hundred steps are smooth enough, and NGUI rebuilds the panel at each change.
+    const float shown = std::round(share * 100) / 100;
+    Obj w = target(ring_widget);
+    if (shown == shown_fill || !m || !w) return;
+    float value = shown_fill = shown;
+    void* args[] = {&value};
+    invoke(m, w, args, "Primordial ring");
+}
+
 inline void draw_button() {
-    // Dim while charging, normal colour when available (user request).
-    const int look = charge.active_left > 0 ? 2 : charge.ready ? 1 : charge.rest_left > 0 ? 3 : 0;
+    // Dim while charging, normal colour when available (user request). The ring fills, and empties during the special.
+    const int look = charge.active_left > 0 ? 2 : charge.ready ? 1 : 0;
     if (look != shown_look) {
+        if (look == 1) buzz();
         shown_look = look;
         if (look == 1) set_color(button_widget, 1, 1, 1, 1);
         else set_color(button_widget, 0.42f, 0.42f, 0.46f, 0.6f);
-        if (look != 1) set_vector(button_transform, "set_localScale", 1, 1, 1);
+        if (look == 0) set_color(ring_widget, 0.35f, 0.85f, 1, 1);
+        if (look == 2) set_color(ring_widget, 1, 0.55f, 0.15f, 1);
+        if (look != 1) { set_vector(button_transform, "set_localScale", 1, 1, 1); set_vector(ring_transform, "set_localScale", 1, 1, 1); }
     }
     if (look == 1) {
-        const float s = 1.06f + 0.06f * std::sin(clock * 6.0f);
+        const float wave = 0.5f + 0.5f * std::sin(clock * 6.0f), s = 1 + 0.12f * wave;
         set_vector(button_transform, "set_localScale", s, s, 1);
+        set_vector(ring_transform, "set_localScale", s, s, 1);
+        set_color(ring_widget, 1, 0.8f + 0.2f * wave, 0.25f + 0.55f * wave, 1);
     }
+    const float whole = def().seconds;
+    set_fill(look == 2 ? (whole > 0 ? charge.active_left / whole : 0) : charge.share());
     std::string text = " ";
-    if (look == 0) text = std::to_string(charge.progress) + "/" + std::to_string(charge.need);
     if (look == 1 && armed) text = "...";
-    if (look >= 2) text = std::to_string(static_cast<int>(std::ceil(look == 2 ? charge.active_left : charge.rest_left))) + "s";
+    if (look == 2) text = std::to_string(static_cast<int>(std::ceil(charge.active_left))) + "s";
     if (text != shown_count) { shown_count = text; set_text(count_label, text, 24); }
 }
 
@@ -1342,7 +1384,7 @@ inline void update(Obj panel, const PanelHud& hud, float delta) {
     if ((boss_log -= delta) <= 0)
         for (const auto& e : enemies) if (e.boss) {
             boss_log = 0.5f;
-            LOGI("Primordial QA boss=%d hp=%lld/%lld seen=%d progress=%d active=%.1f", e.id, static_cast<long long>(e.hp),
+            LOGI("Primordial QA boss=%d hp=%lld/%lld seen=%d progress=%.1f active=%.1f", e.id, static_cast<long long>(e.hp),
                  static_cast<long long>(e.max_hp), e.visible, charge.progress, charge.active_left);
         }
 #endif

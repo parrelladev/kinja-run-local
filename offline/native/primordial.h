@@ -14,12 +14,9 @@ constexpr int32_t kPrimordialFirstId = 1001, kPrimordialCount = 8, kPrimordialQu
 constexpr int32_t kPrimordialCopyQuality = 11, kPrimordialCopies = 3;
 constexpr uint32_t kPrimordialMaskAll = (1u << kPrimordialCount) - 1;
 
-enum class ChargeKind { Kills, Combo };
-
 struct PrimordialDef {
     int32_t weapon;
-    ChargeKind kind;
-    int32_t need;
+    int32_t need;            // seconds of fight that fill the bar with no kill at all
     float seconds;           // duration of the special; 0 = instant
     int32_t attack_permille; // makes the eight weapons equal (11416 attack at level 300)
 };
@@ -27,16 +24,16 @@ struct PrimordialDef {
 // Total attack read in the game with the complete red +4, level 300 set: 47070 with 1001,
 // 49161 with 1002 and 1003, 54331 with 1004. The weapon is about 40-50% of the total, so the weapon-only target of the
 // proposal (11416, from 7916, 8550 or 10917) becomes these factors on the damage: every weapon
-// ends near 55500. A run has about 100 enemies, which sets the charge numbers.
+// ends near 55500. The weaker the plain attack of the weapon, the sooner its bar is full.
 constexpr PrimordialDef kPrimordial[kPrimordialCount] = {
-    {1001, ChargeKind::Kills, 25, 8.0f, 1180},
-    {1002, ChargeKind::Combo, 100, 5.0f, 1130},
-    {1003, ChargeKind::Kills, 30, 4.0f, 1130},
-    {1004, ChargeKind::Combo, 80, 2.0f, 1022},
-    {1005, ChargeKind::Kills, 40, 0.6f, 1022},
-    {1006, ChargeKind::Kills, 50, 8.0f, 1022},
-    {1007, ChargeKind::Combo, 120, 6.0f, 1022},
-    {1008, ChargeKind::Combo, 150, 1.2f, 1022},
+    {1001, 35, 8.0f, 1180},
+    {1002, 40, 5.0f, 1130},
+    {1003, 35, 4.0f, 1130},
+    {1004, 40, 2.0f, 1022},
+    {1005, 35, 0.6f, 1022},
+    {1006, 50, 8.0f, 1022},
+    {1007, 50, 6.0f, 1022},
+    {1008, 50, 1.2f, 1022},
 };
 
 // Damage of one blow of a special: the larger of a share of the attack and a share of the target's
@@ -65,7 +62,7 @@ constexpr PrimordialBlow kPrimordialBlow[kPrimordialCount] = {
 constexpr PrimordialBlow kPrimordialChain{125, 60, 20, 10};  // 1004: arc of each bolt on every other enemy
 
 // repeat: how many earlier specials already hit this boss. Each one halves the share of the next,
-// so quick combo weapons cannot melt a boss with specials alone (the sum stays under twice the first).
+// so a quick bar cannot melt a boss with specials alone (the sum stays under twice the first).
 // The life share grows with the level of the weapon (user decision, 31/12/2026): 60% of it at level 1, all of it from
 // level 200 on. A fresh Celestial weapon is a big step without carrying weak gear alone, and upgrading it pays off.
 constexpr int32_t kPrimordialFullLevel = 200, kPrimordialFirstPermille = 600;
@@ -91,45 +88,38 @@ constexpr bool primordial_active(uint32_t mask, int64_t weapon, int64_t quality)
 }
 
 // ---- Charge of the equipped weapon during a run ----
+// One bar for the eight weapons (user decision, 02/01/2027). It fills with the time of fight and each kill is worth some
+// more seconds. Before, four weapons charged by kills and four by an unbroken combo: in the same run that gave 1 special
+// to the first ones and 16 to the others, and who was losing, killing little, had none.
+constexpr float kPrimordialKillSeconds = 1.5f;
+constexpr float kPrimordialStart = 0.5f;  // share of the bar at the start of a run
+
 struct PrimordialCharge {
     int32_t index = -1;      // -1: no Primordial weapon in this run
-    int32_t need = 0;
-    int32_t progress = 0;    // kills, or hits of the unbroken combo
-    float combo_left = 0;
+    float need = 0;          // seconds
+    float progress = 0;
     float active_left = 0;
-    float rest_left = 0;     // combo weapons: recharge after the effect
     bool ready = false;
-    constexpr void start(int32_t i, int32_t divisor = 1) { index = i; need = std::max(1, kPrimordial[i].need / divisor); }
+    constexpr void start(int32_t i, int32_t divisor = 1) {
+        index = i;
+        need = static_cast<float>(kPrimordial[i].need) / static_cast<float>(divisor);
+        progress = need * kPrimordialStart;
+    }
+    constexpr float share() const { return ready ? 1.0f : need > 0 ? std::min(1.0f, progress / need) : 0.0f; }
 };
 
-// Recharge of the combo weapons, from the end of the effect (user decision): hits do not count until
-// it ends. It always runs, with or without enemies. Kill weapons have none: the enemies of a run
-// already limit them.
-constexpr float kComboRestSeconds = 15.0f;
-
-// Seconds without a hit that break the combo, like the original (shorter as it grows).
-constexpr float combo_window(int32_t combo) { return combo >= 20 ? 2.0f : combo >= 10 ? 3.0f : 5.0f; }
-
-constexpr void charge_add(PrimordialCharge& c, ChargeKind kind) {
-    if (c.index < 0 || c.ready || c.active_left > 0 || c.rest_left > 0 || kPrimordial[c.index].kind != kind) return;
-    ++c.progress;
-    if (kind == ChargeKind::Combo) c.combo_left = combo_window(c.progress);
+constexpr void charge_add(PrimordialCharge& c, float seconds) {
+    if (c.index < 0 || c.ready || c.active_left > 0) return;
+    c.progress += seconds;
     if (c.progress >= c.need) c.ready = true;
 }
+constexpr void charge_kill(PrimordialCharge& c) { charge_add(c, kPrimordialKillSeconds); }
 
-// The combo clock runs only with an enemy on screen: an empty stretch never breaks it.
-// Breaking it loses the progress, but not a special that is already available.
+// Runs only with an enemy on screen. The bar never goes back: it is spent by the special alone.
 constexpr void charge_tick(PrimordialCharge& c, float delta, bool enemy_on_screen) {
     if (c.index < 0) return;
-    if (c.active_left > 0) {
-        c.active_left = std::max(0.0f, c.active_left - delta);
-        if (c.active_left <= 0 && kPrimordial[c.index].kind == ChargeKind::Combo) c.rest_left = kComboRestSeconds;
-        return;
-    }
-    if (c.rest_left > 0) { c.rest_left = std::max(0.0f, c.rest_left - delta); return; }
-    if (c.ready || c.progress == 0 || kPrimordial[c.index].kind != ChargeKind::Combo || !enemy_on_screen) return;
-    c.combo_left -= delta;
-    if (c.combo_left <= 0) c.progress = 0;
+    if (c.active_left > 0) { c.active_left = std::max(0.0f, c.active_left - delta); return; }
+    if (enemy_on_screen) charge_add(c, delta);
 }
 
 constexpr bool charge_use(PrimordialCharge& c) {
