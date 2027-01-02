@@ -11,6 +11,7 @@ int32_t skipped = 0;
 #ifdef KINJA_OFFLINE_QA_CHANNEL
 bool guard = true, force_stop = false;  // tools/qa: reproduce the defect on demand (test_probe.h)
 bool stop_clock_with_jump(Obj player);
+void steer_lane(Obj player);  // test_steer.h
 #endif
 
 inline float clock_speed() {
@@ -31,6 +32,7 @@ inline float clock_speed() {
     quiet_invokes = true;
     bool stopped = false;
 #ifdef KINJA_OFFLINE_QA_CHANNEL
+    steer_lane(self);
     if (force_stop) stop_clock_with_jump(self);
     stopped = guard && clock_speed() <= 0;
 #else

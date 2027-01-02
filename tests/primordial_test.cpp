@@ -11,52 +11,30 @@ constexpr bool rules() {
     assert(primordial_index(1000) == -1 && primordial_index(1009) == -1);
     assert(primordial_active(1u, 1001, 15) && !primordial_active(1u, 1001, 14) && !primordial_active(1u, 1002, 15));
 
-    // Kills: charge, stay ready, use, no charge while active, charge again.
-    PrimordialCharge k;
-    k.start(0);
-    for (int i = 0; i < 24; ++i) charge_add(k, ChargeKind::Kills);
-    charge_add(k, ChargeKind::Combo);
-    assert(!k.ready && !charge_use(k));
-    charge_add(k, ChargeKind::Kills);
-    assert(k.ready && charge_use(k) && k.active_left == 8.0f && k.progress == 0);
-    charge_add(k, ChargeKind::Kills);
-    assert(k.progress == 0 && !charge_use(k));
-    charge_tick(k, 9.0f, true);
-    charge_add(k, ChargeKind::Kills);
-    assert(k.active_left == 0 && k.progress == 1);
-
-    // Combo: an empty screen never breaks it; an enemy on screen for 2 s without a hit does.
-    PrimordialCharge c;
-    c.start(1);
-    for (int i = 0; i < 50; ++i) charge_add(c, ChargeKind::Combo);
-    charge_tick(c, 60.0f, false);
-    assert(c.progress == 50);
-    charge_tick(c, 1.5f, true);
-    assert(c.progress == 50);
-    charge_tick(c, 0.6f, true);
-    assert(c.progress == 0);
-    for (int i = 0; i < kPrimordial[1].need; ++i) charge_add(c, ChargeKind::Combo);
-    charge_tick(c, 30.0f, true);
-    assert(c.ready);
-
-    // Combo weapons recharge for 15 s after the effect, with or without enemies; kill weapons do not.
+    // One bar for all: starts at half, runs only with an enemy on screen, never goes back, each kill adds 1.5 s.
     for (int i = 0; i < kPrimordialCount; ++i) {
-        const ChargeKind kind = kPrimordial[i].kind;
-        PrimordialCharge r;
-        r.start(i);
-        for (int n = 0; n < r.need; ++n) charge_add(r, kind);
-        assert(charge_use(r));
-        charge_tick(r, kPrimordial[i].seconds + 0.1f, true);
-        assert(r.active_left == 0 && r.rest_left == (kind == ChargeKind::Combo ? 15.0f : 0.0f));
-        if (kind == ChargeKind::Combo) {
-            charge_add(r, kind);
-            charge_tick(r, 14.9f, false);
-            charge_add(r, kind);
-            assert(r.progress == 0 && r.rest_left > 0);
-            charge_tick(r, 0.2f, false);
-        }
-        charge_add(r, kind);
-        assert(r.progress == 1);
+        PrimordialCharge c;
+        c.start(i);
+        const float need = static_cast<float>(kPrimordial[i].need);
+        assert(c.share() == 0.5f && !c.ready && !charge_use(c));
+        charge_tick(c, 600.0f, false);
+        assert(c.share() == 0.5f);
+        charge_tick(c, need / 2 - 2, true);
+        charge_kill(c);
+        assert(!c.ready);
+        charge_kill(c);
+        assert(c.ready && c.share() == 1.0f);
+        charge_tick(c, 600.0f, true);
+        assert(c.ready && charge_use(c) && !c.ready && c.progress == 0 && c.active_left == kPrimordial[i].seconds);
+        charge_kill(c);
+        charge_tick(c, kPrimordial[i].seconds / 2, true);
+        assert(c.progress == 0 && !charge_use(c));  // nothing charges during the special
+        charge_tick(c, kPrimordial[i].seconds, true);
+        assert(c.active_left == 0);
+        charge_tick(c, need - 1, true);
+        assert(!c.ready);
+        charge_tick(c, 1.0f, true);
+        assert(c.ready);
     }
 
     // Equal attack: the totals read in the game end within 0.1% of each other.
@@ -79,11 +57,17 @@ constexpr bool rules() {
     for (int i = 0; i < kPrimordialCount; ++i) {
         const PrimordialBlow& b = kPrimordialBlow[i];
         assert(b.life_permille * b.count >= 600 && b.boss_permille * b.count >= 100 && b.boss_permille * b.count <= 400);
-        assert(primordial_blow(b, i, 55000, 1000, false) == int64_t{55000} * b.attack_percent / 100 * kPrimordial[i].attack_permille / 1000);
-        assert(primordial_blow(b, i, 55000, 1000000000, false) == int64_t{1000000} * b.life_permille);
-        assert(primordial_blow(b, i, 55000, 3000000000, true) == int64_t{3000000} * b.boss_permille);
-        assert(primordial_blow(b, i, 55000, 3000000000, true, 1) == int64_t{1500000} * b.boss_permille);
+        assert(primordial_blow(b, i, 55000, 1000, false, 300) == int64_t{55000} * b.attack_percent / 100 * kPrimordial[i].attack_permille / 1000);
+        assert(primordial_blow(b, i, 55000, 1000000000, false, 300) == int64_t{1000000} * b.life_permille);
+        assert(primordial_blow(b, i, 55000, 3000000000, true, 200) == int64_t{3000000} * b.boss_permille);
+        assert(primordial_blow(b, i, 55000, 3000000000, true, 300, 1) == int64_t{1500000} * b.boss_permille);
+        assert(primordial_blow(b, i, 1, 1000000000, false, 1) == int64_t{600000} * b.life_permille);
     }
+
+    // The share of life grows with the weapon, up to level 200, and never shrinks.
+    assert(primordial_life_permille(1) == 600 && primordial_life_permille(200) == 1000 && primordial_life_permille(300) == 1000);
+    assert(primordial_life_permille(0) == 600 && primordial_life_permille(45) == 688);
+    for (int32_t level = 2; level <= 300; ++level) assert(primordial_life_permille(level) >= primordial_life_permille(level - 1));
 
     return true;
 }

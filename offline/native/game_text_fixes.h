@@ -16,6 +16,14 @@ inline constexpr TextFix kTextFixes[] = {
                        "Заполнится через", "Pieno tra", "Penuh dalam", "เต็มในอีก", "Đầy sau", "يمتلئ خلال", "Dolmasına kalan"}},
     {"c_full_reward", {"已满！", "已滿！", "Full!", "가득 찼어요!", "満タン！", "Voll!", "Plein !", "¡Lleno!", "Cheio!", "Заполнено!", "Pieno!", "Penuh!",
                        "เต็มแล้ว!", "Đã đầy!", "ممتلئ!", "Doldu!"}},
+    // Defeat screen: the original sent the player to the Shop, locked until the first win.
+    {"c_fight_fail_guide", {"升级装备和天赋会让你更强", "升級裝備和天賦會讓你更強", "Better gear and talents make you stronger", "장비와 재능을 강화하면 더 강해집니다",
+                            "装備と才能を強化するともっと強くなれます", "Bessere Ausrüstung und Talente machen dich stärker",
+                            "Un meilleur équipement et des talents te rendent plus fort", "Mejor equipo y talentos te hacen más fuerte",
+                            "Equipamentos e talentos melhores deixam você mais forte", "Снаряжение и таланты сделают тебя сильнее",
+                            "Equipaggiamento e talenti migliori ti rendono più forte", "Perlengkapan dan bakat yang lebih baik membuatmu lebih kuat",
+                            "อุปกรณ์และพรสวรรค์ที่ดีขึ้นทำให้คุณแข็งแกร่งขึ้น", "Trang bị và thiên phú tốt hơn giúp bạn mạnh hơn",
+                            "العتاد والمواهب الأفضل تجعلك أقوى", "Daha iyi ekipman ve yetenekler seni güçlendirir"}},
     // Train (a hero): Spanish had the railway one.
     {"c_train", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, "Entrenar", "Treinar", nullptr, nullptr, nullptr,
                  nullptr, nullptr, nullptr, nullptr}},

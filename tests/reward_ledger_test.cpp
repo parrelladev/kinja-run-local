@@ -47,7 +47,9 @@ int main() {
     assert(kinja::plan_level_rewards(15, table(14), fresh, plan) && plan.gold == 25000 && plan.gems == 0 &&
            plan.keys.size() == 14);
     assert(kinja::plan_level_rewards(50, table(49), fresh, plan) && plan.gold == 25000 && plan.gems == 1900);
-    assert(kinja::plan_level_rewards(200, table(199), fresh, plan) && plan.gold == 25000 && plan.gems == 16900);
+    assert(kinja::plan_level_rewards(101, table(100), fresh, plan) && plan.manuals == 0);
+    assert(kinja::plan_level_rewards(102, table(101), fresh, plan) && plan.manuals == 5000);
+    assert(kinja::plan_level_rewards(200, table(199), fresh, plan) && plan.gold == 25000 && plan.gems == 16900 && plan.manuals == 99 * 5000);
     // Idempotent: a second load pays nothing; one more level pays exactly its row.
     pay(fresh, plan);
     assert(kinja::plan_level_rewards(200, table(199), fresh, plan) && plan.keys.empty() && plan.gold == 0 && plan.gems == 0);

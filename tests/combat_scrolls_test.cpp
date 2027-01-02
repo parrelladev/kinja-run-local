@@ -87,7 +87,11 @@ int main() {
     assert(count_of(boss_rewards, 20002) == 2);
     assert(count_of(boss_rewards, 20003) == 3);
     assert(count_of(boss_rewards, 20006) == 2);
-    assert(count_of(boss_rewards, 6001) == 0);
+    assert(count_of(boss_rewards, 6001) == 4);  // manuals stay with who falls to the boss
+    std::vector<std::pair<int, int>> early;      // before the boss: only the scrolls dropped, no floor
+    collect_early_defeat_scrolls(pending, early);
+    assert(early.size() == 2 && count_of(early, 20001) == 2 && count_of(early, 20003) == 1);
+    assert(scaled_drop_count(6001, 6) == 12 && scaled_drop_count(20001, 1) == 1 && scaled_drop_count(6001, 0) == 0);
     assert(count_of(boss_rewards, 40001) == 0);
 
     // 6. Phase 2: HangUp conservative scroll rates (~25%-33% of original).

@@ -643,7 +643,10 @@ inline std::vector<ChallengeRewardEntry> training_pack(int32_t effort, int32_t m
     const int32_t e = std::max<int32_t>(0, std::min<int32_t>(effort, 2));
     std::vector<ChallengeRewardEntry> out;
     out.push_back({101, scaled_daily_gold(ch) / 4 * (4 + e) * times});
-    const int32_t scrolls = ((2 + ch / 10) * (2 + e) + 1) / 2 * times;
+    // The scrolls set how fast the gear grows, and the gear how far the player gets. After Chapter 50 they grow half as
+    // fast (user decision, 31/12/2026), so that a good player does not finish the game too early.
+    const int32_t base = 2 + std::min<int32_t>(ch, 50) / 10 + (std::max<int32_t>(ch, 50) - 50) / 20;
+    const int32_t scrolls = (base * (2 + e) + 1) / 2 * times;
     for (int32_t id = 20001; id <= 20006; ++id) out.push_back({id, scrolls});
     const int32_t exp = (620 + 124 * (ch - 1)) * (std::min<int32_t>(ch, 11) + 9) / 20;  // half in Chapter 1
     out.push_back({104, exp / 2 * (2 + e) * times});

@@ -42,6 +42,7 @@
 #include "account_progression.h"
 #include "combat_exp.h"
 #include "combat_scrolls.h"
+#include "crystal_exchange.h"
 #include "reward_ledger.h"
 #include "challenges.h"
 #include "pacts.h"
@@ -1228,8 +1229,8 @@ bool read_chapter_slots(int region, std::vector<kinja::ChapterSlotRewards>& slot
             if (read_cfg_int(cfg, name, configured_count, true) && configured_count > 0) first_count = configured_count;
         if (first_reward == 0) first.resolved = true;
         else if (first_type == 1 && first_reward > 0 && chapter_reward_item_known(first_reward)) {
-            // Type 1 is an item ID: region 2 -> bronze key 100001, region 3 -> silver key 100002.
-            first.grants.push_back({first_reward, first_count});
+            // Type 1 is an item ID: region 2 -> bronze chest 100001, region 3 -> silver chest 100002.
+            first.grants.push_back(kinja::usable_prize({first_reward, first_count}));
             first.resolved = true;
         } else if (first_reward > 0) {
             // Other types are reward-table IDs or unknown; only accept a fixed Reward row.
@@ -1426,7 +1427,7 @@ void plan_cleared_chapter_rewards(int region, const std::string& regions_before,
         if (region == 2 || region == 3) {
             slots.clear();
             kinja::ChapterSlotRewards first; first.slot = 0; first.resolved = first_win;
-            if (first_win) first.grants.push_back({region == 2 ? 100001 : 100002, 1});
+            if (first_win) first.grants.push_back(kinja::usable_prize({region == 2 ? 100001 : 100002, 1}));
             slots.push_back(first);
             if (region == 2) { kinja::ChapterSlotRewards milestone; milestone.slot = 1; milestone.resolved = true;
                                milestone.grants.push_back({40001, 2}); slots.push_back(milestone); }
@@ -1970,7 +1971,14 @@ void settle_live_level_rewards(Roots& roots, int level) {
         last_error = saved_error;
         return;
     }
-    LOGI("Level rewards paid live level=%d rows=%zu gold=%d gems=%d", level, plan.keys.size(), plan.gold, plan.gems);
+    if (plan.manuals > 0) {
+        std::string items = load_seed("seed_items.json");
+        if (items.empty() || !json_add_item(items, "ItemsInfo", kinja::kHeroManualItemId, plan.manuals, "ItemId", "Count") ||
+            !write_file(files_dir + "/offline_save/seed_items.json", items) ||
+            !apply_local_reward_items({{kinja::kHeroManualItemId, plan.manuals}}, roots))
+            LOGE("Level manuals not fully credited (%d): %s", plan.manuals, last_error.c_str());
+    }
+    LOGI("Level rewards paid live level=%d rows=%zu gold=%d gems=%d manuals=%d", level, plan.keys.size(), plan.gold, plan.gems, plan.manuals);
     last_error = saved_error;
 }
 
@@ -2006,6 +2014,11 @@ void settle_saved_level_rewards(Roots& roots) {
         LOGE("Level reward backfill not persisted; kept owed");
         last_error = saved_error;
         return;
+    }
+    if (plan.manuals > 0) {
+        std::string items = load_seed("seed_items.json");
+        if (items.empty() || !json_add_item(items, "ItemsInfo", kinja::kHeroManualItemId, plan.manuals, "ItemId", "Count") ||
+            !write_file(files_dir + "/offline_save/seed_items.json", items)) LOGE("Level manuals not credited at start (%d)", plan.manuals);
     }
     LOGI("Level reward backfill level=%lld rows=%zu gold=%d gems=%d Coin=%lld->%lld Diamond=%lld->%lld",
          static_cast<long long>(level), plan.keys.size(), plan.gold, plan.gems,
@@ -2576,6 +2589,34 @@ bool perform_shop_coin_exchange(const char* config_key, int expected_gold, int e
         return fail("Shop gem-to-gold transaction failed; see currency readback/rollback logs");
     LOGI("Local Shop gem-to-gold exchange committed config=%s gems=%d->%d gold=%d->%d",
          config_key, live_diamonds, live_diamonds - cost_diamonds, live_gold, live_gold + reward_gold);
+    return true;
+}
+
+bool refresh_local_chest_inventory(Roots& roots);
+
+// Blue crystals the next talents do not need, traded for Hero Manuals. One file holds both items, so the save is atomic.
+int64_t spare_blue_crystals() {
+    const std::string items = load_seed("seed_items.json"), talents = load_seed("seed_talents.json"), player = load_seed("seed_player.json");
+    int64_t owned = 0, blue = 0, level = 0;
+    if (!json_get_item_count(items, 40001, owned) || !json_read_int(talents, "ExtraTalentLevel", blue) ||
+        !json_read_int(player, "Level", level)) return 0;
+    return kinja::spare_crystals(owned, static_cast<int32_t>(blue), static_cast<int32_t>(level));
+}
+bool trade_spare_crystals(int32_t wanted, Roots& roots) {
+    const int64_t amount = kinja::crystals_to_trade(spare_blue_crystals(), wanted);
+    if (amount <= 0 || amount > INT32_MAX / kinja::kManualsPerCrystal) return fail("No spare blue crystals to trade");
+    const int manuals = static_cast<int>(amount) * kinja::kManualsPerCrystal;
+    const std::string path = files_dir + "/offline_save/seed_items.json", before = load_seed("seed_items.json");
+    std::string after = before;
+    if (!json_add_item(after, "ItemsInfo", 40001, -static_cast<int>(amount), "ItemId", "Count") ||
+        !json_add_item(after, "ItemsInfo", kinja::kHeroManualItemId, manuals, "ItemId", "Count") || !write_file(path, after))
+        return fail("Cannot save the crystal trade");
+    if (!apply_local_reward_items({{kinja::kHeroManualItemId, manuals}}, roots)) {
+        const std::string why = last_error;
+        if (!write_file(path, before) || !refresh_local_chest_inventory(roots)) LOGE("Crystal trade rollback failed: %s", last_error.c_str());
+        return fail("Crystal trade undone: " + why);
+    }
+    LOGI("Blue crystals traded: %lld -> %d hero manuals", static_cast<long long>(amount), manuals);
     return true;
 }
 
@@ -3249,6 +3290,11 @@ bool collect_local_combat_drop(int enemy_id, int enemy_instance_id) {
     if (!item_id_field || !item_num_field) return fail("RewardPack is missing item fields");
     api.field_get_value(boxed_pack, item_id_field, &item_id);
     api.field_get_value(boxed_pack, item_num_field, &item_num);
+    if (item_id > 0 && item_num > 0) {
+        const kinja::RewardGrant prize = kinja::usable_prize({item_id, item_num});
+        item_id = prize.item_id;
+        item_num = static_cast<int32_t>(std::min<int64_t>(kinja::scaled_drop_count(item_id, prize.count), INT32_MAX));
+    }
     bool offline_book_pity = false;
     int pity_scroll_id = 0;
     {
@@ -5408,7 +5454,8 @@ bool qa_hero_combat_enabled() {
 }
 
 #ifdef KINJA_OFFLINE_QA_CHANNEL
-namespace test_arena { bool on(); int64_t before_hit(int32_t id); void after_hit(int32_t id, int64_t before, int32_t source, bool main_attack); }
+namespace test_arena { bool on(); int32_t incoming(int32_t damage, bool force_kill, bool trap); int64_t before_hit(int32_t id); void after_hit(int32_t id, int64_t before, int32_t source, bool main_attack);
+                       bool share_on(); int64_t share_before(int32_t id); void share_after(int32_t id, int64_t before, bool main_attack, bool special); }
 #endif
 
 bool deduct_enemy_hp_hook(Obj self, int32_t enemy_id, int64_t damage, UnityVector3 point,
@@ -5445,6 +5492,15 @@ bool deduct_enemy_hp_hook(Obj self, int32_t enemy_id, int64_t damage, UnityVecto
         test_arena::after_hit(enemy_id, life, source_type, main_attack);
         return hit;
     }
+    if (test_arena::share_on()) {
+        const int64_t life = test_arena::share_before(enemy_id);
+        const bool special = primordial::is_special_hit();
+        const bool hit = original_deduct_enemy_hp(self, enemy_id, damage, point, is_element_crit, source_type, trigger, hit_resource,
+                                                  attenuation_type, euler_angles, attack_element, enemy_buff_ids, force_crit,
+                                                  disabled_emit, main_attack, without_anything, method);
+        test_arena::share_after(enemy_id, life, main_attack, special);
+        return hit;
+    }
 #endif
     return original_deduct_enemy_hp(self, enemy_id, damage, point, is_element_crit, source_type,
                                     trigger, hit_resource, attenuation_type, euler_angles,
@@ -5465,6 +5521,9 @@ void deduct_player_hp_hook(Obj self, int32_t damage, bool force_kill, UnityVecto
         std::lock_guard<std::mutex> lock(telemetry_mutex);
         kinja::telemetry_player_hit(run_telemetry, original_damage, force_kill);
     }
+#ifdef KINJA_OFFLINE_QA_CHANNEL
+    damage = test_arena::incoming(damage, force_kill, is_trap);
+#endif
     damage = pacts_rt::incoming_damage(damage, force_kill);
     damage = primordial::on_incoming(damage, force_kill);
     pacts_rt::refresh_fight_hud(false);
@@ -5595,6 +5654,8 @@ bool hero_reached_boss(Roots& roots) {
     return reached;
 }
 
+namespace pause_rt { bool run_was_quit(); }
+
 Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfect_count,
                   int32_t skill_count, Method) {
     Roots roots;
@@ -5611,6 +5672,8 @@ Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfe
     telemetry.end.passed = passed ? 1 : 0;
     run_success_confirmed.store(passed);
     const bool boss_partial_payout = !passed && hero_reached_boss(roots);
+    // Quitting from the pause pays nothing, so that leaving is never a way to farm.
+    const bool early_defeat = !passed && !boss_partial_payout && !pause_rt::run_was_quit();
     const int played_chapter = region >= 2 ? region - 1 : 1;
     std::vector<std::pair<int, int>> rewards;
     std::vector<EquipReward> equipment_rewards;
@@ -5629,6 +5692,9 @@ Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfe
         }
         LOGI("Local EndGame boss-defeat scrolls chapter=%d perType=%d stacks=%zu",
              played_chapter, kinja::boss_defeat_scroll_floor(played_chapter), rewards.size());
+    } else if (early_defeat) {
+        std::lock_guard<std::mutex> lock(run_item_mutex);
+        kinja::collect_early_defeat_scrolls(pending_run_items, rewards);
     }
     telemetry.end.drops = telemetry_items(rewards);
     const int64_t gold_before_clear = run_gold_payout.load();
@@ -5670,6 +5736,10 @@ Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfe
         gold_reward = static_cast<int>(std::min<int64_t>(kinja::boss_fail_payout(raw_gold), INT32_MAX));
         diamond_reward = static_cast<int>(std::min<int64_t>(kinja::boss_fail_payout(run_diamond_payout.load()), INT32_MAX));
         exp_reward = static_cast<int>(std::min<int64_t>(kinja::boss_fail_payout(run_exp_payout.load()), INT32_MAX));
+    } else if (early_defeat) {
+        const int64_t pickups = std::max<int64_t>(0, victory_pickup_coins(bud_count));
+        gold_reward = static_cast<int>(std::min<int64_t>(kinja::early_defeat_payout(run_gold_payout.load() + pickups), INT32_MAX));
+        exp_reward = static_cast<int>(std::min<int64_t>(kinja::early_defeat_payout(run_exp_payout.load()), INT32_MAX));
     }
     telemetry.end.gold_awarded = gold_reward;
     telemetry.end.diamonds_awarded = diamond_reward;
@@ -5687,19 +5757,19 @@ Obj end_game_hook(int32_t stage, int64_t score, int32_t bud_count, int32_t perfe
             return nullptr;
         }
         telemetry.end.settled = 1;
-    } else if (boss_partial_payout && (gold_reward > 0 || diamond_reward > 0 || exp_reward > 0)) {
+    } else if ((boss_partial_payout || early_defeat) && (gold_reward > 0 || diamond_reward > 0 || exp_reward > 0)) {
         if (!grant_local_currency_reward(gold_reward, exp_reward, roots, diamond_reward)) {
             status("fight_failed", last_error.empty() ? "Could not persist local boss-reached partial reward" : last_error);
             return nullptr;
         }
         telemetry.end.settled = 1;
-        LOGI("Local EndGame boss-reached payout (100%%) region=%d gold=%d diamonds=%d exp=%d",
-             region, gold_reward, diamond_reward, exp_reward);
+        LOGI("Local EndGame defeat payout (%d%%) region=%d gold=%d diamonds=%d exp=%d",
+             boss_partial_payout ? 100 : 50, region, gold_reward, diamond_reward, exp_reward);
     }
     LOGI("Local EndGame settlement passed=%d gold=%d diamonds=%d exp=%d",
          passed ? 1 : 0, gold_reward, diamond_reward, exp_reward);
     if (!apply_local_reward_items(rewards, roots)) { status("fight_failed", last_error); return nullptr; }
-    if (passed || boss_partial_payout) {
+    if (passed || boss_partial_payout || early_defeat) {
         std::lock_guard<std::mutex> lock(run_item_mutex);
         pending_run_items.clear();
     }
@@ -5760,6 +5830,25 @@ bool repair_saved_chapter_progress() {
     return true;
 }
 
+// Saves of earlier versions keep prizes nothing opens: turn them into the keys they give now.
+bool convert_dead_prizes() {
+    std::string items = load_seed("seed_items.json");
+    if (items.empty()) return false;
+    bool changed = false;
+    for (const auto& row : kinja::kDeadPrizes) {
+        int64_t count = 0;
+        if (!json_get_item_count(items, row[0].item_id, count) || count <= 0 || count > 100000) continue;
+        const kinja::RewardGrant prize = kinja::usable_prize({row[0].item_id, static_cast<int>(count)});
+        if (!json_add_item(items, "ItemsInfo", row[0].item_id, -static_cast<int>(count), "ItemId", "Count") ||
+            !json_add_item(items, "ItemsInfo", prize.item_id, prize.count, "ItemId", "Count"))
+            return fail("Cannot convert a prize without use into keys");
+        LOGI("Prize without use converted item=%d count=%lld -> item=%d count=%d", row[0].item_id,
+             static_cast<long long>(count), prize.item_id, prize.count);
+        changed = true;
+    }
+    return !changed || write_file(files_dir + "/offline_save/seed_items.json", items) || fail("Cannot save converted prizes");
+}
+
 bool repair_saved_chapter2_rewards() {
     std::string regions = load_seed("seed_regions.json");
     std::string items = load_seed("seed_items.json");
@@ -5782,13 +5871,8 @@ bool repair_saved_chapter2_rewards() {
         return fail("Cannot repair Chapter 1 pass flag for menu unlocks");
 
     bool changed = false;
-    bool added_chest = false, removed_invalid_equipment = false, promoted_player_level = false;
+    bool removed_invalid_equipment = false, promoted_player_level = false;
     changed = repaired_chapter1_pass;
-    if (!json_has_item(items, "ItemsInfo", 100002, "ItemId")) {
-        if (!json_add_item(items, "ItemsInfo", 100002, 1, "ItemId", "Count"))
-            return fail("Cannot repair missing Chapter 2 silver chest");
-        changed = added_chest = true;
-    }
     // Previous experimental builds inserted this incomplete record. EquipManager
     // requires more fields and crashes during OnEquipDataInitResp when it sees it.
     const EquipReward invalid_experimental_gear{1001, 2, 1};
@@ -5811,8 +5895,8 @@ bool repair_saved_chapter2_rewards() {
         !write_file(files_dir + "/offline_save/seed_player.json", player) ||
         !write_file(files_dir + "/offline_save/seed_regions.json", regions))
         return fail("Cannot persist repaired Chapter 2 reward data");
-    LOGI("Repaired Chapter 2 progression: silverChest=%d removedInvalidExperimentalEquipment=%d accountLevel2=%d chapter1PassFlag=%d",
-         added_chest ? 1 : 0, removed_invalid_equipment ? 1 : 0, promoted_player_level ? 1 : 0,
+    LOGI("Repaired Chapter 2 progression: removedInvalidExperimentalEquipment=%d accountLevel2=%d chapter1PassFlag=%d",
+         removed_invalid_equipment ? 1 : 0, promoted_player_level ? 1 : 0,
          repaired_chapter1_pass ? 1 : 0);
     return true;
 }
@@ -5987,7 +6071,8 @@ bool set_local_opening_functions(Method json_method, Roots& roots) {
 
     std::vector<int> opened;
     if (chapter1_passed) opened.push_back(101); // Talent: challenge chapter 1.
-    if (level >= 2) { opened.push_back(102); opened.push_back(103); } // Equipment and shop.
+    // Equipment and shop: level 2, or the first win (31/12/2026: a win alone left the player at level 1, locked out).
+    if (level >= 2 || chapter1_passed) { opened.push_back(102); opened.push_back(103); }
     if (chapter2_passed) opened.push_back(116); // Hang-up rewards: pass chapter 2.
     bool hero_open = false;
     if (!local_hero_function_open(hero_open,roots)) return false;
@@ -6172,6 +6257,7 @@ namespace activity_rt { inline bool is_in_activity_fight(Roots& roots); }
 #include "test_arena.h"
 #include "test_camera.h"
 #include "test_probe.h"
+#include "test_steer.h"
 #endif
 #include "extra_heroes_runtime.h"
 #include "idle_panel.h"
@@ -6200,6 +6286,7 @@ bool initialize_original_player(Obj pdm) {
     // Configured chapter first-win/milestone rewards (blue crystals 40001 etc.)
     // owed by earlier builds; before account normalization so EXP levels up.
     if (!settle_saved_chapter_rewards()) return false;
+    if (!convert_dead_prizes()) LOGE("Prizes without use kept as they are: %s", last_error.c_str());
     // Normalize existing earned EXP before creating the original player model.
     // Idempotent: retain only the unspent balance and never demote legacy levels.
     if (!repair_saved_account_progress(roots)) return false;
