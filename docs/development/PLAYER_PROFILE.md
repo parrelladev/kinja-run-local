@@ -1,6 +1,6 @@
 # Perfil do jogador: nome, retrato e moldura
 
-**Estado: desenho aguardando aprovação do usuário (02/01/2027). Nada foi programado.** As conclusões abaixo vêm de leitura estática do APK 1.9.1; nenhuma foi vista no jogo.
+**Estado: desenho aprovado e programado em 02/01/2027; só compilado, ainda não visto no jogo.** As conclusões abaixo vêm de leitura estática do APK 1.9.1. Plano: [2027-01-02-player-profile](../superpowers/plans/2027-01-02-player-profile.md).
 
 ## Objetivo
 
