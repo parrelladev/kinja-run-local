@@ -1053,22 +1053,25 @@ inline const PanelHud* panel_hud(Obj panel) {
     return nullptr;
 }
 constexpr float kButtonX = 276.0f, kButtonY = -760.0f;
-constexpr int kButtonSize = 118, kRingSize = 144;
+constexpr int kButtonSize = 100, kRingSize = 156, kStarSize = 50;
+constexpr float kRingRadius = kRingSize * 110.0f / 260;  // middle of the bar in the drawing (make_primordial_ring.py)
 uint32_t panel_handle = 0;  // panel that holds the HUD
-uint32_t root_handle = 0, button_widget = 0, button_transform = 0, ring_widget = 0, ring_transform = 0, count_label = 0, banner_label = 0;
-uint32_t icon_tex[kinja::kPrimordialCount]{}, sheet_tex = 0, white_tex = 0, ring_tex = 0;
+uint32_t root_handle = 0, button_widget = 0, button_transform = 0, track_transform = 0, ring_widget = 0, ring_transform = 0, star_widget = 0, star_transform = 0, count_label = 0, banner_label = 0;
+uint32_t icon_tex[kinja::kPrimordialCount]{}, sheet_tex = 0, white_tex = 0, track_tex = 0, ring_tex = 0, star_tex = 0;
 std::string shown_count;
 int shown_look = -1;
 float shown_fill = -1;
+bool shown_star = true;
 
 
 inline void release_ui() {
     { backup_ui::Ui ui; fx_reset(ui); }
     for (auto& p : parts) { drop(p.go); drop(p.transform); drop(p.widget); p = Part{}; }
-    for (uint32_t* h : {&panel_handle, &root_handle, &button_widget, &button_transform, &ring_widget, &ring_transform, &count_label, &banner_label, &tint_widget}) drop(*h);
+    for (uint32_t* h : {&panel_handle, &root_handle, &button_widget, &button_transform, &track_transform, &ring_widget, &ring_transform, &star_widget, &star_transform, &count_label, &banner_label, &tint_widget}) drop(*h);
     shown_count.clear();
     shown_look = -1;
     shown_fill = -1;
+    shown_star = true;
 }
 
 inline Obj add_text(backup_ui::Ui& ui, Obj parent, Obj source, const char* name, int size, int depth, float x, float y) {
@@ -1131,7 +1134,9 @@ inline bool create_ui(backup_ui::Ui& ui, Obj panel, const PanelHud& hud) {
     Obj fx = pacts_rt::load_ui_texture("ui/prim_fx.png", sheet_tex, ui.roots);
     Obj white = pacts_rt::load_ui_texture("ui/prim_white.png", white_tex, ui.roots);
     Obj ring = pacts_rt::load_ui_texture("ui/prim_ring.png", ring_tex, ui.roots);
-    if (!top_t || !label_t || !set_tex || !icon || !fx || !white || !ring) return fail("Primordial HUD parts are unavailable");
+    Obj track_art = pacts_rt::load_ui_texture("ui/prim_ring_track.png", track_tex, ui.roots);
+    Obj star_art = pacts_rt::load_ui_texture("ui/prim_ring_star.png", star_tex, ui.roots);
+    if (!top_t || !label_t || !set_tex || !icon || !fx || !white || !ring || !track_art || !star_art) return fail("Primordial HUD parts are unavailable");
     if (Obj old = ui.find(top_t, kRootName)) {  // same panel reused by a new run
         ui.active(ui.go(old), false);
         void* args[] = {ui.go(old)};
@@ -1161,10 +1166,12 @@ inline bool create_ui(backup_ui::Ui& ui, Obj panel, const PanelHud& hud) {
         parts[n].widget = hold(ui.comp(go, uitex));
         ui.active(go, false);
     }
-    Obj button = pacts_rt::add_texture(ui, holder, kButtonName, uitex, set_tex, icon, kButtonSize, kButtonSize, 120, kButtonX, kButtonY);
+    // The ring, drawn by the user: crystal track, prismatic bar up to the share already charged, star at its end.
+    // The track takes the taps, so the whole ring is the button and not only the weapon inside it.
+    Obj button = pacts_rt::add_texture(ui, holder, kButtonName, uitex, set_tex, track_art, kRingSize, kRingSize, 118, kButtonX, kButtonY);
     if (!button || !ui.collider(button) || !bind_tap(ui, button, panel, hud)) return false;
-    // The bar: a dark track and, over it, the same ring drawn up to the share already charged.
-    Obj track = pacts_rt::add_texture(ui, holder, "Track", uitex, set_tex, ring, kRingSize, kRingSize, 118, kButtonX, kButtonY);
+    Obj weapon = pacts_rt::add_texture(ui, holder, "Weapon", uitex, set_tex, icon, kButtonSize, kButtonSize, 120, kButtonX, kButtonY);
+    Obj star = pacts_rt::add_texture(ui, holder, "Star", uitex, set_tex, star_art, kStarSize, kStarSize, 121, kButtonX, kButtonY + kRingRadius);
     Obj bar = pacts_rt::add_texture(ui, holder, "Ring", uitex, set_tex, ring, kRingSize, kRingSize, 119, kButtonX, kButtonY);
     Obj bar_widget = bar ? ui.comp(bar, uitex) : nullptr;
     int32_t filled = 3, around = 4;  // UIBasicSprite.Type.Filled, FillDirection.Radial360
@@ -1172,15 +1179,17 @@ inline bool create_ui(backup_ui::Ui& ui, Obj panel, const PanelHud& hud) {
     void* direction_args[] = {&around};
     uint8_t clockwise = 1;
     void* invert_args[] = {&clockwise};
-    if (!track || !bar_widget || !ui.run(find_method(uitex, "set_type", {"UIBasicSprite.Type"}, true), bar_widget, type_args, "Primordial ring type") ||
+    if (!weapon || !star || !bar_widget || !ui.run(find_method(uitex, "set_type", {"UIBasicSprite.Type"}, true), bar_widget, type_args, "Primordial ring type") ||
         !ui.run(find_method(uitex, "set_fillDirection", {"UIBasicSprite.FillDirection"}, true), bar_widget, direction_args, "Primordial ring direction") ||
         !ui.run(find_method(uitex, "set_invert", {"System.Boolean"}, true), bar_widget, invert_args, "Primordial ring turn"))
         return false;
-    ui.color(ui.comp(track, uitex), {0.05f, 0.05f, 0.1f, 0.75f});
+    track_transform = hold(ui.trans(button));
+    star_widget = hold(ui.comp(star, uitex));
+    star_transform = hold(ui.trans(star));
     ring_widget = hold(bar_widget);
     ring_transform = hold(ui.trans(bar));
-    button_widget = hold(ui.comp(button, uitex));
-    button_transform = hold(ui.trans(button));
+    button_widget = hold(ui.comp(weapon, uitex));
+    button_transform = hold(ui.trans(weapon));
     count_label = hold(add_text(ui, holder, ui.go(label_t), "Count", 24, 122, kButtonX, kButtonY - 88));
     banner_label = hold(add_text(ui, holder, ui.go(label_t), "Banner", 44, 124, 0, -560));
 #if KINJA_OFFLINE_PRIMORDIAL_ARENA
@@ -1213,8 +1222,8 @@ inline void buzz() {
 
 inline void set_fill(float share) {
     static Method m = find_method(find_class("", "UITexture"), "set_fillAmount", {"System.Single"}, true);
-    // A hundred steps are smooth enough, and NGUI rebuilds the panel at each change.
-    const float shown = std::round(share * 100) / 100;
+    // Steps of one degree are smooth enough, and NGUI rebuilds the panel at each change.
+    const float shown = std::round(share * 360) / 360;
     Obj w = target(ring_widget);
     if (shown == shown_fill || !m || !w) return;
     float value = shown_fill = shown;
@@ -1224,24 +1233,31 @@ inline void set_fill(float share) {
 
 inline void draw_button() {
     // Dim while charging, normal colour when available (user request). The ring fills, and empties during the special.
+    static const auto scale_ring = [](float s) { for (uint32_t t : {button_transform, track_transform, ring_transform}) set_vector(t, "set_localScale", s, s, 1); };
     const int look = charge.active_left > 0 ? 2 : charge.ready ? 1 : 0;
     if (look != shown_look) {
         if (look == 1) buzz();
         shown_look = look;
         if (look == 1) set_color(button_widget, 1, 1, 1, 1);
         else set_color(button_widget, 0.42f, 0.42f, 0.46f, 0.6f);
-        if (look == 0) set_color(ring_widget, 0.35f, 0.85f, 1, 1);
-        if (look == 2) set_color(ring_widget, 1, 0.55f, 0.15f, 1);
-        if (look != 1) { set_vector(button_transform, "set_localScale", 1, 1, 1); set_vector(ring_transform, "set_localScale", 1, 1, 1); }
+        if (look != 1) scale_ring(1);
     }
+    float size = 1;
     if (look == 1) {
-        const float wave = 0.5f + 0.5f * std::sin(clock * 6.0f), s = 1 + 0.12f * wave;
-        set_vector(button_transform, "set_localScale", s, s, 1);
-        set_vector(ring_transform, "set_localScale", s, s, 1);
-        set_color(ring_widget, 1, 0.8f + 0.2f * wave, 0.25f + 0.55f * wave, 1);
+        size = 1 + 0.05f + 0.05f * std::sin(clock * 6.0f);
+        scale_ring(size);
     }
     const float whole = def().seconds;
-    set_fill(look == 2 ? (whole > 0 ? charge.active_left / whole : 0) : charge.share());
+    const float share = look == 2 ? (whole > 0 ? charge.active_left / whole : 0) : charge.share();
+    set_fill(share);
+    // The star sits at the end of the bar and twinkles; ready, it runs around the full ring.
+    const float turn = (look == 1 ? std::fmod(clock / 1.6f, 1.0f) : share) * 2 * 3.14159265f, radius = kRingRadius * size;
+    const float twinkle = 0.5f - 0.5f * std::cos(clock * 2 * 3.14159265f / 1.8f), s = 1 + 0.18f * twinkle;
+    set_vector(star_transform, "set_localPosition", kButtonX + radius * std::sin(turn), kButtonY + radius * std::cos(turn), 0);
+    set_vector(star_transform, "set_localScale", s, s, 1);
+    set_vector(star_transform, "set_localEulerAngles", 0, 0, -12 * twinkle);
+    const bool star_on = share > 0.005f;
+    if (star_on != shown_star) { shown_star = star_on; set_color(star_widget, 1, 1, 1, star_on ? 1 : 0); }
     std::string text = " ";
     if (look == 1 && armed) text = "...";
     if (look == 2) text = std::to_string(static_cast<int>(std::ceil(charge.active_left))) + "s";
