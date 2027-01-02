@@ -45,6 +45,12 @@ if ($DiagnosticNoWorker) { $offlineExtraFlags += '-DKINJA_OFFLINE_DIAGNOSTIC_NO_
 if ($QaMaxProfile) { $offlineExtraFlags += '-DKINJA_OFFLINE_QA_MAX_PROFILE=1' }
 if ($QaFusionRepeats) { $offlineExtraFlags += '-DKINJA_OFFLINE_QA_FUSION_REPEATS=1' }
 if ($QaHeroCombat) { $offlineExtraFlags += '-DKINJA_OFFLINE_QA_HERO_COMBAT=1' }
-& $offlineCompiler -std=c++17 -O2 -Wall -Wextra -fPIC -shared -static-libstdc++ '-Wl,-z,max-page-size=16384' @offlineExtraFlags $offlineSource -o $offlineOutput -llog -landroid -ldl
+# --no-rosegment puts the code at the same place in the file and in memory. Unity walks the stack with a reader that
+# takes one for the other: with a difference it reads the data of another function of ours and may never stop
+# (docs/testing/STARTUP_HANG_STACK_WALK.md).
+& $offlineCompiler -std=c++17 -O2 -Wall -Wextra -fPIC -shared -static-libstdc++ '-Wl,-z,max-page-size=16384' '-Wl,--no-rosegment' @offlineExtraFlags $offlineSource -o $offlineOutput -llog -landroid -ldl
 if ($LASTEXITCODE -ne 0) { throw "Native compilation failed with code $LASTEXITCODE" }
+$offlineSegments = & (Join-Path (Split-Path -Parent $offlineCompiler) 'llvm-readelf.exe') -lW $offlineOutput
+$offlineCode = @($offlineSegments | Where-Object { $_ -match '^\s*LOAD\s+(0x\w+)\s+(0x\w+)\s.*\sR E\s' } | ForEach-Object { [Convert]::ToInt64($Matches[2], 16) - [Convert]::ToInt64($Matches[1], 16) })
+if ($offlineCode.Count -ne 1 -or $offlineCode[0] -ne 0) { throw 'The code segment must have the same offset in the file and in memory, or the game can hang at start-up' }
 Get-FileHash -LiteralPath $offlineOutput -Algorithm SHA256
