@@ -10,6 +10,8 @@ O que foi combinado ou proposto e ainda não está pronto. Ao concluir um item, 
 
 ## Em aberto
 
+**Perfil do jogador (pedido em 02/01/2027).** Trocar nome, retrato e moldura nas telas originais do jogo. Desenho escrito, aguardando a aprovação do usuário: [PLAYER_PROFILE](PLAYER_PROFILE.md).
+
 **Tela preta numa abertura (01/01/2027).** Vista uma vez, com o computador ocupado, numa versão sem a espera pelo motor. A v3.2.1 final tem essa espera e abriu em todas as tentativas, mas a causa não foi provada. Observar depois de publicar: [LOADING_SCREEN](LOADING_SCREEN.md#tela-preta-numa-abertura).
 
 **Progressão (estudo de 31/12/2026; regras novas só na branch `feature/progressao-justa`, para o usuário jogar e decidir).** Os dois problemas são a derrota antes do chefe, que paga zero, e os Manuais do Herói, que levam cerca de dez vezes mais que os outros recursos. O plano com arquivos e valores está em [PROGRESSION_HEALTH_V3_2](../testing/PROGRESSION_HEALTH_V3_2.md#7-plano-de-ação-etapa-4); falta o usuário escolher o que entra. O preço das Celestiais e a duração do jogo (cerca de um ano até o Capítulo 150 para o jogador médio, 3 a 7 meses para quem joga muito bem) estão nas seções 9 e 10, que mudam a ordem do plano. O pacote atual, com cristais, conta, herói e arma no mesmo passo, é o F1 a F4 da seção 11.
