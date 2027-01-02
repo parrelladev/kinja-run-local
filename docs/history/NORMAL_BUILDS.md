@@ -1,6 +1,19 @@
 # Builds normais anteriores
 
-Registro histórico: hashes, testes e situação de cada build normal até a v3.2.0, da mais nova para a mais antiga. Saiu do guia em 27/12/2026, sem mudança no texto. A build atual está no [guia](../../MAINTENANCE_GUIDE.md#build-normal-atual); todos os BuildIds estão em [build-history.json](../development/build-history.json).
+Registro histórico: hashes, testes e situação de cada build normal até a v3.2.1, da mais nova para a mais antiga. Saiu do guia em 27/12/2026, sem mudança no texto. A build atual está no [guia](../../MAINTENANCE_GUIDE.md#build-normal-atual); todos os BuildIds estão em [build-history.json](../development/build-history.json).
+
+## Build normal v3.2.1 — compilada, assinada e aberta no BlueStacks; nunca publicada (substituída por v3.3.0)
+
+`v3.2.1`: a v3.2.0, publicada em 27/12/2026, mais a correção do herói que sumia ([HERO_VANISHES](../testing/HERO_VANISHES.md)), a espera pelo motor na abertura ([LOADING_SCREEN](../development/LOADING_SCREEN.md)), os fundos originais nos baús ([HTML_CHESTS_PAUSE](../testing/HTML_CHESTS_PAUSE_V2_5.md)) e o som do especial Celestial ([PRIMORDIAL](../testing/PRIMORDIAL.md)). As regras novas de progressão **não** estão aqui. Commit `9b1b954`, gerada por `new-normal-build.ps1`. Notas em [v3.2.1](../releases/v3.2.1.md). Uma primeira versão, só com a correção do herói, não foi publicada e está no histórico como `v3.2.1-hero-only`.
+
+- APK `build/kinja-run-offline-v3.2.1.apk`, SHA-256 `EFC2C0014BC2F1204628FEA6631E306C2A77C1D521A919959676C4F752126CBF`.
+- `libkinjaoffline.so` SHA-256 `789E96A5278D8E65E70B1AC33EA2637DC635622A1EFFE1CFA49E14C441553E9D`, igual à do APK.
+- Os 20 testes de host passaram, com os C++ no emulador.
+- **APK final no BlueStacks:** chegou à tela de carregamento em 9 de 9 aberturas de perfil vazio (6 com o computador compilando, entre elas a primeira depois de instalar; 3 com o emulador ocupado), com 117 hooks, e à Home na abertura levada até o fim.
+- **Cópia de teste do mesmo código:** 5 de 5 aberturas sem as pausas fixas; 4 de 4 pulos forçados normais com a proteção do herói e posição `nan` assim que ela foi desligada; baú de equipamentos ×10 com os fundos do jogo; som do especial tocado, pelo log, no toque (arma 1001).
+- Depois de muitas aberturas seguidas o BlueStacks caiu por falta de memória de vídeo (driver da NVIDIA, no registro do Windows). Aberto de novo, a Loja e a partida seguiram normais.
+- **Não visto:** celular; atualização por cima de um save de jogador.
+- **Não publicar este APK:** a biblioteca tem o layout que pode travar a abertura ([STARTUP_HANG_STACK_WALK](../testing/STARTUP_HANG_STACK_WALK.md)).
 
 ## Build normal v3.2.0 — compilada e assinada; publicada no GitHub em 27/12/2026 (substituída por v3.2.1)
 

@@ -351,16 +351,15 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v3.2.1 — compilada, assinada e aberta no BlueStacks; falta celular
+### Build normal v3.3.0 — compilada, assinada e aberta no BlueStacks; falta celular
 
-`v3.2.1`: a v3.2.0, publicada em 27/12/2026, mais a correção do herói que sumia ([HERO_VANISHES](docs/testing/HERO_VANISHES.md)), a espera pelo motor na abertura ([LOADING_SCREEN](docs/development/LOADING_SCREEN.md)), os fundos originais nos baús ([HTML_CHESTS_PAUSE](docs/testing/HTML_CHESTS_PAUSE_V2_5.md)) e o som do especial Celestial ([PRIMORDIAL](docs/testing/PRIMORDIAL.md)). As regras novas de progressão **não** estão aqui. Commit `9b1b954`, gerada por `new-normal-build.ps1`. Notas em [v3.2.1](docs/releases/v3.2.1.md). Uma primeira versão, só com a correção do herói, não foi publicada e está no histórico como `v3.2.1-hero-only`.
+`v3.3.0`: tudo desde a v3.2.0, a última publicada (27/12/2026). Inclui o que era da v3.2.1, que nunca saiu: herói que sumia ([HERO_VANISHES](docs/testing/HERO_VANISHES.md)), espera pelo motor ([LOADING_SCREEN](docs/development/LOADING_SCREEN.md)), fundos dos baús ([HTML_CHESTS_PAUSE](docs/testing/HTML_CHESTS_PAUSE_V2_5.md)) e som do especial. Entram também o perfil do jogador ([PLAYER_PROFILE](docs/testing/PLAYER_PROFILE.md)), a barra única e o anel das Celestiais ([PRIMORDIAL](docs/testing/PRIMORDIAL.md)), as regras de progressão ([PROGRESSION_HEALTH_V3_2](docs/testing/PROGRESSION_HEALTH_V3_2.md#12-implementação-e-segunda-rodada)) e a correção do travamento na abertura ([STARTUP_HANG_STACK_WALK](docs/testing/STARTUP_HANG_STACK_WALK.md)). O ataque ×1,5 dos inimigos **não** está aqui. Commit `8b264f4`, gerada por `new-normal-build.ps1`. Notas em [v3.3.0](docs/releases/v3.3.0.md).
 
-- APK `build/kinja-run-offline-v3.2.1.apk`, SHA-256 `EFC2C0014BC2F1204628FEA6631E306C2A77C1D521A919959676C4F752126CBF`.
-- `libkinjaoffline.so` SHA-256 `789E96A5278D8E65E70B1AC33EA2637DC635622A1EFFE1CFA49E14C441553E9D`, igual à do APK.
-- Os 20 testes de host passaram, com os C++ no emulador.
-- **APK final no BlueStacks:** chegou à tela de carregamento em 9 de 9 aberturas de perfil vazio (6 com o computador compilando, entre elas a primeira depois de instalar; 3 com o emulador ocupado), com 117 hooks, e à Home na abertura levada até o fim.
-- **Cópia de teste do mesmo código:** 5 de 5 aberturas sem as pausas fixas; 4 de 4 pulos forçados normais com a proteção do herói e posição `nan` assim que ela foi desligada; baú de equipamentos ×10 com os fundos do jogo; som do especial tocado, pelo log, no toque (arma 1001).
-- Depois de muitas aberturas seguidas o BlueStacks caiu por falta de memória de vídeo (driver da NVIDIA, no registro do Windows). Aberto de novo, a Loja e a partida seguiram normais.
-- **Não visto:** celular; atualização por cima de um save de jogador.
+- APK `build/kinja-run-offline-v3.3.0.apk`, SHA-256 `D59D93990B47ADCDD068F87F06ACCD61E6BCB122499C7052B191B80339E9A180`.
+- `libkinjaoffline.so` SHA-256 `4F0B1870BAFA2A4D70F576BCB46B0B67FCFB51893DB89A24281E8AB40FCF91EB`, igual à do APK.
+- Os 22 testes de host passaram, com os C++ no emulador.
+- **APK final no BlueStacks:** instalado por cima da `v3.2.1-lab-perfil1`, com o save mantido; 125 hooks; Home em 6 de 6 aberturas, quatro delas medidas entre 6,8 e 7,3 s; perfil aberto; início do Capítulo 1 em duas partidas, sem queda do app nem posição inválida no log.
+- **No mesmo código, antes da troca do número:** instalação limpa, `test_profile.py`, `test_heroes.py` e `test_first_hero.py`.
+- **Não visto:** celular; backup com retrato novo; sete das oito Celestiais com a barra nova; partida completa com ela; vibração; cartão da troca de cristais no jogo; atualização por cima de um save de jogador avançado.
 
 Builds anteriores: [NORMAL_BUILDS](docs/history/NORMAL_BUILDS.md). Ao lançar uma nova, mover para lá a seção da que saiu.

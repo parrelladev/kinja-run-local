@@ -40,7 +40,7 @@ The game's own code is not rewritten on disk; the library redirects some functio
 
 ## Check the file you downloaded
 
-1. **It is the file we published:** compare its SHA-256 with the one in the [release notes](https://github.com/parrelladev/kinja-run-local/releases/latest). In PowerShell: `Get-FileHash kinja-run-offline-v3.2.1.apk`.
+1. **It is the file we published:** compare its SHA-256 with the one in the [release notes](https://github.com/parrelladev/kinja-run-local/releases/latest). In PowerShell: `Get-FileHash kinja-run-offline-v3.3.0.apk`.
 2. **It was signed by us:** `apksigner verify --print-certs` must show the certificate SHA-256 `7508ca8dd3ad4914f42b7d6dbd537c564a78925fb8f41b76a905324220a75b3f`. The game makes both checks by itself on updates it downloads.
 
 You cannot rebuild an identical file from this repository alone: the original APK and our signing key are not in it. With your own copy of the 1.9.1 APK you can build your version and compare the contents ([setup](docs/development/SETUP.md), in Portuguese).

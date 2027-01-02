@@ -6,9 +6,9 @@
 
 **No server, no ads, and new content.**
 
-[**⬇️ Download the latest version**](https://github.com/parrelladev/kinja-run-local/releases/latest) · [What's new](docs/releases/v3.2.1.md) · [Telegram group](https://t.me/+qQOFTsU3Vyw0YWFh) · [Report a problem](https://github.com/parrelladev/kinja-run-local/issues)
+[**⬇️ Download the latest version**](https://github.com/parrelladev/kinja-run-local/releases/latest) · [What's new](docs/releases/v3.3.0.md) · [Telegram group](https://t.me/+qQOFTsU3Vyw0YWFh) · [Report a problem](https://github.com/parrelladev/kinja-run-local/issues)
 
-Version **v3.2.1** · Android · 16 languages · tested on a phone and on BlueStacks
+Version **v3.3.0** · Android · 16 languages · tested on BlueStacks
 
 </div>
 
@@ -30,7 +30,7 @@ Pick one of the five to start your adventure, and unlock the others with 80 shar
 
 ### ⚔️ Celestial weapons
 
-A tier above Mythic +4. Fuse a Mythic +4 weapon with three Mythic copies of it on the **Craft** screen, and it takes on a crystal look and gains its **own special attack**, in every mode. There are eight weapons and eight specials, charged by kills or by an unbroken combo.
+A tier above Mythic +4. Fuse a Mythic +4 weapon with three Mythic copies of it on the **Craft** screen, and it takes on a crystal look and gains its **own special attack**, in every mode. There are eight weapons and eight specials, all charged by the same bar: it fills as you fight, and each kill helps.
 
 <p align="center"><img src="docs/images/readme/celestiais.webp" alt="The eight Celestial weapons and the fusion of Cinder Slay, with its special" width="620"></p>
 
@@ -66,7 +66,8 @@ A tier above Mythic +4. Fuse a Mythic +4 weapon with three Mythic copies of it o
 - **Updates from inside the game:** it tells you when there is a new version and downloads it for you.
 - **Faster start:** the game opens in about half the time it used to.
 - **Backup** of your progress to a file, to keep it safe or move to another device.
-- **Guaranteed scrolls** on every win, and rewards even when you lose to the boss.
+- **Guaranteed scrolls** on every win, and rewards even when you lose.
+- **Your profile:** change your name, portrait and frame, all free and unlocked.
 
 <p align="center">
 <img src="docs/images/readme/loja.webp" alt="New shop and a Weapon Chest opening" width="410">
