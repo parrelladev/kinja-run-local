@@ -39,6 +39,7 @@ A cópia de teste abre por cima do jogo do usuário. **Perguntar antes** se ele 
 | `exp <n>` | Dá EXP de conta com a Home aberta, para testar a subida de nível |
 | `arena on <velocidade>`, `off`, `seed`, `measure`, `read` | Arena de teste, abaixo |
 | `arena attack [percentual]` | Fora da arena, em partida real: multiplica o dano dos inimigos (armadilhas e quedas não) e conta o que o herói levou de cada um. Com número, zera a contagem |
+| `steer on`, `steer off`, `steer read`, `steer trace` | Piloto entre as lutas: leva o herói às flores e às plataformas, como um jogador. `read` diz quedas, pulos e tempo entre lutas; `trace` grava cada decisão no registro (`STEER`) |
 | `arena dealt [start ou stop]` | Fora da arena: quanta vida os inimigos perderam para a arma, para o resto (herói e cartas) e para o especial Celestial, com o chefe separado. A unidade é a vida inteira do alvo, e o que passa da vida que restava não conta |
 | `record <quadros> <por segundo> <pasta>`, `recorded` | Grava o herói 3D da tela de heróis, sem o fundo (`tools/assets/record_heroes.py`) |
 | `boot`, `install`, `play`, `shot` | Reiniciar até a Home, instalar, começar a partida, tirar foto |
@@ -66,6 +67,10 @@ Parte de um save fixo e confere: ícones de cada herói sozinho; ícones de cada
 - **O dano é a vida que o inimigo perdeu de verdade,** com críticos e bônus, separado em arma e habilidade do herói.
 
 **Confiança.** Na pista 7, cinco medidas da Lâmina no máximo ficaram entre 38.208 e 39.125 (2,4%). Em velocidade 1 ou 8, a força por ponto de ataque foi parecida (habilidade 7,1 e 7,2; arma 5,3 e 4,9). Na pista 6, duas medidas da Lâmina diferiram 0,5%, mas as do Cavaleiro, 20%: a arma erra quando o inimigo se mexe. Diferenças de até 20% entre heróis não querem dizer nada sem `--repeat`.
+
+**Pulos (`test_steer.h`, 02/01/2027).** O dedo só escolhe a faixa lateral. O herói corre sozinho e só pula ao tocar numa flor azul (`teleport_port`, tipo 6). Um teste que mexe o dedo às cegas erra as flores, cai e perde vida a cada queda: um minuto gravado teve cerca de 7 quedas em meio minuto. Isso gasta tempo e mata o herói, o que falseia a comparação entre armas ou heróis. **Partida real automática deve usar `steer on`.** Na luta, a faixa volta a ser do dedo.
+
+Visto no BlueStacks: pista 12 do Cap. 65, 25 pulos em duas partidas curtas; pista 13 do Cap. 43, 17 pulos. Nenhuma queda. Na pista 12, a altura do herói em cada instante confirmou isso. O dano de armadilha que sobra vem de obstáculos da pista.
 
 **Armadilhas já caídas.** A pista 7 tem aranhas penduradas, que a habilidade do Mago não acerta. E o herói caía num buraco: ferida, a Lâmina ganha ataque (nível 60). Por isso a pista padrão é a 6, a arena ignora quedas, e o comando avisa `FERIDO`.
 

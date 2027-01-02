@@ -6257,6 +6257,7 @@ namespace activity_rt { inline bool is_in_activity_fight(Roots& roots); }
 #include "test_arena.h"
 #include "test_camera.h"
 #include "test_probe.h"
+#include "test_steer.h"
 #endif
 #include "extra_heroes_runtime.h"
 #include "idle_panel.h"
