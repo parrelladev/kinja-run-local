@@ -5454,7 +5454,8 @@ bool qa_hero_combat_enabled() {
 }
 
 #ifdef KINJA_OFFLINE_QA_CHANNEL
-namespace test_arena { bool on(); int64_t before_hit(int32_t id); void after_hit(int32_t id, int64_t before, int32_t source, bool main_attack); }
+namespace test_arena { bool on(); int32_t incoming(int32_t damage, bool force_kill, bool trap); int64_t before_hit(int32_t id); void after_hit(int32_t id, int64_t before, int32_t source, bool main_attack);
+                       bool share_on(); int64_t share_before(int32_t id); void share_after(int32_t id, int64_t before, bool main_attack, bool special); }
 #endif
 
 bool deduct_enemy_hp_hook(Obj self, int32_t enemy_id, int64_t damage, UnityVector3 point,
@@ -5491,6 +5492,15 @@ bool deduct_enemy_hp_hook(Obj self, int32_t enemy_id, int64_t damage, UnityVecto
         test_arena::after_hit(enemy_id, life, source_type, main_attack);
         return hit;
     }
+    if (test_arena::share_on()) {
+        const int64_t life = test_arena::share_before(enemy_id);
+        const bool special = primordial::is_special_hit();
+        const bool hit = original_deduct_enemy_hp(self, enemy_id, damage, point, is_element_crit, source_type, trigger, hit_resource,
+                                                  attenuation_type, euler_angles, attack_element, enemy_buff_ids, force_crit,
+                                                  disabled_emit, main_attack, without_anything, method);
+        test_arena::share_after(enemy_id, life, main_attack, special);
+        return hit;
+    }
 #endif
     return original_deduct_enemy_hp(self, enemy_id, damage, point, is_element_crit, source_type,
                                     trigger, hit_resource, attenuation_type, euler_angles,
@@ -5511,6 +5521,9 @@ void deduct_player_hp_hook(Obj self, int32_t damage, bool force_kill, UnityVecto
         std::lock_guard<std::mutex> lock(telemetry_mutex);
         kinja::telemetry_player_hit(run_telemetry, original_damage, force_kill);
     }
+#ifdef KINJA_OFFLINE_QA_CHANNEL
+    damage = test_arena::incoming(damage, force_kill, is_trap);
+#endif
     damage = pacts_rt::incoming_damage(damage, force_kill);
     damage = primordial::on_incoming(damage, force_kill);
     pacts_rt::refresh_fight_hud(false);

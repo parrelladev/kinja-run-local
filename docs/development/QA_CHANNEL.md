@@ -38,6 +38,8 @@ A cópia de teste abre por cima do jogo do usuário. **Perguntar antes** se ele 
 | `probe stop`, `probe break`, `probe read` | Faz o próximo pulo encontrar o relógio parado, com a proteção (`stop`) ou sem ela (`break`, mostra o defeito do original), e diz o resultado. Quando a posição do herói fica inválida, os últimos 150 quadros vão para o log ("PROBE"). Só pelo Python: `game.must('probe', 'stop')` |
 | `exp <n>` | Dá EXP de conta com a Home aberta, para testar a subida de nível |
 | `arena on <velocidade>`, `off`, `seed`, `measure`, `read` | Arena de teste, abaixo |
+| `arena attack [percentual]` | Fora da arena, em partida real: multiplica o dano dos inimigos (armadilhas e quedas não) e conta o que o herói levou de cada um. Com número, zera a contagem |
+| `arena dealt [start ou stop]` | Fora da arena: quanta vida os inimigos perderam para a arma, para o resto (herói e cartas) e para o especial Celestial, com o chefe separado. A unidade é a vida inteira do alvo, e o que passa da vida que restava não conta |
 | `record <quadros> <por segundo> <pasta>`, `recorded` | Grava o herói 3D da tela de heróis, sem o fundo (`tools/assets/record_heroes.py`) |
 | `boot`, `install`, `play`, `shot` | Reiniciar até a Home, instalar, começar a partida, tirar foto |
 

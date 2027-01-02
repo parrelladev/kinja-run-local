@@ -528,3 +528,21 @@ Ataque dos inimigos da campanha **×1,5 do Cap. 2 ao 10, caindo aos poucos até 
 ### Próximo teste
 
 Caps. 3 e 8, o mesmo save em cada capítulo, 4 partidas em ×1,0 e 4 em ×1,5, comparando golpes levados, renascimentos e vitórias. Cerca de 2h30 de BlueStacks, sem tempo do usuário. É pouco para medir taxa de vitória; serve para ver se o efeito é perceptível e se o Cap. 8 vira parede.
+
+## 15. Teste pareado do ataque ×1,5
+
+01/01/2027, BlueStacks, cópia isolada, o mesmo piloto. Dezesseis partidas: Caps. 3 e 8, o mesmo save em cada capítulo, a mesma pista em cada par, ordem alternada, 4 com os inimigos em ×1,0 e 4 em ×1,5. Chefes dentro, armadilhas fora. **Nenhuma regra mudou:** o multiplicador existe só no canal de testes (`arena attack`). Medido: o golpe médio subiu 1,6 vez no Cap. 3 e 1,4 no Cap. 8 (o sorteio de inimigos e golpes varia).
+
+| | Cap. 3, ×1,0 | Cap. 3, ×1,5 | Cap. 8, ×1,0 | Cap. 8, ×1,5 |
+|---|---:|---:|---:|---:|
+| Vitórias | 4 de 4 | 4 de 4 | 1 de 4 | 1 de 4 |
+| Renascimentos por partida | 0 | 0 | 2 | 1,75 |
+| Fase em que parou (11 = venceu), por pista | 11, 11, 11, 11 | 11, 11, 11, 11 | 10, 11, 9, 8 | 10, 11, 8, 7 |
+| Abates, média | 117 | 117 | 163 | 154 |
+| Vida perdida para inimigos, média | 104 de 1.288 (8%) | 159 (12%) | 8.652 | 8.653 |
+
+- **No Cap. 3 o ajuste não se nota.** O herói leva de 3 a 14 golpes por partida e termina com folga nos dois casos. O que deixa o começo fácil é quase não ser atingido, e não o golpe ser fraco.
+- **No Cap. 8 só piora um lugar já difícil:** duas das quatro pistas acabaram uma fase antes, e nenhuma melhorou.
+- **Limite:** quatro partidas por lado mostram só efeitos grandes, e o piloto joga pior que uma pessoa. O Cap. 8 pode ser mais fácil à mão.
+
+**Recomendação: não aplicar o ×1,5.** Ele não resolve a facilidade do Cap. 3 e aperta o Cap. 8. Decisão do usuário.

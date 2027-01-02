@@ -102,6 +102,73 @@ void after_hit(int32_t id, int64_t before, int32_t source, bool main_attack) {
 }
 bool on() { return enabled; }
 
+// Enemy attack in percent, outside the arena: what the hero takes from enemies, falls and traps apart.
+int32_t enemy_attack = 100;
+Meter taken, trap_taken;  // after the percentage
+int32_t incoming(int32_t damage, bool force_kill, bool trap) {
+    if (force_kill || damage <= 0) return damage;
+    if (!trap && enemy_attack != 100) damage = static_cast<int32_t>(std::min<int64_t>(INT32_MAX, int64_t{damage} * enemy_attack / 100));
+    Meter& m = trap ? trap_taken : taken;
+    m.damage += damage;
+    ++m.hits;
+    return damage;
+}
+
+// Life taken from enemies in a real run, outside the arena, in lives of the target: what the weapon, the rest (hero
+// and cards) and the Celestial special each did. Never counts more than the life that was left.
+bool split = false;
+struct Share { double lives = 0; int32_t hits = 0; };
+Share dealt[2][3];  // [boss][weapon, rest, special]
+bool share_on() { return split && !enabled; }
+inline bool life_of(int32_t id, int64_t& hp, int64_t& max_hp, bool& boss) {
+    backup_ui::Ui ui;
+    uint8_t flag = 0;
+    Klass cls = find_class("", "GameSceneManager");
+    Obj manager = cls ? singleton(cls, ui.roots) : nullptr;
+    void* args[] = {&id};
+    Obj data = manager ? ui.call(primordial::method_by_count(cls, "GetInstanceDataByInstanceId", 1), manager, args, "Arena share") : nullptr;
+    if (!data || !primordial::read_field(data, "HP", "System.Int64", hp) || !primordial::read_field(data, "MaxHp", "System.Int64", max_hp)) return false;
+    boss = primordial::read_field(data, "IsBoss", "System.Boolean", flag) && flag;
+    return true;
+}
+int64_t share_before(int32_t id) {
+    const std::string saved = last_error;
+    const bool quiet = quiet_invokes;
+    quiet_invokes = true;
+    int64_t hp = 0, max_hp = 0;
+    bool boss = false;
+    if (!life_of(id, hp, max_hp, boss)) hp = 0;
+    quiet_invokes = quiet;
+    last_error = saved;
+    return hp;
+}
+void share_after(int32_t id, int64_t before, bool main_attack, bool special) {
+    if (before <= 0) return;
+    const std::string saved = last_error;
+    const bool quiet = quiet_invokes;
+    quiet_invokes = true;
+    int64_t hp = 0, max_hp = 0;
+    bool boss = false;
+    if (life_of(id, hp, max_hp, boss) && max_hp > 0 && hp < before) {
+        Share& s = dealt[boss ? 1 : 0][special ? 2 : main_attack ? 0 : 1];
+        s.lives += static_cast<double>(before - std::max<int64_t>(hp, 0)) / static_cast<double>(max_hp);
+        ++s.hits;
+    }
+    quiet_invokes = quiet;
+    last_error = saved;
+}
+inline std::string shares() {
+    std::ostringstream out;
+    out << "{\"ok\":true";
+    for (int b = 0; b < 2; ++b) {
+        out << (b ? ",\"boss\":{" : ",\"common\":{");
+        for (int k = 0; k < 3; ++k)
+            out << (k ? "," : "") << (k == 0 ? "\"weapon\"" : k == 1 ? "\"rest\"" : "\"special\"") << ":{\"lives\":" << dealt[b][k].lives << ",\"hits\":" << dealt[b][k].hits << "}";
+        out << "}";
+    }
+    return out.str() + "}";
+}
+
 inline void reset(backup_ui::Ui& ui) {
     sources.clear();
     targets.clear();
@@ -112,7 +179,7 @@ inline void reset(backup_ui::Ui& ui) {
 
 inline std::string meter(const Meter& m) { return "{\"damage\":" + std::to_string(m.damage) + ",\"hits\":" + std::to_string(m.hits) + "}"; }
 
-// arena on <speed> | off | seed <number> (on the Home, before Play; until "measure") | reset | measure | read
+// arena on <speed> | off | seed <number> (on the Home, before Play; until "measure") | reset | measure | read | attack [percent] | dealt [start|stop]
 inline std::string command(const std::vector<std::string>& r) {
     backup_ui::Ui ui;
     if (r[1] == "on" || r[1] == "off") {
@@ -134,8 +201,16 @@ inline std::string command(const std::vector<std::string>& r) {
         return done(ok);
     }
     if (r[1] == "speed" && r.size() > 2) return done(set_speed(ui, static_cast<float>(std::atof(r[2].c_str()))));  // without the arena
+    if (r[1] == "attack") {  // without the arena; a number also clears the meters
+        if (r.size() > 2) { enemy_attack = std::min(1000, std::max(1, std::atoi(r[2].c_str()))); taken = trap_taken = {}; }
+        return "{\"ok\":true,\"percent\":" + std::to_string(enemy_attack) + ",\"enemies\":" + meter(taken) + ",\"traps\":" + meter(trap_taken) + "}";
+    }
+    if (r[1] == "dealt") {  // without the arena; "start" clears the numbers and begins to count
+        if (r.size() > 2) { split = r[2] == "start"; if (split) for (auto& b : dealt) for (auto& k : b) k = {}; }
+        return shares();
+    }
     if (r[1] == "reset") { reset(ui); return done(true); }
-    if (r[1] != "read") return qa_channel::error("arena on|off|seed|reset|measure|read");
+    if (r[1] != "read") return qa_channel::error("arena on|off|seed|reset|measure|read|attack|dealt");
     float now = 0;
     clock_now(ui, now);
     std::string by, each;
