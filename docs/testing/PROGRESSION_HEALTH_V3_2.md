@@ -413,7 +413,7 @@ BlueStacks, cópia isolada, mesmo piloto. Os 21 testes automáticos passaram, co
 
 ![Derrota paga, menus abertos no nível 1 e Desafio Diário sem anúncio](images/progression-new-rules.jpg)
 
-O cartão da troca foi visto no navegador, nas 16 línguas a 360 px, sem corte. **Não visto:** o cartão dentro do jogo, celular, traduções revisadas por falantes e o ritmo real ao longo de dias.
+O cartão da troca foi visto no navegador, nas 16 línguas a 360 px, sem corte. Visto também dentro do jogo na v3.3.0 (BlueStacks, 02/01/2027): os dois botões, o limite dos talentos e o cartão que some. **Não visto:** celular, traduções revisadas por falantes e o ritmo real ao longo de dias.
 
 ### Defeito antigo: o Desafio Diário trava
 
@@ -493,7 +493,7 @@ Ataque dos inimigos da campanha **×1,5 do Cap. 2 ao 10, caindo aos poucos até 
 - O prêmio do nível 200 nunca é pago, porque a tabela pede XP inalcançável: são 495.000 manuais no total, não 500.000.
 - Leitura de código, não verificado: se `apply_local_reward_items` falhar depois de a moeda ser creditada e o jogo repetir o `EndGame`, ela pode ser paga duas vezes.
 
-**Não visto:** celular, pessoa jogando, o cartão da troca de cristais no jogo, e o ritmo real ao longo de dias.
+**Não visto:** celular, pessoa jogando e o ritmo real ao longo de dias.
 
 ## 14. Deliberação com 10 agentes
 

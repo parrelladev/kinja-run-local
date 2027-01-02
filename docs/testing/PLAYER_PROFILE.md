@@ -34,5 +34,6 @@ Se as tabelas dos heróis novos não entrarem, os retratos 401 a 410 também fic
 | Fechar a tela de nome sem trocar | fecha |
 | Jogador novo (`test_first_hero.py`, herói 4005) e perfil aberto em seguida | tudo certo |
 | `test_heroes.py`, cinco heróis | tudo certo em 172 s |
+| Exportar e importar backup com nome, retrato 405 e moldura 203, por cima de outro perfil (v3.3.0) | voltou igual |
 
-**Não testado:** celular físico, exportar e restaurar backup com retrato novo, o mesmo backup num APK antigo, nome em outros alfabetos pelo teclado e as outras línguas na tela.
+**Não testado:** celular físico, o mesmo backup num APK antigo, nome em outros alfabetos pelo teclado e as outras línguas na tela.

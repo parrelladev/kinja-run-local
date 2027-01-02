@@ -104,7 +104,7 @@ Uma partida por arma, duas em 1001 e 1002. Nas primeiras de cada arma o piloto d
 
 A arma de golpe comum mais fraco enche antes. Estimativa: 9 a 12 especiais por partida longa em todas. As quatro armas de abate ficam bem mais fortes, e a 1002 e a 1004 perdem cerca de um terço dos especiais; no total o jogo fica mais fácil com as de abate. No Boss Infinito o especial passa a carregar sempre, o que antes quase não acontecia.
 
-**Visto no BlueStacks:** 1001 no capítulo 43, 3 especiais em 98 s de luta (antes, 1 ou 2 na partida inteira); anel nas quatro situações. Página do especial aberta no navegador em 8 dos 16 idiomas. **Não visto:** as outras sete armas com a barra nova, partida completa, outros modos, vibração no celular.
+**Visto no BlueStacks:** 1001 no capítulo 43, 3 especiais em 98 s de luta (antes, 1 ou 2 na partida inteira); anel nas quatro situações. Página do especial aberta no navegador em 8 dos 16 idiomas. Na v3.3.0, também 1002, 1003, 1004 e 1005 em partidas curtas do mesmo capítulo: um ou dois especiais cada, sem erro. O usuário deu as Celestiais como validadas (02/01/2027). **Sem teste registrado:** 1006, 1007 e 1008 com a barra nova, partida completa, outros modos e vibração no celular.
 
 **APK de teste:** `v3.2.1-lab-anel2`, com as regras de progressão, o anel desenhado pelo usuário e o perfil do jogador, já com a [correção do travamento](../testing/STARTUP_HANG_STACK_WALK.md). Testes de host aprovados; abriu em 4 de 4 instalações limpas (9 a 21 s). Substitui a `v3.2.1-lab-anel1`.
 
