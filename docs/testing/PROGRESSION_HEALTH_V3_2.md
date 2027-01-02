@@ -531,6 +531,8 @@ Caps. 3 e 8, o mesmo save em cada capítulo, 4 partidas em ×1,0 e 4 em ×1,5, c
 
 ## 15. Teste pareado do ataque ×1,5
 
+**Ressalva de 02/01/2027.** As partidas automáticas das seções 13 e 15 foram jogadas por um piloto que não mirava as flores de pulo. Ele caía e perdia vida nas quedas, mais do que um jogador atento. As derrotas e os renascimentos dessas seções estão, portanto, provavelmente exagerados: o jogo pode ser mais fácil do que elas mostram. O piloto foi corrigido (`steer on`, [canal de testes](../development/QA_CHANNEL.md)); a comparação do ×1,5 precisa ser refeita com ele antes de valer como decisão.
+
 01/01/2027, BlueStacks, cópia isolada, o mesmo piloto. Dezesseis partidas: Caps. 3 e 8, o mesmo save em cada capítulo, a mesma pista em cada par, ordem alternada, 4 com os inimigos em ×1,0 e 4 em ×1,5. Chefes dentro, armadilhas fora. **Nenhuma regra mudou:** o multiplicador existe só no canal de testes (`arena attack`). Medido: o golpe médio subiu 1,6 vez no Cap. 3 e 1,4 no Cap. 8 (o sorteio de inimigos e golpes varia).
 
 | | Cap. 3, ×1,0 | Cap. 3, ×1,5 | Cap. 8, ×1,0 | Cap. 8, ×1,5 |
