@@ -77,3 +77,19 @@ A condição de carga é a mesma em todos os modos, por decisão do usuário (26
 - O chefe nos capítulos 60 e 100, e capítulos acima do 100.
 - A sensação de equilíbrio jogando à mão.
 - O equilíbrio fora da campanha: os números daqui foram feitos para ela. No Baiacu, com o save de teste, a carga de 25 abates enche em menos de 5 s.
+
+## Carga desigual (02/01/2027)
+
+Partidas reais automáticas, capítulo 43, mesma pista e mesmo conjunto. O usuário encerrou os testes e concordou com a conclusão: o desequilíbrio principal é como o especial carrega.
+
+| Arma | Carga | Especiais | Luta por especial | Resultado |
+|---|---|---:|---:|---|
+| 1002 Varinha Gelada | combo | 16 e 17 | 20 s | venceu as duas |
+| 1004 Lança de Thor | combo | 16 | 27 s | fase 10 |
+| 1007 Inverno Rigoroso | combo | 11 | 32 s | venceu |
+| 1001 Bumerangue | abates | 1 e 2 | 337 e 182 s | fases 7 e 8 |
+| 1003 Arco de Chamas | abates | 1 | 286 s | fase 6 |
+| 1005 Foice | abates | 1 | 324 s | fase 7 |
+| 1006 Chamorcego | abates | 1 | 417 s | fase 9 |
+
+Uma partida por arma, duas em 1001 e 1002. Nas primeiras de cada arma o piloto de teste levava o herói à beirada na luta. Falta o Abate Cinzento, e não há dado do capítulo 65 com o piloto corrigido. Nenhuma regra mudou; a proposta de carga única espera decisão do usuário.

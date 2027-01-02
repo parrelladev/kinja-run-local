@@ -64,7 +64,7 @@ inline float choose(float y, float z, float vx, float vy, bool on_ground) {
     float best = -1e9f, out = z;
     const float speed = std::max(vx, 20.0f);
     if (on_ground) {
-        const float lead = std::max(kStep, speed * 0.15f);
+        const float lead = std::max(kStep, speed * 0.15f * std::max(1.0f, test_arena::run_speed));  // sideways moves follow the real clock
         const int first = std::min(kSteps - 1, static_cast<int>(std::ceil(lead / kStep)));
         for (int i = 0; i < kLanes; ++i) {
             const float run = run_from(i, first), score = run - std::fabs(lane_z(i) - z) * 0.5f;
@@ -162,7 +162,7 @@ inline void plan() {
 inline void tick() {
     const int64_t now = telemetry_now_ms();
     if (!enabled || now < next_plan) return;
-    next_plan = now + 50;
+    next_plan = now + static_cast<int64_t>(50 / std::max(1.0f, test_arena::run_speed));
     const std::string saved = last_error;
     const bool quiet = quiet_invokes;
     quiet_invokes = true;

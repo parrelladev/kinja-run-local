@@ -46,11 +46,13 @@ inline bool clock_now(backup_ui::Ui& ui, float& now) {
     Klass k = find_class("UnityEngine", "Time");
     return k && primordial::unbox(ui.call(find_method(k, "get_time", {}), nullptr, nullptr, "Arena clock"), now);
 }
-inline bool set_speed(backup_ui::Ui& ui, float value) {
+float run_speed = 1;  // real runs, without the arena: kept until changed; pauses and slow motion of the game are left alone
+inline bool set_speed(backup_ui::Ui& ui, float value, bool only_from_normal = false) {
     Klass k = find_class("UnityEngine", "Time");
     float current = 0;
     if (!k || !primordial::unbox(ui.call(find_method(k, "get_timeScale", {}), nullptr, nullptr, "Arena speed"), current)) return false;
     if (current <= 0 || current == value) return true;  // 0 = the game is paused: leave it
+    if (only_from_normal && current != 1) return true;
     void* args[] = {&value};
     return ui.run(find_method(k, "set_timeScale", {"System.Single"}), nullptr, args, "Arena speed set");
 }
@@ -200,7 +202,10 @@ inline std::string command(const std::vector<std::string>& r) {
         reset(ui);
         return done(ok);
     }
-    if (r[1] == "speed" && r.size() > 2) return done(set_speed(ui, static_cast<float>(std::atof(r[2].c_str()))));  // without the arena
+    if (r[1] == "speed" && r.size() > 2) {  // without the arena
+        run_speed = std::min(20.0f, std::max(0.1f, static_cast<float>(std::atof(r[2].c_str()))));
+        return done(set_speed(ui, run_speed));
+    }
     if (r[1] == "attack") {  // without the arena; a number also clears the meters
         if (r.size() > 2) { enemy_attack = std::min(1000, std::max(1, std::atoi(r[2].c_str()))); taken = trap_taken = {}; }
         return "{\"ok\":true,\"percent\":" + std::to_string(enemy_attack) + ",\"enemies\":" + meter(taken) + ",\"traps\":" + meter(trap_taken) + "}";
@@ -226,12 +231,16 @@ inline std::string command(const std::vector<std::string>& r) {
 
 inline void tick() {  // the game puts its own speed back after a pause or a new scene
     const int64_t now = telemetry_now_ms();
-    if (!seed && (!enabled || now < next_tick)) return;
+    if (!seed && ((!enabled && run_speed == 1) || now < next_tick)) return;
     const std::string saved = last_error;
     const bool quiet = quiet_invokes;
     quiet_invokes = true;
     if (seed) same_numbers();
-    if (enabled && now >= next_tick) { next_tick = now + 200; backup_ui::Ui ui; set_speed(ui, speed); }
+    if ((enabled || run_speed != 1) && now >= next_tick) {
+        next_tick = now + (enabled ? 200 : 50);
+        backup_ui::Ui ui;
+        set_speed(ui, enabled ? speed : run_speed, !enabled);
+    }
     quiet_invokes = quiet;
     last_error = saved;
 }

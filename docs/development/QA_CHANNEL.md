@@ -40,6 +40,7 @@ A cópia de teste abre por cima do jogo do usuário. **Perguntar antes** se ele 
 | `arena on <velocidade>`, `off`, `seed`, `measure`, `read` | Arena de teste, abaixo |
 | `arena attack [percentual]` | Fora da arena, em partida real: multiplica o dano dos inimigos (armadilhas e quedas não) e conta o que o herói levou de cada um. Com número, zera a contagem |
 | `steer on`, `steer off`, `steer read`, `steer trace` | Piloto entre as lutas: leva o herói às flores e às plataformas, como um jogador. `read` diz quedas, pulos e tempo entre lutas; `trace` grava cada decisão no registro (`STEER`) |
+| `arena speed <n>` | Fora da arena: velocidade do jogo em partida real, mantida até mudar. **Só compilado e instalado; não comparado com a velocidade 1.** O herói troca de faixa pelo relógio real |
 | `arena dealt [start ou stop]` | Fora da arena: quanta vida os inimigos perderam para a arma, para o resto (herói e cartas) e para o especial Celestial, com o chefe separado. A unidade é a vida inteira do alvo, e o que passa da vida que restava não conta |
 | `record <quadros> <por segundo> <pasta>`, `recorded` | Grava o herói 3D da tela de heróis, sem o fundo (`tools/assets/record_heroes.py`) |
 | `boot`, `install`, `play`, `shot` | Reiniciar até a Home, instalar, começar a partida, tirar foto |
