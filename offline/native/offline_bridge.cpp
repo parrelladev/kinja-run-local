@@ -61,6 +61,8 @@
 #include "weapon_chest.h"
 #include "chest_rules.h"
 #include "ui_payloads.h"
+#include "player_profile.h"
+#include "player_portraits.h"
 #include "backup_regions.h"
 #include "backup_items.h"
 
@@ -5992,6 +5994,7 @@ bool set_local_opening_functions(Method json_method, Roots& roots) {
     bool hero_open = false;
     if (!local_hero_function_open(hero_open,roots)) return false;
     if (hero_open) opened.push_back(107);
+    opened.push_back(209); // Player profile, behind the portrait of the Home (player_profile_runtime.h).
     opened.push_back(125); // Rightmost bottom tab (OnClickPet checks Func 125) -> Offline Challenges & Achievements.
     int64_t max_region_val = 2;
     json_read_int(regions, "MaxRegion", max_region_val);
@@ -6175,6 +6178,7 @@ namespace activity_rt { inline bool is_in_activity_fight(Roots& roots); }
 #endif
 #include "extra_heroes_runtime.h"
 #include "idle_panel.h"
+#include "player_profile_runtime.h"
 
 bool initialize_original_player(Obj pdm) {
     last_error.clear();
@@ -6307,6 +6311,7 @@ bool initialize_original_player(Obj pdm) {
     log_fusion_baseline(deliveries[1].receiver, roots, "after-function-unlocks", true);
     if (!local_onekey_compound(roots, true)) LOGE("Collective fusion read-only baseline unavailable: %s", last_error.c_str());
     if (!log_offline_perk_statuses(pdm, roots)) return false;
+    player_profile::begin_session(pdm, roots);
     // OnPlayerValueDataResp completes the data task. This replaces the second account/session task.
     if (!invoke(complete_task, pdm, nullptr, "PlayerDataManager.CompleteLoginTask local session")) return false;
     return true;
@@ -8488,6 +8493,7 @@ bool install_hook(void* library) {
             !patch_entry(base,hero_rvas[i],hero_entry,hero_names[i],hero_hooks[i]))
             LOGE("Cannot configure local hero action %s: %s",hero_names[i],last_error.c_str());
     }
+    player_profile::install(base);
     Klass equip_helper = find_class("ET", "EquipHelper");
     if (equip_helper && configure_task(local_wear_equip_task, equip_helper, "WearEquip",
                                        {"EquipPart", "System.Int32"}, nullptr)) {

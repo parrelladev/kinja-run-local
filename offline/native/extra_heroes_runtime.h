@@ -32,7 +32,14 @@ constexpr int32_t kOriginalHeroes = 3;
 constexpr size_t kExtraCount = std::size(kExtraHeroes);
 
 struct Look { uint32_t mesh = 0, color = 0, light = 0, card = 0, icons = 0, atlas = 0; bool failed = false; };  // GC handles
-Look looks[kExtraCount];
+// Pictures served by set_sprite_name_hook: one sheet of each hero, then the portraits of the profile screen.
+struct IconSheet { const char* name; const kinja::HeroIcon* icons; size_t count; };
+constexpr size_t kSheetCount = kExtraCount + 1;
+inline IconSheet icon_sheet(size_t n) {
+    if (n < kExtraCount) return {kExtraHeroes[n].name, kExtraHeroes[n].icons, kExtraHeroes[n].icon_count};
+    return {"portrait", kinja::kPortraitIcons, std::size(kinja::kPortraitIcons)};
+}
+Look looks[kSheetCount];
 bool data_ready = false;
 using FetchPrefabOriginal = Obj (*)(Obj, Obj, Method);
 FetchPrefabOriginal original_fetch_prefab = nullptr;
@@ -267,6 +274,7 @@ inline bool inject(Roots& roots) {
     std::vector<std::pair<const kinja::HeroRow*, const char*>> rows;
     for (const auto& hero : kExtraHeroes) for (size_t n = 0; n < hero.row_count; ++n) rows.emplace_back(&hero.rows[n], hero.name);
     for (int32_t n = 0; n < kinja::kBladeNewRows; ++n) rows.emplace_back(&kinja::kBladeRows[n], "blade");
+    for (const auto& row : kinja::kPortraitRows) rows.emplace_back(&row, "portrait");
     for (const auto& source : rows) {
         const kinja::HeroRow& row = *source.first;
         auto table = std::find_if(tables.begin(), tables.end(), [&](const NewTable& t) { return std::strcmp(t.cls, row.cls) == 0; });
@@ -504,29 +512,31 @@ std::map<Obj, uint32_t> atlas_before;  // sprite now showing our atlas -> handle
 // it erased the record the outer call was still using (double free) and put our atlas back.
 bool switching_atlas = false;
 
-// Hero whose sheet has this icon, or -1. Almost every name of the game stops at the length.
+// Sheet that has this icon (icon_sheet), or -1. Almost every name of the game stops at the length.
 inline int icon_owner(Obj name) {
     static const uint64_t lengths = [] {
         uint64_t bits = 0;
-        for (const auto& hero : kExtraHeroes) for (size_t i = 0; i < hero.icon_count; ++i) bits |= 1ull << std::min<size_t>(63, std::strlen(hero.icons[i].name));
+        for (size_t n = 0; n < kSheetCount; ++n) for (size_t i = 0; i < icon_sheet(n).count; ++i) bits |= 1ull << std::min<size_t>(63, std::strlen(icon_sheet(n).icons[i].name));
         return bits;
     }();
     const int32_t length = name ? api.string_length(name) : 0;
     if (length <= 0 || length > 62 || !(lengths >> length & 1)) return -1;
     const uint16_t* text = api.string_chars(name);
-    for (size_t n = 0; n < kExtraCount; ++n)
-        for (size_t i = 0; i < kExtraHeroes[n].icon_count; ++i) if (same_text(text, length, "", kExtraHeroes[n].icons[i].name)) return static_cast<int>(n);
+    for (size_t n = 0; n < kSheetCount; ++n) {
+        const IconSheet sheet = icon_sheet(n);
+        for (size_t i = 0; i < sheet.count; ++i) if (same_text(text, length, "", sheet.icons[i].name)) return static_cast<int>(n);
+    }
     return -1;
 }
 
-inline Obj atlas(backup_ui::Ui& ui, Obj model_atlas, const ExtraHero& hero, Look& look) {
+inline Obj atlas(backup_ui::Ui& ui, Obj model_atlas, const IconSheet& from, Look& look) {
     uint32_t& atlas_handle = look.atlas;
     if (Obj ready = held(ui, atlas_handle)) return ready;
     if (atlas_handle) { api.gchandle_free(atlas_handle); atlas_handle = 0; }
     Klass atlas_class = find_class("", "UIAtlas"), data_class = find_class("", "UISpriteData"), object = find_class("UnityEngine", "Object");
     Klass material_class = find_class("UnityEngine", "Material"), json_class = find_class("Newtonsoft.Json", "JsonConvert");
     Method json = json_class ? find_method(json_class, "DeserializeObject", {"System.String", "System.Type"}) : nullptr;
-    Obj sheet = texture(ui, file_of(hero, "_icons.png").c_str(), look.icons);
+    Obj sheet = texture(ui, (std::string("ui/") + from.name + "_icons.png").c_str(), look.icons);
     if (!sheet || !atlas_class || !data_class || !material_class || !json || !model_atlas) return nullptr;
     Obj source = ui.call(method_named(model_atlas, "get_spriteMaterial", 0), model_atlas, nullptr, "Hero atlas model material");
     Obj material = source ? ui.keep(api.object_new(material_class)) : nullptr;
@@ -536,7 +546,7 @@ inline Obj atlas(backup_ui::Ui& ui, Obj model_atlas, const ExtraHero& hero, Look
         !ui.run(find_method(material_class, "set_mainTexture", {"UnityEngine.Texture"}), material, sheet_args, "Hero atlas sheet") ||
         !keep_loaded(ui, material)) return nullptr;
     Obj holder = ui.keep(api.object_new(ui.game));
-    void* name_args[] = {ui.string((std::string("OfflineAtlas.") + hero.name).c_str())};
+    void* name_args[] = {ui.string((std::string("OfflineAtlas.") + from.name).c_str())};
     if (!holder || !ui.run(find_method(ui.game, ".ctor", {"System.String"}), holder, name_args, "Hero atlas holder")) return nullptr;
     void* holder_args[] = {holder};
     ui.run(find_method(object, "DontDestroyOnLoad", {"UnityEngine.Object"}), nullptr, holder_args, "Hero atlas stays");
@@ -545,8 +555,8 @@ inline Obj atlas(backup_ui::Ui& ui, Obj model_atlas, const ExtraHero& hero, Look
     if (!made || !ui.run(find_method(atlas_class, "set_spriteMaterial", {"UnityEngine.Material"}), made, material_args, "Hero atlas material set")) return nullptr;
     Obj list = ui.call(find_method(atlas_class, "get_spriteList", {}), made, nullptr, "Hero atlas list");
     if (!list) return nullptr;
-    for (size_t i = 0; i < hero.icon_count; ++i) {
-        const kinja::HeroIcon& icon = hero.icons[i];
+    for (size_t i = 0; i < from.count; ++i) {
+        const kinja::HeroIcon& icon = from.icons[i];
         std::ostringstream row;
         row << "{\"name\":\"" << icon.name << "\",\"x\":" << icon.x << ",\"y\":" << icon.y << ",\"width\":" << icon.width << ",\"height\":" << icon.height << "}";
         Obj data = deserialize_local_payload(json, data_class, row.str(), ui.roots);
@@ -554,7 +564,7 @@ inline Obj atlas(backup_ui::Ui& ui, Obj model_atlas, const ExtraHero& hero, Look
     }
     ui.run(find_method(atlas_class, "MarkSpriteListAsChanged", {}), made, nullptr, "Hero atlas index");
     atlas_handle = api.gchandle_new(made, false);
-    LOGI("Hero icons ready: %s (%zu)", hero.name, hero.icon_count);
+    LOGI("Hero icons ready: %s (%zu)", from.name, from.count);
     return made;
 }
 
@@ -578,7 +588,7 @@ inline void choose_atlas(Obj sprite, int owner) {
     // The address may belong to a newer sprite by now: the record only counts while our atlas is on it.
     Obj original = showing_ours ? held(ui, before_handle) : now;
     if (owner >= 0) {
-        Obj made = original ? atlas(ui, original, kExtraHeroes[owner], looks[owner]) : nullptr;
+        Obj made = original ? atlas(ui, original, icon_sheet(static_cast<size_t>(owner)), looks[owner]) : nullptr;
         if (!made) LOGE("Hero icon unavailable: %s", last_error.c_str());
         else if (set_atlas(ui, sprite, made)) atlas_before[sprite] = api.gchandle_new(original, false);
     } else if (showing_ours && original) set_atlas(ui, sprite, original);
