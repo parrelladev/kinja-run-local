@@ -106,4 +106,6 @@ A arma de golpe comum mais fraco enche antes. Estimativa: 9 a 12 especiais por p
 
 **Visto no BlueStacks:** 1001 no capítulo 43, 3 especiais em 98 s de luta (antes, 1 ou 2 na partida inteira); anel nas quatro situações. Página do especial aberta no navegador em 8 dos 16 idiomas. **Não visto:** as outras sete armas com a barra nova, partida completa, outros modos, vibração no celular.
 
+**APK de teste:** `v3.2.1-lab-barra1`, com as regras de progressão da mesma branch. Assinatura, biblioteca, 13 arquivos iniciais e 279 telas conferidos; abertura ainda não vista.
+
 A tabela de carga e as contas de combo mais acima neste documento são o histórico da regra anterior.

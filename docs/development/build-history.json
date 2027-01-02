@@ -1228,5 +1228,11 @@
     "package": "com.habby.kinjarun.offline.audit1",
     "apkSha256": "EFC2C0014BC2F1204628FEA6631E306C2A77C1D521A919959676C4F752126CBF",
     "nativeSha256": "789e96a5278d8e65e70b1ac33ea2637dc635622a1effe1cfa49e14c441553e9d"
+  },
+  {
+    "buildId": "v3.2.1-lab-barra1",
+    "package": "com.habby.kinjarun.offline.audit1",
+    "apkSha256": "CBDD5979E41371ECFBA40E2CF354AE4B3ABF1A5F736665E96CC7D2A53172DA37",
+    "nativeSha256": "e2be13b3274e579f80f06ceffa17001db0a0b72757363c7e2fcd5ed772ed27fa"
   }
 ]
