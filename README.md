@@ -8,7 +8,7 @@
 
 [**⬇️ Download the latest version**](https://github.com/parrelladev/kinja-run-local/releases/latest) · [What's new](docs/releases/v3.3.0.md) · [Telegram group](https://t.me/+qQOFTsU3Vyw0YWFh) · [Report a problem](https://github.com/parrelladev/kinja-run-local/issues)
 
-Version **v3.3.0** · Android · 16 languages · tested on BlueStacks
+Version **v3.3.0** · Android · 16 languages · tested on a phone and on BlueStacks
 
 </div>
 

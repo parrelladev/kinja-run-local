@@ -351,7 +351,7 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 
 ## Build normal atual
 
-### Build normal v3.3.0 — compilada, assinada e aberta no BlueStacks; falta celular
+### Build normal v3.3.0 — aberta no BlueStacks e funcionando no celular do usuário
 
 `v3.3.0`: tudo desde a v3.2.0, a última publicada (27/12/2026). Inclui o que era da v3.2.1, que nunca saiu: herói que sumia ([HERO_VANISHES](docs/testing/HERO_VANISHES.md)), espera pelo motor ([LOADING_SCREEN](docs/development/LOADING_SCREEN.md)), fundos dos baús ([HTML_CHESTS_PAUSE](docs/testing/HTML_CHESTS_PAUSE_V2_5.md)) e som do especial. Entram também o perfil do jogador ([PLAYER_PROFILE](docs/testing/PLAYER_PROFILE.md)), a barra única e o anel das Celestiais ([PRIMORDIAL](docs/testing/PRIMORDIAL.md)), as regras de progressão ([PROGRESSION_HEALTH_V3_2](docs/testing/PROGRESSION_HEALTH_V3_2.md#12-implementação-e-segunda-rodada)) e a correção do travamento na abertura ([STARTUP_HANG_STACK_WALK](docs/testing/STARTUP_HANG_STACK_WALK.md)). O ataque ×1,5 dos inimigos **não** está aqui. Commit `8b264f4`, gerada por `new-normal-build.ps1`. Notas em [v3.3.0](docs/releases/v3.3.0.md).
 
@@ -360,6 +360,8 @@ Quando faltar informação, fazer uma pergunta curta e específica e continuar o
 - Os 22 testes de host passaram, com os C++ no emulador.
 - **APK final no BlueStacks:** instalado por cima da `v3.2.1-lab-perfil1`, com o save mantido; 125 hooks; Home em 6 de 6 aberturas, quatro delas medidas entre 6,8 e 7,3 s; perfil aberto; início do Capítulo 1 em duas partidas, sem queda do app nem posição inválida no log.
 - **No mesmo código, antes da troca do número:** instalação limpa, `test_profile.py`, `test_heroes.py` e `test_first_hero.py`.
-- **Não visto:** celular; backup com retrato novo; sete das oito Celestiais com a barra nova; partida completa com ela; vibração; cartão da troca de cristais no jogo; atualização por cima de um save de jogador avançado.
+- **Celular:** o usuário confirmou em 02/01/2027 que a versão funcionou bem (relato geral, sem itens).
+- **Limpeza:** em `build` ficaram só este APK e o relatório de assinatura.
+- **Sem confirmação item por item:** backup com retrato novo; sete das oito Celestiais com a barra nova; partida completa com ela; vibração; cartão da troca de cristais no jogo; atualização por cima de um save de jogador avançado.
 
 Builds anteriores: [NORMAL_BUILDS](docs/history/NORMAL_BUILDS.md). Ao lançar uma nova, mover para lá a seção da que saiu.

@@ -5,7 +5,7 @@ O que foi combinado ou proposto e ainda não está pronto. Ao concluir um item, 
 ## Combinado
 
 - **Publicar a v3.3.0.** Substitui a v3.2.1, que nunca saiu e não deve ser publicada. O usuário faz o push e publica o release com o APK e a tag `v3.3.0`, no commit que registra a build. O texto está em [v3.3.0](../releases/v3.3.0.md).
-- **Depois de publicar**, ver no celular o que só foi visto no BlueStacks: tempo de abertura, imagem de carregamento, botão Baixar e o que falta em [CHALLENGES_V3_2](../testing/CHALLENGES_V3_2.md#validação). Observar se o jogo fecha sozinho ao abrir ([LOADING_SCREEN](LOADING_SCREEN.md#o-pedido-de-permissão)).
+- A v3.3.0 funcionou bem no celular do usuário (relato geral, 02/01/2027). **Depois de publicar**, ver no celular o que só foi visto no BlueStacks: tempo de abertura, imagem de carregamento, botão Baixar e o que falta em [CHALLENGES_V3_2](../testing/CHALLENGES_V3_2.md#validação). Observar se o jogo fecha sozinho ao abrir ([LOADING_SCREEN](LOADING_SCREEN.md#o-pedido-de-permissão)).
 - **Começo do jogo:** o usuário achou rápido demais e os prêmios baixaram na `v3.2.0-lab-first11`; falta ele dizer se ficou bom.
 
 ## Em aberto
